@@ -129,8 +129,52 @@ def get_database_password() -> str:
     return get_secret("DATABASE_PASSWORD", "")
 
 
+JWT_SECRET_MIN_LENGTH = 32
+_WEAK_JWT_SECRETS = frozenset(
+    {
+        "change-me-in-production",
+        "changez-moi-en-production",
+        "secret",
+        "changeme",
+        "change-me",
+    }
+)
+_ephemeral_jwt_secret = ""
+
+
+class InsecureJwtSecretError(RuntimeError):
+    """JWT_SECRET is set to a known default or is too short to be safe."""
+
+
 def get_jwt_secret() -> str:
-    return get_secret("JWT_SECRET", get_secret("SECRET_KEY", "change-me-in-production"))
+    """Return the HMAC key used to sign API tokens.
+
+    - ``JWT_SECRET`` (or ``SECRET_KEY``) must be at least 32 characters and not a
+      known placeholder, otherwise the API refuses to sign or verify tokens.
+    - When neither is set, a random key is generated for this process. Tokens then
+      stop working after a restart and are not shared between machines, but nobody
+      can forge them. Set ``JWT_SECRET`` in production.
+    """
+    global _ephemeral_jwt_secret
+    configured = get_secret("JWT_SECRET", "") or get_secret("SECRET_KEY", "")
+    if configured:
+        if configured.lower() in _WEAK_JWT_SECRETS or len(configured) < JWT_SECRET_MIN_LENGTH:
+            raise InsecureJwtSecretError(
+                "JWT_SECRET est trop faible : utilisez au moins "
+                f"{JWT_SECRET_MIN_LENGTH} caractères aléatoires "
+                '(python -c "import secrets; print(secrets.token_urlsafe(48))").'
+            )
+        return configured
+    if not _ephemeral_jwt_secret:
+        import logging
+        import secrets as _secrets
+
+        _ephemeral_jwt_secret = _secrets.token_urlsafe(48)
+        logging.getLogger(__name__).warning(
+            "JWT_SECRET absent : clé aléatoire générée pour ce processus. "
+            "Les jetons API seront invalidés au redémarrage. Définissez JWT_SECRET en production."
+        )
+    return _ephemeral_jwt_secret
 
 
 def get_app_base_url() -> str:
