@@ -66,7 +66,7 @@ def test_indeed_falls_back_when_both_serpapi_engines_time_out() -> None:
 
 
 def test_fusion_keeps_wttj_when_serpapi_times_out(monkeypatch) -> None:
-    from app import _search_all_providers_with_fallback
+    from services.job_search import _search_all_providers_with_fallback
 
     wttj_job = {
         "title": "Développeur Python",
@@ -101,7 +101,7 @@ def test_fusion_keeps_wttj_when_serpapi_times_out(monkeypatch) -> None:
 
 
 def test_single_provider_fallback_survives_serpapi_timeout(monkeypatch) -> None:
-    from app import search_jobs_with_fallback
+    from services.job_search import search_jobs_with_fallback
 
     monkeypatch.setattr("services.job_search.search_jobs", lambda *args, **kwargs: (_ for _ in ()).throw(_timeout()))
     result = search_jobs_with_fallback("serpapi", "python", "Paris", "France")

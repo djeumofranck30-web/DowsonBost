@@ -15,7 +15,6 @@ from job_providers import (
     selected_job_providers,
     uses_provider_fusion,
 )
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,53 +42,6 @@ def test_selected_job_providers_keeps_subset_and_can_drop_career() -> None:
     assert boards == [JOB_PROVIDER_WTTJ, JOB_PROVIDER_ADZUNA]
     career_only = selected_job_providers("career_sites", include_career=False)
     assert career_only == []
-
-
-def test_sidebar_uses_dropdown_for_job_engines() -> None:
-    source = app_source()
-    render_app = source.split("def render_app()", 1)[1].split("def main()", 1)[0]
-    assert "st.multiselect(" not in render_app
-    assert "render_job_provider_picker(" in render_app
-    assert 'key="sidebar_job_providers"' in source
-    analysis_block = render_app.split('if page == "analysis":', 1)[1].split(
-        "render_language_selector", 1
-    )[0]
-    assert "render_job_provider_picker(" in analysis_block
-    assert "st.popover(" in source
-    assert "st.checkbox(" in source.split("def render_job_provider_picker", 1)[1].split(
-        "def render_app()", 1
-    )[0]
-    assert 'key="sidebar_job_provider"' not in analysis_block
-    assert "parse_job_providers(" in source
-    assert "encode_job_providers(" in source
-    assert "uses_provider_fusion(" in source
-    locales_fr = (ROOT / "locales/fr.json").read_text(encoding="utf-8")
-    theme = (ROOT / "ui/theme.py").read_text(encoding="utf-8")
-    assert "app.job_provider_empty" in locales_fr
-    assert "app.job_provider_summary" in locales_fr
-    assert "deux, trois ou plusieurs" in locales_fr
-    assert ".sidebar-field-label" in theme
-    assert ".st-key-sidebar_job_providers" in theme
-
-
-def test_job_provider_picker_renders_dropdown_not_chips() -> None:
-    from streamlit.testing.v1 import AppTest
-
-    script = """
-from app import render_job_provider_picker
-from i18n import set_locale
-set_locale("fr")
-render_job_provider_picker("career_sites,wttj,adzuna")
-"""
-    at = AppTest.from_string(script)
-    at.run()
-    assert not at.exception
-    assert not at.multiselect
-    labels = [box.label for box in at.checkbox]
-    assert "Sites carrière" in labels
-    assert "Welcome to the Jungle" in labels
-    assert "Adzuna" in labels
-    assert all("Apify" not in label for label in labels)
 
 
 def test_job_provider_menu_labels_are_short() -> None:

@@ -8,12 +8,11 @@ from services import runtime
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_session_state_outside_streamlit_is_per_thread_dict():
+def test_session_state_is_per_thread_dict():
     state = runtime.session_state()
     state.llm_backend_active = "groq"
     assert runtime.session_state().get("llm_backend_active") == "groq"
     state.pop("llm_backend_active", None)
-    assert runtime.request_headers() == {}
 
 
 def test_memory_cache_respects_ttl_and_copies():
@@ -54,3 +53,19 @@ def test_business_services_import_without_streamlit():
     )
     assert result.returncode == 0, result.stderr
     assert "ok" in result.stdout
+
+
+def test_streamlit_is_gone():
+    """The interface is the React app in frontend/: no Python module may need Streamlit."""
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    assert "streamlit" not in requirements
+    offenders = []
+    for path in ROOT.rglob("*.py"):
+        rel = path.relative_to(ROOT)
+        if rel.parts[0] in {"tests", "frontend", ".venv", "venv"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "import streamlit" in text or "from streamlit" in text:
+            offenders.append(str(rel))
+    assert offenders == []
+    assert not (ROOT / "app.py").exists()

@@ -1,15 +1,20 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { post } from "../api/client";
 import { AuthLayout } from "../components/AuthLayout";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 
 type Step = "identity" | "code" | "password";
 
-/** Same flow as the backend: identity → 8-character e-mailed code → new password. */
+/**
+ * Same flow as the backend: identity, then an 8-character e-mailed code, then a new password.
+ * A recovery link from the e-mail (`?reset_token=...`) goes straight to the new password.
+ */
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("identity");
+  const [params] = useSearchParams();
+  const resetToken = params.get("reset_token") ?? "";
+  const [step, setStep] = useState<Step>(resetToken ? "password" : "identity");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [code, setCode] = useState("");
@@ -64,10 +69,15 @@ export function ForgotPasswordPage() {
       return;
     }
     run(async () => {
-      const res = await post<{ message: string }>("/auth/password-reset/complete", {
-        user_id: userId,
-        new_password: password,
-      });
+      const res = resetToken
+        ? await post<{ message: string }>("/auth/password-reset/confirm", {
+            token: resetToken,
+            new_password: password,
+          })
+        : await post<{ message: string }>("/auth/password-reset/complete", {
+            user_id: userId,
+            new_password: password,
+          });
       navigate("/connexion", { replace: true, state: { notice: res.message } });
     });
   };

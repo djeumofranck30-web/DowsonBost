@@ -112,7 +112,7 @@ def test_freelance_platforms_skip_http_when_quota_already_tripped() -> None:
 
 
 def test_fusion_queries_all_selected_engines_together(monkeypatch) -> None:
-    from app import _search_all_providers_with_fallback
+    from services.job_search import _search_all_providers_with_fallback
     from job_providers import reset_serpapi_quota_state
 
     reset_serpapi_quota_state()
@@ -164,7 +164,7 @@ def test_fusion_queries_all_selected_engines_together(monkeypatch) -> None:
 
 
 def test_fusion_uses_serpapi_when_free_engines_are_empty(monkeypatch) -> None:
-    from app import _search_all_providers_with_fallback
+    from services.job_search import _search_all_providers_with_fallback
     from job_providers import reset_serpapi_quota_state
 
     reset_serpapi_quota_state()
@@ -205,7 +205,7 @@ def test_fusion_uses_serpapi_when_free_engines_are_empty(monkeypatch) -> None:
 
 
 def test_fusion_skips_serpapi_when_quota_already_exhausted(monkeypatch) -> None:
-    from app import _search_all_providers_with_fallback
+    from services.job_search import _search_all_providers_with_fallback
     from job_providers import mark_serpapi_quota_exhausted, reset_serpapi_quota_state
 
     mark_serpapi_quota_exhausted()

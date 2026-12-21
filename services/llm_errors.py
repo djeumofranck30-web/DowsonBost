@@ -32,14 +32,14 @@ def is_llm_unavailable_error(exc: BaseException | str) -> bool:
 
 
 def public_llm_error(exc: BaseException | str) -> str:
-    """Short French message suitable for Streamlit error banners."""
+    """Short French message suitable for UI error banners."""
     raw = str(exc or "").strip()
     lower = raw.lower()
     if any(marker in lower for marker in _QUOTA_MARKERS):
         return (
             "Limite IA atteinte (quota Gemini / Groq). "
             "Réessayez dans 1 à 2 minutes, ou ajoutez GROQ_API_KEY "
-            "et d'autres clés Gemini dans les secrets Streamlit."
+            "et d'autres clés Gemini dans le fichier `.env` du serveur."
         )
     if "absente" in lower and "groq" in lower:
         return (

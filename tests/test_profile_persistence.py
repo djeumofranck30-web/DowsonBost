@@ -1,79 +1,8 @@
-"""Saved profile values must survive reruns until the user changes them."""
+"""Saved profile values must survive until the user changes them."""
 
 from __future__ import annotations
 
 from auth import get_user_by_id, register_user, update_user_profile
-from profile_session import (
-    clear_profile_widget_keys,
-    retain_multiselect_session,
-    seed_session_value,
-)
-
-
-def test_first_profile_load_keeps_saved_departments() -> None:
-    """A missing region signature must not wipe seeded departments."""
-    state: dict = {}
-    values = retain_multiselect_session(
-        state,
-        values_key="depts",
-        signature_key="last_regions",
-        current_signature=("Île-de-France",),
-        seed_values=["75 — Paris"],
-        allowed=["75 — Paris", "92 — Hauts-de-Seine"],
-    )
-    assert values == ["75 — Paris"]
-    assert state["depts"] == ["75 — Paris"]
-    again = retain_multiselect_session(
-        state,
-        values_key="depts",
-        signature_key="last_regions",
-        current_signature=("Île-de-France",),
-        seed_values=["75 — Paris"],
-        allowed=["75 — Paris", "92 — Hauts-de-Seine"],
-    )
-    assert again == ["75 — Paris"]
-
-
-def test_parent_filter_change_drops_invalid_children_only() -> None:
-    state = {
-        "depts": ["75 — Paris", "69 — Rhône"],
-        "last_regions": ("Île-de-France", "Auvergne-Rhône-Alpes"),
-    }
-    values = retain_multiselect_session(
-        state,
-        values_key="depts",
-        signature_key="last_regions",
-        current_signature=("Île-de-France",),
-        seed_values=["75 — Paris"],
-        allowed=["75 — Paris", "92 — Hauts-de-Seine"],
-    )
-    assert values == ["75 — Paris"]
-
-
-def test_seed_session_value_does_not_overwrite_edits() -> None:
-    state = {"job": "Data analyst"}
-    seed_session_value(state, "job", "Developer")
-    assert state["job"] == "Data analyst"
-    empty: dict = {}
-    seed_session_value(empty, "job", "Developer")
-    assert empty["job"] == "Developer"
-
-
-def test_clear_profile_widget_keys_drops_prefix_and_legacy() -> None:
-    state = {
-        "profile_12_target_job": "Dev",
-        "profile_12_selected_countries": ["Canada"],
-        "profile_first_name_12": "Jane",
-        "profile_13_target_job": "Keep",
-        "analysis": True,
-    }
-    clear_profile_widget_keys(state, 12)
-    assert "profile_12_target_job" not in state
-    assert "profile_12_selected_countries" not in state
-    assert "profile_first_name_12" not in state
-    assert state["profile_13_target_job"] == "Keep"
-    assert state["analysis"] is True
-
 
 def test_update_user_profile_roundtrip_until_next_change(sqlite_db) -> None:
     ok, msg = register_user(

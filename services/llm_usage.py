@@ -26,26 +26,7 @@ def bind_usage_user_id(user_id: int | None) -> None:
         _usage_user_id.set(None)
 
 
-def bind_current_user_from_streamlit() -> None:
-    """Read Streamlit session user id when the context var is empty."""
-    if _usage_user_id.get() is not None:
-        return
-    try:
-        import streamlit as st
-
-        user = st.session_state.get("user") or {}
-        uid = user.get("id") or st.session_state.get("user_id")
-        if uid is not None:
-            _usage_user_id.set(int(uid))
-    except Exception:  # noqa: BLE001 — usage tracking must never break LLM calls
-        return
-
-
 def current_usage_user_id() -> int | None:
-    bound = _usage_user_id.get()
-    if bound is not None:
-        return bound
-    bind_current_user_from_streamlit()
     return _usage_user_id.get()
 
 

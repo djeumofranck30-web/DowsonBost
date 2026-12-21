@@ -1,4 +1,4 @@
-"""Backend service layer — business logic extracted from the Streamlit app."""
+"""Backend service layer — business logic used by the API and the worker."""
 
 from services.matching import (
     compute_ats_score,

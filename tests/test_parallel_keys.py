@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import types
 
-from config import collect_raw_provider_api_keys, export_streamlit_secrets_to_environ
+from config import collect_raw_provider_api_keys
 from constants import PARALLEL_MATCH_KEYS_PER_PROVIDER, PARALLEL_MATCH_MAX_WORKERS
 
 
@@ -48,25 +48,6 @@ def test_collects_five_gemini_keys_from_json_list(monkeypatch) -> None:
     assert keys == [_aq_key("1"), *extras]
 
 
-def test_export_keeps_all_gemini_list_keys(monkeypatch) -> None:
-    import config
-
-    config._secrets_exported = False
-    extras = [_aq_key(str(i)) for i in range(2, 6)]
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
-    for index in range(2, 9):
-        monkeypatch.delenv(f"GEMINI_API_KEY_{index}", raising=False)
-    fake_st = types.SimpleNamespace(
-        secrets={"GEMINI_API_KEYS": extras}
-    )
-    monkeypatch.setitem(__import__("sys").modules, "streamlit", fake_st)
-    export_streamlit_secrets_to_environ()
-    keys = collect_raw_provider_api_keys("gemini")
-    assert extras == [item for item in keys if item in extras]
-    assert len(extras) == 4
-
-
 def test_five_gemini_keys_fit_parallel_matching_cap(monkeypatch) -> None:
     keys = [_aq_key(str(i)) for i in range(1, 6)]
     monkeypatch.setenv("GEMINI_API_KEY", keys[0])
@@ -82,7 +63,7 @@ def test_five_gemini_keys_fit_parallel_matching_cap(monkeypatch) -> None:
 
 
 def test_rejects_gemini_example_placeholders() -> None:
-    from app import _is_valid_provider_key
+    from services.llm import _is_valid_provider_key
 
     assert not _is_valid_provider_key("gemini", "AQ.premiere_cle_...")
     assert not _is_valid_provider_key("gemini", "AQ.deuxieme_cle_...")
@@ -91,7 +72,7 @@ def test_rejects_gemini_example_placeholders() -> None:
 
 
 def test_slots_use_all_gemini_groq_and_openai_together(monkeypatch) -> None:
-    from app import collect_parallel_llm_slots
+    from services.llm import collect_parallel_llm_slots
 
     monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))
     monkeypatch.setenv("GEMINI_API_KEYS", json.dumps([_aq_key(str(i)) for i in range(2, 6)]))

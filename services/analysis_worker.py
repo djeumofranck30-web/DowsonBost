@@ -1,15 +1,13 @@
-"""Process queued CV analyses with the same pipeline as the UI.
+"""Process queued CV analyses.
 
-By default a daemon thread in the web process consumes the queue. The Docker
-deployment sets ``ANALYSIS_WORKER_EMBEDDED=0`` and runs the dedicated ``worker``
-container (``python scripts/run_analysis_worker.py``); start more of them if needed — claiming is atomic so several workers can share the table.
+The API only enqueues analyses. The dedicated ``worker`` container
+(``python scripts/run_analysis_worker.py``) consumes the queue; start more of
+them if needed, because claiming is atomic so several workers can share the table.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import threading
 import time
 from typing import Any
 
@@ -21,8 +19,6 @@ from services.analysis_queue import (
     update_analysis_job_progress,
 )
 
-_worker_lock = threading.Lock()
-_worker_thread: threading.Thread | None = None
 _logger = get_logger(__name__)
 
 
@@ -198,34 +194,3 @@ def run_analysis_worker_forever(*, idle_sleep: float = 2.0) -> None:
             processed = False
         if not processed:
             time.sleep(max(0.05, float(idle_sleep)))
-
-
-def ensure_embedded_analysis_worker() -> None:
-    """Start one in-process consumer so Streamlit Cloud can drain the queue."""
-    flag = os.getenv("ANALYSIS_WORKER_EMBEDDED", "1").strip().lower()
-    if flag in {"0", "false", "no", "off"}:
-        return
-    from config import export_streamlit_secrets_to_environ
-
-    export_streamlit_secrets_to_environ()
-    global _worker_thread
-    with _worker_lock:
-        if _worker_thread is not None and _worker_thread.is_alive():
-            return
-        _worker_thread = threading.Thread(
-            target=run_analysis_worker_forever,
-            name="analysis-worker",
-            kwargs={"idle_sleep": 2.0},
-            daemon=True,
-        )
-        _worker_thread.start()
-
-
-def kick_embedded_analysis_worker() -> None:
-    """Start the worker and try to claim a ticket immediately (no idle wait)."""
-    ensure_embedded_analysis_worker()
-    threading.Thread(
-        target=process_next_analysis_job,
-        name="analysis-kick",
-        daemon=True,
-    ).start()

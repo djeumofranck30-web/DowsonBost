@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Dedicated analysis worker — the ``worker`` container of docker-compose.yml.
+"""Analysis worker: the ``worker`` container of docker-compose.yml.
 
-The web process already runs an in-process worker. This script is optional:
-  ANALYSIS_WORKER_EMBEDDED=0 streamlit run app.py
+Outside Docker, run it next to the API with the same ``.env``:
   python scripts/run_analysis_worker.py
 """
 
@@ -16,24 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def _load_secrets_from_toml() -> None:
-    secrets_path = ROOT / ".streamlit" / "secrets.toml"
-    if not secrets_path.is_file():
-        return
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib  # type: ignore[no-redef]
+def _load_env() -> None:
+    from config import load_env_file
 
-    with secrets_path.open("rb") as handle:
-        data = tomllib.load(handle)
-    for key, value in data.items():
-        if isinstance(value, str) and key not in os.environ:
-            os.environ[key] = value
+    load_env_file(ROOT / ".env")
 
 
 def main() -> int:
-    _load_secrets_from_toml()
+    _load_env()
     from auth import init_db
     from database import configure_database
     from observability import get_logger, setup_logging

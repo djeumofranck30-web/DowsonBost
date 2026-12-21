@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 from persistence import normalize_company_name
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,8 +36,3 @@ def test_student_control_locale_and_ui() -> None:
         assert en[key].strip(), key
     assert "{company}" in fr["job.apply_duplicate"]
     assert "ne postule pas" in fr["overview.student_plan"].lower()
-    source = app_source()
-    assert "control_center_counts" in source
-    assert "already_applied_to_company" in source
-    assert "applications_needing_followup" in source
-    assert "profile.search_mode" in source

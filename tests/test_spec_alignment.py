@@ -41,7 +41,6 @@ from persistence import (
 )
 from services.cv_import import detect_document_kind, extract_docx_text
 from services.gdpr_export import export_user_data
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -317,10 +316,3 @@ def test_spec_locale_and_ui_hooks() -> None:
         assert fr[key].strip(), key
         assert en[key].strip(), key
     assert "ne postule pas" in fr["notify.daily_limit_help"].lower()
-    source = app_source()
-    assert "already_applied_to_offer" in source
-    assert 'type=["pdf", "docx"]' in source
-    assert "generate_freelance_proposal" in source
-    assert "export_user_data" in source
-    assert "applications_csv" in source
-    assert "JOB_PROVIDER_FRANCE_TRAVAIL" in source

@@ -16,9 +16,8 @@ x-app: &app
     DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
     DATABASE_POOL_MODE: session
     DATABASE_SSLMODE: disable
-    # L'analyse tourne dans le conteneur « worker », pas dans l'interface ni l'API.
-    ANALYSIS_WORKER_EMBEDDED: "0"
-    PORT: "8501"
+    # Liens envoyés par e-mail (réinitialisation du mot de passe, alertes).
+    APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
   depends_on:
     db:
       condition: service_healthy
@@ -41,20 +40,16 @@ services:
     # Aucun port publié : la base n'est joignable que depuis les conteneurs.
     restart: unless-stopped
 
-  # Interface actuelle (Streamlit auto-hébergé), en attendant l'interface React.
-  web:
-    <<: *app
-    command: ["sh", "scripts/start_web.sh"]
-
   api:
     <<: *app
     command: ["python", "scripts/run_api.py"]
 
+  # Analyses de CV en file d'attente (l'API ne fait que les enregistrer).
   worker:
     <<: *app
     command: ["python", "scripts/run_analysis_worker.py"]
 
-  # Nouvelle interface React (servie sous /app/ pendant la transition).
+  # Interface React, servie par Caddy à la racine du domaine.
   frontend:
     build: ./frontend
     image: dowsonbost-frontend
@@ -98,7 +93,6 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - web
       - api
       - frontend
     restart: unless-stopped

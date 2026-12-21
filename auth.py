@@ -458,7 +458,7 @@ def request_password_reset_email(email: str) -> tuple[bool, str]:
     from config import get_app_base_url
     from email_service import send_password_reset_email
 
-    reset_url = f"{get_app_base_url()}/?reset_token={token}"
+    reset_url = f"{get_app_base_url()}/mot-de-passe-oublie?reset_token={token}"
     sent, send_msg = send_password_reset_email(email, reset_url)
     if sent:
         return True, t("auth.reset.email_sent")
@@ -844,7 +844,7 @@ def _row_flag(row: Any, key: str) -> bool:
 
 
 def user_is_admin(user: dict[str, Any] | None) -> bool:
-    """True only after a successful admin login against Streamlit secrets."""
+    """True only after a successful admin login against the configured admin accounts."""
     if not user:
         return False
     return bool(user.get("admin_authenticated"))
@@ -1023,7 +1023,7 @@ def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | Non
     if not accounts:
         return (
             False,
-            "Aucun administrateur configuré. Ajoutez ADMIN_EMAIL et ADMIN_PASSWORD dans les secrets Streamlit.",
+            "Aucun administrateur configuré. Ajoutez ADMIN_EMAIL et ADMIN_PASSWORD dans le fichier `.env` du serveur.",
             None,
         )
 

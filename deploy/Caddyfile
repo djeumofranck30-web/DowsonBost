@@ -5,19 +5,22 @@
 {$APP_DOMAIN} {
 	encode zstd gzip
 
-	# API sur la même origine pour la nouvelle interface : /api/auth/login → api:8000/auth/login
+	# Espace administrateur (page servie par l'API, qui appelle /api/admin/...).
+	handle /dashboard* {
+		reverse_proxy api:8000
+	}
+	handle /api/admin/* {
+		reverse_proxy api:8000
+	}
+
+	# API sur la même origine que l'interface : /api/auth/login → api:8000/auth/login
 	handle_path /api/* {
 		reverse_proxy api:8000
 	}
 
-	# Nouvelle interface React (en cours de construction).
-	handle /app* {
-		reverse_proxy frontend:80
-	}
-
-	# Interface actuelle (Streamlit) tant que la nouvelle n'est pas terminée.
+	# Interface React (fichiers statiques).
 	handle {
-		reverse_proxy web:8501
+		reverse_proxy frontend:80
 	}
 }
 

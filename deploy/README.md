@@ -13,8 +13,7 @@ choisissez simplement un datacenter en France ou dans l'UE.
 | Conteneur   | Rôle                                                                 |
 | ----------- | -------------------------------------------------------------------- |
 | `caddy`     | HTTPS automatique (Let's Encrypt), seul conteneur ouvert sur internet |
-| `web`       | Interface actuelle (Streamlit), sur `/` en attendant la nouvelle     |
-| `frontend`  | Nouvelle interface React, sur `/app/` pendant la transition          |
+| `frontend`  | Interface React (fichiers statiques), sur `/`                        |
 | `api`       | API REST FastAPI (`/docs` pour la documentation)                     |
 | `worker`    | Traite les analyses de CV en file d'attente                          |
 | `scheduler` | Recherche automatique planifiée (remplace GitHub Actions)            |
@@ -54,7 +53,7 @@ nano .env
 
 Remplissez au minimum `APP_DOMAIN`, `API_DOMAIN`, `APP_BASE_URL`,
 `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` et vos clés
-IA / moteurs d'emploi (les mêmes que dans les anciens secrets Streamlit).
+IA / moteurs d'emploi (reprenez les valeurs de vos anciens secrets Streamlit).
 Inutile de définir `DATABASE_URL` : docker-compose la construit tout seul.
 
 ## 4. Copier les données depuis Supabase (une seule fois)
@@ -81,9 +80,9 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Ouvrez `https://APP_DOMAIN` (interface actuelle) ou `https://APP_DOMAIN/app/`
-(nouvelle interface). L'API répond sur `https://API_DOMAIN/health` et, pour la
-nouvelle interface, sur `https://APP_DOMAIN/api/`.
+Ouvrez `https://APP_DOMAIN`. L'API répond sur `https://API_DOMAIN/health` et,
+pour l'interface, sur `https://APP_DOMAIN/api/`. L'espace administrateur est sur
+`https://APP_DOMAIN/dashboard`.
 
 ## Au quotidien
 

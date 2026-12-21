@@ -977,7 +977,7 @@ def _careerjet_failure_hint(
     ]
     if client_ip_raw and client_ip_raw != user_ip:
         lines.append(
-            f"IP visiteur brute ignorée (réseau privé Streamlit) : `{client_ip_raw}`"
+            f"IP visiteur brute ignorée (réseau privé) : `{client_ip_raw}`"
         )
     if blocked_ip:
         lines.append(
@@ -2625,7 +2625,7 @@ def test_jobteaser_connection(
 
 
 def provider_secrets_from_getter(get_secret: Callable[[str, str], str]) -> dict[str, str]:
-    """Collect provider credentials from a Streamlit-style get_secret helper."""
+    """Collect provider credentials from a get_secret helper."""
     return {
         "adzuna_app_id": get_secret("ADZUNA_APP_ID", ""),
         "adzuna_app_key": get_secret("ADZUNA_APP_KEY", ""),

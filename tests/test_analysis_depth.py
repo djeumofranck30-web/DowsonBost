@@ -9,7 +9,6 @@ from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL, ANALYSIS_DEPT
 from i18n import _load_locale_file, analysis_depth_label
 from persistence import init_persistence_tables
 from services.analysis_queue import enqueue_analysis_job, get_analysis_job
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,14 +81,6 @@ def test_enqueue_stores_depth_pool_and_top(sqlite_db) -> None:
     assert int(stored["matching_top"]) == 100
 
 
-def test_ui_starts_analysis_immediately() -> None:
-    source = app_source()
-    assert "kick_embedded_analysis_worker()" in source
-    worker = (ROOT / "services/analysis_worker.py").read_text(encoding="utf-8")
-    assert "def kick_embedded_analysis_worker" in worker
-    assert "idle_sleep: float = 2.0" in worker
-
-
 def test_matching_keeps_only_requested_best_subset() -> None:
     source = (ROOT / "services/pipeline.py").read_text(encoding="utf-8")
     start = source.index("def build_matching_results(")
@@ -99,7 +90,7 @@ def test_matching_keeps_only_requested_best_subset() -> None:
 
 
 def test_display_limit_follows_selected_depth() -> None:
-    from app import cap_results_to_requested_best, matching_display_limit
+    from services.pipeline import cap_results_to_requested_best, matching_display_limit
 
     assert matching_display_limit({"analysis_depth": "rapide"}) == 25
     assert matching_display_limit({"analysis_depth": "standard"}) == 60
@@ -241,12 +232,3 @@ def test_enqueue_etendu_stores_150_offers(sqlite_db) -> None:
     assert stored["analysis_depth"] == "etendu"
     assert int(stored["matching_pool"]) == 150
     assert int(stored["matching_top"]) == 150
-
-
-def test_analysis_page_caps_to_requested_best() -> None:
-    body = app_source()
-    start = body.index("def render_analysis_results(")
-    end = body.index("def init_session_state(", start)
-    fn = body[start:end]
-    assert "cap_results_to_requested_best(" in fn
-    assert "_paged_items(" not in fn

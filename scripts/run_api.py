@@ -13,4 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 if __name__ == "__main__":
+    from config import load_env_file
+
+    load_env_file(ROOT / ".env")
     uvicorn.run("api.main:app", host="0.0.0.0", port=8000, reload=False)

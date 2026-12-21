@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run scheduled job searches for all due users (cron / GitHub Actions)."""
+"""Run scheduled job searches for all due users (called by scripts/run_scheduler.py)."""
 
 from __future__ import annotations
 
@@ -11,24 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def _load_secrets_from_toml() -> None:
-    secrets_path = ROOT / ".streamlit" / "secrets.toml"
-    if not secrets_path.is_file():
-        return
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        import tomli as tomllib  # type: ignore[no-redef]
+def _load_env() -> None:
+    from config import load_env_file
 
-    with secrets_path.open("rb") as handle:
-        data = tomllib.load(handle)
-    for key, value in data.items():
-        if isinstance(value, str) and key not in os.environ:
-            os.environ[key] = value
+    load_env_file(ROOT / ".env")
 
 
 def main() -> int:
-    _load_secrets_from_toml()
+    _load_env()
     from auth import get_user_by_id, init_db
     from constants import ANALYSIS_DEPTH_POOL, ANALYSIS_DEPTH_TOP
     from database import configure_database
