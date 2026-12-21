@@ -8,7 +8,17 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, status
 
 from france_geo import FRANCE_REGIONS, fetch_commune_names
-from i18n import experience_label, job_age_label, sector_label
+from config import get_secret
+from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL
+from i18n import analysis_depth_label, experience_label, job_age_label, sector_label, t
+from job_providers import (
+    JOB_PROVIDER_ALL,
+    JOB_PROVIDER_LABELS,
+    configured_providers,
+    default_job_provider,
+    provider_secrets_from_getter,
+)
+from persistence import APPLICATION_STATUSES
 from job_filters import (
     CONTRACT_TYPES,
     EXPERIENCE_LEVELS,
@@ -39,6 +49,32 @@ def form_options(lang: str = Query("fr", min_length=2, max_length=8)) -> dict[st
         "countries": list(COUNTRY_OPTIONS),
         "languages": ["fr", "en"],
         "lang": lang,
+        "application_statuses": [
+            {"value": status_key, "label": t(f"status.{status_key}")} for status_key in APPLICATION_STATUSES
+        ],
+    }
+
+
+@router.get("/meta/analysis")
+def analysis_options() -> dict[str, Any]:
+    """Job search engines configured on this server and analysis depths."""
+    secrets = provider_secrets_from_getter(get_secret)
+    available = configured_providers(secrets=secrets)
+    providers = ([JOB_PROVIDER_ALL] if len(available) > 1 else []) + available
+    return {
+        "providers": [
+            {"value": key, "label": JOB_PROVIDER_LABELS.get(key, key)} for key in providers
+        ],
+        "default_provider": default_job_provider(secrets=secrets),
+        "depths": [
+            {
+                "value": depth,
+                "label": analysis_depth_label(depth),
+                "offers": ANALYSIS_DEPTH_POOL[depth],
+            }
+            for depth in ANALYSIS_DEPTH_OPTIONS
+        ],
+        "default_depth": "standard",
     }
 
 

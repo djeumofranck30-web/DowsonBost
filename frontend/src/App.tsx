@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
+import { AnalysisPage } from "./pages/AnalysisPage";
+import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ComingSoonPage } from "./pages/ComingSoonPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -31,7 +33,8 @@ export function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="profil" element={<ProfilePage />} />
-        <Route path="analyse" element={<ComingSoonPage title="Analyse de CV" />} />
+        <Route path="analyse" element={<AnalysisPage />} />
+        <Route path="analyse/:id" element={<AnalysisResultsPage />} />
         <Route path="candidatures" element={<ComingSoonPage title="Candidatures" />} />
         <Route path="historique" element={<ComingSoonPage title="Historique" />} />
         <Route path="support" element={<ComingSoonPage title="Support" />} />
