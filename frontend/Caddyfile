@@ -1,0 +1,14 @@
+# Internal static server for the React build (behind the main Caddy).
+# Vite builds with base /app/ ; unknown paths fall back to index.html (SPA routes).
+:80 {
+	encode zstd gzip
+	redir /app /app/
+	handle_path /app/* {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

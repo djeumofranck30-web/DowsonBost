@@ -34,4 +34,5 @@ def test_container_starts_streamlit_on_all_interfaces():
 def test_caddy_serves_app_and_api_domains():
     caddy = (ROOT / "deploy/Caddyfile").read_text(encoding="utf-8")
     assert "{$APP_DOMAIN}" in caddy and "reverse_proxy web:8501" in caddy
+    assert "handle_path /api/*" in caddy and "reverse_proxy frontend:80" in caddy
     assert "{$API_DOMAIN}" in caddy and "reverse_proxy api:8000" in caddy

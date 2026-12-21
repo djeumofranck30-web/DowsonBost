@@ -24,6 +24,18 @@ streamlit run app.py
 FastAPI reste disponible pour un vrai backend séparé, seulement
 si vous définissez `API_BASE_URL`. Sans cette variable, l'API n'est pas démarrée.
 
+## Nouvelle interface (React)
+
+L'interface est en cours de réécriture en React (Vite + TypeScript) dans
+`frontend/`, branchée sur l'API FastAPI. Pendant la transition elle est servie
+sous `/app/`.
+
+```bash
+python scripts/run_api.py          # API sur :8000
+cd frontend && npm install && npm run dev   # http://localhost:5173/app/
+npm test                           # tests de l'interface
+```
+
 ## API REST
 
 ```bash

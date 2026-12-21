@@ -13,7 +13,8 @@ choisissez simplement un datacenter en France ou dans l'UE.
 | Conteneur   | Rôle                                                                 |
 | ----------- | -------------------------------------------------------------------- |
 | `caddy`     | HTTPS automatique (Let's Encrypt), seul conteneur ouvert sur internet |
-| `web`       | Interface actuelle (Streamlit, en attendant l'interface React)       |
+| `web`       | Interface actuelle (Streamlit), sur `/` en attendant la nouvelle     |
+| `frontend`  | Nouvelle interface React, sur `/app/` pendant la transition          |
 | `api`       | API REST FastAPI (`/docs` pour la documentation)                     |
 | `worker`    | Traite les analyses de CV en file d'attente                          |
 | `scheduler` | Recherche automatique planifiée (remplace GitHub Actions)            |
@@ -80,7 +81,9 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Ouvrez `https://APP_DOMAIN` ; l'API répond sur `https://API_DOMAIN/health`.
+Ouvrez `https://APP_DOMAIN` (interface actuelle) ou `https://APP_DOMAIN/app/`
+(nouvelle interface). L'API répond sur `https://API_DOMAIN/health` et, pour la
+nouvelle interface, sur `https://APP_DOMAIN/api/`.
 
 ## Au quotidien
 

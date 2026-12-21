@@ -1,0 +1,47 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { get } from "../api/client";
+import type { Workspace } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+
+const NAV = [
+  { to: "/", label: "Tableau de bord", end: true },
+  { to: "/analyse", label: "Analyse de CV" },
+  { to: "/candidatures", label: "Candidatures" },
+  { to: "/historique", label: "Historique" },
+  { to: "/support", label: "Support" },
+  { to: "/profil", label: "Profil" },
+];
+
+export function useWorkspace() {
+  return useQuery({ queryKey: ["workspace"], queryFn: () => get<Workspace>("/me/workspace") });
+}
+
+export function Layout() {
+  const { user, logout } = useAuth();
+  const workspace = useWorkspace();
+  const unread = workspace.data?.support_unread ?? 0;
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">DowsonBost</div>
+        <div className="sidebar-user">{user?.full_name}</div>
+        <nav>
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
+              {item.label}
+              {item.to === "/support" && unread > 0 ? <span className="badge">{unread}</span> : null}
+            </NavLink>
+          ))}
+        </nav>
+        <button type="button" className="nav-link nav-logout" onClick={logout}>
+          Se déconnecter
+        </button>
+      </aside>
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

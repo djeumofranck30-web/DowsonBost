@@ -1,0 +1,87 @@
+import { useQuery } from "@tanstack/react-query";
+import { get } from "../api/client";
+import type { FormOptions } from "../api/types";
+import { Field, Select, TextInput } from "./ui";
+
+export interface SearchValues {
+  target_job_title: string;
+  contract_type: string;
+  experience_level: string;
+  target_sectors: string[];
+  job_max_age_days: number;
+}
+
+export function useFormOptions() {
+  return useQuery({ queryKey: ["meta", "options"], queryFn: () => get<FormOptions>("/meta/options"), staleTime: Infinity });
+}
+
+/** Job title, contract, experience, sectors and offer age — shared by sign-up and profile. */
+export function SearchFields({ value, onChange }: { value: SearchValues; onChange: (value: SearchValues) => void }) {
+  const options = useFormOptions().data;
+  const set = <K extends keyof SearchValues>(key: K, v: SearchValues[K]) => onChange({ ...value, [key]: v });
+
+  function toggleSector(sector: string) {
+    set(
+      "target_sectors",
+      value.target_sectors.includes(sector)
+        ? value.target_sectors.filter((s) => s !== sector)
+        : [...value.target_sectors, sector],
+    );
+  }
+
+  return (
+    <div className="stack">
+      <Field label="Poste visé">
+        <TextInput
+          required
+          minLength={2}
+          placeholder="ex. Développeur Python"
+          value={value.target_job_title}
+          onChange={(e) => set("target_job_title", e.target.value)}
+        />
+      </Field>
+      <div className="grid-2">
+        <Field label="Contrat">
+          <Select value={value.contract_type} onChange={(e) => set("contract_type", e.target.value)}>
+            {(options?.contract_types ?? [value.contract_type]).map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Expérience">
+          <Select value={value.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
+            {(options?.experience_levels ?? [{ value: value.experience_level, label: value.experience_level }]).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <Field label="Offres publiées depuis">
+        <Select value={value.job_max_age_days} onChange={(e) => set("job_max_age_days", Number(e.target.value))}>
+          {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: `${value.job_max_age_days} j` }]).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Secteurs (facultatif)" group>
+        <div className="chips">
+          {(options?.sectors ?? []).map((s) => (
+            <button
+              type="button"
+              key={s.value}
+              className={`chip ${value.target_sectors.includes(s.value) ? "chip-on" : ""}`}
+              aria-pressed={value.target_sectors.includes(s.value)}
+              onClick={() => toggleSector(s.value)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </Field>
+    </div>
+  );
+}

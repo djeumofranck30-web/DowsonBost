@@ -1,0 +1,85 @@
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+
+interface FieldProps {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  /** Several controls (chips, a list…): a <fieldset> instead of a <label>. */
+  group?: boolean;
+}
+
+export function Field({ label, hint, children, group = false }: FieldProps) {
+  if (group) {
+    return (
+      <fieldset className="field">
+        <legend className="field-label">{label}</legend>
+        {children}
+        {hint ? <span className="field-hint">{hint}</span> : null}
+      </fieldset>
+    );
+  }
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      {children}
+      {hint ? <span className="field-hint">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className="input" {...props} />;
+}
+
+export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className="input" rows={4} {...props} />;
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className="input" {...props} />;
+}
+
+export function Alert({ kind = "error", children }: { kind?: "error" | "success" | "info"; children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <div className={`alert alert-${kind}`} role={kind === "error" ? "alert" : "status"}>
+      {children}
+    </div>
+  );
+}
+
+export function Button({
+  variant = "primary",
+  busy = false,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger"; busy?: boolean }) {
+  return (
+    <button className={`btn btn-${variant}`} disabled={busy || props.disabled} {...props}>
+      {busy ? "…" : children}
+    </button>
+  );
+}
+
+export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="card">
+      {title || actions ? (
+        <header className="card-head">
+          {title ? <h2>{title}</h2> : <span />}
+          {actions}
+        </header>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="checkbox">
+      <input type="checkbox" {...props} />
+      <span>{label}</span>
+    </label>
+  );
+}
