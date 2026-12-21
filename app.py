@@ -6299,10 +6299,10 @@ def main() -> None:
         st.error("**Configuration base de données incorrecte.**")
         st.code(str(exc))
         st.markdown(
-            "**Corrigez vos secrets Streamlit ainsi :**\n\n"
-            "```toml\n"
-            'DATABASE_URL = "postgresql://postgres.xxxxx@aws-0-eu-west-3.pooler.supabase.com:6543/postgres"\n'
-            'DATABASE_PASSWORD = "votre_mot_de_passe"\n'
+            "**Corrigez le fichier `.env` du serveur ainsi :**\n\n"
+            "```\n"
+            "DATABASE_URL=postgresql://dowsonbost@db:5432/dowsonbost\n"
+            "DATABASE_PASSWORD=votre_mot_de_passe\n"
             "```\n\n"
             "Ne mettez **jamais** le mot de passe dans DATABASE_URL si il contient `@`, `#`, `!`, etc."
         )
@@ -6313,18 +6313,17 @@ def main() -> None:
         if get_secret("DATABASE_URL"):
             st.info(database_connection_hint(exc))
             st.markdown(
-                "**Format recommandé (Streamlit Secrets) :**\n\n"
-                "```toml\n"
-                'DATABASE_URL = "postgresql://postgres.xxxxx@aws-0-eu-west-3.pooler.supabase.com:6543/postgres"\n'
-                'DATABASE_PASSWORD = "votre_mot_de_passe_supabase"\n'
+                "**Format recommandé (fichier `.env`) :**\n\n"
+                "```\n"
+                "DATABASE_URL=postgresql://dowsonbost@db:5432/dowsonbost\n"
+                "DATABASE_PASSWORD=votre_mot_de_passe\n"
                 "```\n\n"
-                "Copiez l'URL depuis Supabase → **Connect** → **Transaction pooler** (port 6543), "
-                "sans le mot de passe dans l'URL."
+                "Mettez le mot de passe dans DATABASE_PASSWORD, pas dans l'URL."
             )
         else:
             st.warning(
                 "DATABASE_URL absent — l'app utilise SQLite local (comptes non conservés en production). "
-                "Ajoutez l'URL PostgreSQL Supabase dans les secrets."
+                "Ajoutez DATABASE_URL (PostgreSQL) dans le fichier .env du serveur."
             )
         return
 

@@ -346,3 +346,20 @@ def test_session_pooler_keeps_connection_open(monkeypatch):
         pass
     assert fake.closed is False
     assert fake.commits == 1
+
+
+def test_self_hosted_postgres_sslmode_from_env(monkeypatch):
+    from database import normalize_database_url, postgres_connect_kwargs
+
+    monkeypatch.setenv("DATABASE_SSLMODE", "disable")
+    url = normalize_database_url("postgresql://dowsonbost@db:5432/dowsonbost", "secret")
+    assert "sslmode=disable" in url
+    assert postgres_connect_kwargs(url)["sslmode"] == "disable"
+
+
+def test_postgres_sslmode_defaults_to_prefer(monkeypatch):
+    from database import normalize_database_url, postgres_connect_kwargs
+
+    monkeypatch.delenv("DATABASE_SSLMODE", raising=False)
+    url = normalize_database_url("postgresql://dowsonbost@db:5432/dowsonbost", "secret")
+    assert postgres_connect_kwargs(url)["sslmode"] == "prefer"

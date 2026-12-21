@@ -11,3 +11,4 @@ data/*
 !data/country_location_aliases.json
 !data/world_cities/
 !data/world_cities/**
+backups/

@@ -982,17 +982,17 @@ def _careerjet_failure_hint(
     if blocked_ip:
         lines.append(
             f"IP **serveur** refusée par Careerjet : `{blocked_ip}` "
-            "(c'est l'adresse de sortie Streamlit Cloud, pas votre PC)."
+            "(c'est l'adresse de sortie du serveur, pas votre PC)."
         )
     lines.extend(
         [
             "",
             "**À faire sur [optioncarriere.com/partners/api](https://www.optioncarriere.com/partners/api) :**",
             f"1. Autoriser / whitelister l'IP serveur `{blocked_ip or server_ip or '?'}`",
-            f"2. Vérifier que le referer enregistré = `{referer}` (URL Streamlit exacte)",
-            "3. Dans secrets.toml : `CAREERJET_REFERER = \"https://votre-app.streamlit.app/\"`",
+            f"2. Vérifier que le referer enregistré = `{referer}` (URL exacte de l'appli)",
+            "3. Dans le fichier .env : `CAREERJET_REFERER=https://votre-domaine.fr/`",
             "",
-            "Note : Streamlit Cloud peut changer d'IP — contactez Careerjet si le blocage persiste.",
+            "Note : si l'IP du serveur change, mettez-la à jour chez Careerjet.",
         ]
     )
     return "\n".join(lines)

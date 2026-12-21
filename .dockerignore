@@ -14,3 +14,4 @@ tests
 .vscode
 *.md
 !README.md
+backups

@@ -13,16 +13,15 @@ Plateforme de recherche d'emploi et matching CV par intelligence artificielle.
 
 ## Lancer l'application
 
-Sur Streamlit Cloud, **ne mettez pas** `API_BASE_URL`. Streamlit parle
-directement à Postgres (un clic = une connexion, pas un aller-retour HTTP).
-C'est le mode le plus rapide.
+En local (développement), sans `DATABASE_URL` l'appli utilise SQLite. Ne
+mettez pas `API_BASE_URL` : l'interface parle directement à la base.
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-FastAPI reste disponible pour un vrai backend séparé (Docker / Fly), seulement
+FastAPI reste disponible pour un vrai backend séparé, seulement
 si vous définissez `API_BASE_URL`. Sans cette variable, l'API n'est pas démarrée.
 
 ## API REST
@@ -44,9 +43,9 @@ Routes utiles pour l'UI :
 
 ## Espace administrateur
 
-URL Streamlit Cloud : `https://dowsonbost.streamlit.app/dashboard`
+URL : `https://VOTRE_DOMAINE/dashboard`
 
-Ajoutez **l'e-mail et le mot de passe admin** dans les secrets Streamlit Cloud (Settings → Secrets). Seuls ces identifiants ouvrent le dashboard :
+Ajoutez **l'e-mail et le mot de passe admin** dans le fichier `.env` du serveur. Seuls ces identifiants ouvrent le dashboard :
 
 ```toml
 ADMIN_EMAIL = "vous@votre-domaine.com"
@@ -71,7 +70,7 @@ ADMIN_EMAILS = ["vous@domaine.com", "autre@domaine.com"]
 ADMIN_PASSWORDS = ["$2b$12$...hash-1...", "$2b$12$...hash-2..."]
 ```
 
-Ce mot de passe admin est indépendant des comptes candidats. Après modification des secrets, faites un **Reboot** de l'application.
+Ce mot de passe admin est indépendant des comptes candidats. Après modification de `.env`, relancez avec `docker compose up -d`.
 
 Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature) et supprimer un compte. Le panneau **Configuration & tests** est aussi réservé à cet espace.
 
@@ -83,92 +82,20 @@ Si vous lancez l'API (`python scripts/run_api.py`), le même espace est servi su
 python -m pytest tests/
 ```
 
-## Héberger à Paris (Union européenne)
+## Héberger DowsonBost
 
-Vous vivez à Paris : **l'appli et la base tournent à Paris**, pas à Londres (hors UE) ni aux États-Unis (Streamlit Cloud).
-
-| Élément | Aujourd'hui | Cible Paris |
-| --- | --- | --- |
-| Application | Streamlit Cloud (souvent USA) | Fly.io **Paris CDG** (`cdg`) |
-| Base Postgres | Supabase **Londres** (`eu-west-2`) | Nouveau projet Supabase **Paris** (`eu-west-3`) |
-
-Les appels IA (Groq, Gemini, OpenAI) et Adzuna/Jooble restent chez ces fournisseurs — on ne peut pas les déplacer. Comptes, CV, analyses et pages sont servis depuis Paris.
-
-### 1. Recréer la base à Paris
-
-Supabase ne permet pas de changer la région d'un projet. Il faut un **nouveau** projet :
-
-1. [supabase.com](https://supabase.com) → New project → région **West EU (Paris)** / `eu-west-3`
-2. Connect → **Session pooler** (port **5432**)
-3. Exportez l'ancien projet (SQL Editor ou `pg_dump`) et importez-le dans le nouveau
-4. Mettez à jour `DATABASE_URL` / `DATABASE_PASSWORD`
-
-### 2. Lancer l'appli à Paris — Fly.io `cdg`
-
-Fly demande **une carte bancaire** (même pour un petit usage). Sans carte, le bouton reste bloqué.
-
-**Écran GitHub (celui que tu as déjà ouvert) :**
-
-1. Carte : https://fly.io/dashboard → ajoute un moyen de paiement
-2. Dépôt `DowsonBost`, branche `main`, région **CDG – Paris**
-3. **Mémoire : 2 Go** — pas 256 Mo (sinon l’app plante)
-4. **Port interne : 8501**
-5. **Postgres géré : décoché** (on garde Supabase Paris)
-6. Variables d’environnement (les mêmes que Streamlit Cloud) :
-
-```
-DATABASE_URL=postgresql://postgres.VOTRE_REF_PROJET@aws-1-eu-west-3.pooler.supabase.com:6543/postgres
-DATABASE_PASSWORD=ton_mot_de_passe_supabase_paris
-DATABASE_POOL_MODE=session
-GROQ_API_KEY=...
-GEMINI_API_KEY=...
-ADZUNA_APP_ID=...
-ADZUNA_APP_KEY=...
-ADMIN_EMAIL=...
-ADMIN_PASSWORD=...
-APP_BASE_URL=https://dowsonbost.fly.dev
-```
-
-`DATABASE_POOL_MODE=session` est déjà dans `fly.toml` : même si l’URL est en `:6543`, l’app passe sur le port **5432**.
-
-7. Déploie, ouvre l’URL `*.fly.dev`, teste une connexion.
-
-**En ligne de commande :**
-
-1. Installez le CLI : https://fly.io/docs/flyctl/install/
-2. `fly auth login`
-3. Dans ce dépôt : `fly launch --copy-config --no-deploy`  
-   Si le nom `dowsonbost` est pris, changez `app` dans `fly.toml`.
-4. Recopiez les secrets :
+L'appli s'auto-héberge avec Docker sur n'importe quel serveur Linux (OVH,
+Hetzner, Scaleway…) : interface, API, worker d'analyse, recherche planifiée,
+PostgreSQL, sauvegardes et HTTPS automatique. Streamlit Cloud, Fly.io et
+Supabase ne sont plus utilisés.
 
 ```bash
-fly secrets set \
-  DATABASE_URL="postgresql://postgres.VOTRE_REF_PROJET@aws-1-eu-west-3.pooler.supabase.com:6543/postgres" \
-  DATABASE_PASSWORD="..." \
-  APP_BASE_URL="https://dowsonbost.fly.dev" \
-  GROQ_API_KEY="..." \
-  GEMINI_API_KEY="..." \
-  ADZUNA_APP_ID="..." \
-  ADZUNA_APP_KEY="..." \
-  ADMIN_EMAIL="..." \
-  ADMIN_PASSWORD="..."
-```
-
-5. `fly deploy`
-
-La machine **ne s’arrête pas** (`auto_stop_machines = "off"`, `min_machines_running = 1`). Streamlit Cloud peut rester en secours jusqu’au basculement.
-
-### 3. Alternative — VPS OVH en France (Docker)
-
-Fly `cdg` est à Paris. Un VPS OVH (Gravelines / Roubaix / Strasbourg) reste en France si vous préférez un hébergeur français.
-
-```bash
-# Créez un fichier .env avec les mêmes KEY=value que les secrets Streamlit
+cp deploy/.env.example .env   # puis remplissez .env
 docker compose up -d --build
 ```
 
-L'analyse CV et les appels Adzuna / Jooble / IA restent limités par ces APIs : changer d'hébergeur accélère surtout **la navigation** (chargement des pages, clics, tableau de bord).
-
+Guide complet (DNS, copie des données depuis Supabase, sauvegardes) :
+[deploy/README.md](deploy/README.md).
 
 ## Configuration
 
