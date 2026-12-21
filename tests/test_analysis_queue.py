@@ -19,6 +19,7 @@ from services.analysis_queue import (
     get_latest_analysis_job,
 )
 from services.analysis_worker import process_next_analysis_job
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -276,7 +277,7 @@ def test_worker_marks_empty_pipeline_as_failed(sqlite_db):
 
 
 def test_analysis_ui_enqueues_instead_of_blocking():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     fn = source[
         source.index("def render_cv_analysis(") : source.index("def render_config_tests_panel")
     ]
@@ -288,7 +289,7 @@ def test_analysis_ui_enqueues_instead_of_blocking():
 
 
 def test_progress_ui_hides_ticket_number():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     start = source.index("def _render_analysis_job_progress(")
     end = source.index("def _format_history_datetime(", start)
     body = source[start:end]

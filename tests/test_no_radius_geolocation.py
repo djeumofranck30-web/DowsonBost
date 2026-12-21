@@ -9,6 +9,7 @@ from job_filters import (
     apply_strict_job_filters,
     normalize_geo_filter_mode,
 )
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -72,7 +73,7 @@ def test_analysis_filter_never_calls_nominatim() -> None:
 
 
 def test_ui_and_filters_drop_radius_controls() -> None:
-    app = _read("app.py")
+    app = app_source()
     filters = _read("job_filters.py")
     assert "register_wiz_radius" not in app
     assert 't("profile.radius")' not in app

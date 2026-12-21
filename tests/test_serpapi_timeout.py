@@ -80,13 +80,13 @@ def test_fusion_keeps_wttj_when_serpapi_times_out(monkeypatch) -> None:
             return [wttj_job]
         raise _timeout()
 
-    monkeypatch.setattr("app.search_jobs", fake_search)
+    monkeypatch.setattr("services.job_search.search_jobs", fake_search)
     monkeypatch.setattr(
-        "app.configured_providers",
+        "services.job_search.configured_providers",
         lambda secrets=None: ["wttj", "indeed", "serpapi"],
     )
     monkeypatch.setattr(
-        "app.provider_secrets_from_getter",
+        "services.job_search.provider_secrets_from_getter",
         lambda getter: {"serpapi_api_key": "k"},
     )
 
@@ -103,7 +103,7 @@ def test_fusion_keeps_wttj_when_serpapi_times_out(monkeypatch) -> None:
 def test_single_provider_fallback_survives_serpapi_timeout(monkeypatch) -> None:
     from app import search_jobs_with_fallback
 
-    monkeypatch.setattr("app.search_jobs", lambda *args, **kwargs: (_ for _ in ()).throw(_timeout()))
+    monkeypatch.setattr("services.job_search.search_jobs", lambda *args, **kwargs: (_ for _ in ()).throw(_timeout()))
     result = search_jobs_with_fallback("serpapi", "python", "Paris", "France")
     assert result["jobs"] == []
     assert result["strategy"] == "aucune"

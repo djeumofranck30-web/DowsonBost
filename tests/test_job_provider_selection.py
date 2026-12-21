@@ -15,6 +15,7 @@ from job_providers import (
     selected_job_providers,
     uses_provider_fusion,
 )
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +46,7 @@ def test_selected_job_providers_keeps_subset_and_can_drop_career() -> None:
 
 
 def test_sidebar_uses_dropdown_for_job_engines() -> None:
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     render_app = source.split("def render_app()", 1)[1].split("def main()", 1)[0]
     assert "st.multiselect(" not in render_app
     assert "render_job_provider_picker(" in render_app

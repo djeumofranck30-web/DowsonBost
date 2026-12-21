@@ -1,0 +1,56 @@
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+from services import runtime
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_session_state_outside_streamlit_is_per_thread_dict():
+    state = runtime.session_state()
+    state.llm_backend_active = "groq"
+    assert runtime.session_state().get("llm_backend_active") == "groq"
+    state.pop("llm_backend_active", None)
+    assert runtime.request_headers() == {}
+
+
+def test_memory_cache_respects_ttl_and_copies():
+    calls = {"n": 0}
+
+    @runtime._memory_cache(60, copy_result=True)
+    def compute(value):
+        calls["n"] += 1
+        return {"value": value}
+
+    first = compute(1)
+    first["value"] = 99
+    assert compute(1) == {"value": 1}
+    assert calls["n"] == 1
+    compute.clear()
+    compute(1)
+    assert calls["n"] == 2
+
+
+def test_business_services_import_without_streamlit():
+    code = textwrap.dedent(
+        """
+        import builtins, sys
+        real = builtins.__import__
+        def guard(name, *args, **kwargs):
+            if name == "streamlit" or name.startswith("streamlit."):
+                raise ImportError("streamlit blocked")
+            return real(name, *args, **kwargs)
+        builtins.__import__ = guard
+        import services.pipeline, services.llm, services.job_search
+        import services.cv_analysis, services.cv_extraction
+        assert not any(m.startswith("streamlit") for m in sys.modules)
+        print("ok")
+        """
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=120
+    )
+    assert result.returncode == 0, result.stderr
+    assert "ok" in result.stdout

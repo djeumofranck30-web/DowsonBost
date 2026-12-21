@@ -19,6 +19,7 @@ from job_providers import (
     search_jobs_serpapi_google_jobs,
     serpapi_quota_exhausted,
 )
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -138,13 +139,13 @@ def test_fusion_queries_all_selected_engines_together(monkeypatch) -> None:
             return [serp_job]
         return []
 
-    monkeypatch.setattr("app.search_jobs", fake_search)
+    monkeypatch.setattr("services.job_search.search_jobs", fake_search)
     monkeypatch.setattr(
-        "app.configured_providers",
+        "services.job_search.configured_providers",
         lambda secrets=None: ["wttj", "indeed", "serpapi"],
     )
     monkeypatch.setattr(
-        "app.provider_secrets_from_getter",
+        "services.job_search.provider_secrets_from_getter",
         lambda getter: {"serpapi_api_key": "k"},
     )
 
@@ -182,13 +183,13 @@ def test_fusion_uses_serpapi_when_free_engines_are_empty(monkeypatch) -> None:
             return [serp_job]
         return []
 
-    monkeypatch.setattr("app.search_jobs", fake_search)
+    monkeypatch.setattr("services.job_search.search_jobs", fake_search)
     monkeypatch.setattr(
-        "app.configured_providers",
+        "services.job_search.configured_providers",
         lambda secrets=None: ["wttj", "indeed"],
     )
     monkeypatch.setattr(
-        "app.provider_secrets_from_getter",
+        "services.job_search.provider_secrets_from_getter",
         lambda getter: {"serpapi_api_key": "k"},
     )
 
@@ -222,13 +223,13 @@ def test_fusion_skips_serpapi_when_quota_already_exhausted(monkeypatch) -> None:
             return [wttj_job]
         return [{"title": "should-not-run", "url": "https://indeed.test/x"}]
 
-    monkeypatch.setattr("app.search_jobs", fake_search)
+    monkeypatch.setattr("services.job_search.search_jobs", fake_search)
     monkeypatch.setattr(
-        "app.configured_providers",
+        "services.job_search.configured_providers",
         lambda secrets=None: ["wttj", "indeed", "serpapi"],
     )
     monkeypatch.setattr(
-        "app.provider_secrets_from_getter",
+        "services.job_search.provider_secrets_from_getter",
         lambda getter: {"serpapi_api_key": "k"},
     )
 
@@ -257,9 +258,7 @@ def test_pipeline_notice_locale_keys_exist() -> None:
 def test_pipeline_appends_serpapi_exhausted_notice() -> None:
     from pathlib import Path as _Path
 
-    app_src = _Path(__file__).resolve().parents[1].joinpath("app.py").read_text(
-        encoding="utf-8"
-    )
+    app_src = app_source()
     assert "reset_serpapi_quota_state()" in app_src
     assert "pipeline.serpapi_exhausted" in app_src
     assert "provider_uses_serpapi" in app_src

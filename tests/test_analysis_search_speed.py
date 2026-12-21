@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from constants import GEMINI_MODELS_CACHE_TTL_SEC, SEARCH_PROVIDER_MAX_WORKERS
 from job_providers import WTTJ_MAX_JOBS, WTTJ_MAX_PAGES
+from app_source import app_source
 
 
 def test_wttj_defaults_do_not_paginate_hundreds_of_pages() -> None:
@@ -18,7 +19,7 @@ def test_wttj_defaults_do_not_paginate_hundreds_of_pages() -> None:
 def test_fusion_queries_providers_in_parallel() -> None:
     from pathlib import Path
 
-    source = Path(__file__).resolve().parents[1].joinpath("app.py").read_text(encoding="utf-8")
+    source = app_source()
     start = source.index("def _search_all_providers_with_fallback(")
     end = source.index("def search_jobs_adzuna(", start)
     body = source[start:end]
@@ -49,8 +50,8 @@ def test_title_search_stops_when_pool_is_already_filled(monkeypatch) -> None:
             "providers_used": ["wttj"],
         }
 
-    monkeypatch.setattr("app._search_jobs_at_country_locations", fake_country_search)
-    monkeypatch.setattr("app._with_company_career_sites", lambda result, **kwargs: result)
+    monkeypatch.setattr("services.job_search._search_jobs_at_country_locations", fake_country_search)
+    monkeypatch.setattr("services.job_search._with_company_career_sites", lambda result, **kwargs: result)
 
     result = search_jobs_for_profile(
         "wttj",
@@ -96,8 +97,8 @@ def test_search_continues_until_filtered_depth_target(monkeypatch) -> None:
             "providers_used": ["wttj"],
         }
 
-    monkeypatch.setattr("app._search_jobs_at_country_locations", fake_country_search)
-    monkeypatch.setattr("app._with_company_career_sites", lambda result, **kwargs: result)
+    monkeypatch.setattr("services.job_search._search_jobs_at_country_locations", fake_country_search)
+    monkeypatch.setattr("services.job_search._with_company_career_sites", lambda result, **kwargs: result)
 
     result = search_jobs_for_profile(
         "wttj",
@@ -122,7 +123,7 @@ def test_search_continues_until_filtered_depth_target(monkeypatch) -> None:
 
 
 def test_gemini_model_list_is_cached(monkeypatch) -> None:
-    import app as app_mod
+    import services.llm as app_mod
 
     app_mod._GEMINI_MODELS_CACHE.clear()
     calls = {"n": 0}

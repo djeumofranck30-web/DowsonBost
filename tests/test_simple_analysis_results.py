@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,7 +14,7 @@ def _read(path: str) -> str:
 
 
 def _analysis_results_fn() -> str:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def render_analysis_results(")
     end = source.index("def init_session_state(", start)
     return source[start:end]
@@ -39,7 +40,7 @@ def test_analysis_results_use_simple_rows_not_full_cards() -> None:
 
 
 def test_dashboard_still_renders_full_job_cards() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def render_dashboard_page(")
     end = source.index("def render_notification_settings(", start)
     body = source[start:end]
@@ -50,7 +51,7 @@ def test_dashboard_still_renders_full_job_cards() -> None:
 
 
 def test_finished_analysis_selects_dashboard_analysis() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def _sync_analysis_job_into_session(")
     end = source.index("def _enqueue_user_analysis_error(", start)
     body = source[start:end]
@@ -102,10 +103,10 @@ def test_simple_job_row_styles_exist() -> None:
     assert ".job-match-card-simple" in css
     assert ".job-card-company" in css
     assert ".job-card-tag" in css
-    assert "render_simple_job_row" in _read("app.py")
-    assert "job-match-card-simple" in _read("app.py")
-    assert "job-card-company" in _read("app.py")
-    assert 'st.expander(t("job.analyze_offer")' in _read("app.py")
-    assert 't("job.apply_auto")' in _read("app.py")
-    assert 't("job.apply_manual")' in _read("app.py")
+    assert "render_simple_job_row" in app_source()
+    assert "job-match-card-simple" in app_source()
+    assert "job-card-company" in app_source()
+    assert 'st.expander(t("job.analyze_offer")' in app_source()
+    assert 't("job.apply_auto")' in app_source()
+    assert 't("job.apply_manual")' in app_source()
     assert "results.prepare_apply" not in _analysis_results_fn()

@@ -6,6 +6,7 @@ from auth import authenticate_admin, authenticate_user, register_user, user_is_a
 from persistence import save_analysis
 from services.admin import admin_delete_user, dashboard_html, list_registered_users, platform_overview
 from services.llm_usage import estimate_tokens, record_llm_usage
+from app_source import app_source
 
 
 def _register(email: str, name: str = "Jane Doe"):
@@ -251,7 +252,7 @@ def test_config_tests_only_on_admin_dashboard():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    app_src = (root / "app.py").read_text(encoding="utf-8")
+    app_src = app_source()
     dash_src = (root / "pages" / "dashboard.py").read_text(encoding="utf-8")
     assert "def render_config_tests_panel" in app_src
     assert "render_config_tests_panel" in dash_src

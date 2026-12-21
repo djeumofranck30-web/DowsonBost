@@ -9,6 +9,7 @@ from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL, ANALYSIS_DEPT
 from i18n import _load_locale_file, analysis_depth_label
 from persistence import init_persistence_tables
 from services.analysis_queue import enqueue_analysis_job, get_analysis_job
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,7 +83,7 @@ def test_enqueue_stores_depth_pool_and_top(sqlite_db) -> None:
 
 
 def test_ui_starts_analysis_immediately() -> None:
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "kick_embedded_analysis_worker()" in source
     worker = (ROOT / "services/analysis_worker.py").read_text(encoding="utf-8")
     assert "def kick_embedded_analysis_worker" in worker
@@ -90,10 +91,9 @@ def test_ui_starts_analysis_immediately() -> None:
 
 
 def test_matching_keeps_only_requested_best_subset() -> None:
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = (ROOT / "services/pipeline.py").read_text(encoding="utf-8")
     start = source.index("def build_matching_results(")
-    end = source.index("def generate_matching_report_pdf(", start)
-    body = source[start:end]
+    body = source[start:]
     assert "return results[: max(0, int(top_n))], partial_matches" in body
     assert "def cap_results_to_requested_best(" in body
 
@@ -122,7 +122,7 @@ def test_display_limit_follows_selected_depth() -> None:
 
 
 def test_build_matching_results_returns_only_requested_best(monkeypatch) -> None:
-    import app as app_mod
+    import services.pipeline as app_mod
 
     jobs = [
         {"title": f"Job {i}", "company": "Acme", "url": f"https://example.com/{i}"}
@@ -244,7 +244,7 @@ def test_enqueue_etendu_stores_150_offers(sqlite_db) -> None:
 
 
 def test_analysis_page_caps_to_requested_best() -> None:
-    body = (ROOT / "app.py").read_text(encoding="utf-8")
+    body = app_source()
     start = body.index("def render_analysis_results(")
     end = body.index("def init_session_state(", start)
     fn = body[start:end]

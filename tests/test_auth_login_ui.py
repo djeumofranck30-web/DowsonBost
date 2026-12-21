@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_login_form_stacks_actions_inside_the_card():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "auth-forgot-row-marker" in source
     assert "auth-signup-row-marker" in source
     assert "_forgot_spacer" not in source
@@ -50,7 +51,7 @@ def test_auth_styles_drop_overlay_and_size_the_primary_cta():
 
 
 def test_register_opens_as_full_page_form():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     page_fn = source[
         source.index("def render_auth_page()") : source.index(
             "def _reset_session_after_account_deletion"
@@ -81,7 +82,7 @@ def test_register_opens_as_full_page_form():
 
 
 def test_register_success_reruns_to_login_with_flash():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     submit_fn = source[
         source.index("def _submit_register_wizard(") : source.index(
             "def _render_auth_register_form()"
@@ -102,7 +103,7 @@ def test_register_success_reruns_to_login_with_flash():
 
 
 def test_register_next_advances_after_validation_and_keeps_draft():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     register_fn = source[
         source.index("def _render_auth_register_form()") : source.index("def render_auth_page()")
     ]

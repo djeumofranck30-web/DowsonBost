@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from job_filters import apply_strict_job_filters, is_company_career_job
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -199,7 +200,7 @@ def test_backfill_locale_keys_exist() -> None:
 
 
 def test_pipeline_passes_min_keep_and_refresh_key() -> None:
-    app_src = (ROOT / "app.py").read_text(encoding="utf-8")
+    app_src = app_source()
     assert "refresh_key: str = \"\"" in app_src
     assert "search_refresh_key: str = \"\"" in app_src
     assert "min_keep=0" in app_src

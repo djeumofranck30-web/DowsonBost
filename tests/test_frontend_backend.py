@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_streamlit_imports_data_from_frontend_store():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "from services.frontend_store import" in source
     assert "authenticate_user" in source
     auth_block = source[source.index("from auth import") : source.index("from database import")]
