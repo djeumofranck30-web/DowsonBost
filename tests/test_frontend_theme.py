@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ui.theme import THEME
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,7 +48,7 @@ def test_theme_has_saas_buttons_and_motion():
 
 def test_admin_and_auth_follow_the_saas_palette():
     admin = (ROOT / "admin/static/index.html").read_text(encoding="utf-8")
-    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    app = app_source()
     assert "--violet: #2563EB" in admin
     assert "#7c3aed" not in admin
     assert "#0E7490" not in admin

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -12,7 +13,7 @@ def _read(path: str) -> str:
 
 
 def test_chat_fab_never_removes_parent_nodes() -> None:
-    app = _read("app.py")
+    app = app_source()
     fab_fn = app.split("def render_floating_chat_fab")[1].split("def render_history_page")[0]
     assert ".remove()" not in fab_fn
     assert "display = \"none\"" in fab_fn
@@ -20,7 +21,7 @@ def test_chat_fab_never_removes_parent_nodes() -> None:
 
 
 def test_auto_apply_is_deferred_off_the_clicked_button() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def _render_apply_action_buttons(")
     end = source.index("def _format_job_salary(", start)
     body = source[start:end]
@@ -40,7 +41,7 @@ def test_auto_apply_is_deferred_off_the_clicked_button() -> None:
 
 
 def test_simple_row_uses_expander_instead_of_rerun_toggle() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def render_simple_job_row(")
     end = source.index("def render_job_card(", start)
     body = source[start:end]

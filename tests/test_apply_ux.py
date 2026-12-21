@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,7 +14,7 @@ def _read(path: str) -> str:
 
 
 def test_register_wizard_keeps_six_steps() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("REGISTER_WIZARD_STEPS = (")
     end = source.index(")", start)
     body = source[start : end + 1]
@@ -27,7 +28,7 @@ def test_register_wizard_keeps_six_steps() -> None:
 
 
 def test_job_board_connect_form_does_not_ask_password() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def render_connected_accounts_section(")
     end = source.index("def _profile_header_chips(", start)
     body = source[start:end]
@@ -37,7 +38,7 @@ def test_job_board_connect_form_does_not_ask_password() -> None:
 
 
 def test_profile_job_sites_open_inside_expander() -> None:
-    source = _read("app.py")
+    source = app_source()
     start = source.index("def render_connected_accounts_section(")
     end = source.index("def _profile_header_chips(", start)
     body = source[start:end]
@@ -82,7 +83,7 @@ def test_depth_labels_are_caps_not_guarantees() -> None:
 def test_apply_auto_label_is_honest() -> None:
     fr = json.loads(_read("locales/fr.json"))
     en = json.loads(_read("locales/en.json"))
-    source = _read("app.py")
+    source = app_source()
     assert fr["job.apply_auto"].lower() == "postuler automatiquement"
     assert fr["job.apply_manual"].lower() == "postuler manuellement"
     assert "hunter" in fr["job.apply_auto_help"].lower()

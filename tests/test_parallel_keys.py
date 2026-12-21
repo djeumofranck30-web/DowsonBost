@@ -116,7 +116,7 @@ def test_slots_use_all_gemini_groq_and_openai_together(monkeypatch) -> None:
 
 
 def test_call_llm_races_configured_providers(monkeypatch) -> None:
-    import app as app_mod
+    import services.llm as app_mod
 
     monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))
     monkeypatch.setenv("GROQ_API_KEY", _gsk("1"))
@@ -142,7 +142,7 @@ def test_call_llm_races_configured_providers(monkeypatch) -> None:
 
 
 def test_gemini_reuses_cached_working_model(monkeypatch) -> None:
-    import app as app_mod
+    import services.llm as app_mod
 
     app_mod._GEMINI_WORKING_MODEL.clear()
     sdk_models: list[str] = []
@@ -182,7 +182,7 @@ def test_locale_keys_for_parallel_matching_exist() -> None:
 def test_call_llm_races_every_key_not_sequential_chain() -> None:
     import inspect
 
-    import app as app_mod
+    import services.llm as app_mod
 
     src = inspect.getsource(app_mod.call_llm)
     assert "collect_parallel_llm_slots()" in src
@@ -191,7 +191,7 @@ def test_call_llm_races_every_key_not_sequential_chain() -> None:
 
 
 def test_call_llm_backend_uses_numbered_groq_key(monkeypatch) -> None:
-    import app as app_mod
+    import services.llm as app_mod
 
     monkeypatch.setattr(
         app_mod,
@@ -211,7 +211,7 @@ def test_call_llm_backend_uses_numbered_groq_key(monkeypatch) -> None:
 
 
 def test_call_llm_retries_gemini_after_quota(monkeypatch) -> None:
-    import app as app_mod
+    import services.llm as app_mod
 
     monkeypatch.setattr(
         app_mod,
@@ -237,7 +237,7 @@ def test_call_llm_retries_gemini_after_quota(monkeypatch) -> None:
 def test_call_llm_raises_public_quota_message(monkeypatch) -> None:
     import pytest
 
-    import app as app_mod
+    import services.llm as app_mod
 
     monkeypatch.setattr(
         app_mod,
@@ -264,7 +264,7 @@ def test_call_llm_raises_public_quota_message(monkeypatch) -> None:
 def test_gemini_skips_rest_after_sdk_quota(monkeypatch) -> None:
     import hashlib
 
-    import app as app_mod
+    import services.llm as app_mod
 
     app_mod._GEMINI_WORKING_MODEL.clear()
     key = "AIza" + "x" * 32

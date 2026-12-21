@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_reset_form_is_a_three_step_code_flow():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     fn = source[
         source.index("def _render_auth_reset_form()") : source.index("REGISTER_WIZARD_STEPS")
     ]

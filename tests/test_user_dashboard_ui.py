@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,7 +87,7 @@ def test_theme_contains_dashboard_and_profile_layout_classes():
 
 
 def test_dashboard_page_uses_compact_layout():
-    source = _read("app.py")
+    source = app_source()
     assert "empty-panel" in source
     assert "stat-card-grid" in source
     assert "dash-quality" in source
@@ -117,7 +118,7 @@ def test_dashboard_page_uses_compact_layout():
 
 
 def test_profile_form_keeps_only_skills_for_analysis():
-    source = _read("app.py")
+    source = app_source()
     body = source[
         source.index("skills_text = st.text_area(") : source.index(
             "profile.published_since"
@@ -131,7 +132,7 @@ def test_profile_form_keeps_only_skills_for_analysis():
 
 
 def test_freelance_fields_stay_locked_until_checked():
-    source = _read("app.py")
+    source = app_source()
     radio_at = source.index('key=f"{widget_prefix}_search_mode"')
     form_at = source.index('with st.form("profile_form"):')
     assert radio_at < form_at
@@ -148,7 +149,7 @@ def test_freelance_fields_stay_locked_until_checked():
 
 
 def test_profile_and_dashboard_do_not_double_the_page_hero():
-    source = _read("app.py")
+    source = app_source()
     profile_branch = source.split('if page == "profile":', 1)[1].split("if page ==", 1)[0]
     dashboard_branch = source.split('if page == "dashboard":', 1)[1].split(
         "render_page_hero(", 1
@@ -157,7 +158,7 @@ def test_profile_and_dashboard_do_not_double_the_page_hero():
     assert "render_page_hero" not in dashboard_branch
     assert "render_dashboard_page(user)" in dashboard_branch
     assert "render_profile_page(user, job_provider)" in profile_branch
-    source = _read("app.py")
+    source = app_source()
     assert "retain_multiselect_session(" in source
     assert "clear_profile_widget_keys(st.session_state" in source
     assert 'key=f"{widget_prefix}_target_job"' in source

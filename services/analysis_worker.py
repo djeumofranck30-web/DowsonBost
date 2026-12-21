@@ -38,7 +38,7 @@ def _job_user_profile(job: dict[str, Any]) -> dict[str, Any]:
 
 
 def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: list[dict[str, str]]) -> int:
-    from app import cap_results_to_requested_best
+    from services.pipeline import cap_results_to_requested_best
     from auth import get_user_by_id
     from email_service import email_configured, maybe_send_analysis_alert
     from persistence import (
