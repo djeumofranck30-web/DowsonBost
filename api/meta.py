@@ -1,4 +1,4 @@
-"""Public reference data for the web interface: form options and French geography."""
+"""Public reference data for the web interface: form options and geography."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from france_geo import FRANCE_REGIONS, fetch_commune_names
 from config import get_secret
 from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL
-from i18n import analysis_depth_label, experience_label, job_age_label, sector_label, t
+from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, sector_label, t
 from job_providers import (
     JOB_PROVIDER_ALL,
     JOB_PROVIDER_LABELS,
@@ -26,7 +26,8 @@ from job_filters import (
     SECTOR_OPTIONS,
     WORK_MODES,
 )
-from world_geo import COUNTRY_OPTIONS
+from world_cities import fetch_cities_for_zone
+from world_geo import COUNTRY_OPTIONS, country_geo_schema, normalize_country_name
 
 router = APIRouter(tags=["meta"])
 
@@ -47,7 +48,7 @@ def form_options(lang: str = Query("fr", min_length=2, max_length=8)) -> dict[st
             {"value": days, "label": job_age_label(days)} for days in JOB_MAX_AGE_DAYS_OPTIONS
         ],
         "countries": list(COUNTRY_OPTIONS),
-        "languages": ["fr", "en"],
+        "languages": [{"value": code, "label": label} for code, label in LOCALE_LABELS.items()],
         "lang": lang,
         "application_statuses": [
             {"value": status_key, "label": t(f"status.{status_key}")} for status_key in APPLICATION_STATUSES
@@ -104,3 +105,41 @@ def france_communes(code: str) -> list[str]:
         # Do not cache an upstream failure (geo.api.gouv.fr down or unreachable).
         _communes.cache_clear()
     return list(names)
+
+
+def _known_country(country: str) -> str:
+    name = normalize_country_name(country)
+    if name not in COUNTRY_OPTIONS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pays inconnu")
+    return name
+
+
+@router.get("/geo/countries/{country}")
+def country_geo(country: str) -> dict[str, Any]:
+    """Zones offered for a country other than France (regions, states, cantons…)."""
+    name = _known_country(country)
+    schema = country_geo_schema(name) or {}
+    return {
+        "country": name,
+        "level1_label": schema.get("level1_label", ""),
+        "level1_options": list(schema.get("level1_options") or []),
+        "level2_label": schema.get("level2_label", ""),
+        "level2_options": list(schema.get("level2_options") or []),
+    }
+
+
+@router.get("/geo/countries/{country}/cities")
+def country_cities(
+    country: str,
+    level1: list[str] = Query(default=[]),
+    level2: list[str] = Query(default=[]),
+) -> list[str]:
+    """City names of the selected zones, or of the whole country without zones."""
+    name = _known_country(country)
+    zones = [z.strip() for z in level1 if z.strip()] or [""]
+    subzones = [z.strip() for z in level2 if z.strip()] or [""]
+    names: set[str] = set()
+    for zone in zones:
+        for sub in subzones:
+            names.update(fetch_cities_for_zone(name, zone, sub))
+    return sorted(names, key=str.casefold)

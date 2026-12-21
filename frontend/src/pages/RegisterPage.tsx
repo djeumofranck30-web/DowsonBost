@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { post } from "../api/client";
-import { validateFranceGeo } from "../api/profile";
-import type { FranceGeo } from "../api/types";
+import { areaPayload, validateSearchArea } from "../api/profile";
+import type { SearchArea } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
-import { GeoPicker } from "../components/GeoPicker";
-import { SearchFields, type SearchValues } from "../components/SearchFields";
-import { Alert, Button, Field, TextInput } from "../components/ui";
+import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
+import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
+import { Alert, Button, Field, Select, TextInput } from "../components/ui";
 
 type Step = 1 | 2 | 3;
 
@@ -15,7 +15,8 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [step, setStep] = useState<Step>(1);
-  const [account, setAccount] = useState({ full_name: "", email: "", password: "", phone: "" });
+  const [account, setAccount] = useState({ full_name: "", email: "", password: "", phone: "", preferred_language: "fr" });
+  const languages = useFormOptions().data?.languages ?? [];
   const [search, setSearch] = useState<SearchValues>({
     target_job_title: "",
     contract_type: "CDI",
@@ -23,12 +24,12 @@ export function RegisterPage() {
     target_sectors: [],
     job_max_age_days: 7,
   });
-  const [geo, setGeo] = useState<FranceGeo>({
-    admin_regions: [],
-    selected_departments: [],
-    selected_cities: [],
-    all_cities: false,
+  const [area, setArea] = useState<SearchArea>({
+    countries: ["France"],
+    france: { admin_regions: [], selected_departments: [], selected_cities: [], all_cities: false },
+    intl: {},
   });
+  const schemas = useCountrySchemas(area.countries);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,7 +49,7 @@ export function RegisterPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const geoError = validateFranceGeo(geo);
+    const geoError = validateSearchArea(area, schemas);
     if (geoError) {
       setError(geoError);
       return;
@@ -62,14 +63,7 @@ export function RegisterPage() {
         full_name: account.full_name.trim(),
         ...search,
         target_job_title: search.target_job_title.trim(),
-        country: "France",
-        selected_countries: ["France"],
-        admin_regions: geo.admin_regions,
-        selected_departments: geo.selected_departments,
-        selected_cities: geo.all_cities ? [] : geo.selected_cities,
-        all_cities: geo.all_cities,
-        home_city: geo.all_cities ? "" : geo.selected_cities[0] ?? "",
-        preferred_language: "fr",
+        ...areaPayload(area),
       });
       await login(account.email.trim(), account.password);
       navigate("/", { replace: true });
@@ -120,6 +114,18 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, password: e.target.value })}
             />
           </Field>
+          <Field label="Langue" hint="Pour vos lettres de motivation et les e-mails.">
+            <Select
+              value={account.preferred_language}
+              onChange={(e) => setAccount({ ...account, preferred_language: e.target.value })}
+            >
+              {(languages.length ? languages : [{ value: "fr", label: "Français" }]).map((language) => (
+                <option key={language.value} value={language.value}>
+                  {language.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Alert>{error}</Alert>
           <Button type="submit">Continuer</Button>
         </form>
@@ -140,8 +146,8 @@ export function RegisterPage() {
 
       {step === 3 ? (
         <form onSubmit={submit} className="stack">
-          <p className="muted">Où cherchez-vous ? (France)</p>
-          <GeoPicker value={geo} onChange={setGeo} />
+          <p className="muted">Où cherchez-vous ? Ajoutez d'autres pays si besoin.</p>
+          <AreaPicker value={area} onChange={setArea} />
           <Alert>{error}</Alert>
           <div className="row">
             <Button type="button" variant="secondary" onClick={() => setStep(2)}>

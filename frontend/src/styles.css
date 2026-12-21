@@ -83,7 +83,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .sidebar { background: #161a2e; color: #d8dbea; padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; }
 .brand { font-weight: 800; font-size: 1.2rem; color: #fff; padding: 0 .75rem; }
 .brand-lg { color: var(--primary); padding: 0; font-size: 1.4rem; margin-bottom: 1rem; }
-.sidebar-user { font-size: .85rem; color: #9aa0bb; padding: 0 .75rem .75rem; }
+.sidebar-user { font-size: .85rem; color: #9aa0bb; padding: 0 .75rem .75rem; display: flex; align-items: center; gap: .5rem; }
 .sidebar nav { display: flex; flex-direction: column; gap: .15rem; flex: 1; }
 .nav-link {
   display: flex; justify-content: space-between; align-items: center; color: inherit; text-decoration: none;
@@ -178,3 +178,14 @@ a.btn { text-decoration: none; display: inline-block; }
 .apply-panel { border-top: 1px solid var(--border); padding-top: .8rem; }
 .confirm { background: #fff8ec; border: 1px solid #f3d9a4; border-radius: 8px; padding: .8rem 1rem; }
 .confirm p { margin: 0 0 .6rem; }
+
+/* Search area: one block per country. */
+.country-area { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem 1rem; margin: 0; min-width: 0; }
+.country-area > legend { font-weight: 600; padding: 0 .35rem; }
+.country-add .input { flex: 1 1 14rem; width: auto; }
+
+/* Profile photo */
+.avatar { border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-empty { display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-weight: 600; font-size: .8rem; }
+.photo-editor { display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap; }
+.photo-editor .avatar-empty { font-size: 1.6rem; }

@@ -12,6 +12,13 @@ export class ApiError extends Error {
   }
 }
 
+// Language of the server's messages (errors, notices, generated documents).
+let language = "fr";
+
+export function setLanguage(code: string | null | undefined): void {
+  language = code || "fr";
+}
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -38,7 +45,7 @@ export function errorMessage(body: unknown, fallback: string): string {
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", "X-DowsonBost-Lang": language };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload: BodyInit | undefined;
@@ -72,4 +79,16 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
 export const get = <T>(path: string) => api<T>("GET", path);
 export const post = <T>(path: string, body?: unknown) => api<T>("POST", path, body);
 export const patch = <T>(path: string, body?: unknown) => api<T>("PATCH", path, body);
+export const put = <T>(path: string, body?: unknown) => api<T>("PUT", path, body);
 export const del = <T>(path: string) => api<T>("DELETE", path);
+
+/** Binary resource (e.g. the profile photo), or null when the server has none (404). */
+export async function getBlob(path: string): Promise<Blob | null> {
+  const headers: Record<string, string> = { "X-DowsonBost-Lang": language };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${API_BASE}${path}`, { headers });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new ApiError(response.status, `Erreur ${response.status}`);
+  return response.blob();
+}

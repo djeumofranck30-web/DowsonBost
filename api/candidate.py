@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
 from api.deps import current_user
@@ -212,6 +212,53 @@ def patch_language(
     )
     _http_error(ok, message)
     return {"message": message, "user": public_user(updated or user)}
+
+
+_PHOTO_ERRORS = {
+    "empty": "Le fichier est vide.",
+    "too_large": "La photo dépasse 3 Mo.",
+    "invalid": "Format non reconnu : utilisez une image JPEG, PNG ou WebP.",
+}
+
+
+@router.get("/users/me/photo")
+def get_photo(user: dict[str, Any] = Depends(current_user)) -> Response:
+    from persistence import get_user_profile_photo
+
+    record = get_user_profile_photo(int(user["id"]))
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune photo.")
+    return Response(
+        content=bytes(record["image_data"]),
+        media_type=record.get("mime_type") or "image/jpeg",
+        headers={"Cache-Control": "private, no-cache"},
+    )
+
+
+@router.put("/users/me/photo")
+async def put_photo(
+    photo: UploadFile = File(...),
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, str]:
+    from constants import PROFILE_PHOTO_MAX_UPLOAD_BYTES
+    from services.profile_photo import save_profile_photo
+
+    raw = await photo.read(PROFILE_PHOTO_MAX_UPLOAD_BYTES + 1)
+    ok, reason = save_profile_photo(int(user["id"]), raw, photo.content_type or "")
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_PHOTO_ERRORS.get(reason, "Photo refusée."),
+        )
+    return {"message": "Photo enregistrée."}
+
+
+@router.delete("/users/me/photo")
+def delete_photo(user: dict[str, Any] = Depends(current_user)) -> dict[str, str]:
+    from services.profile_photo import remove_profile_photo
+
+    remove_profile_photo(int(user["id"]))
+    return {"message": "Photo supprimée."}
 
 
 @router.post("/users/me/password")

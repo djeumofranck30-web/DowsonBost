@@ -4,6 +4,29 @@ export interface Department {
   region?: string;
 }
 
+/** Search area in a country other than France (zones such as Länder, cantons…). */
+export interface IntlGeo {
+  level1: string[];
+  level2: string[];
+  cities: string[];
+  all_cities: boolean;
+}
+
+/** Every country the candidate searches in, France with its own regions/departments. */
+export interface SearchArea {
+  countries: string[];
+  france: FranceGeo;
+  intl: Record<string, IntlGeo>;
+}
+
+export interface CountryGeo {
+  country: string;
+  level1_label: string;
+  level1_options: string[];
+  level2_label: string;
+  level2_options: string[];
+}
+
 export interface User {
   id: number;
   full_name: string;
@@ -85,6 +108,7 @@ export interface FormOptions {
   sectors: Option[];
   job_max_age_days: Array<{ value: number; label: string }>;
   countries: string[];
+  languages: Option[];
   application_statuses: Option[];
 }
 

@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { del, get, patch, post } from "../api/client";
-import { asList, franceGeoFromUser, hasForeignCountries, profilePayload, validateFranceGeo } from "../api/profile";
-import type { FranceGeo, User } from "../api/types";
+import { asList, profilePayload, searchAreaFromUser, validateSearchArea } from "../api/profile";
+import type { SearchArea, User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
-import { GeoPicker } from "../components/GeoPicker";
-import { SearchFields, type SearchValues } from "../components/SearchFields";
-import { Alert, Button, Card, Field, TextArea, TextInput } from "../components/ui";
+import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
+import { ProfilePhotoEditor } from "../components/ProfilePhoto";
+import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
+import { Alert, Button, Card, Field, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
 
 function searchValuesFrom(user: User): SearchValues {
@@ -22,14 +23,14 @@ function searchValuesFrom(user: User): SearchValues {
 function ProfileForm({ user }: { user: User }) {
   const { setUser } = useAuth();
   const queryClient = useQueryClient();
-  const foreign = hasForeignCountries(user);
   const [identity, setIdentity] = useState({
     full_name: user.full_name ?? "",
     phone: user.phone ?? "",
     portfolio_url: user.portfolio_url ?? "",
   });
   const [search, setSearch] = useState<SearchValues>(() => searchValuesFrom(user));
-  const [geo, setGeo] = useState<FranceGeo>(() => franceGeoFromUser(user));
+  const [area, setArea] = useState<SearchArea>(() => searchAreaFromUser(user));
+  const schemas = useCountrySchemas(area.countries);
   const [details, setDetails] = useState({
     skills_text: user.skills_text ?? "",
     diplomas_text: user.diplomas_text ?? "",
@@ -41,7 +42,7 @@ function ProfileForm({ user }: { user: User }) {
     mutationFn: () =>
       patch<{ message: string; user: User }>(
         "/users/me",
-        profilePayload(user, { ...identity, ...search, ...details, ...(foreign ? {} : { geo }) }),
+        profilePayload(user, { ...identity, ...search, ...details, area }),
       ),
     onSuccess: (res) => {
       setUser(res.user);
@@ -51,7 +52,7 @@ function ProfileForm({ user }: { user: User }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const geoError = foreign ? null : validateFranceGeo(geo);
+    const geoError = validateSearchArea(area, schemas);
     setError(geoError ?? "");
     if (!geoError) save.mutate();
   }
@@ -89,13 +90,7 @@ function ProfileForm({ user }: { user: User }) {
       </Card>
 
       <Card title="Zone de recherche">
-        {foreign ? (
-          <Alert kind="info">
-            Votre recherche couvre plusieurs pays : modifiez-la pour l'instant dans <a href="/">l'interface actuelle</a>.
-          </Alert>
-        ) : (
-          <GeoPicker value={geo} onChange={setGeo} />
-        )}
+        <AreaPicker value={area} onChange={setArea} />
       </Card>
 
       <Card title="Parcours (utilisé pour les lettres et e-mails)">
@@ -124,6 +119,41 @@ function ProfileForm({ user }: { user: User }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+function PhotoAndLanguageCard({ user }: { user: User }) {
+  const { setUser } = useAuth();
+  const languages = useFormOptions().data?.languages ?? [];
+  const change = useMutation({
+    mutationFn: (preferred_language: string) =>
+      patch<{ message: string; user: User }>("/users/me/language", { preferred_language }),
+    onSuccess: (res) => setUser(res.user),
+  });
+  return (
+    <Card title="Photo et langue">
+      <div className="stack">
+        <ProfilePhotoEditor userId={user.id} name={user.full_name} />
+        <Field
+          label="Langue"
+          hint="Langue des lettres de motivation, des e-mails et des messages du serveur. L'interface reste en français pour l'instant."
+        >
+          <Select
+            value={user.preferred_language ?? "fr"}
+            disabled={change.isPending}
+            onChange={(e) => change.mutate(e.target.value)}
+          >
+            {languages.map((language) => (
+              <option key={language.value} value={language.value}>
+                {language.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+        <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
+      </div>
+    </Card>
   );
 }
 
@@ -230,6 +260,7 @@ export function ProfilePage() {
   return (
     <div className="page">
       <h1>Profil</h1>
+      <PhotoAndLanguageCard user={user} />
       <ProfileForm key={user.id} user={user} />
       <PasswordCard />
       <DataCard />

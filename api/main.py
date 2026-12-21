@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field
@@ -47,6 +47,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def bind_request_locale(request: Request, call_next):
+    """Server messages follow the candidate's language (sent by the interface)."""
+    from i18n import set_locale
+
+    lang = request.headers.get("x-dowsonbost-lang") or request.query_params.get("lang") or ""
+    if lang:
+        set_locale(lang)
+    return await call_next(request)
+
+
 app.include_router(admin_router)
 app.include_router(support_router)
 app.include_router(candidate_router)

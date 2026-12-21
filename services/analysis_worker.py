@@ -109,6 +109,21 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
     return int(analysis_id)
 
 
+def _bind_job_locale(job: dict[str, Any], profile: dict[str, Any]) -> None:
+    """Progress labels and notices in the candidate's language."""
+    from i18n import set_locale
+
+    lang = str(profile.get("preferred_language") or "")
+    if not lang:
+        try:
+            from auth import get_user_by_id
+
+            lang = str((get_user_by_id(int(job["user_id"])) or {}).get("preferred_language") or "")
+        except Exception:  # noqa: BLE001 - the language is cosmetic
+            lang = ""
+    set_locale(lang or "fr")
+
+
 def _run_claimed_job(job: dict[str, Any]) -> None:
     from services.llm_usage import bind_usage_user_id
     from services.pipeline import run_cv_analysis_pipeline
@@ -118,6 +133,7 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
     pdf_bytes = job.get("pdf_blob") or None
     cv_text = str(job.get("cv_text") or "").strip() or None
     bind_usage_user_id(int(job["user_id"]))
+    _bind_job_locale(job, profile)
 
     def _progress(percent: int, label: str) -> None:
         try:
