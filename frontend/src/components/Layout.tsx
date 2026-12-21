@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../api/client";
 import type { Workspace } from "../api/types";
+import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { useAuth } from "../auth/AuthContext";
 
 const NAV = [
@@ -22,12 +23,16 @@ export function Layout() {
   const { user, logout } = useAuth();
   const workspace = useWorkspace();
   const unread = workspace.data?.support_unread ?? 0;
+  const photo = useProfilePhoto(user?.id);
 
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">DowsonBost</div>
-        <div className="sidebar-user">{user?.full_name}</div>
+        <div className="sidebar-user">
+          <Avatar url={photo} name={user?.full_name ?? ""} size={32} />
+          <span>{user?.full_name}</span>
+        </div>
         <nav>
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">

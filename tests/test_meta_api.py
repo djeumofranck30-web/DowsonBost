@@ -49,3 +49,40 @@ def test_analysis_options_list_depths_and_configured_engines():
 def test_options_include_application_statuses():
     statuses = _client().get("/meta/options").json()["application_statuses"]
     assert {"new", "applied", "interview"} <= {s["value"] for s in statuses}
+
+
+def test_country_geo_lists_zones_and_cities(monkeypatch):
+    import api.meta as meta
+
+    client = _client()
+    schema = client.get("/geo/countries/Allemagne").json()
+    assert schema["level1_label"] == "Länder"
+    assert "Bayern" in schema["level1_options"]
+
+    seen = []
+
+    def fake_fetch(country, level1="", level2=""):
+        seen.append((country, level1, level2))
+        return {"Bayern": ("München", "Augsburg"), "Berlin": ("Berlin",)}.get(level1, ())
+
+    monkeypatch.setattr(meta, "fetch_cities_for_zone", fake_fetch)
+    cities = client.get("/geo/countries/Allemagne/cities?level1=Bayern&level1=Berlin").json()
+    assert cities == ["Augsburg", "Berlin", "München"]
+    assert seen == [("Allemagne", "Bayern", ""), ("Allemagne", "Berlin", "")]
+    assert client.get("/geo/countries/Atlantide").status_code == 404
+
+
+def test_options_list_languages_and_requests_follow_the_language_header():
+    client = _client()
+    languages = client.get("/meta/options").json()["languages"]
+    assert {"value": "fr", "label": "Français"} in languages
+    assert {"value": "en", "label": "English"} in languages
+
+    fr = client.post("/auth/login", json={"email": "nobody@example.com", "password": "x"})
+    en = client.post(
+        "/auth/login",
+        json={"email": "nobody@example.com", "password": "x"},
+        headers={"X-DowsonBost-Lang": "en"},
+    )
+    assert fr.status_code == en.status_code == 401
+    assert fr.json()["detail"] != en.json()["detail"]

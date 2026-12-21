@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { errorMessage } from "./client";
-import { asList, franceGeoFromUser, profilePayload, validateFranceGeo } from "./profile";
-import type { User } from "./types";
+import { asList, franceGeoFromUser, profilePayload, searchAreaFromUser, validateFranceGeo, validateSearchArea } from "./profile";
+import type { FranceGeo, SearchArea, User } from "./types";
 
 const base: User = { id: 1, full_name: "Jane Doe", email: "jane@example.com" };
 
@@ -39,17 +39,70 @@ describe("profilePayload", () => {
     expect(payload.full_name).toBe("Jane D.");
   });
 
-  it("sends France only and the first city as home city when France is edited", () => {
-    const geo = {
+  it("sends France only and the first city as home city when France alone is edited", () => {
+    const france = {
       admin_regions: ["Île-de-France"],
       selected_departments: [{ code: "75", name: "Paris" }],
       selected_cities: ["Paris"],
       all_cities: false,
     };
-    const payload = profilePayload(base, { geo });
+    const payload = profilePayload(base, { area: { countries: ["France"], france, intl: {} } });
     expect(payload.selected_countries).toEqual(["France"]);
+    expect(payload.geo_by_country).toEqual({});
     expect(payload.home_city).toBe("Paris");
     expect(franceGeoFromUser({ ...base, ...payload } as User).selected_cities).toEqual(["Paris"]);
+  });
+
+  it("sends every country and the zones of the foreign ones", () => {
+    const user: User = {
+      ...base,
+      selected_countries: '["Allemagne","France"]',
+      geo_by_country: '{"Allemagne":{"level1":["Bayern"],"cities":["München"],"all_cities":false}}',
+      admin_regions: '["Bretagne"]',
+      selected_departments: '[{"code":"35","name":"Ille-et-Vilaine"}]',
+      all_cities: 1,
+    };
+    const area = searchAreaFromUser(user);
+    expect(area.countries).toEqual(["Allemagne", "France"]);
+    expect(area.intl.Allemagne).toEqual({ level1: ["Bayern"], level2: [], cities: ["München"], all_cities: false });
+    area.intl.Allemagne = { ...area.intl.Allemagne, all_cities: true };
+    const payload = profilePayload(user, { area });
+    expect(payload.country).toBe("Allemagne");
+    expect(payload.geo_by_country).toEqual({
+      Allemagne: { level1: ["Bayern"], level2: [], cities: [], all_cities: true },
+    });
+    expect(payload.admin_regions).toEqual(["Bretagne"]);
+  });
+
+  it("clears the French fields when France is removed", () => {
+    const area = {
+      countries: ["Suisse"],
+      france: franceGeoFromUser({ ...base, admin_regions: ["Bretagne"] }),
+      intl: { Suisse: { level1: [], level2: [], cities: ["Genève"], all_cities: false } },
+    };
+    const payload = profilePayload({ ...base, home_city: "Rennes" }, { area });
+    expect(payload.admin_regions).toEqual([]);
+    expect(payload.home_city).toBe("");
+  });
+});
+
+describe("validateSearchArea", () => {
+  const empty: FranceGeo = { admin_regions: [], selected_departments: [], selected_cities: [], all_cities: false };
+  const schema = { country: "Suisse", level1_label: "Cantons", level1_options: ["Genève"], level2_label: "", level2_options: [] };
+
+  it("needs a country and checks each one", () => {
+    expect(validateSearchArea({ countries: [], france: empty, intl: {} })).toMatch(/pays/);
+    expect(validateSearchArea({ countries: ["France"], france: empty, intl: {} })).toMatch(/^France : choisissez au moins une région/);
+    const swiss: SearchArea = {
+      countries: ["Suisse"],
+      france: empty,
+      intl: { Suisse: { level1: [], level2: [], cities: [], all_cities: false } },
+    };
+    expect(validateSearchArea(swiss, { Suisse: schema })).toMatch(/zone ou une ville/);
+    swiss.intl.Suisse.all_cities = true;
+    expect(validateSearchArea(swiss, { Suisse: schema })).toMatch(/au moins une zone/);
+    swiss.intl.Suisse.level1 = ["Genève"];
+    expect(validateSearchArea(swiss, { Suisse: schema })).toBeNull();
   });
 });
 

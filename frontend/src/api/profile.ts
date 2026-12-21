@@ -1,4 +1,4 @@
-import type { Department, FranceGeo, User } from "./types";
+import type { CountryGeo, Department, FranceGeo, IntlGeo, SearchArea, User } from "./types";
 
 // The backend stores some list fields as JSON text; accept both shapes.
 export function asList<T>(value: T[] | string | null | undefined): T[] {
@@ -48,37 +48,99 @@ function parseObject(value: unknown): Record<string, unknown> | null {
   return null;
 }
 
-/** True when the profile targets other countries than France (not editable here yet). */
-export function hasForeignCountries(user: User): boolean {
-  const countries = asList<string>(user.selected_countries);
-  return countries.some((country) => country !== "France");
+export const emptyIntlGeo = (): IntlGeo => ({ level1: [], level2: [], cities: [], all_cities: false });
+
+function intlGeoFrom(raw: unknown): IntlGeo {
+  const geo = parseObject(raw) ?? {};
+  const all = geo.all_cities;
+  return {
+    level1: asList<string>(geo.level1 as string[] | string | null),
+    level2: asList<string>(geo.level2 as string[] | string | null),
+    cities: asList<string>((geo.cities ?? geo.selected_cities) as string[] | string | null),
+    all_cities: all === true || all === 1 || all === "1" || all === "true",
+  };
 }
 
-function countryFields(user: User, franceEdited: boolean) {
-  if (franceEdited || !hasForeignCountries(user)) {
-    return { country: "France", selected_countries: ["France"], geo_by_country: null };
+export function searchAreaFromUser(user: User): SearchArea {
+  const saved = asList<string>(user.selected_countries).filter(Boolean);
+  const countries = saved.length ? saved : [user.country || "France"];
+  const geoMap = parseObject(user.geo_by_country) ?? {};
+  const intl: Record<string, IntlGeo> = {};
+  for (const country of countries) {
+    if (country !== "France") intl[country] = intlGeoFrom(geoMap[country]);
   }
-  // Keep the multi-country search exactly as it was saved.
+  return { countries, france: franceGeoFromUser(user), intl };
+}
+
+/** Same rules as world_geo.validate_country_geo on the server. */
+export function validateSearchArea(area: SearchArea, schemas: Record<string, CountryGeo | undefined> = {}): string | null {
+  if (area.countries.length === 0) return "Choisissez au moins un pays.";
+  for (const country of area.countries) {
+    if (country === "France") {
+      const error = validateFranceGeo(area.france);
+      if (error) return `France : ${error.charAt(0).toLowerCase()}${error.slice(1)}`;
+      continue;
+    }
+    const geo = area.intl[country] ?? emptyIntlGeo();
+    const zones = schemas[country]?.level1_options.length ?? 0;
+    const hasZone = geo.level1.length > 0 || geo.level2.length > 0;
+    if (geo.all_cities) {
+      if (zones && !hasZone) return `${country} : choisissez au moins une zone.`;
+    } else if (!hasZone && geo.cities.length === 0) {
+      return zones
+        ? `${country} : choisissez au moins une zone ou une ville.`
+        : `${country} : choisissez au moins une ville, ou cochez « Toutes les villes ».`;
+    }
+  }
+  return null;
+}
+
+const noFrance: FranceGeo = { admin_regions: [], selected_departments: [], selected_cities: [], all_cities: false };
+
+/** Country and area fields of the sign-up and profile forms, as the server expects them. */
+export function areaPayload(area: SearchArea, previousHomeCity = "") {
+  const inFrance = area.countries.includes("France");
+  const france = inFrance ? area.france : noFrance;
+  const geo_by_country: Record<string, IntlGeo> = {};
+  for (const country of area.countries) {
+    if (country === "France") continue;
+    const geo = area.intl[country] ?? emptyIntlGeo();
+    geo_by_country[country] = { ...geo, cities: geo.all_cities ? [] : geo.cities };
+  }
   return {
-    country: user.country ?? "France",
-    selected_countries: asList<string>(user.selected_countries),
-    geo_by_country: parseObject(user.geo_by_country),
+    country: area.countries[0] ?? "France",
+    selected_countries: area.countries,
+    geo_by_country,
+    admin_regions: france.admin_regions,
+    selected_departments: france.selected_departments,
+    selected_cities: france.all_cities ? [] : france.selected_cities,
+    all_cities: france.all_cities,
+    // Without France the server would copy the home city into the French city list.
+    home_city: !inFrance ? "" : france.all_cities ? previousHomeCity : france.selected_cities[0] ?? previousHomeCity,
   };
 }
 
 /** Fields sent to PATCH /users/me, keeping what the form does not edit. */
-export function profilePayload(user: User, changes: Partial<User> & { geo?: FranceGeo }) {
+export function profilePayload(user: User, changes: Partial<User> & { area?: SearchArea }) {
   const merged = { ...user, ...changes };
-  const geo = changes.geo ?? franceGeoFromUser(user);
+  const area = changes.area;
+  const savedCountries = asList<string>(user.selected_countries);
+  // Not edited: keep the countries and areas exactly as they were saved.
+  const geoFields = area
+    ? areaPayload(area, merged.home_city ?? "")
+    : {
+        ...areaPayload(
+          { countries: ["France"], france: franceGeoFromUser(user), intl: {} },
+          merged.home_city ?? "",
+        ),
+        country: user.country ?? "France",
+        selected_countries: savedCountries.length ? savedCountries : ["France"],
+        geo_by_country: parseObject(user.geo_by_country),
+      };
   return {
     full_name: merged.full_name,
-    home_city: geo.all_cities ? merged.home_city ?? "" : geo.selected_cities[0] ?? merged.home_city ?? "",
     postal_code: merged.postal_code ?? "",
-    admin_regions: geo.admin_regions,
-    selected_departments: geo.selected_departments,
-    selected_cities: geo.all_cities ? [] : geo.selected_cities,
-    all_cities: geo.all_cities,
-    ...countryFields(user, changes.geo !== undefined),
+    ...geoFields,
     contract_type: merged.contract_type ?? "CDI",
     search_radius_km: merged.search_radius_km ?? 20,
     experience_level: merged.experience_level ?? "confirme",

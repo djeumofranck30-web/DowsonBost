@@ -69,3 +69,14 @@ def test_streamlit_is_gone():
             offenders.append(str(rel))
     assert offenders == []
     assert not (ROOT / "app.py").exists()
+
+
+def test_worker_runs_jobs_in_the_candidate_language():
+    import i18n
+    from services.analysis_worker import _bind_job_locale
+
+    _bind_job_locale({"user_id": 1}, {"preferred_language": "en"})
+    assert i18n.get_locale() == "en"
+    _bind_job_locale({"user_id": 1}, {"preferred_language": "de"})
+    assert i18n.get_locale() == "de"
+    i18n.set_locale("fr")

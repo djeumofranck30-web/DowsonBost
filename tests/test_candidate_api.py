@@ -1,4 +1,4 @@
-"""Candidate FastAPI — Streamlit reads these routes instead of the database."""
+"""Candidate FastAPI routes used by the React interface."""
 
 from __future__ import annotations
 
@@ -182,3 +182,38 @@ def test_record_application_and_status_via_api(sqlite_db):
     assert patched.status_code == 200, patched.text
     apps = client.get("/applications", headers=headers).json()["applications"]
     assert apps[0]["application_status"] == "applied"
+
+
+def test_profile_photo_upload_read_and_delete(sqlite_db):
+    from io import BytesIO
+
+    from PIL import Image
+
+    _register("photo@example.com")
+    client = _client()
+    headers = {"Authorization": f"Bearer {_token(client, 'photo@example.com')}"}
+    assert client.get("/users/me/photo", headers=headers).status_code == 404
+
+    buffer = BytesIO()
+    Image.new("RGB", (400, 300), "navy").save(buffer, format="PNG")
+    saved = client.put(
+        "/users/me/photo",
+        headers=headers,
+        files={"photo": ("me.png", buffer.getvalue(), "image/png")},
+    )
+    assert saved.status_code == 200, saved.text
+    photo = client.get("/users/me/photo", headers=headers)
+    assert photo.status_code == 200
+    assert photo.headers["content-type"] == "image/jpeg"
+    assert Image.open(BytesIO(photo.content)).size == (256, 256)
+
+    bad = client.put(
+        "/users/me/photo",
+        headers=headers,
+        files={"photo": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert bad.status_code == 400
+    assert "JPEG" in bad.json()["detail"]
+
+    assert client.delete("/users/me/photo", headers=headers).status_code == 200
+    assert client.get("/users/me/photo", headers=headers).status_code == 404

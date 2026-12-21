@@ -23,6 +23,7 @@ def main() -> int:
     from constants import ANALYSIS_DEPTH_POOL, ANALYSIS_DEPTH_TOP
     from database import configure_database
     from email_service import maybe_send_analysis_alert
+    from i18n import set_locale
     from observability import get_logger, setup_logging
     from persistence import (
         get_active_cv_document,
@@ -55,6 +56,7 @@ def main() -> int:
         user = get_user_by_id(user_id)
         if not user:
             continue
+        set_locale(str(user.get("preferred_language") or "fr"))
         cv_doc = get_active_cv_document(user_id)
         if not cv_doc:
             log_scheduled_run(
