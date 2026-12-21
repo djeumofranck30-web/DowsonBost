@@ -161,3 +161,39 @@ export interface ActiveCv {
   extracted_text?: string;
   uploaded_at?: string;
 }
+
+export interface ApplicationEntry extends Omit<DashboardResult, "job_provider"> {
+  application_method: string | null;
+  channel: "automatic" | "manual" | string;
+}
+
+export interface ControlCenter {
+  found: number;
+  applied: number;
+  waiting: number;
+  rejected: number;
+  offer: number;
+  followup: number;
+  avg_score: number;
+  matching_rate: number;
+  response_rate: number;
+  [key: string]: number;
+}
+
+export interface SupportConversation {
+  id: number;
+  created_at: string;
+  last_body: string | null;
+  last_at: string | null;
+  last_role: string | null;
+  unread: number;
+}
+
+export interface SupportMessage {
+  id: number;
+  conversation_id: number | null;
+  sender_role: "user" | "admin" | string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}

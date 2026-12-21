@@ -1,0 +1,130 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { get, post } from "../api/client";
+import type { SupportConversation, SupportMessage } from "../api/types";
+import { Alert, Button, Card, TextArea } from "../components/ui";
+import { formatDate } from "../lib/format";
+
+const POLL_MS = 15000;
+
+export function SupportPage() {
+  const queryClient = useQueryClient();
+  const conversations = useQuery({
+    queryKey: ["support", "conversations"],
+    queryFn: () =>
+      get<{ conversations: SupportConversation[] }>("/api/support/conversations").then((r) => r.conversations),
+    refetchInterval: POLL_MS,
+  });
+  const [selected, setSelected] = useState<number | null>(null);
+  const conversationId = selected ?? conversations.data?.[0]?.id ?? null;
+
+  const thread = useQuery({
+    queryKey: ["support", "messages", conversationId],
+    queryFn: () =>
+      get<{ messages: SupportMessage[] }>(
+        `/api/support/messages${conversationId ? `?conversation_id=${conversationId}` : ""}`,
+      ).then((r) => r.messages),
+    enabled: conversations.isSuccess,
+    refetchInterval: POLL_MS,
+  });
+
+  // Opening a thread marks it read: refresh the unread badge.
+  useEffect(() => {
+    if (!thread.isSuccess) return;
+    queryClient.invalidateQueries({ queryKey: ["workspace"] });
+    queryClient.invalidateQueries({ queryKey: ["support", "conversations"] });
+  }, [thread.isSuccess, thread.dataUpdatedAt, queryClient]);
+
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bottom.current?.scrollIntoView?.({ block: "end" });
+  }, [thread.data?.length]);
+
+  const [body, setBody] = useState("");
+  const send = useMutation({
+    mutationFn: () => post("/api/support/messages", { body: body.trim(), conversation_id: conversationId }),
+    onSuccess: () => {
+      setBody("");
+      queryClient.invalidateQueries({ queryKey: ["support"] });
+    },
+  });
+  const create = useMutation({
+    mutationFn: () => post<{ conversation: SupportConversation }>("/api/support/conversations"),
+    onSuccess: (res) => {
+      setSelected(res.conversation.id);
+      queryClient.invalidateQueries({ queryKey: ["support", "conversations"] });
+    },
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (body.trim()) send.mutate();
+  }
+
+  return (
+    <div className="page">
+      <h1>Support</h1>
+      <p className="muted">Une question, un blocage ? L'équipe vous répond ici.</p>
+      <div className="support">
+        <Card
+          title="Conversations"
+          actions={
+            <Button type="button" variant="secondary" busy={create.isPending} onClick={() => create.mutate()}>
+              Nouvelle
+            </Button>
+          }
+        >
+          {(conversations.data ?? []).length === 0 ? <p className="muted">Aucune conversation.</p> : null}
+          <ul className="conv-list">
+            {(conversations.data ?? []).map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className={`conv ${c.id === conversationId ? "conv-on" : ""}`}
+                  onClick={() => setSelected(c.id)}
+                >
+                  <span className="conv-title">
+                    {formatDate(c.last_at || c.created_at, false)}
+                    {c.unread > 0 ? <span className="badge">{c.unread}</span> : null}
+                  </span>
+                  <span className="muted small conv-preview">{c.last_body || "Nouvelle conversation"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="Messages">
+          <div className="chat" aria-live="polite">
+            {(thread.data ?? []).length === 0 ? <p className="muted">Écrivez votre premier message.</p> : null}
+            {(thread.data ?? []).map((m) => (
+              <div key={m.id} className={`bubble ${m.sender_role === "user" ? "bubble-me" : "bubble-them"}`}>
+                <p className="pre">{m.body}</p>
+                <span className="small muted">
+                  {m.sender_role === "user" ? "Vous" : "Support"} · {formatDate(m.created_at)}
+                </span>
+              </div>
+            ))}
+            <div ref={bottom} />
+          </div>
+          <form className="stack composer" onSubmit={onSubmit}>
+            <TextArea
+              rows={3}
+              aria-label="Votre message"
+              placeholder="Votre message"
+              maxLength={4000}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+            <Alert>{send.error instanceof Error ? send.error.message : ""}</Alert>
+            <div>
+              <Button type="submit" busy={send.isPending} disabled={!body.trim()}>
+                Envoyer
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}

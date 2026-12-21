@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { get, patch, post } from "../api/client";
+import { get } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
-import { useFormOptions } from "../components/SearchFields";
+import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Field, Select, TextInput } from "../components/ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 
@@ -33,35 +33,6 @@ function SubScores({ result }: { result: DashboardResult }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function StatusSelect({ result }: { result: DashboardResult }) {
-  const queryClient = useQueryClient();
-  const statuses = useFormOptions().data?.application_statuses ?? [];
-  const update = useMutation({
-    mutationFn: (status: string) =>
-      result.application_status === "new" && status === "applied"
-        ? post("/applications", { result_id: result.result_id, channel: "manual", status })
-        : patch(`/applications/${result.result_id}`, { status, notes: result.notes }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["analysis-results", result.analysis_id] });
-      queryClient.invalidateQueries({ queryKey: ["workspace"] });
-    },
-  });
-  return (
-    <Select
-      aria-label="Statut de la candidature"
-      value={result.application_status}
-      disabled={update.isPending}
-      onChange={(e) => update.mutate(e.target.value)}
-    >
-      {statuses.map((s) => (
-        <option key={s.value} value={s.value}>
-          {s.label}
-        </option>
-      ))}
-    </Select>
   );
 }
 
@@ -127,7 +98,12 @@ function JobCard({ result }: { result: DashboardResult }) {
           </p>
         </div>
         <div className="job-actions">
-          <StatusSelect result={result} />
+          <StatusSelect
+            resultId={result.result_id}
+            status={result.application_status}
+            notes={result.notes}
+            invalidate={[["analysis-results", result.analysis_id]]}
+          />
         </div>
       </div>
       <SubScores result={result} />
