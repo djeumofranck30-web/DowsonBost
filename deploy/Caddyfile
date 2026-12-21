@@ -1,0 +1,13 @@
+# APP_DOMAIN et API_DOMAIN viennent du fichier .env.
+# Caddy obtient et renouvelle seul les certificats HTTPS.
+# En local : APP_DOMAIN=localhost et API_DOMAIN=api.localhost.
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:8501
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

@@ -58,7 +58,7 @@ _SKIP_PAGE_HOSTS = (
     "youtube.",
 )
 _PAGE_FETCH_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; DowsonBost/1.0; +https://dowsonbost.streamlit.app)",
+    "User-Agent": "Mozilla/5.0 (compatible; DowsonBost/1.0)",
     "Accept": "text/html,application/xhtml+xml",
 }
 RECRUITER_PREFETCH_MAX_WORKERS = 8

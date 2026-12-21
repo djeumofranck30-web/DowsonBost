@@ -78,7 +78,7 @@ def normalize_database_url(url: str, password_override: str = "") -> str:
 
     if not url.startswith("postgresql://"):
         raise DatabaseConfigError(
-            "DATABASE_URL doit commencer par postgresql:// (copiez l'URL depuis Supabase → Connect)."
+            "DATABASE_URL doit commencer par postgresql:// (exemple : postgresql://dowsonbost@db:5432/dowsonbost)."
         )
 
     if "[YOUR-PASSWORD]" in url or "YOUR-PASSWORD" in url:
@@ -110,8 +110,12 @@ def normalize_database_url(url: str, password_override: str = "") -> str:
     query = parse_qs(parsed.query, keep_blank_values=True)
     host = (parsed.hostname or "").lower()
 
-    if "supabase" in host or "neon" in host:
-        if "sslmode" not in query:
+    if "sslmode" not in query:
+        env_sslmode = os.getenv("DATABASE_SSLMODE", "").strip().lower()
+        if env_sslmode:
+            query["sslmode"] = [env_sslmode]
+        elif "supabase" in host or "neon" in host:
+            # Legacy hosted providers (kept so a migration from them still works).
             query["sslmode"] = ["require"]
 
     new_query = urlencode([(k, v[0]) for k, v in query.items() if k in {"sslmode"}])
@@ -124,10 +128,9 @@ def database_pool_mode() -> str:
 
 
 def apply_database_pool_mode(url: str, mode: str = "") -> str:
-    """Rewrite Supabase transaction pooler (6543) to session pooler (5432) when asked.
+    """Rewrite a PgBouncer transaction pooler port (6543) to session mode (5432) when asked.
 
-    Streamlit Cloud should keep port 6543. A machine that stays up in Paris can
-    reuse one TCP session per worker — much closer to an eu-west-3 database.
+    Only matters for hosted poolers; the self-hosted PostgreSQL listens on 5432.
     """
     chosen = (mode or database_pool_mode()).strip().lower()
     if chosen not in {"session", "persistent"}:
@@ -154,7 +157,7 @@ def configure_database(url: str = "", password: str = "") -> str:
         _database_password = raw_password
         if not urlparse(_database_url).password and not _database_password:
             raise DatabaseConfigError(
-                "Mot de passe PostgreSQL manquant. Ajoutez DATABASE_PASSWORD dans les secrets Streamlit."
+                "Mot de passe PostgreSQL manquant. Ajoutez DATABASE_PASSWORD dans le fichier .env."
             )
         if _database_password and not urlparse(_database_url).password:
             _database_url = _merge_password_into_url(_database_url, _database_password)
@@ -212,8 +215,8 @@ def database_status() -> tuple[str, str]:
             pass
         return "postgres", f"Base persistante PostgreSQL ({host}) — comptes conservés après déploiement."
     return "sqlite", (
-        "SQLite local (data/users.db) — les comptes sont effacés à chaque redéploiement "
-        "Streamlit Cloud. Ajoutez DATABASE_URL (Supabase/Neon) dans les secrets."
+        "SQLite local (data/users.db) — réservé au développement. "
+        "En production, ajoutez DATABASE_URL (PostgreSQL) dans le fichier .env."
     )
 
 
@@ -221,30 +224,33 @@ def database_connection_hint(exc: BaseException) -> str:
     """User-facing hint from a PostgreSQL connection failure."""
     message = str(exc).lower()
     hints = [
-        "Vérifiez DATABASE_URL dans Streamlit Cloud → Settings → Secrets, puis Reboot app.",
+        "Vérifiez DATABASE_URL et DATABASE_PASSWORD dans le fichier .env, puis redémarrez (docker compose up -d).",
     ]
     if "password" in message or "authentication" in message:
         hints.append(
-            "Mot de passe incorrect : réinitialisez-le dans Supabase (Settings → Database), "
-            "puis mettez-le dans DATABASE_URL ou DATABASE_PASSWORD."
+            "Mot de passe incorrect : il doit être identique à POSTGRES_PASSWORD du conteneur db, "
+            "et se trouver dans DATABASE_PASSWORD."
         )
         hints.append(
             "Si le mot de passe contient @ # ! % etc., utilisez DATABASE_PASSWORD séparément "
             "(sans l'encoder) ou encodez-le dans l'URL."
         )
     if "ssl" in message or "certificate" in message:
-        hints.append("L'URL doit inclure sslmode=require (ajouté automatiquement pour Supabase).")
+        hints.append(
+            "Problème SSL : pour le PostgreSQL du docker-compose, mettez DATABASE_SSLMODE=disable ; "
+            "pour une base distante, DATABASE_SSLMODE=require."
+        )
     if "timeout" in message or "could not translate host" in message or "name or service not known" in message:
         hints.append(
-            "Utilisez l'URL du pooler Supabase (Connect → Session pooler ou Transaction pooler), "
-            "pas la connexion directe db.xxx.supabase.co si elle échoue."
+            "Hôte injoignable : dans docker-compose l'hôte est « db » ; "
+            "vérifiez que le conteneur db tourne (docker compose ps)."
         )
     if "placeholder" in message or "your-password" in message:
-        hints.append("Remplacez [YOUR-PASSWORD] par le vrai mot de passe Supabase.")
+        hints.append("Remplacez [YOUR-PASSWORD] par le vrai mot de passe PostgreSQL.")
     if "prepared statement" in message:
         hints.append(
-            "Le pooler transactionnel Supabase (port 6543) refuse les requêtes préparées. "
-            "Reboot l'app Streamlit Cloud pour charger la version qui les désactive."
+            "Un pooler PgBouncer en mode transaction (port 6543) refuse les requêtes préparées. "
+            "Connectez-vous directement à PostgreSQL (port 5432)."
         )
     if "ipv4" in message or "ipv6" in message:
         hints.append(
@@ -319,10 +325,10 @@ def postgres_connect_kwargs(url: str) -> dict[str, Any]:
     password = unquote(parsed.password or "")
     if not password:
         raise DatabaseConfigError(
-            "Mot de passe PostgreSQL manquant. Ajoutez DATABASE_PASSWORD dans les secrets Streamlit."
+            "Mot de passe PostgreSQL manquant. Ajoutez DATABASE_PASSWORD dans le fichier .env."
         )
 
-    sslmode = (query.get("sslmode") or ["require"])[0]
+    sslmode = (query.get("sslmode") or [os.getenv("DATABASE_SSLMODE", "").strip().lower() or "prefer"])[0]
     return {
         "host": host,
         "port": parsed.port or 5432,

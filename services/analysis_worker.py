@@ -1,8 +1,8 @@
 """Process queued CV analyses with the same pipeline as the UI.
 
-On Streamlit Cloud a daemon thread consumes the queue (no extra process).
-On a persistent EU host (Fly Paris / OVH France), run ``python scripts/run_analysis_worker.py``
-on extra machines if needed — claiming is atomic so several workers can share the table.
+By default a daemon thread in the web process consumes the queue. The Docker
+deployment sets ``ANALYSIS_WORKER_EMBEDDED=0`` and runs the dedicated ``worker``
+container (``python scripts/run_analysis_worker.py``); start more of them if needed — claiming is atomic so several workers can share the table.
 """
 
 from __future__ import annotations

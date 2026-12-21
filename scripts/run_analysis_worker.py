@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dedicated analysis worker — use on Fly / OVH when you want extra machines.
+"""Dedicated analysis worker — the ``worker`` container of docker-compose.yml.
 
 The web process already runs an in-process worker. This script is optional:
   ANALYSIS_WORKER_EMBEDDED=0 streamlit run app.py

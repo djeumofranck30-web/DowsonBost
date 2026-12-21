@@ -21,7 +21,7 @@ def main() -> int:
         print("Les deux saisies ne correspondent pas.", file=sys.stderr)
         return 1
     hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("ascii")
-    print("\nCollez cette valeur dans ADMIN_PASSWORD (secrets Streamlit / Fly) :\n")
+    print("\nCollez cette valeur dans ADMIN_PASSWORD (fichier .env du serveur) :\n")
     print(hashed)
     return 0
 

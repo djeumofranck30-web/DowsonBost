@@ -87,7 +87,6 @@ _ATS_OR_BOARD_HOSTS = (
     "personio.de",
     "welcome-to-the-jungle.com",
     "serpapi.com",
-    "dowsonbost.streamlit.app",
 )
 
 _URL_IN_TEXT_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
