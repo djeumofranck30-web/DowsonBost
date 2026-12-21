@@ -5,6 +5,10 @@ it("flattens LLM fields into readable lines", () => {
   expect(asTextList("ok")).toEqual(["ok"]);
   expect(asTextList(["a", { skill: "SQL", level: "fort" }])).toEqual(["a", "SQL — fort"]);
   expect(asTextList({ acquises: ["Python", "SQL"] })).toEqual(["acquises : Python, SQL"]);
+  expect(asTextList({ presentes: ["Python"], manquantes: [], alignement_niveau: "bon" })).toEqual([
+    "Présentes : Python",
+    "Niveau : bon",
+  ]);
   expect(asTextList(null)).toEqual([]);
 });
 

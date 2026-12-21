@@ -29,6 +29,7 @@ from services.gdpr_export import export_user_data
 from api.admin import router as admin_router
 from api.candidate import router as candidate_router
 from api.meta import router as meta_router
+from api.applying import router as applying_router
 from api.deps import current_user
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
@@ -50,6 +51,7 @@ app.include_router(admin_router)
 app.include_router(support_router)
 app.include_router(candidate_router)
 app.include_router(meta_router)
+app.include_router(applying_router)
 
 
 class LoginRequest(BaseModel):

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { get } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
+import { ApplyPanel } from "../components/ApplyPanel";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Field, Select, TextInput } from "../components/ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
@@ -48,6 +49,8 @@ function ResultDetail({ resultId }: { resultId: number }) {
     ["Compétences", asTextList(m.analyse_competences)],
     ["Expérience", asTextList(m.analyse_experiences)],
     ["Mots-clés absents de votre CV", asTextList(m.mots_cles_manquants)],
+    ["Modifications conseillées pour le CV", asTextList(m.modifications_cv)],
+    ["Conseils", asTextList(m.conseils)],
   ];
   const description = typeof data.job.description === "string" ? data.job.description : "";
   return (
@@ -76,6 +79,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
           <p className="pre">{description}</p>
         </details>
       ) : null}
+      <ApplyPanel result={data} />
     </div>
   );
 }

@@ -213,3 +213,21 @@ export interface NotificationSettings {
   last_auto_search_at?: string | null;
   next_auto_search_at?: string | null;
 }
+
+export interface ApplyReadiness {
+  hunter: boolean;
+  email: boolean;
+  llm: boolean;
+  ready: boolean;
+  missing: string[];
+}
+
+export interface ApplyOutcome {
+  success: boolean;
+  method: string;
+  message: string;
+  apply_email: string;
+  job_url: string;
+  email_subject: string;
+  user_notified: boolean;
+}
