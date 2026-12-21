@@ -270,11 +270,14 @@ _PG_CONNECTION_ERROR_MARKERS = (
 
 
 def uses_transaction_pooler(url: str = "") -> bool:
-    """True for PgBouncer transaction mode (Supabase/Neon port 6543).
+    """True when each connection must be closed after use.
 
-    Session pooler and direct connections use port 5432 even when the hostname
-    still contains ``pooler`` — those must reuse the TCP connection.
+    That is PgBouncer transaction mode on port 6543, or ``DATABASE_POOL_MODE=transaction``
+    (Neon: closing idle connections lets the database scale to zero). Session
+    pooler and direct connections on 5432 otherwise reuse the TCP connection.
     """
+    if database_pool_mode() == "transaction":
+        return True
     parsed = urlparse(url or _database_url)
     return int(parsed.port or 5432) == 6543
 

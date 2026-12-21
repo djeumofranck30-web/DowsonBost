@@ -26,7 +26,7 @@ def main() -> int:
     from auth import init_db
     from database import configure_database
     from observability import get_logger, setup_logging
-    from services.analysis_worker import run_analysis_worker_forever
+    from services.analysis_worker import run_analysis_worker_forever, start_wake_server
 
     setup_logging()
     logger = get_logger(__name__)
@@ -35,6 +35,10 @@ def main() -> int:
         password=os.environ.get("DATABASE_PASSWORD", ""),
     )
     init_db()
+    wake_port = os.environ.get("ANALYSIS_WORKER_WAKE_PORT", "").strip()
+    if wake_port:
+        start_wake_server(int(wake_port))
+        logger.info("Listening for wake-ups on port %s", wake_port)
     logger.info("Analysis worker started — waiting for tickets")
     print("Analysis worker started. Ctrl+C to stop.", flush=True)
     run_analysis_worker_forever()

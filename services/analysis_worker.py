@@ -3,12 +3,21 @@
 The API only enqueues analyses. The dedicated ``worker`` container
 (``python scripts/run_analysis_worker.py``) consumes the queue; start more of
 them if needed, because claiming is atomic so several workers can share the table.
+
+Between tickets the worker checks the queue every ``ANALYSIS_WORKER_IDLE_SECONDS``
+(2 s by default). With a database that bills active time and sleeps when idle
+(Neon), set a long interval and ``ANALYSIS_WORKER_WAKE_URL`` on the API: the API
+then calls the worker right after enqueuing, so the database is only queried
+when there is work.
 """
 
 from __future__ import annotations
 
 import json
-import time
+import os
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from observability import get_logger
@@ -200,13 +209,55 @@ def process_next_analysis_job() -> bool:
     return True
 
 
-def run_analysis_worker_forever(*, idle_sleep: float = 2.0) -> None:
-    """Blocking loop for a dedicated OVH / CLI worker process."""
+_wake_event = threading.Event()
+
+
+def wake_analysis_worker() -> None:
+    """Tell the worker a ticket is waiting (best effort; it also polls)."""
+    url = os.getenv("ANALYSIS_WORKER_WAKE_URL", "").strip()
+    if not url:
+        return
+    try:
+        request = urllib.request.Request(url, data=b"", method="POST")
+        with urllib.request.urlopen(request, timeout=2):  # noqa: S310 - internal URL from config
+            pass
+    except Exception as exc:  # noqa: BLE001 - the worker still finds the ticket when it polls
+        _logger.warning("Could not wake the analysis worker at %s: %s", url, exc)
+
+
+class _WakeHandler(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:  # noqa: N802 - http.server API
+        _wake_event.set()
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, *_args: Any) -> None:
+        return
+
+
+def start_wake_server(port: int) -> ThreadingHTTPServer:
+    """Listen for wake-ups from the API on the internal network."""
+    server = ThreadingHTTPServer(("0.0.0.0", port), _WakeHandler)
+    threading.Thread(target=server.serve_forever, name="analysis-wake", daemon=True).start()
+    return server
+
+
+def idle_seconds_from_env(default: float = 2.0) -> float:
+    try:
+        return max(0.05, float(os.getenv("ANALYSIS_WORKER_IDLE_SECONDS", "") or default))
+    except ValueError:
+        return default
+
+
+def run_analysis_worker_forever(*, idle_sleep: float | None = None) -> None:
+    """Blocking loop of the worker process."""
+    wait = idle_seconds_from_env() if idle_sleep is None else max(0.05, float(idle_sleep))
     while True:
+        _wake_event.clear()
         try:
             processed = process_next_analysis_job()
         except Exception:  # noqa: BLE001
             _logger.exception("Analysis worker loop error")
             processed = False
         if not processed:
-            time.sleep(max(0.05, float(idle_sleep)))
+            _wake_event.wait(wait)

@@ -40,3 +40,20 @@ def test_caddy_serves_react_at_root_and_api():
     assert "web:8501" not in caddy
     vite = (ROOT / "frontend/vite.config.ts").read_text(encoding="utf-8")
     assert 'base: "/"' in vite
+
+
+def test_neon_compose_has_no_local_database_and_lets_neon_sleep():
+    compose = (ROOT / "docker-compose.neon.yml").read_text(encoding="utf-8")
+    for service in ("api:", "worker:", "frontend:", "scheduler:", "backup:", "caddy:"):
+        assert service in compose
+    assert "\n  db:" not in compose and "pgdata" not in compose
+    assert "DATABASE_URL: ${DATABASE_URL:?" in compose
+    assert "DATABASE_POOL_MODE: transaction" in compose
+    assert "ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake" in compose
+    assert 'ANALYSIS_WORKER_WAKE_PORT: "8001"' in compose
+    assert "BACKUP_DATABASE_URL" in compose
+    env_example = (ROOT / "deploy/.env.neon.example").read_text(encoding="utf-8")
+    assert "neon.tech/neondb?sslmode=require" in env_example
+    assert "POSTGRES_PASSWORD" not in env_example
+    script = (ROOT / "deploy/migrate_to_neon.sh").read_text(encoding="utf-8")
+    assert "déjà $EXISTING tables" in script

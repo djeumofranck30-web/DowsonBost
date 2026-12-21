@@ -8,6 +8,14 @@ N'importe quel hébergeur convient (OVH, Hetzner, Scaleway, Infomaniak…) :
 rien dans ces fichiers n'est propre à l'un d'eux. Pour rester dans l'UE,
 choisissez simplement un datacenter en France ou dans l'UE.
 
+Deux montages possibles :
+
+- **Base sur le serveur** (`docker-compose.yml`) : PostgreSQL tourne dans un
+  conteneur à côté de l'appli. Suivez les étapes 1 à 5 ci-dessous.
+- **Base chez Neon** (`docker-compose.neon.yml`) : le serveur fait tourner
+  l'interface et l'API, la base est hébergée par Neon. Suivez les étapes 1 et 2,
+  puis la section [Base Neon](#base-neon).
+
 ## Ce qui tourne
 
 | Conteneur   | Rôle                                                                 |
@@ -87,7 +95,7 @@ pour l'interface, sur `https://APP_DOMAIN/api/`. L'espace administrateur est sur
 ## Au quotidien
 
 ```bash
-docker compose logs -f web worker      # journaux
+docker compose logs -f api worker      # journaux
 git pull && docker compose up -d --build   # mise à jour
 ```
 
@@ -100,10 +108,90 @@ vers votre PC ou un stockage objet).
 Restaurer dans une base vide :
 
 ```bash
-docker compose stop web api worker scheduler
+docker compose stop api worker scheduler
 gunzip -c backups/dowsonbost-AAAA-MM-JJ_HHMM.sql.gz \
   | docker compose exec -T db psql -U dowsonbost dowsonbost
 docker compose up -d
+```
+
+## Base Neon
+
+Neon héberge la base PostgreSQL ; le serveur n'a plus de conteneur `db`. Un
+petit VPS suffit alors (1 à 2 vCPU, 2 Go de RAM).
+
+### N1. Créer la base
+
+Sur [neon.com](https://neon.com), créez un projet dans une région européenne
+(par exemple Francfort). Dans **Connect**, décochez **Connection pooling** et
+copiez l'adresse directe (sans `-pooler` dans le nom d'hôte).
+
+### N2. Configuration
+
+```bash
+cp deploy/.env.neon.example .env
+nano .env
+```
+
+Collez l'adresse Neon dans `DATABASE_URL`, puis remplissez `APP_DOMAIN`,
+`API_DOMAIN`, `APP_BASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` et
+vos clés IA / moteurs d'emploi.
+
+### N3. Copier les anciennes données (une seule fois)
+
+Avant le premier démarrage, la base Neon doit être vide :
+
+```bash
+SOURCE_DATABASE_URL='postgresql://postgres.VOTRE_REF:MOT_DE_PASSE@aws-1-eu-west-3.pooler.supabase.com:5432/postgres' \
+  sh deploy/migrate_to_neon.sh
+```
+
+Pour Supabase, prenez l'URL **Session pooler** (port 5432) dans Supabase →
+Connect. Le script exporte les tables de l'appli, les importe dans Neon et
+compare le nombre de comptes des deux côtés. Il refuse de tourner si la base
+Neon contient déjà des tables. Une copie de l'export reste dans `backups/`.
+Mettez l'ancienne appli en pause pendant la copie.
+
+Si vos données sont dans le PostgreSQL du `docker-compose.yml`, utilisez
+`SOURCE_SSLMODE=disable` et l'adresse de ce conteneur.
+
+### N4. Démarrer
+
+```bash
+docker compose -f docker-compose.neon.yml up -d --build
+docker compose -f docker-compose.neon.yml ps
+```
+
+Pour ne pas retaper `-f`, ajoutez `COMPOSE_FILE=docker-compose.neon.yml` dans
+`.env` : les commandes `docker compose …` de ce guide utiliseront alors ce fichier.
+
+### Garder Neon en veille quand personne n'utilise l'appli
+
+Neon met la base en veille après 5 minutes sans requête et ne compte que le
+temps actif. L'offre gratuite donne un nombre limité d'heures de calcul par
+mois : une base interrogée en permanence les dépasse et Neon la coupe jusqu'au
+mois suivant. Le fichier `docker-compose.neon.yml` est donc réglé pour
+laisser la base dormir :
+
+- l'API **réveille le worker** dès qu'une analyse est demandée, au lieu que le
+  worker interroge la base toutes les 2 secondes (vérification de secours
+  toutes les 15 minutes) ;
+- les connexions sont **fermées après usage** (`DATABASE_POOL_MODE=transaction`) ;
+- la recherche planifiée passe **toutes les heures**
+  (`SCHEDULED_SEARCH_INTERVAL_MINUTES`) ;
+- la sauvegarde locale a lieu une fois par jour.
+
+Évitez d'ajouter un outil de surveillance qui interroge la base toutes les
+minutes. Vérifiez la consommation dans Neon → Usage pendant les premiers jours.
+
+### Sauvegardes
+
+Neon garde son propre historique (restauration à un instant donné, durée selon
+l'offre). Le conteneur `backup` ajoute une copie quotidienne dans `./backups`.
+Pour restaurer une copie dans une base Neon vide :
+
+```bash
+gunzip -c backups/dowsonbost-AAAA-MM-JJ_HHMM.sql.gz \
+  | docker run --rm -i postgres:17-alpine psql "ADRESSE_NEON"
 ```
 
 ## Après la bascule

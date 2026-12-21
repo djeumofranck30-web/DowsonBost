@@ -310,3 +310,20 @@ def test_postgres_sslmode_defaults_to_prefer(monkeypatch):
     monkeypatch.delenv("DATABASE_SSLMODE", raising=False)
     url = normalize_database_url("postgresql://dowsonbost@db:5432/dowsonbost", "secret")
     assert postgres_connect_kwargs(url)["sslmode"] == "prefer"
+
+
+def test_transaction_pool_mode_closes_connections_on_any_port(monkeypatch):
+    neon = "postgresql://u:p@ep-quiet-1234.eu-central-1.aws.neon.tech/neondb?sslmode=require"
+    monkeypatch.delenv("DATABASE_POOL_MODE", raising=False)
+    assert uses_transaction_pooler(neon) is False
+    monkeypatch.setenv("DATABASE_POOL_MODE", "transaction")
+    assert uses_transaction_pooler(neon) is True
+
+
+def test_neon_url_keeps_ssl_and_drops_unknown_options():
+    from database import normalize_database_url
+
+    url = normalize_database_url(
+        "postgresql://u:p@ep-quiet-1234-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    )
+    assert url.endswith("/neondb?sslmode=require")

@@ -6,10 +6,8 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
 
 from auth import authenticate_user, register_user
-from database import connect
 from persistence import get_analysis, init_persistence_tables
 from services.analysis_queue import (
     claim_next_analysis_job,
@@ -51,32 +49,6 @@ def _profile():
         "contract_type": "CDI",
         "country": "France",
     }
-
-
-def test_enqueue_survives_streamlit_rerun(sqlite_db):
-    class RerunException(BaseException):
-        pass
-
-    RerunException.__module__ = "streamlit.runtime.scriptrunner_utils.exceptions"
-    init_persistence_tables()
-    user_id = _register()
-    with pytest.raises(RerunException):
-        with connect():
-            job_id, err = enqueue_analysis_job(
-                user_id,
-                _profile(),
-                job_provider="adzuna",
-                analysis_depth="standard",
-                cv_fingerprint="fp-rerun",
-                cv_text="CV texte de Jane",
-            )
-            assert err == ""
-            assert job_id
-            raise RerunException()
-    stored = get_latest_analysis_job(user_id)
-    assert stored is not None
-    assert stored["status"] == "queued"
-    assert stored["cv_fingerprint"] == "fp-rerun"
 
 
 def test_enqueue_then_claim_oldest_ticket(sqlite_db):
@@ -288,3 +260,48 @@ def test_queue_locale_keys_exist():
             assert data[key]
         assert "ticket" not in data["analysis.queue.queued"].lower()
         assert "ticket" not in data["analysis.progress.working"].lower()
+
+
+def test_api_wakes_the_idle_worker(monkeypatch):
+    """With a long poll interval (Neon), the worker still starts right after an enqueue."""
+    import socket
+    import threading
+    import time
+
+    import services.analysis_worker as worker
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = worker.start_wake_server(port)
+    calls: list[float] = []
+
+    def fake_process() -> bool:
+        calls.append(time.monotonic())
+        return False
+
+    monkeypatch.setattr(worker, "process_next_analysis_job", fake_process)
+    loop = threading.Thread(target=worker.run_analysis_worker_forever, kwargs={"idle_sleep": 60}, daemon=True)
+    loop.start()
+    try:
+        deadline = time.monotonic() + 5
+        while not calls and time.monotonic() < deadline:
+            time.sleep(0.02)
+        monkeypatch.setenv("ANALYSIS_WORKER_WAKE_URL", f"http://127.0.0.1:{port}/wake")
+        worker.wake_analysis_worker()
+        while len(calls) < 2 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(calls) >= 2
+    finally:
+        server.shutdown()
+
+
+def test_wake_without_url_or_worker_is_harmless(monkeypatch):
+    import services.analysis_worker as worker
+
+    monkeypatch.delenv("ANALYSIS_WORKER_WAKE_URL", raising=False)
+    worker.wake_analysis_worker()
+    monkeypatch.setenv("ANALYSIS_WORKER_WAKE_URL", "http://127.0.0.1:9/wake")
+    worker.wake_analysis_worker()
+    monkeypatch.setenv("ANALYSIS_WORKER_IDLE_SECONDS", "900")
+    assert worker.idle_seconds_from_env() == 900
