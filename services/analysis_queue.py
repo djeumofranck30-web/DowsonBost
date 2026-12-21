@@ -161,6 +161,9 @@ def enqueue_analysis_job(
     if job_id <= 0:
         _notify_analysis_blocked(user_id, "Impossible de mettre l'analyse en file.", user_profile)
         return None, "enqueue_failed"
+    from services.analysis_worker import wake_analysis_worker
+
+    wake_analysis_worker()
     try:
         from services.admin_events import record_analysis_started
 

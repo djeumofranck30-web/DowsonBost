@@ -1,0 +1,87 @@
+# DowsonBost sur un VPS avec la base chez Neon (PostgreSQL hébergé).
+# Même chose que docker-compose.yml, sans le conteneur PostgreSQL local.
+#
+#   cp deploy/.env.neon.example .env      # puis remplissez .env
+#   docker compose -f docker-compose.neon.yml up -d --build
+#
+# Guide : deploy/README.md, section « Base Neon ».
+
+x-app: &app
+  build: .
+  image: dowsonbost-app
+  env_file:
+    - .env
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL:?DATABASE_URL (adresse Neon) manquant dans .env}
+    DATABASE_SSLMODE: require
+    # Ferme les connexions après usage : Neon peut se mettre en veille (et ne
+    # rien facturer) quand personne n'utilise l'appli.
+    DATABASE_POOL_MODE: transaction
+    APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      # Réveille le worker dès qu'une analyse est demandée.
+      ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake
+    command: ["python", "scripts/run_api.py"]
+
+  # Analyses de CV. Il attend le signal de l'API au lieu d'interroger la base
+  # toutes les 2 secondes (ce qui empêcherait Neon de se mettre en veille).
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      ANALYSIS_WORKER_WAKE_PORT: "8001"
+      ANALYSIS_WORKER_IDLE_SECONDS: "900"
+    command: ["python", "scripts/run_analysis_worker.py"]
+
+  frontend:
+    build: ./frontend
+    image: dowsonbost-frontend
+    restart: unless-stopped
+
+  # Recherche automatique planifiée : toutes les heures par défaut avec Neon.
+  scheduler:
+    <<: *app
+    environment:
+      <<: *app-env
+      SCHEDULED_SEARCH_INTERVAL_MINUTES: ${SCHEDULED_SEARCH_INTERVAL_MINUTES:-60}
+    command: ["python", "scripts/run_scheduler.py"]
+
+  # Copie quotidienne de la base Neon dans ./backups, en plus des sauvegardes de Neon.
+  backup:
+    image: postgres:17-alpine
+    environment:
+      BACKUP_DATABASE_URL: ${DATABASE_URL}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN manquant dans .env}
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN manquant dans .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

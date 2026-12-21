@@ -95,7 +95,14 @@ cp deploy/.env.example .env   # puis remplissez .env
 docker compose up -d --build
 ```
 
-Guide complet (DNS, copie des données depuis Supabase, sauvegardes) :
+Avec la base hébergée chez Neon plutôt que sur le serveur :
+
+```bash
+cp deploy/.env.neon.example .env   # puis remplissez .env (DATABASE_URL de Neon)
+docker compose -f docker-compose.neon.yml up -d --build
+```
+
+Guide complet (DNS, copie des données depuis Supabase, Neon, sauvegardes) :
 [deploy/README.md](deploy/README.md).
 
 ## Configuration
