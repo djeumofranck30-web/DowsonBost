@@ -5,7 +5,7 @@ Extracted from ``app.py``; ``app`` re-exports these names for compatibility.
 
 from __future__ import annotations
 
-from services.runtime import cache_data, request_headers
+from services.runtime import cache_data
 
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -89,7 +89,6 @@ from job_providers import (
     search_jobs_serpapi_google_jobs,
     search_jobs_talent,
     search_jobs_wttj,
-    is_public_routable_ip,
 )
 
 
@@ -111,45 +110,17 @@ ADZUNA_COUNTRY_CODES = {
 }
 
 
-def resolve_streamlit_client_ip() -> str:
-    """Best-effort visitor IP from Streamlit / reverse-proxy headers."""
-    try:
-        headers = request_headers()
-        forwarded = headers.get("X-Forwarded-For") or headers.get("x-forwarded-for") or ""
-        if forwarded:
-            for part in forwarded.split(","):
-                ip = part.strip()
-                if is_public_routable_ip(ip):
-                    return ip
-        for header_name in (
-            "X-Real-Ip",
-            "x-real-ip",
-            "Cf-Connecting-Ip",
-            "cf-connecting-ip",
-        ):
-            value = headers.get(header_name)
-            if value and is_public_routable_ip(str(value).strip()):
-                return str(value).strip()
-    except Exception:  # noqa: BLE001 — optional Streamlit context
-        pass
-    return ""
-
-
 def resolve_careerjet_referer(configured: str) -> str:
     """Referer header required by Careerjet — auto-detect deployed app URL when possible."""
     cleaned = normalize_careerjet_referer(configured)
     if cleaned not in ("https://localhost/", "http://localhost/"):
         return cleaned
     try:
-        headers = request_headers()
-        host = headers.get("Host") or headers.get("host")
-        if host:
-            proto = (
-                headers.get("X-Forwarded-Proto")
-                or headers.get("x-forwarded-proto")
-                or "https"
-            )
-            return normalize_careerjet_referer(f"{proto}://{host}/")
+        from config import get_secret
+
+        app_url = get_secret("APP_BASE_URL", "")
+        if app_url:
+            return normalize_careerjet_referer(app_url.rstrip("/") + "/")
     except Exception:  # noqa: BLE001
         pass
     return cleaned
@@ -171,7 +142,7 @@ def cached_search_jobs(
     skill_queries: tuple[str, ...] = (),
     target_count: int = 0,
 ) -> dict[str, Any]:
-    # refresh_key is unused in the body: Streamlit includes it in the cache key
+    # refresh_key is unused in the body: the cache includes it in the key
     # so each analysis launch can refetch instead of reusing the 24 h snapshot.
     _ = refresh_key
     profile = json.loads(profile_json)
@@ -927,7 +898,7 @@ def search_jobs_adzuna(
         )
 
         if not response.ok:
-            detail = response.text.strip() or "(réponse vide — redémarrez Streamlit après changement de secrets)"
+            detail = response.text.strip() or "(réponse vide — relancez les conteneurs après changement de `.env`)"
             raise requests.HTTPError(
                 f"Adzuna {response.status_code}: {detail}",
                 response=response,
@@ -1021,10 +992,7 @@ def search_jobs(
             location,
             country,
             secrets["careerjet_api_key"],
-            user_ip=resolve_careerjet_user_ip(
-                secrets["careerjet_user_ip"],
-                client_ip=resolve_streamlit_client_ip(),
-            ),
+            user_ip=resolve_careerjet_user_ip(secrets["careerjet_user_ip"]),
             referer=resolve_careerjet_referer(secrets["careerjet_referer"]),
             contract_type=contract_type,
         )

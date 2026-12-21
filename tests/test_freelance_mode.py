@@ -140,11 +140,8 @@ def test_proposal_uses_real_skills_and_does_not_invent_projects() -> None:
 
 def test_app_wires_freelance_search_mode() -> None:
     app = app_source()
-    assert "profile.search_mode" in app
     assert "_with_freelance_platforms(" in app
-    assert "include_career = not is_freelance_mode(profile)" in app
     assert "try_search_freelance_platforms" in app
-    assert "job.apply_mission" in app
     filters = (ROOT / "job_filters.py").read_text(encoding="utf-8")
     assert "SEARCH_PHASE_FREELANCE" in filters
     providers = (ROOT / "job_providers.py").read_text(encoding="utf-8")

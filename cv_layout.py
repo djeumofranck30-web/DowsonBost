@@ -3065,7 +3065,7 @@ def render_adapted_cv_pdf(
 
 
 def render_cv_html(cv: StructuredCV) -> str:
-    """HTML preview that mirrors the profession template (Streamlit)."""
+    """HTML preview that mirrors the profession template."""
     tpl = template_for(cv.family)
     esc = html.escape
 

@@ -182,25 +182,3 @@ def test_record_application_and_status_via_api(sqlite_db):
     assert patched.status_code == 200, patched.text
     apps = client.get("/applications", headers=headers).json()["applications"]
     assert apps[0]["application_status"] == "applied"
-
-
-def test_frontend_store_falls_back_without_http(sqlite_db):
-    from services import frontend_store as store
-
-    store._BACKEND_READY = False
-    store.clear_access_token()
-    ok, message = store.register_user(
-        "Sam Store",
-        "sam.store@example.com",
-        "Secret123!",
-        target_job_title="Developer",
-        selected_countries=["France"],
-        admin_regions=["Île-de-France"],
-        selected_departments=[{"code": "75", "name": "Paris", "region": "Île-de-France"}],
-        selected_cities=["Paris"],
-    )
-    assert ok, message
-    logged, _, user = store.authenticate_user("sam.store@example.com", "Secret123!")
-    assert logged and user is not None
-    assert user["email"] == "sam.store@example.com"
-    assert store.list_analyses(int(user["id"])) == []

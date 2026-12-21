@@ -90,7 +90,7 @@ def llm_keys_configured() -> bool:
 
 
 def auto_apply_readiness() -> dict[str, Any]:
-    """What Streamlit secrets are in place for automatic e-mail apply."""
+    """What server settings are in place for automatic e-mail apply."""
     from services.hunter import hunter_configured
 
     hunter = hunter_configured()

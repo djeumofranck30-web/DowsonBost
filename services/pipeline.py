@@ -148,12 +148,11 @@ def build_matching_results(
 ) -> tuple[list[dict[str, Any]], int]:
     """AI-match candidates from a wide online search and keep only the requested best offers."""
     try:
-        from services.llm_usage import bind_current_user_from_streamlit, bind_usage_user_id
+        from services.llm_usage import bind_usage_user_id
 
         profile_id = (user_profile or {}).get("id")
         if profile_id is not None:
             bind_usage_user_id(int(profile_id))
-        bind_current_user_from_streamlit()
     except Exception:  # noqa: BLE001
         pass
     candidate_limit = min(len(jobs), pool_size or MATCHING_CANDIDATE_POOL)
@@ -323,7 +322,7 @@ def run_cv_analysis_pipeline(
     search_refresh_key: str = "",
     progress: ProgressReporter | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """Run the CV analysis pipeline without mutating the Streamlit DOM."""
+    """Run the CV analysis pipeline and report progress through callbacks."""
     notices: list[dict[str, str]] = []
     pool_size = matching_pool or MATCHING_CANDIDATE_POOL
     top_n = matching_top or TOP_MATCHING_JOBS

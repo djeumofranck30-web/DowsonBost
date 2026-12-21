@@ -342,20 +342,12 @@ def test_hunter_ui_and_secret_hooks() -> None:
     assert "pipeline.recruiter_emails" in fr
     assert "{found}" in fr["pipeline.recruiter_emails"]
     assert "job.recruiter_email_ready" in fr
-    app_src = app_source()
-    assert 't("job.apply_auto")' in app_src
-    assert "find_recruiter_email(" not in app_src
-    assert "hunter_lookup" not in app_src
-    assert "prefetch_recruiter_emails_for_results(" in app_src
-    assert "pipeline.recruiter_emails" in app_src
+    assert "prefetch_recruiter_emails_for_results(" in app_source()
     assert "resolve_apply_email" in (ROOT / "services/application.py").read_text(encoding="utf-8")
-    secrets = (ROOT / ".streamlit/secrets.toml.example").read_text(encoding="utf-8")
-    assert "HUNTER_API_KEY" in secrets
-    assert "SMTP_HOST" in secrets
-    assert "smtp.gmail.com" in secrets
-    assert not secrets.split("HUNTER_API_KEY")[0].rstrip().endswith("#")
-    config = (ROOT / "config.py").read_text(encoding="utf-8")
-    assert "HUNTER_API_KEY" in config
+    env_example = (ROOT / "deploy/.env.example").read_text(encoding="utf-8")
+    assert "HUNTER_API_KEY=" in env_example
+    assert "SMTP_HOST=" in env_example
+    assert "smtp.gmail.com" in env_example
 
 
 def test_resolve_apply_email_reuses_prepared_address() -> None:

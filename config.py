@@ -1,4 +1,4 @@
-"""Application configuration — env first, Streamlit secrets as fallback."""
+"""Application configuration, read from environment variables."""
 
 from __future__ import annotations
 
@@ -15,106 +15,43 @@ def normalize_secret(value: Any) -> str:
 
 
 def get_secret_raw(key: str, default: Any = "") -> Any:
-    """Read a secret without forcing to a single string (supports TOML arrays)."""
+    """Read a secret from the environment (``.env`` is loaded by ``load_env_file``)."""
     env_value = os.getenv(key)
     if env_value is not None and str(env_value).strip():
         return env_value
-    try:
-        import streamlit as st
-
-        return st.secrets[key]
-    except (KeyError, FileNotFoundError, AttributeError, ImportError, RuntimeError):
-        return default
+    return default
 
 
-_secrets_exported = False
+def load_env_file(path: str | os.PathLike[str] | None = None) -> int:
+    """Load ``KEY=value`` lines from a ``.env`` file into ``os.environ``.
 
-
-def export_streamlit_secrets_to_environ() -> int:
-    """Copy Streamlit secrets into os.environ for background worker threads.
-
-    ``st.secrets`` is unreliable from a daemon thread (no ScriptRunContext).
-    Call this on the Streamlit request thread before starting the analysis worker.
+    Variables already set in the environment win. Used by the CLI scripts so a
+    developer can run them outside Docker Compose with the same ``.env``.
     """
-    global _secrets_exported
-    if _secrets_exported:
+    from pathlib import Path
+
+    env_path = Path(path) if path else Path(__file__).resolve().parent / ".env"
+    if not env_path.is_file():
         return 0
-    copied = 0
-    secrets: Any = None
-    try:
-        import streamlit as st
-
-        secrets = st.secrets
-    except Exception:  # noqa: BLE001 — secrets are optional in local/CLI workers
-        secrets = None
-    if secrets is None:
-        return 0
-
-    keys: list[str] = []
-    try:
-        keys.extend(str(key) for key in secrets.keys())
-    except Exception:  # noqa: BLE001
-        keys = []
-    for fallback in (
-        "DATABASE_URL",
-        "DATABASE_PASSWORD",
-        "OPENAI_API_KEY",
-        "GROQ_API_KEY",
-        "GROQ_API_KEYS",
-        "GEMINI_API_KEY",
-        "GEMINI_API_KEYS",
-        "OPENAI_API_KEYS",
-        "AI_PROVIDER",
-        "ADZUNA_APP_ID",
-        "ADZUNA_APP_KEY",
-        "SERPAPI_API_KEY",
-        "HUNTER_API_KEY",
-        "API_BASE_URL",
-        "JWT_SECRET",
-        "JOOBLE_API_KEY",
-        "CAREERJET_API_KEY",
-        "APIFY_API_TOKEN",
-        "RESEND_API_KEY",
-        "BREVO_API_KEY",
-        "EMAIL_FROM",
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "SMTP_USER",
-        "SMTP_PASSWORD",
-        "SMTP_FROM",
-        *(
-            f"{prefix}_{index}"
-            for prefix in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY")
-            for index in range(2, 9)
-        ),
-    ):
-        if fallback not in keys:
-            keys.append(fallback)
-
-    for key in keys:
-        if str(os.environ.get(key) or "").strip():
+    loaded = 0
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
             continue
-        try:
-            raw = secrets[key]
-        except Exception:  # noqa: BLE001
+        if line.startswith("export "):
+            line = line[len("export ") :]
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = normalize_secret(value)
+        if not key or str(os.environ.get(key) or "").strip():
             continue
-        if isinstance(raw, dict):
-            continue
-        if isinstance(raw, list):
-            items = [normalize_secret(item) for item in raw if normalize_secret(item)]
-            text = json.dumps(items, ensure_ascii=False) if items else ""
-        else:
-            text = normalize_secret(raw)
-        if not text:
-            continue
-        os.environ[key] = text
-        copied += 1
-    _secrets_exported = True
-    return copied
+        os.environ[key] = value
+        loaded += 1
+    return loaded
 
 
 def get_secret(key: str, default: str = "") -> str:
-    """Read from environment first, then Streamlit secrets."""
+    """Read a secret from the environment as a stripped string."""
     raw = get_secret_raw(key, default)
     if isinstance(raw, list):
         return normalize_secret(str(raw[0])) if raw else default
@@ -178,20 +115,7 @@ def get_jwt_secret() -> str:
 
 
 def get_app_base_url() -> str:
-    return get_secret("APP_BASE_URL", "http://localhost:8501").rstrip("/")
-
-
-def get_api_base_url() -> str:
-    """Remote FastAPI URL. Empty means Streamlit starts an embedded API."""
-    return get_secret("API_BASE_URL", get_secret("DOWSONBOST_API_URL", "")).rstrip("/")
-
-
-def get_embedded_api_port() -> int:
-    raw = get_secret("API_EMBEDDED_PORT", "8765")
-    try:
-        return max(1024, min(int(raw), 65535))
-    except (TypeError, ValueError):
-        return 8765
+    return get_secret("APP_BASE_URL", "http://localhost:5173").rstrip("/")
 
 
 def _as_secret_list(raw: Any) -> list[str]:
@@ -254,7 +178,7 @@ def get_admin_emails() -> frozenset[str]:
 
 
 def get_admin_accounts() -> list[tuple[str, str]]:
-    """Admin login pairs from Streamlit secrets / env: e-mail + password.
+    """Admin login pairs from the environment: e-mail + password.
 
     Supported formats:
     - ADMIN_EMAIL + ADMIN_PASSWORD

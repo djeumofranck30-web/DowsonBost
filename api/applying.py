@@ -1,6 +1,6 @@
 """Application documents and automatic e-mail applications for the web interface.
 
-Same behaviour as the Streamlit job cards: generate a cover letter and an
+Same behaviour as the former job cards: generate a cover letter and an
 adapted CV with the LLM, then send the application to the recruiter mailbox
 found on the listing or through Hunter, and record it.
 """

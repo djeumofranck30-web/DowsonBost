@@ -12,7 +12,6 @@ from constants import (
     canonical_nav_page,
     events_tab_for,
 )
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,42 +37,6 @@ def test_nav_spaces_match_overview_diagnostic_events_admin():
     assert events_tab_for("history") == "history"
     assert events_tab_for("events", fallback=None) is None
     assert events_tab_for("dashboard") == "applications"
-
-
-def test_app_wires_events_admin_context_and_account():
-    source = app_source()
-    render_app = source.split("def render_app()", 1)[1].split("def main()", 1)[0]
-    assert "def render_events_page(" in source
-    assert "def render_sidebar_workspace_context(" in source
-    assert "_render_overview_kpis(" in source
-    assert "_render_overview_shortcuts(" in source
-    assert 'if page == "events":' in render_app
-    assert "render_events_page(user)" in render_app
-    assert 'if page == "applications":' not in render_app
-    assert 'if page == "history":' not in render_app
-    assert "render_sidebar_workspace_context(user)" in render_app
-    assert 't("nav.menu")' in render_app
-    assert 't("nav.account")' in render_app
-    assert 't("nav.admin")' in render_app
-    assert "st.page_link(ADMIN_PAGE_PATH" in render_app
-    assert "user_is_admin(user)" in render_app
-    assert 'key="logout_button"' in render_app
-    assert 'key="sidebar_change_context"' in source
-    assert '_request_navigation("applications")' in source
-    assert "canonical_nav_page(" in source
-    assert "events_tab_for(" in source
-    assert render_app.index('if page == "analysis":') < render_app.index(
-        "render_job_provider_picker("
-    )
-    assert 'key="sidebar_job_providers"' in source
-
-
-def test_theme_has_events_admin_and_context_styles():
-    theme = _read("ui/theme.py")
-    assert '"events": "🗓️"' in theme
-    assert '"admin": "🛡️"' in theme
-    assert ".workspace-context" in theme
-    assert ".overview-kpi-grid" in theme
 
 
 def test_information_architecture_locale_keys_exist():

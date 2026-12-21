@@ -595,7 +595,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
 
 
 def dashboard_html(payload: dict[str, Any] | None = None, *, embedded: bool = False) -> str:
-    """Return the admin SPA, optionally with data injected for Streamlit."""
+    """Return the admin SPA."""
     global _ADMIN_TEMPLATE
     if _ADMIN_TEMPLATE is None:
         _ADMIN_TEMPLATE = ADMIN_INDEX_PATH.read_text(encoding="utf-8")

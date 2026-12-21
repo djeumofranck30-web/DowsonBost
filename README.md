@@ -13,27 +13,16 @@ Plateforme de recherche d'emploi et matching CV par intelligence artificielle.
 
 ## Lancer l'application
 
-En local (développement), sans `DATABASE_URL` l'appli utilise SQLite. Ne
-mettez pas `API_BASE_URL` : l'interface parle directement à la base.
+L'interface est en React (Vite + TypeScript) dans `frontend/` et parle à l'API
+FastAPI. En local, sans `DATABASE_URL`, l'API utilise SQLite. Les scripts lisent
+le fichier `.env` à la racine (voir `deploy/.env.example`).
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
-```
-
-FastAPI reste disponible pour un vrai backend séparé, seulement
-si vous définissez `API_BASE_URL`. Sans cette variable, l'API n'est pas démarrée.
-
-## Nouvelle interface (React)
-
-L'interface est en cours de réécriture en React (Vite + TypeScript) dans
-`frontend/`, branchée sur l'API FastAPI. Pendant la transition elle est servie
-sous `/app/`.
-
-```bash
-python scripts/run_api.py          # API sur :8000
-cd frontend && npm install && npm run dev   # http://localhost:5173/app/
-npm test                           # tests de l'interface
+python scripts/run_api.py                   # API sur :8000
+python scripts/run_analysis_worker.py       # analyses de CV (autre terminal)
+cd frontend && npm install && npm run dev   # interface sur http://localhost:5173
+npm test                                    # tests de l'interface
 ```
 
 ## API REST
@@ -59,9 +48,9 @@ URL : `https://VOTRE_DOMAINE/dashboard`
 
 Ajoutez **l'e-mail et le mot de passe admin** dans le fichier `.env` du serveur. Seuls ces identifiants ouvrent le dashboard :
 
-```toml
-ADMIN_EMAIL = "vous@votre-domaine.com"
-ADMIN_PASSWORD = "$2b$12$...hash-bcrypt..."
+```bash
+ADMIN_EMAIL=vous@votre-domaine.com
+ADMIN_PASSWORD=$2b$12$...hash-bcrypt...
 ```
 
 Ne mettez pas le mot de passe en clair : générez son hash bcrypt avec
@@ -69,7 +58,7 @@ Ne mettez pas le mot de passe en clair : générez son hash bcrypt avec
 `ADMIN_PASSWORD`. Un mot de passe en clair fonctionne encore, mais un
 avertissement est journalisé.
 
-Si vous lancez l'API FastAPI, définissez aussi `JWT_SECRET` (au moins
+Définissez aussi `JWT_SECRET` (au moins
 32 caractères aléatoires, par exemple
 `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Une valeur
 trop courte ou d'exemple est refusée ; sans valeur, une clé aléatoire est
@@ -77,16 +66,16 @@ générée à chaque démarrage.
 
 Plusieurs administrateurs :
 
-```toml
-ADMIN_EMAILS = ["vous@domaine.com", "autre@domaine.com"]
-ADMIN_PASSWORDS = ["$2b$12$...hash-1...", "$2b$12$...hash-2..."]
+```bash
+ADMIN_EMAILS=["vous@domaine.com", "autre@domaine.com"]
+ADMIN_PASSWORDS=["$2b$12$...hash-1...", "$2b$12$...hash-2..."]
 ```
 
 Ce mot de passe admin est indépendant des comptes candidats. Après modification de `.env`, relancez avec `docker compose up -d`.
 
 Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature) et supprimer un compte. Le panneau **Configuration & tests** est aussi réservé à cet espace.
 
-Si vous lancez l'API (`python scripts/run_api.py`), le même espace est servi sur `http://localhost:8000/dashboard`.
+En local, le même espace est servi par l'API sur `http://localhost:8000/dashboard`.
 
 ## Tests
 
@@ -111,4 +100,4 @@ Guide complet (DNS, copie des données depuis Supabase, sauvegardes) :
 
 ## Configuration
 
-Copiez `.streamlit/secrets.toml.example` vers `.streamlit/secrets.toml` et renseignez vos clés (base de données, IA, moteurs d'emploi, e-mail).
+Copiez `deploy/.env.example` vers `.env` à la racine et renseignez vos clés (IA, moteurs d'emploi, e-mail). Le fichier `.env` sert à Docker Compose comme aux scripts lancés à la main.

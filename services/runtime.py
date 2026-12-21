@@ -1,14 +1,8 @@
-"""Runtime helpers so business modules do not depend on Streamlit.
+"""Runtime helpers shared by the API, the analysis worker and the scripts.
 
-The services in ``services/`` (LLM calls, CV extraction, matching, job search,
-pipeline) run in three places: the Streamlit UI, the analysis worker thread or
-process, and the FastAPI backend. This module gives them the two things they
-used to take from Streamlit:
-
-- ``cache_data`` / ``cache_resource``: Streamlit's caches when Streamlit is
-  installed, otherwise a small in-process TTL cache.
-- ``session_state()``: the user's Streamlit session during a UI rerun, and a
-  per-thread dict everywhere else (worker, API, scripts, tests).
+- ``cache_data`` / ``cache_resource``: a small in-process TTL cache.
+- ``session_state()``: a per-thread dict for transient state of one analysis
+  (active LLM provider, quota flags, notices).
 """
 
 from __future__ import annotations
@@ -19,11 +13,6 @@ import pickle
 import threading
 import time
 from typing import Any, Callable
-
-try:  # Streamlit is optional for the backend.
-    import streamlit as _st
-except ImportError:  # pragma: no cover - exercised only without Streamlit
-    _st = None
 
 
 def _cache_key(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
@@ -58,21 +47,19 @@ def _memory_cache(ttl: float | None, *, copy_result: bool) -> Callable[[Callable
 
 
 def cache_data(*, ttl: float | None = None, show_spinner: bool = False) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Cache serializable results (``st.cache_data`` when available)."""
-    if _st is not None:
-        return _st.cache_data(ttl=ttl, show_spinner=show_spinner)
+    """Cache serializable results; each hit returns a copy."""
+    del show_spinner
     return _memory_cache(ttl, copy_result=True)
 
 
 def cache_resource(*, show_spinner: bool = False) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Cache shared objects such as API clients (``st.cache_resource`` when available)."""
-    if _st is not None:
-        return _st.cache_resource(show_spinner=show_spinner)
+    """Cache shared objects such as API clients."""
+    del show_spinner
     return _memory_cache(None, copy_result=False)
 
 
 class _LocalState(dict):
-    """Dict that also allows ``state.key`` access, like ``st.session_state``."""
+    """Dict that also allows ``state.key`` access."""
 
     def __getattr__(self, name: str) -> Any:
         try:
@@ -90,32 +77,10 @@ class _LocalState(dict):
 _thread_state = threading.local()
 
 
-def _in_streamlit_run() -> bool:
-    if _st is None:
-        return False
-    try:
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
-    except ImportError:  # pragma: no cover - very old Streamlit
-        return False
-    return get_script_run_ctx(suppress_warning=True) is not None
-
-
 def session_state() -> Any:
-    """Per-user state: Streamlit's session in the UI, a per-thread dict elsewhere."""
-    if _in_streamlit_run():
-        return _st.session_state
+    """Per-thread state dict for the current analysis."""
     state = getattr(_thread_state, "state", None)
     if state is None:
         state = _LocalState()
         _thread_state.state = state
     return state
-
-
-def request_headers() -> Any:
-    """HTTP headers of the current UI request, or an empty dict outside Streamlit."""
-    if not _in_streamlit_run():
-        return {}
-    try:
-        return getattr(getattr(_st, "context", None), "headers", None) or {}
-    except Exception:  # noqa: BLE001 - headers are optional
-        return {}

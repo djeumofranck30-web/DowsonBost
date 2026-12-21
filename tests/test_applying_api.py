@@ -53,7 +53,7 @@ def _setup(email: str) -> tuple[TestClient, dict, int]:
     return client, user, int(result_id)
 
 
-def test_generate_documents_uses_analysis_cv_and_saves_them(monkeypatch):
+def test_generate_documents_uses_analysis_cv_and_saves_them(monkeypatch, sqlite_db):
     import api.applying as applying
 
     seen = {}
@@ -74,7 +74,7 @@ def test_generate_documents_uses_analysis_cv_and_saves_them(monkeypatch):
     assert stored["cover_letter_text"] == "Lettre pour Acme"
 
 
-def test_apply_records_the_application_when_the_mail_is_sent(monkeypatch):
+def test_apply_records_the_application_when_the_mail_is_sent(monkeypatch, sqlite_db):
     import api.applying as applying
 
     monkeypatch.setattr(
@@ -100,7 +100,7 @@ def test_apply_records_the_application_when_the_mail_is_sent(monkeypatch):
     assert stored["job"].get("recruiter_email") == "jobs@acme.fr"
 
 
-def test_failed_send_does_not_record_an_application(monkeypatch):
+def test_failed_send_does_not_record_an_application(monkeypatch, sqlite_db):
     import api.applying as applying
 
     monkeypatch.setattr(
@@ -116,13 +116,13 @@ def test_failed_send_does_not_record_an_application(monkeypatch):
     assert get_analysis_result(int(user["id"]), result_id)["application_status"] == "new"
 
 
-def test_other_users_offer_is_not_found(monkeypatch):
+def test_other_users_offer_is_not_found(monkeypatch, sqlite_db):
     client, _, result_id = _setup("owner@example.com")
     other, _, _ = _setup("intruder@example.com")
     assert other.post(f"/results/{result_id}/apply", json={}).status_code == 404
 
 
-def test_readiness_lists_missing_keys():
+def test_readiness_lists_missing_keys(sqlite_db):
     client, _, _ = _setup("ready@example.com")
     body = client.get("/apply/readiness").json()
     assert set(body) >= {"hunter", "email", "llm", "ready", "missing"}

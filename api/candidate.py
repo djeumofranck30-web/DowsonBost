@@ -1,4 +1,4 @@
-"""Candidate data API — Streamlit talks to these routes instead of the database."""
+"""Candidate data API used by the React interface."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def _http_error(ok: bool, message: str, *, code: int = status.HTTP_400_BAD_REQUE
 
 @router.get("/me/workspace")
 def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
-    """One round-trip for the Streamlit shell: profile + dashboard counts."""
+    """One round-trip for the interface shell: profile + dashboard counts."""
     user_id = int(user["id"])
     return {
         "profile": public_user(user),

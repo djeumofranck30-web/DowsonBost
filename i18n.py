@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -69,47 +70,26 @@ def normalize_locale(value: str | None) -> str:
     return DEFAULT_LOCALE
 
 
-def get_locale() -> str:
-    try:
-        import streamlit as st
+_current_locale: ContextVar[str | None] = ContextVar("dowsonbost_locale", default=None)
 
-        stored = st.session_state.get("locale")
-        if stored:
-            return normalize_locale(str(stored))
-        user = st.session_state.get("user")
-        if isinstance(user, dict) and user.get("preferred_language"):
-            return normalize_locale(str(user["preferred_language"]))
-        query_lang = st.query_params.get("lang")
-        if isinstance(query_lang, list):
-            query_lang = query_lang[0] if query_lang else ""
-        if query_lang:
-            return normalize_locale(str(query_lang))
-    except Exception:
-        pass
+
+def get_locale() -> str:
+    """Locale bound to the current request or task, French by default."""
+    stored = _current_locale.get()
+    if stored:
+        return normalize_locale(stored)
     return DEFAULT_LOCALE
 
 
 def set_locale(locale: str) -> str:
+    """Bind ``locale`` to the current context (request, worker job, script)."""
     locale = normalize_locale(locale)
-    try:
-        import streamlit as st
-
-        st.session_state.locale = locale
-        st.query_params["lang"] = locale
-    except Exception:
-        pass
+    _current_locale.set(locale)
     return locale
 
 
 def init_locale() -> str:
-    locale = get_locale()
-    try:
-        import streamlit as st
-
-        st.session_state.locale = locale
-    except Exception:
-        pass
-    return locale
+    return set_locale(get_locale())
 
 
 def _lookup(key: str, lang: str) -> str | None:

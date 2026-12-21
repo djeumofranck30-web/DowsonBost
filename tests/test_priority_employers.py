@@ -91,7 +91,7 @@ def test_priority_employer_generic_inbox_when_hunter_has_no_listing() -> None:
 
 
 def test_rank_jobs_boosts_priority_employers() -> None:
-    from app import rank_jobs_for_cv
+    from services.pipeline import rank_jobs_for_cv
 
     jobs = [
         {
@@ -174,7 +174,7 @@ def test_country_pool_prefers_local_brand() -> None:
 
 
 def test_rank_jobs_boosts_selected_country_employers() -> None:
-    from app import rank_jobs_for_cv
+    from services.pipeline import rank_jobs_for_cv
 
     jobs = [
         {

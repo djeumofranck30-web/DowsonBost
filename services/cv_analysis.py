@@ -615,7 +615,7 @@ def match_cv_to_jobs_batch(
 
 
 # ---------------------------------------------------------------------------
-# Cached wrappers (24 h TTL — avoids re-billing APIs on Streamlit reruns)
+# Cached wrappers (24 h TTL — avoids re-billing APIs on repeated analyses)
 # ---------------------------------------------------------------------------
 
 

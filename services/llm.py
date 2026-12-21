@@ -285,8 +285,8 @@ def verify_groq_api_key_live() -> tuple[bool, str, list[str], bool]:
     if response.status_code == 401:
         return False, (
             "Clé Groq refusée (401 Invalid API Key). "
-            "Recréez une clé sur console.groq.com/keys et mettez à jour vos secrets "
-            "(Streamlit Cloud → Save → Reboot app)."
+            "Recréez une clé sur console.groq.com/keys, mettez à jour `.env` "
+            "puis relancez : docker compose up -d."
         ), [], False
 
     if not response.ok:
@@ -412,7 +412,7 @@ def ai_setup_status() -> tuple[bool, str]:
 
     return False, (
         "Aucune clé IA. Ajoutez au moins GROQ_API_KEY (gratuit) "
-        "dans `.streamlit/secrets.toml` ou Streamlit Cloud Secrets."
+        "dans le fichier `.env` du serveur."
     )
 
 
@@ -707,8 +707,8 @@ def call_groq_text(
     if invalid_key and invalid_key >= len(unique_models):
         raise RuntimeError(
             "Clé Groq refusée (401 Invalid API Key) sur tous les appels.\n\n"
-            "La clé dans vos secrets Streamlit Cloud est invalide, expirée ou révoquée.\n"
-            "Recréez une clé sur console.groq.com/keys → Secrets → Save → Reboot app."
+            "La clé du fichier `.env` est invalide, expirée ou révoquée.\n"
+            "Recréez une clé sur console.groq.com/keys, mettez à jour `.env` puis relancez : docker compose up -d."
         )
 
     if not live_from_api:
@@ -1283,12 +1283,6 @@ def _call_llm_backend(
     max_tokens: int = 1200,
 ) -> str:
     """Invoke a single LLM backend by id."""
-    try:
-        from services.llm_usage import bind_current_user_from_streamlit
-
-        bind_current_user_from_streamlit()
-    except Exception:  # noqa: BLE001
-        pass
     keys = [api_key] if api_key else get_provider_api_keys(provider)
     if not keys:
         labels = {

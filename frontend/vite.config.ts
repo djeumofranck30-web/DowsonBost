@@ -2,10 +2,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// The interface is served under /app/ while the old Streamlit interface still
-// answers on /. The API is reached on the same origin under /api/.
+// The interface is served at the root of APP_DOMAIN. The API is reached on the
+// same origin under /api/ (Caddy in production, this proxy in development).
 export default defineConfig({
-  base: "/app/",
+  base: "/",
   plugins: [react()],
   server: {
     proxy: {

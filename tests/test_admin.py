@@ -6,7 +6,6 @@ from auth import authenticate_admin, authenticate_user, register_user, user_is_a
 from persistence import save_analysis
 from services.admin import admin_delete_user, dashboard_html, list_registered_users, platform_overview
 from services.llm_usage import estimate_tokens, record_llm_usage
-from app_source import app_source
 
 
 def _register(email: str, name: str = "Jane Doe"):
@@ -246,16 +245,3 @@ def test_overview_can_skip_support_inbox(sqlite_db, monkeypatch):
     assert light["support"]["conversations"] == []
     full = platform_overview()
     assert {item["email"] for item in full["support"]["conversations"]} == {"jane@example.com"}
-
-
-def test_config_tests_only_on_admin_dashboard():
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[1]
-    app_src = app_source()
-    dash_src = (root / "pages" / "dashboard.py").read_text(encoding="utf-8")
-    assert "def render_config_tests_panel" in app_src
-    assert "render_config_tests_panel" in dash_src
-    candidate_shell = app_src.split("def render_app()", 1)[1]
-    assert "render_config_tests_panel" not in candidate_shell
-    assert 't("app.config_tests")' not in candidate_shell

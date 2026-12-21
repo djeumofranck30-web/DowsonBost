@@ -19,7 +19,6 @@ from services.analysis_queue import (
     get_latest_analysis_job,
 )
 from services.analysis_worker import process_next_analysis_job
-from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -274,29 +273,6 @@ def test_worker_marks_empty_pipeline_as_failed(sqlite_db):
     job = get_latest_analysis_job(1)
     assert job["status"] == "failed"
     assert "offre" in (job.get("error_message") or "").lower() or job.get("error_message")
-
-
-def test_analysis_ui_enqueues_instead_of_blocking():
-    source = app_source()
-    fn = source[
-        source.index("def render_cv_analysis(") : source.index("def render_config_tests_panel")
-    ]
-    assert "enqueue_analysis_job" in fn
-    assert 'key="run_full_analysis"' in fn
-    assert "_render_analysis_job_progress" in fn
-    button_block = fn[fn.index('key="run_full_analysis"') :]
-    assert "run_cv_analysis_pipeline" not in button_block
-
-
-def test_progress_ui_hides_ticket_number():
-    source = app_source()
-    start = source.index("def _render_analysis_job_progress(")
-    end = source.index("def _format_history_datetime(", start)
-    body = source[start:end]
-    assert "analysis.queue.ticket" not in body
-    assert "Ticket n" not in body
-    assert "analysis.progress.working" in body
-    assert "st.caption" not in body
 
 
 def test_queue_locale_keys_exist():

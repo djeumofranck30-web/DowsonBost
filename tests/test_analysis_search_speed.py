@@ -28,7 +28,7 @@ def test_fusion_queries_providers_in_parallel() -> None:
 
 
 def test_title_search_stops_when_pool_is_already_filled(monkeypatch) -> None:
-    from app import search_jobs_for_profile
+    from services.job_search import search_jobs_for_profile
 
     calls: list[str] = []
 
@@ -70,7 +70,7 @@ def test_title_search_stops_when_pool_is_already_filled(monkeypatch) -> None:
 def test_search_continues_until_filtered_depth_target(monkeypatch) -> None:
     from datetime import datetime, timedelta, timezone
 
-    from app import search_jobs_for_profile
+    from services.job_search import search_jobs_for_profile
 
     calls: list[str] = []
     now = datetime.now(timezone.utc)
