@@ -49,11 +49,16 @@ export interface AnalysisSummary {
 
 export interface AnalysisJob {
   id: number;
-  status: string;
+  status: "queued" | "running" | "completed" | "failed" | string;
+  progress_percent: number;
+  progress_label: string;
+  analysis_id: number | null;
+  error_message: string;
+  notices_json?: unknown;
+  job_provider?: string;
+  analysis_depth?: string;
   created_at?: string;
-  error_message?: string | null;
-  analysis_id?: number | null;
-  [key: string]: unknown;
+  finished_at?: string | null;
 }
 
 export interface Workspace {
@@ -80,6 +85,7 @@ export interface FormOptions {
   sectors: Option[];
   job_max_age_days: Array<{ value: number; label: string }>;
   countries: string[];
+  application_statuses: Option[];
 }
 
 export interface Region {
@@ -92,4 +98,66 @@ export interface FranceGeo {
   selected_departments: Department[];
   selected_cities: string[];
   all_cities: boolean;
+}
+
+export interface AnalysisOptions {
+  providers: Option[];
+  default_provider: string;
+  depths: Array<Option & { offers: number }>;
+  default_depth: string;
+}
+
+export interface JobPreview {
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  source: string;
+  published_at: string;
+  contract_type: string;
+  inferred_contract?: string;
+  apply_url?: string;
+  company_url?: string;
+  recruiter_email?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+export interface MatchPreview {
+  score_correspondance: number;
+  score_competences: number;
+  score_experiences: number;
+  score_titre: number;
+  score_localisation: number;
+  synthese_ats: string;
+  titre_cv_recommande: string;
+  analyse_competences?: unknown;
+  analyse_experiences?: unknown;
+  mots_cles_manquants?: unknown;
+  [key: string]: unknown;
+}
+
+export interface DashboardResult {
+  result_id: number;
+  analysis_id: number;
+  job: JobPreview;
+  match: MatchPreview;
+  score: number;
+  application_status: string;
+  status_updated_at: string | null;
+  notes: string;
+  analysis_created_at: string;
+  target_job_title: string;
+  job_provider: string;
+}
+
+export interface FullResult extends DashboardResult {
+  cover_letter_text?: string | null;
+  adapted_cv_text?: string | null;
+}
+
+export interface ActiveCv {
+  fingerprint: string;
+  extracted_text?: string;
+  uploaded_at?: string;
 }

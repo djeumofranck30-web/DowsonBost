@@ -2,14 +2,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspace } from "../components/Layout";
 import { Alert, Card } from "../components/ui";
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
-}
+import { formatDate } from "../lib/format";
 
 const JOB_STATUS: Record<string, string> = {
   queued: "en attente",
@@ -57,6 +50,11 @@ export function DashboardPage() {
             {latest.created_at ? ` · ${formatDate(latest.created_at)}` : ""}
           </p>
           {latest.error_message ? <Alert>{latest.error_message}</Alert> : null}
+          {latest.status === "completed" && latest.analysis_id ? (
+            <Link to={`/analyse/${latest.analysis_id}`}>Voir les offres</Link>
+          ) : (
+            <Link to="/analyse">Suivre l'analyse</Link>
+          )}
         </Card>
       ) : null}
 
@@ -76,7 +74,9 @@ export function DashboardPage() {
               {recent.map((a) => (
                 <tr key={a.id}>
                   <td>{formatDate(a.created_at)}</td>
-                  <td>{a.target_job_title}</td>
+                  <td>
+                    <Link to={`/analyse/${a.id}`}>{a.target_job_title || "Analyse"}</Link>
+                  </td>
                   <td>{a.jobs_found ?? "—"}</td>
                 </tr>
               ))}

@@ -36,3 +36,16 @@ def test_communes_uses_geo_api(monkeypatch):
     monkeypatch.setattr(meta, "fetch_commune_names", lambda code: ("Paris",) if code == "75" else ())
     assert _client().get("/geo/fr/departments/75/communes").json() == ["Paris"]
     meta._communes.cache_clear()
+
+
+def test_analysis_options_list_depths_and_configured_engines():
+    body = _client().get("/meta/analysis").json()
+    assert [d["value"] for d in body["depths"]] == ["rapide", "standard", "complet", "etendu"]
+    assert body["default_depth"] == "standard"
+    values = [p["value"] for p in body["providers"]]
+    assert body["default_provider"] in values
+
+
+def test_options_include_application_statuses():
+    statuses = _client().get("/meta/options").json()["application_statuses"]
+    assert {"new", "applied", "interview"} <= {s["value"] for s in statuses}
