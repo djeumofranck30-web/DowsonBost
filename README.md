@@ -50,14 +50,25 @@ Ajoutez **l'e-mail et le mot de passe admin** dans les secrets Streamlit Cloud (
 
 ```toml
 ADMIN_EMAIL = "vous@votre-domaine.com"
-ADMIN_PASSWORD = "choisissez-un-mot-de-passe-fort"
+ADMIN_PASSWORD = "$2b$12$...hash-bcrypt..."
 ```
+
+Ne mettez pas le mot de passe en clair : générez son hash bcrypt avec
+`python scripts/hash_admin_password.py` et collez le résultat dans
+`ADMIN_PASSWORD`. Un mot de passe en clair fonctionne encore, mais un
+avertissement est journalisé.
+
+Si vous lancez l'API FastAPI, définissez aussi `JWT_SECRET` (au moins
+32 caractères aléatoires, par exemple
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`). Une valeur
+trop courte ou d'exemple est refusée ; sans valeur, une clé aléatoire est
+générée à chaque démarrage.
 
 Plusieurs administrateurs :
 
 ```toml
 ADMIN_EMAILS = ["vous@domaine.com", "autre@domaine.com"]
-ADMIN_PASSWORDS = ["mot-de-passe-1", "mot-de-passe-2"]
+ADMIN_PASSWORDS = ["$2b$12$...hash-1...", "$2b$12$...hash-2..."]
 ```
 
 Ce mot de passe admin est indépendant des comptes candidats. Après modification des secrets, faites un **Reboot** de l'application.
@@ -106,7 +117,7 @@ Fly demande **une carte bancaire** (même pour un petit usage). Sans carte, le b
 6. Variables d’environnement (les mêmes que Streamlit Cloud) :
 
 ```
-DATABASE_URL=postgresql://postgres.mhbqfgnnzteqnldulrpk@aws-1-eu-west-3.pooler.supabase.com:6543/postgres
+DATABASE_URL=postgresql://postgres.VOTRE_REF_PROJET@aws-1-eu-west-3.pooler.supabase.com:6543/postgres
 DATABASE_PASSWORD=ton_mot_de_passe_supabase_paris
 DATABASE_POOL_MODE=session
 GROQ_API_KEY=...
@@ -132,7 +143,7 @@ APP_BASE_URL=https://dowsonbost.fly.dev
 
 ```bash
 fly secrets set \
-  DATABASE_URL="postgresql://postgres.mhbqfgnnzteqnldulrpk@aws-1-eu-west-3.pooler.supabase.com:6543/postgres" \
+  DATABASE_URL="postgresql://postgres.VOTRE_REF_PROJET@aws-1-eu-west-3.pooler.supabase.com:6543/postgres" \
   DATABASE_PASSWORD="..." \
   APP_BASE_URL="https://dowsonbost.fly.dev" \
   GROQ_API_KEY="..." \

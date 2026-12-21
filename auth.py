@@ -973,13 +973,41 @@ def get_user_by_email(email: str) -> dict | None:
     return _row_to_user(row, include_created=True)
 
 
+_BCRYPT_PREFIXES = ("$2a$", "$2b$", "$2y$")
+_plaintext_admin_warned = False
+
+
+def is_bcrypt_hash(value: str) -> bool:
+    return str(value or "").startswith(_BCRYPT_PREFIXES)
+
+
 def _passwords_match(provided: str, expected: str) -> bool:
+    """Check an admin password against a bcrypt hash or, for older setups, plain text.
+
+    Prefer storing ``ADMIN_PASSWORD`` as a bcrypt hash
+    (``python scripts/hash_admin_password.py``) so the secret store never
+    holds the real password.
+    """
+    global _plaintext_admin_warned
     left = provided.encode("utf-8")
-    right = expected.encode("utf-8")
-    if len(left) != len(right):
-        hmac.compare_digest(left, left)
-        return False
-    return hmac.compare_digest(left, right)
+    if is_bcrypt_hash(expected):
+        try:
+            return bcrypt.checkpw(left, expected.encode("utf-8"))
+        except ValueError:
+            return False
+    if not _plaintext_admin_warned:
+        _plaintext_admin_warned = True
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "Mot de passe administrateur stocké en clair dans les secrets. "
+            "Remplacez-le par un hash bcrypt : python scripts/hash_admin_password.py"
+        )
+    # Compare fixed-length digests so the timing does not leak the password length.
+    return hmac.compare_digest(
+        hashlib.sha256(left).digest(),
+        hashlib.sha256(expected.encode("utf-8")).digest(),
+    )
 
 
 def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | None]:
