@@ -54,6 +54,12 @@ services:
     <<: *app
     command: ["python", "scripts/run_analysis_worker.py"]
 
+  # Nouvelle interface React (servie sous /app/ pendant la transition).
+  frontend:
+    build: ./frontend
+    image: dowsonbost-frontend
+    restart: unless-stopped
+
   # Recherche automatique planifiée (remplace l'ancien workflow GitHub Actions).
   scheduler:
     <<: *app
@@ -94,6 +100,7 @@ services:
     depends_on:
       - web
       - api
+      - frontend
     restart: unless-stopped
 
 volumes:

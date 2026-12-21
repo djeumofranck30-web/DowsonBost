@@ -4,7 +4,21 @@
 
 {$APP_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:8501
+
+	# API sur la même origine pour la nouvelle interface : /api/auth/login → api:8000/auth/login
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	# Nouvelle interface React (en cours de construction).
+	handle /app* {
+		reverse_proxy frontend:80
+	}
+
+	# Interface actuelle (Streamlit) tant que la nouvelle n'est pas terminée.
+	handle {
+		reverse_proxy web:8501
+	}
 }
 
 {$API_DOMAIN} {

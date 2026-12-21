@@ -1,0 +1,60 @@
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { AuthLayout } from "../components/AuthLayout";
+import { Alert, Button, Field, TextInput } from "../components/ui";
+
+export function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const notice = (location.state as { notice?: string } | null)?.notice;
+
+  if (user) return <Navigate to="/" replace />;
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await login(email.trim(), password);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connexion impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthLayout title="Connexion" subtitle="Votre recherche d'emploi, analysée par l'IA.">
+      <Alert kind="success">{notice}</Alert>
+      <form onSubmit={onSubmit} className="stack">
+        <Field label="E-mail">
+          <TextInput type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label="Mot de passe">
+          <TextInput
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        <Alert>{error}</Alert>
+        <Button type="submit" busy={busy}>
+          Se connecter
+        </Button>
+      </form>
+      <div className="auth-links">
+        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+        <Link to="/inscription">Créer un compte</Link>
+      </div>
+    </AuthLayout>
+  );
+}

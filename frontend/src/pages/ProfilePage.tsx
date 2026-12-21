@@ -1,0 +1,242 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { del, get, patch, post } from "../api/client";
+import { asList, franceGeoFromUser, hasForeignCountries, profilePayload, validateFranceGeo } from "../api/profile";
+import type { FranceGeo, User } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+import { GeoPicker } from "../components/GeoPicker";
+import { SearchFields, type SearchValues } from "../components/SearchFields";
+import { Alert, Button, Card, Field, TextArea, TextInput } from "../components/ui";
+
+function searchValuesFrom(user: User): SearchValues {
+  return {
+    target_job_title: user.target_job_title ?? "",
+    contract_type: user.contract_type ?? "CDI",
+    experience_level: user.experience_level ?? "confirme",
+    target_sectors: asList<string>(user.target_sectors),
+    job_max_age_days: user.job_max_age_days ?? 7,
+  };
+}
+
+function ProfileForm({ user }: { user: User }) {
+  const { setUser } = useAuth();
+  const queryClient = useQueryClient();
+  const foreign = hasForeignCountries(user);
+  const [identity, setIdentity] = useState({
+    full_name: user.full_name ?? "",
+    phone: user.phone ?? "",
+    portfolio_url: user.portfolio_url ?? "",
+  });
+  const [search, setSearch] = useState<SearchValues>(() => searchValuesFrom(user));
+  const [geo, setGeo] = useState<FranceGeo>(() => franceGeoFromUser(user));
+  const [details, setDetails] = useState({
+    skills_text: user.skills_text ?? "",
+    diplomas_text: user.diplomas_text ?? "",
+    experiences_text: user.experiences_text ?? "",
+  });
+  const [error, setError] = useState("");
+
+  const save = useMutation({
+    mutationFn: () =>
+      patch<{ message: string; user: User }>(
+        "/users/me",
+        profilePayload(user, { ...identity, ...search, ...details, ...(foreign ? {} : { geo }) }),
+      ),
+    onSuccess: (res) => {
+      setUser(res.user);
+      queryClient.invalidateQueries({ queryKey: ["workspace"] });
+    },
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const geoError = foreign ? null : validateFranceGeo(geo);
+    setError(geoError ?? "");
+    if (!geoError) save.mutate();
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="stack">
+      <Card title="Identité">
+        <div className="grid-2">
+          <Field label="Nom complet">
+            <TextInput
+              required
+              minLength={2}
+              value={identity.full_name}
+              onChange={(e) => setIdentity({ ...identity, full_name: e.target.value })}
+            />
+          </Field>
+          <Field label="E-mail" hint="L'e-mail du compte ne se modifie pas.">
+            <TextInput value={user.email} disabled />
+          </Field>
+          <Field label="Téléphone">
+            <TextInput value={identity.phone} onChange={(e) => setIdentity({ ...identity, phone: e.target.value })} />
+          </Field>
+          <Field label="Portfolio / LinkedIn">
+            <TextInput
+              type="url"
+              value={identity.portfolio_url}
+              onChange={(e) => setIdentity({ ...identity, portfolio_url: e.target.value })}
+            />
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="Recherche">
+        <SearchFields value={search} onChange={setSearch} />
+      </Card>
+
+      <Card title="Zone de recherche">
+        {foreign ? (
+          <Alert kind="info">
+            Votre recherche couvre plusieurs pays : modifiez-la pour l'instant dans <a href="/">l'interface actuelle</a>.
+          </Alert>
+        ) : (
+          <GeoPicker value={geo} onChange={setGeo} />
+        )}
+      </Card>
+
+      <Card title="Parcours (utilisé pour les lettres et e-mails)">
+        <Field label="Compétences">
+          <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
+        </Field>
+        <Field label="Diplômes">
+          <TextArea
+            value={details.diplomas_text}
+            onChange={(e) => setDetails({ ...details, diplomas_text: e.target.value })}
+          />
+        </Field>
+        <Field label="Expériences">
+          <TextArea
+            value={details.experiences_text}
+            onChange={(e) => setDetails({ ...details, experiences_text: e.target.value })}
+          />
+        </Field>
+      </Card>
+
+      <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
+      <Alert kind="success">{save.isSuccess ? save.data.message || "Profil enregistré." : ""}</Alert>
+      <div>
+        <Button type="submit" busy={save.isPending}>
+          Enregistrer le profil
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PasswordCard() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const change = useMutation({
+    mutationFn: () => post<{ message: string }>("/users/me/password", { current_password: current, new_password: next }),
+    onSuccess: () => {
+      setCurrent("");
+      setNext("");
+    },
+  });
+  return (
+    <Card title="Mot de passe">
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change.mutate();
+        }}
+      >
+        <div className="grid-2">
+          <Field label="Mot de passe actuel">
+            <TextInput
+              type="password"
+              autoComplete="current-password"
+              required
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+            />
+          </Field>
+          <Field label="Nouveau mot de passe" hint="8 caractères minimum">
+            <TextInput
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
+          </Field>
+        </div>
+        <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+        <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
+        <div>
+          <Button type="submit" variant="secondary" busy={change.isPending}>
+            Changer le mot de passe
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function DataCard() {
+  const { logout } = useAuth();
+  const [confirmText, setConfirmText] = useState("");
+  const [error, setError] = useState("");
+
+  async function exportData() {
+    setError("");
+    try {
+      const data = await get<unknown>("/users/me/export");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "dowsonbost-mes-donnees.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export impossible.");
+    }
+  }
+
+  const remove = useMutation({ mutationFn: () => del("/users/me"), onSuccess: logout });
+
+  return (
+    <Card title="Mes données">
+      <div className="stack">
+        <div>
+          <Button type="button" variant="secondary" onClick={exportData}>
+            Télécharger mes données (RGPD)
+          </Button>
+        </div>
+        <Field label="Supprimer mon compte" hint="Tapez SUPPRIMER pour confirmer. Cette action est définitive.">
+          <TextInput value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+        </Field>
+        <Alert>{error || (remove.error instanceof Error ? remove.error.message : "")}</Alert>
+        <div>
+          <Button
+            type="button"
+            variant="danger"
+            disabled={confirmText !== "SUPPRIMER"}
+            busy={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            Supprimer définitivement mon compte
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function ProfilePage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <div className="page">
+      <h1>Profil</h1>
+      <ProfileForm key={user.id} user={user} />
+      <PasswordCard />
+      <DataCard />
+    </div>
+  );
+}
