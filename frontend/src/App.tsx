@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
+import { AlertsPage } from "./pages/AlertsPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
@@ -35,6 +36,7 @@ export function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="profil" element={<ProfilePage />} />
+        <Route path="alertes" element={<AlertsPage />} />
         <Route path="analyse" element={<AnalysisPage />} />
         <Route path="analyse/:id" element={<AnalysisResultsPage />} />
         <Route path="candidatures" element={<ApplicationsPage />} />

@@ -197,3 +197,19 @@ export interface SupportMessage {
   created_at: string;
   read_at: string | null;
 }
+
+export interface NotificationSettings {
+  email_alerts_enabled: boolean;
+  alert_min_score: number;
+  alert_frequency: "after_search" | "daily" | "weekly" | string;
+  auto_search_enabled: boolean;
+  auto_search_weekday: string;
+  /** Hour in UTC, as stored by the backend. */
+  auto_search_hour: number;
+  auto_search_provider: string;
+  auto_search_depth: string;
+  auto_search_daily_limit: number;
+  followup_emails_enabled: boolean;
+  last_auto_search_at?: string | null;
+  next_auto_search_at?: string | null;
+}
