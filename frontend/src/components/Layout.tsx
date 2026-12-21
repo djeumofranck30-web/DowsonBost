@@ -9,6 +9,7 @@ const NAV = [
   { to: "/analyse", label: "Analyse de CV" },
   { to: "/candidatures", label: "Candidatures" },
   { to: "/historique", label: "Historique" },
+  { to: "/alertes", label: "Alertes" },
   { to: "/support", label: "Support" },
   { to: "/profil", label: "Profil" },
 ];
