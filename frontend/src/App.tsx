@@ -4,12 +4,14 @@ import { useAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
-import { ComingSoonPage } from "./pages/ComingSoonPage";
+import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { SupportPage } from "./pages/SupportPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -35,9 +37,9 @@ export function App() {
         <Route path="profil" element={<ProfilePage />} />
         <Route path="analyse" element={<AnalysisPage />} />
         <Route path="analyse/:id" element={<AnalysisResultsPage />} />
-        <Route path="candidatures" element={<ComingSoonPage title="Candidatures" />} />
-        <Route path="historique" element={<ComingSoonPage title="Historique" />} />
-        <Route path="support" element={<ComingSoonPage title="Support" />} />
+        <Route path="candidatures" element={<ApplicationsPage />} />
+        <Route path="historique" element={<HistoryPage />} />
+        <Route path="support" element={<SupportPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

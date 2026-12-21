@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { GeoPicker } from "../components/GeoPicker";
 import { SearchFields, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Card, Field, TextArea, TextInput } from "../components/ui";
+import { downloadText } from "../lib/download";
 
 function searchValuesFrom(user: User): SearchValues {
   return {
@@ -187,12 +188,7 @@ function DataCard() {
     setError("");
     try {
       const data = await get<unknown>("/users/me/export");
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "dowsonbost-mes-donnees.json";
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadText("dowsonbost-mes-donnees.json", JSON.stringify(data, null, 2), "application/json");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Export impossible.");
     }

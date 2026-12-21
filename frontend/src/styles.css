@@ -142,3 +142,36 @@ a.btn { text-decoration: none; display: inline-block; }
   .job-head { flex-wrap: wrap; }
   .job-actions { width: 100%; }
 }
+
+.link-button { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; font-size: .9rem; text-align: left; }
+.tag { display: inline-block; margin-left: .5rem; font-size: .72rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: var(--primary-soft); color: var(--primary-hover); vertical-align: middle; }
+.tag-warn { background: #fff4e0; color: #a86400; }
+.app-list { display: flex; flex-direction: column; }
+.app-row { display: flex; gap: 1rem; justify-content: space-between; padding: .9rem 0; border-bottom: 1px solid var(--border); }
+.app-row:last-child { border-bottom: 0; }
+.app-main { flex: 1; min-width: 0; }
+.app-main h3 { margin: 0; font-size: 1rem; }
+.app-main p { margin: .15rem 0 .4rem; }
+.app-side { width: 170px; display: flex; flex-direction: column; gap: .4rem; font-size: .9rem; }
+
+.support { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; align-items: start; }
+.conv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.conv { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: .5rem .6rem; cursor: pointer; font: inherit; display: flex; flex-direction: column; }
+.conv:hover { background: var(--bg); }
+.conv-on { border-color: var(--primary); background: var(--primary-soft); }
+.conv-title { display: flex; justify-content: space-between; font-weight: 600; font-size: .9rem; }
+.conv-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat { display: flex; flex-direction: column; gap: .6rem; max-height: 55vh; overflow-y: auto; padding-right: .3rem; }
+.bubble { max-width: 75%; padding: .6rem .8rem; border-radius: 12px; }
+.bubble p { margin: 0 0 .2rem; }
+.bubble-me { align-self: flex-end; background: var(--primary-soft); }
+.bubble-them { align-self: flex-start; background: var(--bg); }
+.composer { margin-top: 1rem; }
+
+@media (max-width: 760px) {
+  .support { grid-template-columns: 1fr; }
+  .app-row { flex-direction: column; }
+  .app-side { width: 100%; }
+}
+.card-head .row { flex-wrap: nowrap; align-items: center; }
+.card-head .input { width: auto; }
