@@ -1,0 +1,164 @@
+"""Application documents and automatic e-mail applications for the web interface.
+
+Same behaviour as the Streamlit job cards: generate a cover letter and an
+adapted CV with the LLM, then send the application to the recruiter mailbox
+found on the listing or through Hunter, and record it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+
+from api.deps import current_user
+from api.serializers import public_user
+from freelance_platforms import is_freelance_mode
+from document_generation import generate_freelance_proposal
+from observability import get_logger
+from persistence import (
+    get_active_cv_document,
+    get_analysis_apply_context,
+    get_analysis_result,
+    record_application,
+    save_generated_documents,
+    save_result_recruiter_email,
+)
+from services.application import (
+    auto_apply_readiness,
+    ensure_application_documents,
+    stored_recruiter_email,
+    submit_application_automatically,
+)
+from services.llm import call_llm
+
+router = APIRouter(tags=["applying"])
+logger = get_logger(__name__)
+
+
+class DocumentsRequest(BaseModel):
+    cover_letter_text: str | None = None
+    adapted_cv_text: str | None = None
+    regenerate: bool = False
+
+
+def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, dict[str, Any]]:
+    """Stored offer, CV text used for its analysis, and the candidate profile."""
+    user_id = int(user["id"])
+    result = get_analysis_result(user_id, int(result_id))
+    if not result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+    ctx = get_analysis_apply_context(user_id, int(result["analysis_id"])) or {}
+    cv_text = str(ctx.get("cv_text") or "").strip()
+    if not cv_text:
+        active = get_active_cv_document(user_id) or {}
+        cv_text = str(active.get("extracted_text") or "").strip()
+    if not cv_text:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="CV introuvable : relancez une analyse avec votre CV.",
+        )
+    profile = {**dict(ctx.get("user_profile") or {}), **public_user(user)}
+    return result, cv_text, profile
+
+
+@router.get("/apply/readiness")
+def read_apply_readiness(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """Which server keys automatic applications need (Hunter, e-mail, LLM)."""
+    del user
+    return auto_apply_readiness()
+
+
+@router.post("/results/{result_id}/documents/generate")
+def generate_documents(
+    result_id: int,
+    body: DocumentsRequest,
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, str]:
+    """Cover letter (or freelance proposal) and adapted CV for one offer, saved on the offer."""
+    result, cv_text, profile = _load(user, result_id)
+    job = dict(result.get("job") or {})
+    match = dict(result.get("match") or {})
+    letter = None if body.regenerate else (body.cover_letter_text or result.get("cover_letter_text"))
+    adapted = None if body.regenerate else (body.adapted_cv_text or result.get("adapted_cv_text"))
+    try:
+        if is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission":
+            letter = letter or generate_freelance_proposal(cv_text, job, profile)
+        letter, adapted = ensure_application_documents(
+            cv_text,
+            job,
+            match,
+            profile,
+            llm_call=call_llm,
+            cover_letter_text=letter,
+            adapted_cv_text=adapted,
+        )
+    except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
+        logger.warning("Document generation failed for result %s: %s", result_id, exc)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Génération impossible : {exc}") from exc
+    save_generated_documents(int(user["id"]), int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
+    return {"cover_letter_text": letter, "adapted_cv_text": adapted}
+
+
+@router.post("/results/{result_id}/apply")
+def apply_automatically(
+    result_id: int,
+    body: DocumentsRequest,
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, Any]:
+    """Send the application by e-mail to the recruiter, then record it."""
+    user_id = int(user["id"])
+    result, cv_text, profile = _load(user, result_id)
+    job = dict(result.get("job") or {})
+    match = dict(result.get("match") or {})
+    letter = body.cover_letter_text or result.get("cover_letter_text")
+    adapted = body.adapted_cv_text or result.get("adapted_cv_text")
+    try:
+        if not letter and (is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission"):
+            letter = generate_freelance_proposal(cv_text, job, profile)
+        outcome = dict(
+            submit_application_automatically(
+                cv_text,
+                job,
+                match,
+                profile,
+                llm_call=call_llm,
+                cover_letter_text=letter,
+                adapted_cv_text=adapted,
+                locale=str(user.get("preferred_language") or "fr"),
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 — keep the error readable in the interface
+        logger.warning("Automatic application failed for result %s: %s", result_id, exc)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Envoi impossible : {exc}") from exc
+
+    found_email = stored_recruiter_email({"recruiter_email": outcome.get("apply_email") or ""}) or ""
+    if found_email:
+        save_result_recruiter_email(
+            user_id, int(result_id), found_email, str(job.get("recruiter_email_source") or "hunter")
+        )
+    if outcome.get("success"):
+        method = str(outcome.get("method") or "email")
+        save_generated_documents(
+            user_id,
+            int(result_id),
+            cover_letter_text=str(outcome.get("cover_letter") or ""),
+            adapted_cv_text=str(outcome.get("adapted_cv") or ""),
+        )
+        record_application(
+            user_id,
+            int(result_id),
+            "auto_prepared" if method == "prepared" else "auto_email",
+            status="saved" if method == "prepared" else "applied",
+            notes=str(outcome.get("message") or ""),
+        )
+    return {
+        "success": bool(outcome.get("success")),
+        "method": outcome.get("method") or "",
+        "message": outcome.get("message") or "",
+        "apply_email": outcome.get("apply_email") or "",
+        "job_url": outcome.get("job_url") or "",
+        "email_subject": outcome.get("email_subject") or "",
+        "user_notified": bool(outcome.get("user_notified")),
+    }

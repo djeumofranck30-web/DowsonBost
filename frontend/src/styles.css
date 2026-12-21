@@ -175,3 +175,6 @@ a.btn { text-decoration: none; display: inline-block; }
 }
 .card-head .row { flex-wrap: nowrap; align-items: center; }
 .card-head .input { width: auto; }
+.apply-panel { border-top: 1px solid var(--border); padding-top: .8rem; }
+.confirm { background: #fff8ec; border: 1px solid #f3d9a4; border-radius: 8px; padding: .8rem 1rem; }
+.confirm p { margin: 0 0 .6rem; }
