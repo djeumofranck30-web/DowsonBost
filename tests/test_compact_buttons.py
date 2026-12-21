@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +25,7 @@ def test_admin_html_buttons_follow_saas_cta():
 
 
 def test_application_actions_share_a_compact_row():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert 't("job.apply_auto")' in source
     assert 't("job.apply_manual")' in source
     assert 't("job.apply_manual_prepare")' not in source

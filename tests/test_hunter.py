@@ -23,6 +23,7 @@ from services.hunter import (
     mailbox_domain_from_host,
     pick_recruiter_email,
 )
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -341,12 +342,12 @@ def test_hunter_ui_and_secret_hooks() -> None:
     assert "pipeline.recruiter_emails" in fr
     assert "{found}" in fr["pipeline.recruiter_emails"]
     assert "job.recruiter_email_ready" in fr
-    app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert 't("job.apply_auto")' in app_source
-    assert "find_recruiter_email(" not in app_source
-    assert "hunter_lookup" not in app_source
-    assert "prefetch_recruiter_emails_for_results(" in app_source
-    assert "pipeline.recruiter_emails" in app_source
+    app_src = app_source()
+    assert 't("job.apply_auto")' in app_src
+    assert "find_recruiter_email(" not in app_src
+    assert "hunter_lookup" not in app_src
+    assert "prefetch_recruiter_emails_for_results(" in app_src
+    assert "pipeline.recruiter_emails" in app_src
     assert "resolve_apply_email" in (ROOT / "services/application.py").read_text(encoding="utf-8")
     secrets = (ROOT / ".streamlit/secrets.toml.example").read_text(encoding="utf-8")
     assert "HUNTER_API_KEY" in secrets

@@ -9,6 +9,7 @@ from job_filters import (
     build_skill_mission_search_queries,
     ordered_search_phases,
 )
+from app_source import app_source
 
 
 def test_search_phases_are_title_then_similar_then_skills() -> None:
@@ -90,7 +91,7 @@ def test_phased_queries_keep_title_jobs_first() -> None:
 def test_analysis_pipeline_wires_title_then_skill_search() -> None:
     from pathlib import Path
 
-    source = Path(__file__).resolve().parents[1].joinpath("app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "query = target_title" in source
     assert "skill_queries=skill_queries" in source
     assert "target_count=pool_size" in source

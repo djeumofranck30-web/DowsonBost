@@ -7,6 +7,7 @@ from pathlib import Path
 
 from constants import NAV_PAGE_KEYS
 from ui.theme import THEME
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,7 +18,7 @@ def _read(path: str) -> str:
 
 def test_support_is_in_candidate_navigation():
     assert "support" in NAV_PAGE_KEYS
-    app = _read("app.py")
+    app = app_source()
     assert "def render_support_page" in app
     assert "start_user_support_conversation" in app
     assert 'key="support_new"' in app

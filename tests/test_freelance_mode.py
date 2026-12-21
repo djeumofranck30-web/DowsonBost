@@ -16,6 +16,7 @@ from freelance_platforms import (
 )
 from document_generation import generate_freelance_proposal
 from job_filters import apply_strict_job_filters, enrich_search_query
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -138,7 +139,7 @@ def test_proposal_uses_real_skills_and_does_not_invent_projects() -> None:
 
 
 def test_app_wires_freelance_search_mode() -> None:
-    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    app = app_source()
     assert "profile.search_mode" in app
     assert "_with_freelance_platforms(" in app
     assert "include_career = not is_freelance_mode(profile)" in app

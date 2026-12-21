@@ -21,10 +21,11 @@ from job_providers import (
     search_jobs_direct_ats_boards,
     try_search_career_sites,
 )
+from app_source import app_source
 
 
 def test_analysis_search_always_merges_career_sites() -> None:
-    source = Path(__file__).resolve().parents[1].joinpath("app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "def _with_company_career_sites(" in source
     assert source.count("_with_company_career_sites(") >= 3
     assert "include_career =" in source

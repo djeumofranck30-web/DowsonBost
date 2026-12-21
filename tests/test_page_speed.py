@@ -21,6 +21,7 @@ from persistence import (
     save_result_recruiter_email,
 )
 from auth import authenticate_user, register_user
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,7 +51,7 @@ def test_init_db_skips_postgres_on_later_reruns():
 
 
 def test_streamlit_rerun_holds_one_db_connection():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     main = source.split("def main()", 1)[1]
     assert "with connect():" in main
     assert "render_app()" in main
@@ -59,7 +60,7 @@ def test_streamlit_rerun_holds_one_db_connection():
 
 
 def test_history_page_is_paginated():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     body = source[
         source.index("def render_history_page(") : source.index(
             "def _analysis_dashboard_label("
@@ -72,7 +73,7 @@ def test_history_page_is_paginated():
 
 
 def test_dashboard_fetches_only_requested_best_rows():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     body = source[
         source.index("def render_dashboard_page(") : source.index(
             "def render_notification_settings("
@@ -83,7 +84,7 @@ def test_dashboard_fetches_only_requested_best_rows():
 
 
 def test_pages_reuse_cached_profile_instead_of_refetching():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert "def _cached_user_profile(" in source
     assert "def _cached_notification_settings(" in source
     render_cv = source[
@@ -95,7 +96,7 @@ def test_pages_reuse_cached_profile_instead_of_refetching():
 
 
 def test_job_cards_are_paginated_and_collapsed_by_default():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     assert JOB_CARDS_PER_PAGE == 25
     assert "JOB_CARDS_PER_PAGE" in source
     assert "_paged_items(" in source
@@ -113,7 +114,7 @@ def test_job_cards_are_paginated_and_collapsed_by_default():
 
 
 def test_job_provider_widget_is_analysis_page_only():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     render_app = source.split("def render_app()", 1)[1].split("def main()", 1)[0]
     assert render_app.index('if page == "analysis":') < render_app.index(
         "render_job_provider_picker("
@@ -147,7 +148,7 @@ def test_theme_does_not_block_on_google_fonts():
 
 
 def test_heavy_pdf_libraries_are_imported_lazily():
-    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    source = app_source()
     header, _, _ = source.partition("def extract_text_native")
     assert "import fitz" not in header
     assert "import pdfplumber" not in header

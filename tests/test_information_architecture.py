@@ -12,6 +12,7 @@ from constants import (
     canonical_nav_page,
     events_tab_for,
 )
+from app_source import app_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +41,7 @@ def test_nav_spaces_match_overview_diagnostic_events_admin():
 
 
 def test_app_wires_events_admin_context_and_account():
-    source = _read("app.py")
+    source = app_source()
     render_app = source.split("def render_app()", 1)[1].split("def main()", 1)[0]
     assert "def render_events_page(" in source
     assert "def render_sidebar_workspace_context(" in source
