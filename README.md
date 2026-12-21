@@ -50,12 +50,12 @@ Ajoutez **l'e-mail et le mot de passe admin** dans le fichier `.env` du serveur.
 
 ```bash
 ADMIN_EMAIL=vous@votre-domaine.com
-ADMIN_PASSWORD=$2b$12$...hash-bcrypt...
+ADMIN_PASSWORD='$2b$12$...hash-bcrypt...'
 ```
 
 Ne mettez pas le mot de passe en clair : générez son hash bcrypt avec
 `python scripts/hash_admin_password.py` et collez le résultat dans
-`ADMIN_PASSWORD`. Un mot de passe en clair fonctionne encore, mais un
+`ADMIN_PASSWORD`, **entre apostrophes** (sinon Docker Compose remplace les `$` du hash). Un mot de passe en clair fonctionne encore, mais un
 avertissement est journalisé.
 
 Définissez aussi `JWT_SECRET` (au moins
@@ -68,7 +68,7 @@ Plusieurs administrateurs :
 
 ```bash
 ADMIN_EMAILS=["vous@domaine.com", "autre@domaine.com"]
-ADMIN_PASSWORDS=["$2b$12$...hash-1...", "$2b$12$...hash-2..."]
+ADMIN_PASSWORDS='["$2b$12$...hash-1...", "$2b$12$...hash-2..."]'
 ```
 
 Ce mot de passe admin est indépendant des comptes candidats. Après modification de `.env`, relancez avec `docker compose up -d`.
