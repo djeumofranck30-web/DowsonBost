@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../api/client";
+import { useCompanyHome } from "../api/company";
 import type { Workspace } from "../api/types";
 import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { useAuth } from "../auth/AuthContext";
@@ -10,10 +11,20 @@ import { msg, t } from "../i18n";
 const NAV = [
   { to: "/", label: msg("Accueil"), end: true },
   { to: "/analyse", label: msg("Analyse de CV") },
+  { to: "/offres", label: msg("Offres des entreprises") },
   { to: "/candidatures", label: msg("Candidatures") },
   { to: "/alertes", label: msg("Alertes") },
+  { to: "/messages", label: msg("Messages") },
   { to: "/support", label: msg("Support") },
   { to: "/profil", label: msg("Profil") },
+];
+
+const COMPANY_NAV = [
+  { to: "/", label: msg("Mes offres"), end: true },
+  { to: "/candidats", label: msg("Rechercher des candidats") },
+  { to: "/messages", label: msg("Messages") },
+  { to: "/support", label: msg("Administrateur") },
+  { to: "/profil", label: msg("Mon entreprise") },
 ];
 
 export function useWorkspace() {
@@ -21,9 +32,18 @@ export function useWorkspace() {
 }
 
 export function Layout() {
+  const { data } = useWorkspace();
+  return <Shell nav={NAV} unread={{ "/support": data?.support_unread ?? 0, "/messages": data?.company_unread ?? 0 }} />;
+}
+
+export function CompanyLayout() {
+  const { data } = useCompanyHome();
+  return <Shell nav={COMPANY_NAV} unread={{ "/support": data?.support_unread ?? 0, "/messages": data?.unread ?? 0 }} />;
+}
+
+function Shell({ nav, unread }: { nav: typeof NAV; unread: Record<string, number> }) {
   const { user, logout } = useAuth();
-  const workspace = useWorkspace();
-  const unread = workspace.data?.support_unread ?? 0;
+  const total = Object.values(unread).reduce((sum, count) => sum + count, 0);
   const photo = useProfilePhoto(user?.id);
   const [menuOpen, setMenuOpen] = useState(false); // phones only
 
@@ -38,17 +58,17 @@ export function Layout() {
           onClick={() => setMenuOpen((open) => !open)}
         >
           {menuOpen ? t("Fermer") : t("Menu")}
-          {!menuOpen && unread > 0 ? <span className="badge">{unread}</span> : null}
+          {!menuOpen && total > 0 ? <span className="badge">{total}</span> : null}
         </button>
         <div className="sidebar-user">
           <Avatar url={photo} name={user?.full_name ?? ""} size={32} />
           <span>{user?.full_name}</span>
         </div>
         <nav>
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="nav-link" onClick={() => setMenuOpen(false)}>
               {t(item.label)}
-              {item.to === "/support" && unread > 0 ? <span className="badge">{unread}</span> : null}
+              {unread[item.to] > 0 ? <span className="badge">{unread[item.to]}</span> : null}
             </NavLink>
           ))}
         </nav>

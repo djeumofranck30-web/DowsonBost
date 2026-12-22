@@ -75,6 +75,8 @@ export interface User {
   experiences_text?: string;
   portfolio_url?: string;
   is_admin?: boolean | number;
+  account_type?: "candidate" | "company" | string;
+  visible_to_companies?: boolean;
 }
 
 export interface AnalysisSummary {
@@ -108,6 +110,8 @@ export interface Workspace {
   control_center: Record<string, number>;
   application_count: number;
   support_unread: number;
+  /** Unread messages from companies. */
+  company_unread?: number;
   job_accounts: Array<Record<string, unknown>>;
   hunter_configured: boolean;
   latest_job: AnalysisJob | null;

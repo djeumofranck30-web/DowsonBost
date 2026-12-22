@@ -1,0 +1,106 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { EMPTY_OFFER, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
+import { get, post, put } from "../../api/client";
+import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
+import { Alert, Button, Card, Field, TextArea, TextInput } from "../../components/ui";
+import { t } from "../../i18n";
+
+function OfferForm({ offer }: { offer?: CompanyOffer }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState<OfferContent>(offer ?? EMPTY_OFFER);
+  const set = (change: Partial<OfferContent>) => setValue((current) => ({ ...current, ...change }));
+  const save = useMutation({
+    mutationFn: (status: OfferStatus) => {
+      const body = { ...value, status };
+      return offer ? put<CompanyOffer>(`/company/offers/${offer.id}`, body) : post<CompanyOffer>("/company/offers", body);
+    },
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ["company"] });
+      navigate(`/offres/${saved.id}`);
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate("published");
+  }
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <Card title={t("Le poste")}>
+        <div className="stack">
+          <Field label={t("Intitulé du poste")}>
+            <TextInput
+              required
+              minLength={2}
+              maxLength={160}
+              placeholder={t("ex. Développeur Python")}
+              value={value.title}
+              onChange={(e) => set({ title: e.target.value })}
+            />
+          </Field>
+          <Field label={t("Description")} hint={t("Missions, équipe, avantages. 50 caractères au moins, sans critère d'âge, de sexe ou d'origine.")}>
+            <TextArea rows={8} required minLength={50} maxLength={12000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
+          </Field>
+          <div className="grid-2">
+            <ContractField value={value.contract_type} onChange={(contract_type) => set({ contract_type })} />
+            <WorkModeField value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
+          </div>
+          <PlaceFields value={value} onChange={set} />
+          <div className="grid-2">
+            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif")}>
+              <TextInput type="number" min={0} value={value.salary_min || ""} onChange={(e) => set({ salary_min: Number(e.target.value) || 0 })} />
+            </Field>
+            <Field label={t("Salaire maximum (€ brut par an)")} hint={t("Facultatif")}>
+              <TextInput type="number" min={0} value={value.salary_max || ""} onChange={(e) => set({ salary_max: Number(e.target.value) || 0 })} />
+            </Field>
+            <Field label={t("Date limite de candidature")} hint={t("Facultatif")}>
+              <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
+            </Field>
+          </div>
+        </div>
+      </Card>
+
+      <Card title={t("Filtres ATS")}>
+        <div className="stack">
+          <p className="muted">
+            {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
+          </p>
+          <AtsFields value={value} onChange={set} />
+        </div>
+      </Card>
+
+      <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
+      <div className="row">
+        <Button type="submit" busy={save.isPending}>
+          {offer?.status === "published" ? t("Enregistrer") : t("Publier l'offre")}
+        </Button>
+        {offer?.status !== "published" ? (
+          <Button type="button" variant="secondary" disabled={save.isPending || value.title.trim().length < 2} onClick={() => save.mutate("draft")}>
+            {t("Garder en brouillon")}
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+export function OfferFormPage() {
+  const { id } = useParams();
+  const { data, error } = useQuery({
+    queryKey: ["company", "offer", id],
+    queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
+    enabled: Boolean(id),
+  });
+  return (
+    <div className="page">
+      <Link to={id ? `/offres/${id}` : "/"}>{t("Retour")}</Link>
+      <h1>{id ? t("Modifier l'offre") : t("Déposer une offre")}</h1>
+      <Alert>{error instanceof Error ? error.message : ""}</Alert>
+      {!id || data ? <OfferForm key={id ?? "new"} offer={data} /> : null}
+    </div>
+  );
+}

@@ -270,7 +270,8 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
         offer = offers[0]
         match = evaluate(offer, _candidate(user))
         if match["eligible"] or _was_invited(int(user["id"]), offer):
-            return {**offer, "match": match}
+            applied = [a for a in applications_of_candidate(int(user["id"])) if a["offer_id"] == offer["id"]]
+            return {**offer, "match": match, "application_status": applied[0]["status"] if applied else ""}
     raise CompanyError("api.offer_not_found", status=404)
 
 

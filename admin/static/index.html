@@ -283,6 +283,7 @@
       <div class="top-actions">
         <nav class="tabs">
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
+          <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
         <a class="ghost" href="/" id="back-link">Retour à l’app</a>
@@ -377,20 +378,34 @@
       </details>
     </section>
 
+    <section id="tab-companies" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Entreprises</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une entreprise validée peut montrer ses offres, chercher des candidats et leur écrire. Vérifiez son immatriculation avant de valider.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Entreprise</th><th>Contact</th><th>Activité</th><th>Statut</th><th></th></tr></thead>
+            <tbody id="companies-body"></tbody>
+          </table>
+        </div>
+        <div id="companies-empty" class="empty hidden">Aucune entreprise inscrite.</div>
+      </article>
+    </section>
+
     <section id="tab-support" class="hidden">
       <article class="card" style="margin-top:1.2rem">
         <h2>Espaces chat</h2>
-        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Chaque conversation est privée. « + Nouveau » ouvre un fil vierge avec le candidat sélectionné — seul ce candidat le verra.</p>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Chaque conversation est privée. « + Nouveau » ouvre un fil vierge avec le compte sélectionné — seul ce compte le verra.</p>
         <div class="support-inbox">
           <div>
             <div class="support-start" style="border-top:0;border-bottom:1px solid var(--line);display:flex;gap:.5rem;align-items:center">
-              <input id="support-user-search" placeholder="Rechercher un candidat…" style="flex:1" />
+              <input id="support-user-search" placeholder="Rechercher un candidat ou une entreprise…" style="flex:1" />
               <button type="button" class="primary" id="support-new-btn" style="white-space:nowrap">+ Nouveau</button>
             </div>
             <div id="support-list" class="support-inbox-list"></div>
           </div>
           <div id="support-thread-pane" class="support-thread-pane">
-            <p class="muted" style="color:var(--muted)">Sélectionnez l’espace d’un candidat.</p>
+            <p class="muted" style="color:var(--muted)">Sélectionnez un candidat ou une entreprise.</p>
           </div>
         </div>
       </article>
@@ -510,6 +525,59 @@
         }
         body.appendChild(tr);
       });
+    }
+
+    const COMPANY_STATUS = { pending: "À valider", approved: "Validée", refused: "Refusée" };
+
+    function renderCompanies() {
+      const companies = (state.data && state.data.companies) || [];
+      const waiting = companies.filter((c) => c.status === "pending").length;
+      $("tab-companies-btn").textContent = waiting ? "Entreprises (" + waiting + ")" : "Entreprises";
+      show($("companies-empty"), companies.length === 0);
+      const body = $("companies-body");
+      body.innerHTML = "";
+      companies.forEach((c) => {
+        const tr = document.createElement("tr");
+        const french = c.country === "France";
+        const number = escapeHtml(c.registration_number);
+        const check = french
+          ? `<a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${encodeURIComponent(c.registration_number)}" target="_blank" rel="noopener noreferrer">SIRET ${number}</a>`
+          : "N° " + number;
+        const site = /^https?:\/\//i.test(c.website || "")
+          ? ` · <a href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">site</a>` : "";
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(c.name)}</strong>
+            <small style="display:block">${check}${site}</small>
+            <small style="display:block;color:var(--muted)">${escapeHtml([c.address, c.postal_code, c.city, c.country].filter(Boolean).join(", "))}</small></td>
+          <td>${escapeHtml(c.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([c.contact_role, c.email, c.phone].filter(Boolean).join(" · "))}</small></td>
+          <td>${fmt.format(c.offers || 0)} offre(s)<small style="display:block;color:var(--muted)">${fmt.format(c.applications || 0)} candidature(s)</small></td>
+          <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
+          <td style="white-space:nowrap"></td>`;
+        const actions = [];
+        if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
+        if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);
+        actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
+        actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
+        if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.style.margin = "0 .3rem .3rem 0";
+          btn.textContent = label;
+          btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+          tr.lastElementChild.appendChild(btn);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    async function setCompanyStatus(company, status) {
+      await api("/api/admin/companies/" + Number(company.user_id) + "/status", {
+        method: "POST",
+        body: JSON.stringify({ status }),
+      });
+      state.data.companies = (await api("/api/admin/companies")).companies;
+      renderCompanies();
     }
 
     function emptyInsight(title, text) {
@@ -715,6 +783,7 @@
       renderTokens(data);
       renderAlerts(data);
       renderUsers();
+      renderCompanies();
       renderSupportBadge();
       renderSupportInbox();
     }
@@ -725,6 +794,7 @@
         btn.classList.toggle("active", btn.dataset.tab === name);
       });
       show($("tab-overview"), name === "overview");
+      show($("tab-companies"), name === "companies");
       show($("tab-support"), name === "support");
       if (name === "support") renderSupportInbox();
     }
@@ -810,7 +880,7 @@
       const messages = data.messages || [];
       if (data.conversation_id) state.supportConversationId = Number(data.conversation_id);
       const emptyText = conversationId
-        ? "Conversation vierge. Écrivez le premier message — seul ce candidat le verra."
+        ? "Conversation vierge. Écrivez le premier message — seul ce compte le verra."
         : "Aucun message dans ce fil.";
       const thread = messages.length
         ? messages.map((m) => {
@@ -824,10 +894,10 @@
       pane.innerHTML =
         '<div><strong>Espace de ' + escapeHtml(user.full_name || user.email || ("#" + userId)) + '</strong>'
         + '<div style="color:var(--muted);font-size:.85rem">' + escapeHtml(user.email || "") + '</div>'
-        + '<div style="color:#2563EB;font-size:.78rem;font-weight:600;margin-top:.25rem">Fil privé — seul ce candidat voit vos messages.</div></div>'
+        + '<div style="color:#2563EB;font-size:.78rem;font-weight:600;margin-top:.25rem">Fil privé — seul ce compte voit vos messages.</div></div>'
         + '<div class="support-thread">' + thread + '</div>'
         + '<form class="support-compose" id="support-reply-form">'
-        + '<textarea id="support-reply-body" required maxlength="4000" placeholder="Répondre uniquement à ce candidat…"></textarea>'
+        + '<textarea id="support-reply-body" required maxlength="4000" placeholder="Répondre uniquement à ce compte…"></textarea>'
         + '<button class="primary" type="submit">Envoyer la réponse</button></form>';
       $("support-reply-form").addEventListener("submit", (event) => sendSupportReply(event, userId, conversationId || state.supportConversationId));
       try {
@@ -846,7 +916,7 @@
       const userId = Number(state.supportUserId || 0);
       if (!userId) {
         const pane = $("support-thread-pane");
-        pane.innerHTML = '<p style="color:var(--muted)">Sélectionnez d’abord un candidat, puis cliquez sur + Nouveau.</p>';
+        pane.innerHTML = '<p style="color:var(--muted)">Sélectionnez d’abord un compte, puis cliquez sur + Nouveau.</p>';
         return;
       }
       const created = await api("/api/admin/support/users/" + encodeURIComponent(userId) + "/conversations", {

@@ -1,0 +1,199 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  APPLICATION_STATUSES,
+  OFFER_STATUSES,
+  useCompanyHome,
+  type Application,
+  type ApplicationFile,
+  type CandidateCard,
+  type CompanyOffer,
+  type OfferStatus,
+} from "../../api/company";
+import { del, get, patch, put } from "../../api/client";
+import { CandidateList, WriteButton } from "../../components/CandidateList";
+import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../../components/Match";
+import { Alert, Button, Card, FoldCard, Select } from "../../components/ui";
+import { t } from "../../i18n";
+import { formatDate } from "../../lib/format";
+import { StatusNotice } from "./CompanyHomePage";
+
+function ApplicationDetail({ id }: { id: number }) {
+  const { data, error } = useQuery({
+    queryKey: ["company", "application", id],
+    queryFn: () => get<ApplicationFile>(`/company/applications/${id}`),
+  });
+  if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
+  if (!data) return <p className="muted">{t("Chargement…")}</p>;
+  const texts: Array<[string, string]> = [
+    [t("Compétences"), data.skills_text],
+    [t("Expériences"), data.experiences_text],
+    [t("Diplômes"), data.diplomas_text],
+    [t("CV"), data.cv_text],
+  ];
+  return (
+    <div className="detail stack">
+      <p>
+        <a href={`mailto:${data.email}`}>{data.email}</a>
+        {data.phone ? ` · ${data.phone}` : ""}
+        {/^https?:\/\//i.test(data.portfolio_url) ? (
+          <>
+            {" · "}
+            <a href={data.portfolio_url} target="_blank" rel="noopener noreferrer">
+              {t("Portfolio / LinkedIn")}
+            </a>
+          </>
+        ) : null}
+      </p>
+      <MatchSummary match={data.match} />
+      {texts
+        .filter(([, text]) => text.trim())
+        .map(([title, text]) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <p className="pre small">{text}</p>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function ApplicationCard({ application }: { application: Application }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const change = useMutation({
+    mutationFn: (status: string) => patch(`/company/applications/${application.id}`, { status }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
+  });
+  return (
+    <article className="job">
+      <div className="job-head">
+        <ScoreBadge score={application.score} />
+        <div className="job-main">
+          <h3>{application.name}</h3>
+          <p className="muted">{t("Reçue le {date}", { date: formatDate(application.created_at, false) })}</p>
+        </div>
+      </div>
+      <div className="row links">
+        <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? t("Masquer le dossier") : t("Voir le CV et les coordonnées")}
+        </button>
+        <WriteButton candidateId={application.candidate_id} offerId={application.offer_id} label={t("Écrire")} />
+        <div className="job-status">
+          <Select
+            aria-label={t("Statut de la candidature")}
+            value={application.status}
+            disabled={change.isPending}
+            onChange={(e) => change.mutate(e.target.value)}
+          >
+            {Object.entries(APPLICATION_STATUSES).map(([status, label]) => (
+              <option key={status} value={status}>
+                {t(label)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+      {open ? <ApplicationDetail id={application.id} /> : null}
+    </article>
+  );
+}
+
+/** One offer: the applications received, then the candidates to contact. */
+export function OfferPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const status = useCompanyHome().data?.company.status;
+  const offerQuery = useQuery({
+    queryKey: ["company", "offer", id],
+    queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
+  });
+  const applications = useQuery({
+    queryKey: ["company", "applications", id],
+    queryFn: () => get<{ applications: Application[] }>(`/company/offers/${id}/applications`).then((r) => r.applications),
+  });
+  const candidates = useQuery({
+    queryKey: ["company", "candidates", id],
+    queryFn: () => get<{ candidates: CandidateCard[] }>(`/company/offers/${id}/candidates`).then((r) => r.candidates),
+    enabled: status === "approved",
+  });
+  const change = useMutation({
+    mutationFn: (next: OfferStatus) => put(`/company/offers/${id}`, { ...offerQuery.data, status: next }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
+  });
+  const remove = useMutation({
+    mutationFn: () => del(`/company/offers/${id}`),
+    onSuccess: async () => {
+      navigate("/");
+      await queryClient.invalidateQueries({ queryKey: ["company", "home"] });
+    },
+  });
+
+  const offer = offerQuery.data;
+  if (!offer) {
+    return offerQuery.error ? (
+      <Alert>{offerQuery.error instanceof Error ? offerQuery.error.message : ""}</Alert>
+    ) : (
+      <p className="muted">{t("Chargement…")}</p>
+    );
+  }
+  const received = applications.data ?? [];
+  const error = change.error ?? remove.error ?? applications.error ?? candidates.error;
+  return (
+    <div className="page">
+      <Link to="/">{t("Mes offres")}</Link>
+      <h1>
+        {offer.title}
+        <span className={`tag ${offer.status === "published" ? "" : "tag-warn"}`}>{t(OFFER_STATUSES[offer.status])}</span>
+      </h1>
+      <p className="muted">{placeLine(offer)}</p>
+      <StatusNotice status={status} />
+      <div className="row">
+        <Link className="btn btn-secondary" to={`/offres/${id}/modifier`}>
+          {t("Modifier")}
+        </Link>
+        {offer.status === "published" ? (
+          <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
+            {t("Fermer l'offre")}
+          </Button>
+        ) : (
+          <Button type="button" busy={change.isPending} onClick={() => change.mutate("published")}>
+            {t("Publier l'offre")}
+          </Button>
+        )}
+        {offer.status !== "published" && applications.isSuccess && received.length === 0 ? (
+          <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
+            {t("Supprimer")}
+          </Button>
+        ) : null}
+      </div>
+      <Alert>{error instanceof Error ? error.message : ""}</Alert>
+
+      <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>
+        <div className="stack">
+          <p className="pre">{offer.description}</p>
+          <Requirements offer={offer} />
+          <p className="muted small">{t("Score minimum : {score} sur 100", { score: offer.min_score })}</p>
+        </div>
+      </FoldCard>
+
+      <Card title={t("Candidatures reçues ({count})", { count: received.length })}>
+        {received.length === 0 ? <p className="muted">{t("Aucune candidature pour le moment.")}</p> : null}
+        <div className="jobs">
+          {received.map((application) => (
+            <ApplicationCard key={application.id} application={application} />
+          ))}
+        </div>
+      </Card>
+
+      {candidates.data ? (
+        <Card title={t("Candidats qui correspondent ({count})", { count: candidates.data.length })}>
+          <CandidateList candidates={candidates.data} offerId={offer.id} />
+        </Card>
+      ) : null}
+    </div>
+  );
+}
