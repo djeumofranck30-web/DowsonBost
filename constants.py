@@ -31,6 +31,8 @@ MATCH_SCORE_TOKENS_PER_OFFER = 260
 # A second AI key is only asked when the first one is this slow.
 LLM_HEDGE_DELAY_SEC = 15.0
 AI_CACHE_DAYS = 30
+# Analyses are deleted after this period, except those with an application being followed.
+ANALYSIS_RETENTION_MONTHS = 3
 # New-offer alert: recent offers only, and a cap on what one run can cost.
 OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30

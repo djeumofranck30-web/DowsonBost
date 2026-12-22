@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type SyntheticEvent } from "react";
+import { Link } from "react-router-dom";
 import { del, get, patch, post } from "../api/client";
 import { asList, profilePayload, searchAreaFromUser, validateSearchArea } from "../api/profile";
 import type { SearchArea, User } from "../api/types";
@@ -314,6 +315,7 @@ function DataCard() {
   return (
     <FoldCard title="Mes données" summary="Télécharger mes données, supprimer mon compte">
       <div className="stack">
+        <Link to="/confidentialite">Ce que DowsonBost garde et pendant combien de temps</Link>
         <div>
           <Button type="button" variant="secondary" onClick={exportData}>
             Télécharger mes données (RGPD)

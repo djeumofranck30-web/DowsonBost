@@ -173,6 +173,7 @@ export function RegisterPage() {
 
       <div className="auth-links">
         <Link to="/connexion">J'ai déjà un compte</Link>
+        <Link to="/confidentialite">Comment vos données sont utilisées</Link>
       </div>
     </AuthLayout>
   );

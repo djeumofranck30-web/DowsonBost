@@ -8,8 +8,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, status
 
 from france_geo import FRANCE_REGIONS, fetch_commune_names
-from config import get_secret
-from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL, ANALYSIS_JOB_MAX_PDF_BYTES
+from config import collect_raw_provider_api_keys, get_secret
+from constants import (
+    AI_CACHE_DAYS,
+    ANALYSIS_DEPTH_OPTIONS,
+    ANALYSIS_DEPTH_POOL,
+    ANALYSIS_JOB_MAX_PDF_BYTES,
+    ANALYSIS_RETENTION_MONTHS,
+)
 from document_generation import LETTER_LANGUAGES
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, sector_label, t
 from job_providers import (
@@ -79,6 +85,29 @@ def analysis_options() -> dict[str, Any]:
         ],
         "default_depth": "standard",
         "max_pdf_mb": ANALYSIS_JOB_MAX_PDF_BYTES // (1024 * 1024),
+    }
+
+
+def _backup_keep_days() -> int:
+    try:
+        return int(get_secret("BACKUP_KEEP_DAYS", "14"))
+    except ValueError:
+        return 14
+
+
+@router.get("/meta/privacy")
+def privacy_facts() -> dict[str, Any]:
+    """What the privacy page must say about this server: who runs it, services used, durations."""
+    ai_services = {"Google (Gemini)": "gemini", "Groq": "groq", "OpenAI": "openai"}
+    return {
+        "operator_name": get_secret("PRIVACY_OPERATOR_NAME"),
+        "contact_email": get_secret("PRIVACY_CONTACT_EMAIL"),
+        "ai_services": [
+            name for name, provider in ai_services.items() if collect_raw_provider_api_keys(provider)
+        ],
+        "analysis_retention_months": ANALYSIS_RETENTION_MONTHS,
+        "ai_cache_days": AI_CACHE_DAYS,
+        "backup_days": _backup_keep_days(),
     }
 
 
