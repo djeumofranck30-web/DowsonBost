@@ -681,20 +681,37 @@ def extract_french_department(postal_code: str) -> str:
     return digits[:2]
 
 
-def infer_job_contract(job: dict[str, Any]) -> str:
-    """Infer normalized contract type — title/description first, then API metadata."""
-    blob = normalize_text(
-        " ".join(
-            [
-                str(job.get("title", "")),
-                str(job.get("description", "")),
-            ]
-        )
-    )
+def _aliases_pattern(aliases: tuple[str, ...]) -> re.Pattern[str]:
+    """Whole words only: « expertise » is not « expert », « contractant » not « contract »."""
+    words = sorted({normalize_text(alias) for alias in aliases}, key=len, reverse=True)
+    return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(word) for word in words) + r")(?!\w)")
 
-    for contract in CONTRACT_INFERENCE_ORDER:
-        if any(alias in blob for alias in CONTRACT_ALIASES[contract]):
-            return contract
+
+_CONTRACT_IN_TITLE = {
+    contract: _aliases_pattern((*aliases, "intern") if contract == "Stage" else aliases)
+    for contract, aliases in CONTRACT_ALIASES.items()
+}
+# In the text of an offer, « stage » and « contract » are also everyday English
+# words, and past work placements are often mentioned as experience.
+_CONTRACT_IN_TEXT = {
+    **_CONTRACT_IN_TITLE,
+    "Stage": re.compile(
+        r"(?<!\w)(?:(?:offre|convention|sujet|duree|type de contrat ?:?|contrat ?:) ?(?:de |du )?stage"
+        r"|stage (?:de fin|conventionne|pfe|de \d|\d)|en stage|stagiaire|this internship|internship program)(?!\w)"
+    ),
+    "CDD": _aliases_pattern(
+        tuple(alias for alias in CONTRACT_ALIASES["CDD"] if alias != "contract")
+    ),
+}
+
+
+def infer_job_contract(job: dict[str, Any]) -> str:
+    """Infer normalized contract type — title, then description, then API metadata."""
+    for field, patterns in (("title", _CONTRACT_IN_TITLE), ("description", _CONTRACT_IN_TEXT)):
+        text = normalize_text(str(job.get(field, "")))
+        for contract in CONTRACT_INFERENCE_ORDER:
+            if patterns[contract].search(text):
+                return contract
 
     raw_type = str(job.get("contract_type", "")).strip().lower()
     if raw_type in WTTJ_CONTRACT_MAP:
@@ -1116,20 +1133,40 @@ def is_company_career_job(job: dict[str, Any]) -> bool:
     )
 
 
+_LEVEL_WORDS = {level: _aliases_pattern(aliases) for level, aliases in EXPERIENCE_ALIASES.items()}
+_YEARS_REQUIRED = re.compile(
+    r"(?<!\d)(\d{1,2})(?: ?(?:-|a|to|ou|/) ?(\d{1,2}))? ?(\+)? ?(?:ans|annees|years?)\b(?=.{0,40}\bexperiences?\b)"
+    r"|\bexperience\b[^.\d]{0,40}?(\d{1,2})(?: ?(?:-|a|to|ou|/) ?(\d{1,2}))? ?(\+)? ?(?:ans|annees|years?)\b"
+)
+_JUNIOR_IN_TEXT = re.compile(
+    r"(?<!\w)(?:junior|debutante?s?(?: acceptes?)?|jeunes? diplomee?s?|young professional|first experience)(?!\w)"
+)
+_CONFIRMED_IN_TEXT = re.compile(r"(?<!\w)(?:confirmee?|experimentee?|intermediaire)(?!\w)")
+
+
 def infer_job_experience_level(job: dict[str, Any]) -> str:
-    blob = normalize_text(
-        " ".join(
-            [
-                str(job.get("title", "")),
-                str(job.get("description", "")),
-                str(job.get("experience_level", "")),
-            ]
-        )
-    )
+    """Level asked by an offer, empty when it is not stated.
+
+    The title decides. In the text, only the years of experience and a few clear
+    words count: « expertise », « leadership » or « missions principales » say
+    nothing about the level.
+    """
+    stated = normalize_text(f"{job.get('title', '')} {job.get('experience_level', '')}")
     for level in ("senior", "junior", "confirme"):
-        if any(alias in blob for alias in EXPERIENCE_ALIASES[level]):
+        if _LEVEL_WORDS[level].search(stated):
             return level
-    return ""
+    text = normalize_text(str(job.get("description", "")))
+    years = _YEARS_REQUIRED.search(text)
+    if years:
+        minimum = int(years.group(1) or years.group(4))
+        maximum = int(years.group(2) or years.group(5) or minimum)
+        or_more = bool(years.group(3) or years.group(6))
+        if minimum >= 8 or (or_more and minimum >= 5):
+            return "senior"
+        return "confirme" if minimum >= 3 or (minimum == 2 and maximum >= 4) else "junior"
+    if _JUNIOR_IN_TEXT.search(text):
+        return "junior"
+    return "confirme" if _CONFIRMED_IN_TEXT.search(text) else ""
 
 
 def infer_job_sector(job: dict[str, Any]) -> str:

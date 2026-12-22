@@ -14,15 +14,17 @@ import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
+import { t, useLanguage } from "./i18n";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="muted center">Chargement…</p>;
+  if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (!user) return <Navigate to="/connexion" replace />;
   return <>{children}</>;
 }
 
 export function App() {
+  useLanguage(); // draws every page again when the language changes
   return (
     <Routes>
       <Route path="/connexion" element={<LoginPage />} />

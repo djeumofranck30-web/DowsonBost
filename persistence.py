@@ -80,7 +80,7 @@ _USER_OWNED_TABLES = (
 
 _PERSISTENCE_SCHEMA_KEY = (
     "analyses_v1",
-    "analysis_results_v1",
+    "analysis_results_v2",
     "user_notification_settings_v1",
     "scheduled_runs_v1",
     "cv_documents_v1",
@@ -640,7 +640,7 @@ def _create_user_profile_photos_table(conn: Any) -> None:
 def _migrate_analysis_results_columns(conn: Any) -> None:
     cols = existing_columns(conn, "analysis_results")
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
-    for column in ("application_method", "followup_sent_at"):
+    for column in ("application_method", "followup_sent_at", "interview_prep_json"):
         if column not in cols:
             conn.execute(f"ALTER TABLE analysis_results ADD COLUMN {guard}{column} TEXT")
 
@@ -1078,6 +1078,9 @@ def _row_to_analysis_result(row: Any) -> dict[str, Any]:
         "adapted_cv_text": row["adapted_cv_text"],
         "documents_generated_at": row["documents_generated_at"]
         if "documents_generated_at" in row.keys()
+        else None,
+        "interview_prep": _json_loads(row["interview_prep_json"], None) or None
+        if "interview_prep_json" in row.keys()
         else None,
     }
 
@@ -2077,7 +2080,7 @@ def get_analysis_results_by_ids(
                 SELECT ar.id AS result_id, ar.analysis_id, ar.job_key, ar.job_json,
                        ar.match_json, ar.score, ar.application_status, ar.status_updated_at,
                        ar.notes, ar.cover_letter_text, ar.adapted_cv_text,
-                       ar.documents_generated_at
+                       ar.documents_generated_at, ar.interview_prep_json
                 FROM analysis_results ar
                 WHERE ar.user_id = ? AND ar.id IN ({placeholders})
                 """
@@ -2132,6 +2135,15 @@ def save_result_match(user_id: int, result_id: int, match: dict[str, Any]) -> No
         conn.execute(
             adapt_sql("UPDATE analysis_results SET match_json = ? WHERE id = ? AND user_id = ?"),
             (_json_dumps(match), int(result_id), int(user_id)),
+        )
+
+
+def save_interview_prep(user_id: int, result_id: int, prep: dict[str, Any]) -> None:
+    init_persistence_tables()
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET interview_prep_json = ? WHERE id = ? AND user_id = ?"),
+            (_json_dumps(prep), int(result_id), int(user_id)),
         )
 
 

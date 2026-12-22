@@ -200,9 +200,16 @@ export interface DashboardResult {
   job_provider: string;
 }
 
+export interface InterviewPrep {
+  questions: Array<{ question: string; advice: string; answer: string }>;
+  /** Questions the candidate can ask the recruiter. */
+  to_ask: string[];
+}
+
 export interface FullResult extends DashboardResult {
   cover_letter_text?: string | null;
   adapted_cv_text?: string | null;
+  interview_prep?: InterviewPrep | null;
 }
 
 export interface ActiveCv {

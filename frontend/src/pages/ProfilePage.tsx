@@ -6,10 +6,12 @@ import { asList, profilePayload, searchAreaFromUser, validateSearchArea } from "
 import type { SearchArea, User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
+import { LanguageSelect } from "../components/LanguageSelect";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
+import { msg, t } from "../i18n";
 
 function searchValuesFrom(user: User): SearchValues {
   return {
@@ -22,10 +24,10 @@ function searchValuesFrom(user: User): SearchValues {
 }
 
 const WORK_MODES: Array<[string, string]> = [
-  ["tous", "Peu importe"],
-  ["remote", "Télétravail"],
-  ["hybrid", "Hybride"],
-  ["onsite", "Présentiel"],
+  ["tous", msg("Peu importe")],
+  ["remote", msg("Télétravail")],
+  ["hybrid", msg("Hybride")],
+  ["onsite", msg("Présentiel")],
 ];
 
 const shorten = (parts: Array<string | null | undefined>) => parts.filter(Boolean).join(" · ");
@@ -34,13 +36,14 @@ function areaSummary(area: SearchArea): string {
   return shorten(
     area.countries.map((country) => {
       const geo = country === "France" ? area.france : area.intl[country];
-      if (!geo) return country;
+      const name = t(country);
+      if (!geo) return name;
       const zones =
         "selected_departments" in geo ? geo.selected_departments.map((d) => d.name) : [...geo.level2, ...geo.level1];
       const places = geo.all_cities ? zones : "selected_cities" in geo ? geo.selected_cities : geo.cities;
       const names = places.length ? places : zones;
       const more = names.length > 2 ? ` +${names.length - 2}` : "";
-      return names.length ? `${country} (${names.slice(0, 2).join(", ")}${more})` : country;
+      return names.length ? `${name} (${names.slice(0, 2).join(", ")}${more})` : name;
     }),
   );
 }
@@ -104,9 +107,9 @@ function ProfileForm({ user }: { user: User }) {
 
   return (
     <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="stack">
-      <FoldCard title="Identité" summary={shorten([identity.full_name, user.email, identity.phone])}>
+      <FoldCard title={t("Identité")} summary={shorten([identity.full_name, user.email, identity.phone])}>
         <div className="grid-2">
-          <Field label="Nom complet">
+          <Field label={t("Nom complet")}>
             <TextInput
               required
               minLength={2}
@@ -114,13 +117,13 @@ function ProfileForm({ user }: { user: User }) {
               onChange={(e) => setIdentity({ ...identity, full_name: e.target.value })}
             />
           </Field>
-          <Field label="E-mail" hint="L'e-mail du compte ne se modifie pas.">
+          <Field label="E-mail" hint={t("L'e-mail du compte ne se modifie pas.")}>
             <TextInput value={user.email} disabled />
           </Field>
-          <Field label="Téléphone">
+          <Field label={t("Téléphone")}>
             <TextInput value={identity.phone} onChange={(e) => setIdentity({ ...identity, phone: e.target.value })} />
           </Field>
-          <Field label="Portfolio / LinkedIn">
+          <Field label={t("Portfolio / LinkedIn")}>
             <TextInput
               type="url"
               value={identity.portfolio_url}
@@ -130,19 +133,19 @@ function ProfileForm({ user }: { user: User }) {
         </div>
       </FoldCard>
 
-      <FoldCard title="Recherche" open>
+      <FoldCard title={t("Recherche")} open>
         <SearchFields value={search} onChange={setSearch}>
-          <Field label="Télétravail">
+          <Field label={t("Télétravail")}>
             <Select value={filters.work_mode} onChange={(e) => setFilters({ ...filters, work_mode: e.target.value })}>
               {WORK_MODES.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </Select>
           </Field>
           {search.contract_type === "Freelance" ? (
-            <Field label="Tarif journalier (€)" hint="Facultatif">
+            <Field label={t("Tarif journalier (€)")} hint={t("Facultatif")}>
               <TextInput
                 type="number"
                 min={0}
@@ -152,7 +155,7 @@ function ProfileForm({ user }: { user: User }) {
               />
             </Field>
           ) : (
-            <Field label="Salaire minimum (€ brut par an)" hint="Facultatif. Les offres sans salaire affiché restent visibles.">
+            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles.")}>
               <TextInput
                 type="number"
                 min={0}
@@ -165,22 +168,22 @@ function ProfileForm({ user }: { user: User }) {
         </SearchFields>
       </FoldCard>
 
-      <FoldCard title="Zone de recherche" summary={areaSummary(area)}>
+      <FoldCard title={t("Zone de recherche")} summary={areaSummary(area)}>
         <AreaPicker value={area} onChange={setArea} />
       </FoldCard>
 
-      <FoldCard title="Parcours" summary="Compétences, diplômes et expériences pour vos lettres et le CV adapté">
+      <FoldCard title={t("Parcours")} summary={t("Compétences, diplômes et expériences pour vos lettres et le CV adapté")}>
         <div className="stack">
-          <Field label="Compétences">
+          <Field label={t("Compétences")}>
             <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
           </Field>
-          <Field label="Diplômes">
+          <Field label={t("Diplômes")}>
             <TextArea
               value={details.diplomas_text}
               onChange={(e) => setDetails({ ...details, diplomas_text: e.target.value })}
             />
           </Field>
-          <Field label="Expériences">
+          <Field label={t("Expériences")}>
             <TextArea
               value={details.experiences_text}
               onChange={(e) => setDetails({ ...details, experiences_text: e.target.value })}
@@ -190,10 +193,10 @@ function ProfileForm({ user }: { user: User }) {
       </FoldCard>
 
       <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
-      <Alert kind="success">{save.isSuccess ? save.data.message || "Profil enregistré." : ""}</Alert>
+      <Alert kind="success">{save.isSuccess ? save.data.message || t("Profil enregistré.") : ""}</Alert>
       <div>
         <Button type="submit" busy={save.isPending}>
-          Enregistrer le profil
+          {t("Enregistrer le profil")}
         </Button>
       </div>
     </form>
@@ -211,12 +214,15 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
     onSuccess: (res) => setUser(res.user),
   });
   return (
-    <FoldCard title="Photo et langue">
+    <FoldCard title={t("Photo et langue")}>
       <div className="stack">
         <ProfilePhotoEditor userId={user.id} name={user.full_name} />
+        <Field label={t("Langue de l'interface")}>
+          <LanguageSelect />
+        </Field>
         <Field
-          label="Langue"
-          hint="Langue des prochaines lettres de motivation, des e-mails et des messages du serveur. L'interface et le CV adapté restent en français."
+          label={t("Langue des lettres et des e-mails")}
+          hint={t("Langue des prochaines lettres de motivation, des préparations d'entretien et des e-mails. Le CV adapté reste en français.")}
         >
           <Select
             value={user.preferred_language ?? "fr"}
@@ -232,8 +238,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
         </Field>
         {options && letterInFrench ? (
           <Alert kind="info">
-            Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette
-            langue.
+            {t("Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette langue.")}
           </Alert>
         ) : null}
         <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
@@ -254,7 +259,7 @@ function PasswordCard() {
     },
   });
   return (
-    <FoldCard title="Mot de passe">
+    <FoldCard title={t("Mot de passe")}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -263,7 +268,7 @@ function PasswordCard() {
         }}
       >
         <div className="grid-2">
-          <Field label="Mot de passe actuel">
+          <Field label={t("Mot de passe actuel")}>
             <TextInput
               type="password"
               autoComplete="current-password"
@@ -272,7 +277,7 @@ function PasswordCard() {
               onChange={(e) => setCurrent(e.target.value)}
             />
           </Field>
-          <Field label="Nouveau mot de passe" hint="8 caractères minimum">
+          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum")}>
             <TextInput
               type="password"
               autoComplete="new-password"
@@ -287,7 +292,7 @@ function PasswordCard() {
         <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
         <div>
           <Button type="submit" variant="secondary" busy={change.isPending}>
-            Changer le mot de passe
+            {t("Changer le mot de passe")}
           </Button>
         </div>
       </form>
@@ -306,22 +311,22 @@ function DataCard() {
       const data = await get<unknown>("/users/me/export");
       downloadText("dowsonbost-mes-donnees.json", JSON.stringify(data, null, 2), "application/json");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Export impossible.");
+      setError(err instanceof Error ? err.message : t("Export impossible."));
     }
   }
 
   const remove = useMutation({ mutationFn: () => del("/users/me"), onSuccess: logout });
 
   return (
-    <FoldCard title="Mes données" summary="Télécharger mes données, supprimer mon compte">
+    <FoldCard title={t("Mes données")} summary={t("Télécharger mes données, supprimer mon compte")}>
       <div className="stack">
-        <Link to="/confidentialite">Ce que DowsonBost garde et pendant combien de temps</Link>
+        <Link to="/confidentialite">{t("Ce que DowsonBost garde et pendant combien de temps")}</Link>
         <div>
           <Button type="button" variant="secondary" onClick={exportData}>
-            Télécharger mes données (RGPD)
+            {t("Télécharger mes données (RGPD)")}
           </Button>
         </div>
-        <Field label="Supprimer mon compte" hint="Tapez SUPPRIMER pour confirmer. Cette action est définitive.">
+        <Field label={t("Supprimer mon compte")} hint={t("Tapez SUPPRIMER pour confirmer. Cette action est définitive.")}>
           <TextInput value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
         </Field>
         <Alert>{error || (remove.error instanceof Error ? remove.error.message : "")}</Alert>
@@ -329,11 +334,11 @@ function DataCard() {
           <Button
             type="button"
             variant="danger"
-            disabled={confirmText !== "SUPPRIMER"}
+            disabled={confirmText !== t("SUPPRIMER")}
             busy={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            Supprimer définitivement mon compte
+            {t("Supprimer définitivement mon compte")}
           </Button>
         </div>
       </div>
@@ -346,7 +351,7 @@ export function ProfilePage() {
   if (!user) return null;
   return (
     <div className="page">
-      <h1>Profil</h1>
+      <h1>{t("Profil")}</h1>
       <ProfileForm key={user.id} user={user} />
       <PhotoAndLanguageCard user={user} />
       <PasswordCard />

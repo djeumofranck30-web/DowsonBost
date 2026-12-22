@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { get } from "../api/client";
 import type { FormOptions } from "../api/types";
 import { Field, Select, TextInput } from "./ui";
+import { t } from "../i18n";
 
 export interface SearchValues {
   target_job_title: string;
@@ -39,24 +40,26 @@ export function SearchFields({ value, onChange, children }: Props) {
 
   return (
     <div className="stack">
-      <Field label="Poste visé">
+      <Field label={t("Poste visé")}>
         <TextInput
           required
           minLength={2}
-          placeholder="ex. Développeur Python"
+          placeholder={t("ex. Développeur Python")}
           value={value.target_job_title}
           onChange={(e) => set("target_job_title", e.target.value)}
         />
       </Field>
       <div className="grid-2">
-        <Field label="Contrat">
+        <Field label={t("Contrat")}>
           <Select value={value.contract_type} onChange={(e) => set("contract_type", e.target.value)}>
             {(options?.contract_types ?? [value.contract_type]).map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {t(c)}
+              </option>
             ))}
           </Select>
         </Field>
-        <Field label="Expérience">
+        <Field label={t("Expérience")}>
           <Select value={value.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
             {(options?.experience_levels ?? [{ value: value.experience_level, label: value.experience_level }]).map((o) => (
               <option key={o.value} value={o.value}>
@@ -67,9 +70,9 @@ export function SearchFields({ value, onChange, children }: Props) {
         </Field>
       </div>
       <div className="grid-2">
-        <Field label="Offres publiées depuis">
+        <Field label={t("Offres publiées depuis")}>
           <Select value={value.job_max_age_days} onChange={(e) => set("job_max_age_days", Number(e.target.value))}>
-            {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: `${value.job_max_age_days} j` }]).map((o) => (
+            {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: t("{days} j", { days: value.job_max_age_days }) }]).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -78,7 +81,7 @@ export function SearchFields({ value, onChange, children }: Props) {
         </Field>
         {children}
       </div>
-      <Field label="Secteurs (facultatif)" group>
+      <Field label={t("Secteurs (facultatif)")} group>
         <div className="chips">
           {(options?.sectors ?? []).map((s) => (
             <button

@@ -477,6 +477,7 @@ def _with_company_career_sites(
     country: str,
     provider: str,
     limit: int = 80,
+    profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Always mix company career-site openings into an analysis search."""
     secrets = provider_secrets_from_getter(get_secret)
@@ -494,6 +495,7 @@ def _with_company_career_sites(
         provider=provider,
         api_key=secrets.get("serpapi_api_key") or "",
         limit=max(80, int(limit or 80)),
+        accept=(lambda job: _profile_match_count([job], profile) > 0) if profile else None,
     )
 
 
@@ -623,6 +625,7 @@ def search_jobs_for_profile(
                 country=country,
                 provider="",
                 limit=career_limit,
+                profile=profile,
             )
 
         matching = 0

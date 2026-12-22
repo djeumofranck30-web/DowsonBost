@@ -94,3 +94,37 @@ def test_legal_notice_comes_from_the_server_settings(monkeypatch):
     body = _client().get("/meta/legal").json()
     assert body["phone"] == "01 02 03 04 05"
     assert body["address"] == ""
+
+
+def test_labels_and_notices_follow_the_interface_language(monkeypatch):
+    client = _client()
+    english = {"X-DowsonBost-Lang": "en"}
+
+    def label(headers):
+        statuses = client.get("/meta/options", headers=headers).json()["application_statuses"]
+        return next(item["label"] for item in statuses if item["value"] == "rejected")
+
+    assert (label({}), label(english)) == ("Refus", "Rejected")
+
+    monkeypatch.setattr("api.meta.configured_providers", lambda secrets: ["adzuna"])
+    providers = client.get("/meta/analysis", headers=english).json()["providers"]
+    assert providers == [{"value": "adzuna", "label": "Adzuna (free)"}]
+
+
+def test_server_texts_exist_in_every_interface_language():
+    import json
+    import re
+    from pathlib import Path
+
+    source = Path("frontend/src/i18n.tsx").read_text(encoding="utf-8")
+    languages = re.findall(r'value: "(\w+)", label', source)
+    assert {"fr", "en"} < set(languages)
+    texts = {code: json.loads(Path(f"locales/{code}.json").read_text(encoding="utf-8")) for code in languages}
+    # Texts used by the server: errors, labels, analysis progress, recruiter and candidate e-mails.
+    source = "".join(Path(name).read_text(encoding="utf-8") for name in ("auth.py", "email_service.py", "api/meta.py"))
+    prefixes = ("api.", "depth.", "experience.", "job_age.", "sector.", "status.", "analysis.progress.", "job.followup_",
+                "job.apply_email_", "email.")
+    shown = [key for key in texts["fr"] if key.startswith(prefixes) or (key.startswith("auth.") and f'"{key}"' in source)]
+    assert len(shown) > 100
+    for code, known in texts.items():
+        assert [key for key in shown if not known.get(key) and key != "email.sent_brevo"] == [], code

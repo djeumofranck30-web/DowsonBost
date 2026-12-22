@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
 import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { Alert, Button, Field, TextInput } from "../components/ui";
+import { t } from "../i18n";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -27,7 +28,7 @@ export function LoginPage() {
       navigate("/", { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
-      else setError(err instanceof Error ? err.message : "Connexion impossible.");
+      else setError(err instanceof Error ? err.message : t("Connexion impossible."));
     } finally {
       setBusy(false);
     }
@@ -35,20 +36,20 @@ export function LoginPage() {
 
   if (codeNotice) {
     return (
-      <AuthLayout title="Confirmez votre e-mail">
+      <AuthLayout title={t("Confirmez votre e-mail")}>
         <ConfirmEmail email={email.trim()} password={password} notice={codeNotice} />
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Connexion" subtitle="Votre recherche d'emploi, analysée par l'IA.">
+    <AuthLayout title={t("Connexion")} subtitle={t("Votre recherche d'emploi, analysée par l'IA.")}>
       <Alert kind="success">{notice}</Alert>
       <form onSubmit={onSubmit} className="stack">
         <Field label="E-mail">
           <TextInput type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Mot de passe">
+        <Field label={t("Mot de passe")}>
           <TextInput
             type="password"
             autoComplete="current-password"
@@ -59,14 +60,14 @@ export function LoginPage() {
         </Field>
         <Alert>{error}</Alert>
         <Button type="submit" busy={busy}>
-          Se connecter
+          {t("Se connecter")}
         </Button>
       </form>
       <div className="auth-links">
-        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
-        <Link to="/inscription">Créer un compte</Link>
-        <Link to="/confidentialite">Vos données</Link>
-        <Link to="/mentions-legales">Mentions légales</Link>
+        <Link to="/mot-de-passe-oublie">{t("Mot de passe oublié ?")}</Link>
+        <Link to="/inscription">{t("Créer un compte")}</Link>
+        <Link to="/confidentialite">{t("Vos données")}</Link>
+        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </div>
     </AuthLayout>
   );

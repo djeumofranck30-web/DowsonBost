@@ -6,6 +6,7 @@ import type { CountryGeo, IntlGeo, SearchArea } from "../api/types";
 import { GeoPicker } from "./GeoPicker";
 import { useFormOptions } from "./SearchFields";
 import { Button, Checkbox, Field, Select, TextInput } from "./ui";
+import { getLanguage, t } from "../i18n";
 
 const countryPath = (country: string) => `/geo/countries/${encodeURIComponent(country)}`;
 
@@ -35,7 +36,9 @@ interface Props {
 export function AreaPicker({ value, onChange }: Props) {
   const options = useFormOptions().data?.countries ?? [];
   const [toAdd, setToAdd] = useState("");
-  const addable = options.filter((country) => !value.countries.includes(country));
+  const addable = options
+    .filter((country) => !value.countries.includes(country))
+    .sort((a, b) => t(a).localeCompare(t(b), getLanguage()));
 
   function addCountry(country: string) {
     if (!country || value.countries.includes(country)) return;
@@ -50,7 +53,7 @@ export function AreaPicker({ value, onChange }: Props) {
 
   return (
     <div className="stack">
-      <Field label="Pays" group hint="Le premier pays de la liste est votre pays principal.">
+      <Field label={t("Pays")} group hint={t("Le premier pays de la liste est votre pays principal.")}>
         <div className="chips">
           {value.countries.map((country) => (
             <button
@@ -58,30 +61,30 @@ export function AreaPicker({ value, onChange }: Props) {
               key={country}
               className="chip chip-on"
               onClick={() => removeCountry(country)}
-              aria-label={`Retirer ${country}`}
+              aria-label={t("Retirer {country}", { country: t(country) })}
             >
-              {country} ✕
+              {t(country)} ✕
             </button>
           ))}
         </div>
         <div className="row country-add">
-          <Select value={toAdd} onChange={(e) => setToAdd(e.target.value)} aria-label="Pays à ajouter">
-            <option value="">Ajouter un pays…</option>
+          <Select value={toAdd} onChange={(e) => setToAdd(e.target.value)} aria-label={t("Pays à ajouter")}>
+            <option value="">{t("Ajouter un pays…")}</option>
             {addable.map((country) => (
               <option key={country} value={country}>
-                {country}
+                {t(country)}
               </option>
             ))}
           </Select>
           <Button type="button" variant="secondary" disabled={!toAdd} onClick={() => addCountry(toAdd)}>
-            Ajouter
+            {t("Ajouter")}
           </Button>
         </div>
       </Field>
 
       {value.countries.map((country) => (
         <fieldset key={country} className="country-area">
-          <legend>{country}</legend>
+          <legend>{t(country)}</legend>
           {country === "France" ? (
             <GeoPicker value={value.france} onChange={(france) => onChange({ ...value, france })} />
           ) : (
@@ -142,13 +145,13 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
     setCityFilter("");
   }
 
-  if (schemaQuery.isError) return <p className="muted">Impossible de charger les zones de ce pays.</p>;
-  if (!schema) return <p className="muted">Chargement…</p>;
+  if (schemaQuery.isError) return <p className="muted">{t("Impossible de charger les zones de ce pays.")}</p>;
+  if (!schema) return <p className="muted">{t("Chargement…")}</p>;
 
   return (
     <div className="geo">
       {hasZones ? (
-        <Field label={schema.level1_label || "Zones"} group>
+        <Field label={t(schema.level1_label || "Zones")} group>
           <div className="chips">
             {schema.level1_options.map((zone) => (
               <button
@@ -166,7 +169,7 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
       ) : null}
 
       {schema.level2_label && schema.level2_options.length > 0 ? (
-        <Field label={schema.level2_label} group>
+        <Field label={t(schema.level2_label)} group>
           <div className="chips">
             {schema.level2_options.map((zone) => (
               <button
@@ -186,12 +189,12 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
       {citiesEnabled ? (
         <>
           <Checkbox
-            label={hasZones ? "Toutes les villes des zones choisies" : "Toutes les villes du pays"}
+            label={hasZones ? t("Toutes les villes des zones choisies") : t("Toutes les villes du pays")}
             checked={value.all_cities}
             onChange={(e) => onChange({ ...value, all_cities: e.target.checked })}
           />
           {!value.all_cities ? (
-            <Field label="Villes" group hint={citiesQuery.isLoading ? "Chargement des villes…" : undefined}>
+            <Field label={t("Villes")} group hint={citiesQuery.isLoading ? t("Chargement des villes…") : undefined}>
               <div className="chips">
                 {value.cities.map((city) => (
                   <button
@@ -205,10 +208,10 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
                 ))}
               </div>
               <TextInput
-                placeholder="Tapez le nom d'une ville"
+                placeholder={t("Tapez le nom d'une ville")}
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                aria-label={`Rechercher une ville (${country})`}
+                aria-label={t("Rechercher une ville ({country})", { country: t(country) })}
               />
               {cityFilter.trim() ? (
                 <ul className="suggestions">
@@ -222,7 +225,7 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
                   {suggestions.length === 0 && !citiesQuery.isLoading ? (
                     <li>
                       <button type="button" onClick={() => addCity(cityFilter.trim())}>
-                        Ajouter « {cityFilter.trim()} »
+                        {t("Ajouter « {city} »", { city: cityFilter.trim() })}
                       </button>
                     </li>
                   ) : null}
@@ -232,7 +235,7 @@ export function IntlGeoPicker({ country, value, onChange }: IntlProps) {
           ) : null}
         </>
       ) : (
-        <p className="muted">Choisissez d'abord au moins une zone pour voir les villes.</p>
+        <p className="muted">{t("Choisissez d'abord au moins une zone pour voir les villes.")}</p>
       )}
     </div>
   );

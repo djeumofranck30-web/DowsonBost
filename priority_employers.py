@@ -40,7 +40,8 @@ class PriorityEmployer(NamedTuple):
 
 
 # name, extra aliases (name is always an alias), mailbox domain, career hosts,
-# optional Greenhouse / Lever / SmartRecruiters tokens.
+# optional Greenhouse / Lever / SmartRecruiters tokens (only for a company that
+# matters in one country; the others are in company_boards.py).
 _ROWS: tuple[tuple[object, ...], ...] = (
     ("SNCF", "sncf voyageurs|sncf connect|sncf reseau", "sncf.fr", "emplois.sncf.com|jobs.sncf.com", "", "", ""),
     ("RATP", "ratp group", "ratp.fr", "carrieres.ratp.fr|emploi.ratp.fr", "", "", ""),
@@ -58,7 +59,7 @@ _ROWS: tuple[tuple[object, ...], ...] = (
     ("BNP Paribas", "bnpparibas|bnp", "bnpparibas.com", "group.bnpparibas.com|careers.bnpparibas", "", "", ""),
     ("Société Générale", "societe generale|socgen", "societegenerale.com", "careers.societegenerale.com|emplois.societegenerale.com", "", "", ""),
     ("Airbus", "airbus group", "airbus.com", "careers.airbus.com", "", "", ""),
-    ("Thales", "thales group|thalesgroup", "thalesgroup.com", "careers.thalesgroup.com|jobs.thalesgroup.com|emploi.thalesgroup.com", "", "", "thales"),
+    ("Thales", "thales group|thalesgroup", "thalesgroup.com", "careers.thalesgroup.com|jobs.thalesgroup.com|emploi.thalesgroup.com", "", "", ""),
     ("Safran", "safran group", "safran-group.com", "jobs.safran-group.com|careers.safran-group.com", "", "", ""),
     ("Amazon France", "amazon|amazon.fr", "amazon.com", "amazon.jobs", "", "", ""),
     ("Carrefour", "carrefour france|groupe carrefour", "carrefour.com", "jobs.carrefour.com|recrutement.carrefour.fr", "", "", ""),
@@ -71,12 +72,12 @@ _ROWS: tuple[tuple[object, ...], ...] = (
     ("Accenture France", "accenture", "accenture.com", "careers.accenture.com", "", "", ""),
     ("DXC Technology", "dxc", "dxc.com", "careers.dxc.com", "", "", ""),
     ("Orange Cyberdefense", "orange cyber defense", "orangecyberdefense.com", "orangecyberdefense.com", "", "", ""),
-    ("Thales Cybersecurity", "thales cyber|thales cyber solutions", "thalesgroup.com", "careers.thalesgroup.com", "", "", "thales"),
+    ("Thales Cybersecurity", "thales cyber|thales cyber solutions", "thalesgroup.com", "careers.thalesgroup.com", "", "", ""),
     ("Airbus Cybersecurity", "airbus cyber", "airbus.com", "careers.airbus.com", "", "", ""),
     ("Sopra Steria Cyber", "sopra steria cybersecurity|soprasteria cyber", "soprasteria.com", "careers.soprasteria.com", "", "", ""),
     ("Capgemini Cybersecurity", "capgemini cyber|capgemini security", "capgemini.com", "jobs.capgemini.com", "", "", ""),
     ("Stormshield", "", "stormshield.com", "jobs.stormshield.com|careers.stormshield.com", "", "", ""),
-    ("Sekoia.io", "sekoia", "sekoia.io", "sekoia.io", "sekoia", "", ""),
+    ("Sekoia.io", "sekoia", "sekoia.io", "sekoia.io", "", "", ""),
     ("I-Trust", "itrust|i trust", "i-trust.fr", "i-trust.fr", "", "", ""),
     ("Wavestone Cyber", "wavestone", "wavestone.com", "careers.wavestone.com", "", "", ""),
     ("CyberProtect", "cyber protect", "cyberprotect.fr", "cyberprotect.fr", "", "", ""),
@@ -100,18 +101,18 @@ _ROWS: tuple[tuple[object, ...], ...] = (
     ("Stellantis", "", "stellantis.com", "careers.stellantis.com", "", "", ""),
     ("Auchan", "auchan retail", "auchan.fr", "jobs.auchan.fr|auchan-retail.com", "", "", ""),
     ("Leclerc", "e.leclerc|e leclerc", "leclerc.fr", "recrutement.leclerc", "", "", ""),
-    ("Cdiscount", "", "cdiscount.com", "jobs.cdiscount.com", "cdiscount", "", ""),
+    ("Cdiscount", "", "cdiscount.com", "jobs.cdiscount.com", "", "", ""),
     ("Fnac Darty", "fnac|darty", "fnacdarty.com", "fnacdarty.com", "", "", ""),
     ("Leroy Merlin", "leroymerlin", "leroymerlin.fr", "recrutement.leroymerlin.fr", "", "", ""),
-    ("Doctolib", "", "doctolib.fr", "careers.doctolib.com", "doctolib", "", ""),
-    ("Back Market", "backmarket", "backmarket.com", "jobs.backmarket.com", "backmarket", "", ""),
-    ("Qonto", "", "qonto.com", "jobs.qonto.com", "", "qonto", ""),
-    ("Alan", "alan insurance", "alan.com", "alan.com/jobs", "alan", "", ""),
-    ("PayFit", "payfit france", "payfit.com", "jobs.payfit.com", "payfit", "", ""),
-    ("Swile", "", "swile.co", "jobs.swile.co", "swile", "", ""),
-    ("Lydia", "lydia solutions", "lydia-app.com", "lydia-app.com", "lydia", "", ""),
-    ("ManoMano", "manomano", "manomano.com", "jobs.manomano.com", "manomano", "", ""),
-    ("Malt", "", "malt.fr", "malt.com", "malt", "", ""),
+    ("Doctolib", "", "doctolib.fr", "careers.doctolib.com", "", "", ""),
+    ("Back Market", "backmarket", "backmarket.com", "jobs.backmarket.com", "", "", ""),
+    ("Qonto", "", "qonto.com", "jobs.qonto.com", "", "", ""),
+    ("Alan", "alan insurance", "alan.com", "alan.com/jobs", "", "", ""),
+    ("PayFit", "payfit france", "payfit.com", "jobs.payfit.com", "", "", ""),
+    ("Swile", "", "swile.co", "jobs.swile.co", "", "", ""),
+    ("Lydia", "lydia solutions", "lydia-app.com", "lydia-app.com", "", "", ""),
+    ("ManoMano", "manomano", "manomano.com", "jobs.manomano.com", "", "", ""),
+    ("Malt", "", "malt.fr", "malt.com", "", "", ""),
     ("Mirakl", "", "mirakl.com", "jobs.mirakl.com", "mirakl", "", ""),
     ("Veolia", "veolia france", "veolia.com", "jobs.veolia.com", "", "", ""),
     ("Engie", "engie france", "engie.com", "jobs.engie.com", "", "", ""),
@@ -561,24 +562,6 @@ def career_company_names(countries: Iterable[str] | None = None) -> dict[str, st
             if name and "." in name and name not in mapping:
                 mapping[name] = employer.name
     return mapping
-
-
-def employer_google_terms(countries: Iterable[str] | None = None) -> tuple[str, ...]:
-    terms: list[str] = []
-    seen: set[str] = set()
-    for employer in employers_for_countries(countries):
-        label = employer.name.strip()
-        folded = fold_employer_key(label)
-        if not folded or folded in seen:
-            continue
-        if folded.startswith("clinique du parc "):
-            continue
-        seen.add(folded)
-        if " " in label or "'" in label or "’" in label or "+" in label:
-            terms.append(f'"{label}"')
-        else:
-            terms.append(label)
-    return tuple(terms)
 
 
 def greenhouse_tokens(

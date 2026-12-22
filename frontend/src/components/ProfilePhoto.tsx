@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { del, getBlob, put } from "../api/client";
 import { Alert, Button } from "./ui";
+import { t } from "../i18n";
 
 /** Object URL of the candidate's photo, or null. Shared by the sidebar and the profile. */
 export function useProfilePhoto(userId: number | undefined): string | null {
@@ -32,7 +33,7 @@ export function Avatar({ url, name, size = 40 }: { url: string | null; name: str
     .map((part) => part[0]?.toUpperCase())
     .join("");
   return url ? (
-    <img className="avatar" src={url} alt={`Photo de ${name}`} width={size} height={size} />
+    <img className="avatar" src={url} alt={t("Photo de {name}", { name })} width={size} height={size} />
   ) : (
     <span className="avatar avatar-empty" style={{ width: size, height: size }} aria-hidden="true">
       {initials || "?"}
@@ -63,7 +64,7 @@ export function ProfilePhotoEditor({ userId, name }: { userId: number; name: str
     setError("");
     if (!file) return;
     if (file.size > MAX_BYTES) {
-      setError("La photo dépasse 3 Mo.");
+      setError(t("La photo dépasse 3 Mo."));
       return;
     }
     upload.mutate(file);
@@ -74,13 +75,13 @@ export function ProfilePhotoEditor({ userId, name }: { userId: number; name: str
     <div className="photo-editor">
       <Avatar url={url} name={name} size={96} />
       <div className="stack">
-        <p className="muted">JPEG, PNG ou WebP, 3 Mo maximum. Elle est recadrée en carré.</p>
+        <p className="muted">{t("JPEG, PNG ou WebP, 3 Mo maximum. Elle est recadrée en carré.")}</p>
         <input
           ref={input}
           type="file"
           accept="image/jpeg,image/png,image/webp"
           hidden
-          aria-label="Choisir une photo"
+          aria-label={t("Choisir une photo")}
           onChange={(e) => {
             onFile(e.target.files?.[0]);
             e.target.value = "";
@@ -88,11 +89,11 @@ export function ProfilePhotoEditor({ userId, name }: { userId: number; name: str
         />
         <div className="row">
           <Button type="button" variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>
-            {url ? "Changer la photo" : "Ajouter une photo"}
+            {url ? t("Changer la photo") : t("Ajouter une photo")}
           </Button>
           {url ? (
             <Button type="button" variant="secondary" busy={remove.isPending} onClick={() => remove.mutate()}>
-              Retirer
+              {t("Retirer")}
             </Button>
           ) : null}
         </div>

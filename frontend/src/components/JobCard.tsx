@@ -3,9 +3,11 @@ import { useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { ApplyPanel } from "./ApplyPanel";
+import { InterviewPanel } from "./InterviewPanel";
 import { StatusSelect } from "./StatusSelect";
 import { Alert, Button } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
+import { t } from "../i18n";
 
 function ScoreBadge({ score }: { score: number }) {
   return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
@@ -14,10 +16,10 @@ function ScoreBadge({ score }: { score: number }) {
 function SubScores({ result }: { result: DashboardResult }) {
   const m = result.match;
   const rows: Array<[string, number]> = [
-    ["Compétences", m.score_competences],
-    ["Expérience", m.score_experiences],
-    ["Intitulé", m.score_titre],
-    ["Localisation", m.score_localisation],
+    [t("Compétences"), m.score_competences],
+    [t("Expérience"), m.score_experiences],
+    [t("Intitulé"), m.score_titre],
+    [t("Localisation"), m.score_localisation],
   ];
   return (
     <div className="subscores">
@@ -49,15 +51,15 @@ function ResultDetail({ resultId }: { resultId: number }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-  if (isLoading) return <p className="muted">Chargement…</p>;
-  if (error || !data) return <Alert>Impossible de charger le détail.</Alert>;
+  if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (error || !data) return <Alert>{t("Impossible de charger le détail.")}</Alert>;
   const m = (pending && report.data?.match) || data.match;
   const sections: Array<[string, string[]]> = [
-    ["Compétences", asTextList(m.analyse_competences)],
-    ["Expérience", asTextList(m.analyse_experiences)],
-    ["Mots-clés absents de votre CV", asTextList(m.mots_cles_manquants)],
-    ["Modifications conseillées pour le CV", asTextList(m.modifications_cv)],
-    ["Conseils", asTextList(m.conseils)],
+    [t("Compétences"), asTextList(m.analyse_competences)],
+    [t("Expérience"), asTextList(m.analyse_experiences)],
+    [t("Mots-clés absents de votre CV"), asTextList(m.mots_cles_manquants)],
+    [t("Modifications conseillées pour le CV"), asTextList(m.modifications_cv)],
+    [t("Conseils"), asTextList(m.conseils)],
   ];
   const description = typeof data.job.description === "string" ? data.job.description : "";
   return (
@@ -66,15 +68,15 @@ function ResultDetail({ resultId }: { resultId: number }) {
       {m.synthese_ats ? <p>{m.synthese_ats}</p> : null}
       {m.titre_cv_recommande ? (
         <p>
-          <strong>Titre de CV conseillé :</strong> {m.titre_cv_recommande}
+          <strong>{t("Titre de CV conseillé :")}</strong> {m.titre_cv_recommande}
         </p>
       ) : null}
-      {pending && report.isFetching ? <p className="muted">Rédaction de l'analyse détaillée…</p> : null}
+      {pending && report.isFetching ? <p className="muted">{t("Rédaction de l'analyse détaillée…")}</p> : null}
       {pending && report.error ? (
         <div className="stack">
-          <Alert>{report.error instanceof Error ? report.error.message : "Analyse détaillée indisponible."}</Alert>
+          <Alert>{report.error instanceof Error ? report.error.message : t("Analyse détaillée indisponible.")}</Alert>
           <Button type="button" variant="secondary" onClick={() => report.refetch()} disabled={report.isFetching}>
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       ) : null}
@@ -92,12 +94,13 @@ function ResultDetail({ resultId }: { resultId: number }) {
         ))}
       {description ? (
         <details>
-          <summary>Description de l'offre</summary>
+          <summary>{t("Description de l'offre")}</summary>
           <p className="pre">{description}</p>
         </details>
       ) : null}
-      {data.job.recruiter_email ? <p className="muted small">Recruteur : {data.job.recruiter_email}</p> : null}
+      {data.job.recruiter_email ? <p className="muted small">{t("Recruteur : {email}", { email: data.job.recruiter_email })}</p> : null}
       <ApplyPanel result={data} />
+      <InterviewPanel resultId={resultId} />
     </div>
   );
 }
@@ -126,9 +129,9 @@ export function JobCard({ result }: { result: DashboardResult }) {
   if (dismissed) {
     return (
       <article className="job job-dismissed">
-        <span className="muted">« {job.title || "Offre"} » ne vous sera plus proposée.</span>
+        <span className="muted">{t("« {title} » ne vous sera plus proposée.", { title: job.title || t("Offre") })}</span>
         <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
-          Annuler
+          {t("Annuler")}
         </button>
       </article>
     );
@@ -138,27 +141,27 @@ export function JobCard({ result }: { result: DashboardResult }) {
       <div className="job-head">
         <ScoreBadge score={result.score} />
         <div className="job-main">
-          <h3>{job.title || "Offre sans titre"}</h3>
+          <h3>{job.title || t("Offre sans titre")}</h3>
           <p className="muted">
             {[job.company, job.location, job.contract_type || job.inferred_contract, job.source]
               .filter(Boolean)
               .join(" · ")}
-            {job.published_at ? ` · publiée le ${formatDate(job.published_at, false)}` : ""}
+            {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
           </p>
         </div>
       </div>
       <div className="row links">
         <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          {open ? "Masquer l'analyse" : "Voir l'analyse"}
+          {open ? t("Masquer l'analyse") : t("Voir l'analyse")}
         </button>
         {link ? (
           <a href={link} target="_blank" rel="noopener noreferrer">
-            Voir l'offre
+            {t("Voir l'offre")}
           </a>
         ) : null}
         {canDismiss ? (
           <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
-            Pas intéressé
+            {t("Pas intéressé")}
           </button>
         ) : null}
         <div className="job-status">

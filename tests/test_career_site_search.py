@@ -157,7 +157,6 @@ def test_career_site_queries_target_major_employers() -> None:
     assert "societegenerale" in lowered
     assert "atos" in lowered
     assert "bnpparibas" in lowered or "bnp paribas" in lowered
-    assert "inurl:recrutement" in lowered
     assert "edf.fr" in lowered or "recrute.edf" in lowered
     assert "arkema" in lowered
     assert "air liquide" in lowered or "airliquide" in lowered

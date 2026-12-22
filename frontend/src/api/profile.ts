@@ -1,4 +1,5 @@
 import type { CountryGeo, Department, FranceGeo, IntlGeo, SearchArea, User } from "./types";
+import { t } from "../i18n";
 
 // The backend stores some list fields as JSON text; accept both shapes.
 export function asList<T>(value: T[] | string | null | undefined): T[] {
@@ -27,10 +28,10 @@ export function franceGeoFromUser(user: User): FranceGeo {
 }
 
 export function validateFranceGeo(geo: FranceGeo): string | null {
-  if (geo.admin_regions.length === 0) return "Choisissez au moins une région.";
-  if (geo.selected_departments.length === 0) return "Choisissez au moins un département.";
+  if (geo.admin_regions.length === 0) return t("Choisissez au moins une région.");
+  if (geo.selected_departments.length === 0) return t("Choisissez au moins un département.");
   if (!geo.all_cities && geo.selected_cities.length === 0) {
-    return "Choisissez au moins une ville, ou cochez « Toutes les villes ».";
+    return t("Choisissez au moins une ville, ou cochez « Toutes les villes ».");
   }
   return null;
 }
@@ -74,22 +75,22 @@ export function searchAreaFromUser(user: User): SearchArea {
 
 /** Same rules as world_geo.validate_country_geo on the server. */
 export function validateSearchArea(area: SearchArea, schemas: Record<string, CountryGeo | undefined> = {}): string | null {
-  if (area.countries.length === 0) return "Choisissez au moins un pays.";
+  if (area.countries.length === 0) return t("Choisissez au moins un pays.");
   for (const country of area.countries) {
     if (country === "France") {
       const error = validateFranceGeo(area.france);
-      if (error) return `France : ${error.charAt(0).toLowerCase()}${error.slice(1)}`;
+      if (error) return t("{country} : {problem}", { country: "France", problem: error.charAt(0).toLowerCase() + error.slice(1) });
       continue;
     }
     const geo = area.intl[country] ?? emptyIntlGeo();
     const zones = schemas[country]?.level1_options.length ?? 0;
     const hasZone = geo.level1.length > 0 || geo.level2.length > 0;
     if (geo.all_cities) {
-      if (zones && !hasZone) return `${country} : choisissez au moins une zone.`;
+      if (zones && !hasZone) return t("{country} : choisissez au moins une zone.", { country: t(country) });
     } else if (!hasZone && geo.cities.length === 0) {
       return zones
-        ? `${country} : choisissez au moins une zone ou une ville.`
-        : `${country} : choisissez au moins une ville, ou cochez « Toutes les villes ».`;
+        ? t("{country} : choisissez au moins une zone ou une ville.", { country: t(country) })
+        : t("{country} : choisissez au moins une ville, ou cochez « Toutes les villes ».", { country: t(country) });
     }
   }
   return null;

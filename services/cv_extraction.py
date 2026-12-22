@@ -16,6 +16,7 @@ from constants import (
     MIN_CV_TEXT_LENGTH,
 )
 
+from i18n import t
 from services.llm import (  # noqa: F401
     _gemini_generate_content,
     call_openai_vision,
@@ -119,8 +120,5 @@ def extract_cv_text(pdf_bytes: bytes, filename: str = "") -> tuple[str, str]:
     if len(ocr_text) >= MIN_CV_TEXT_LENGTH:
         return ocr_text, "ocr"
 
-    raise RuntimeError(
-        "Impossible d'extraire suffisamment de texte du CV "
-        "(ni PDF natif, ni OCR, ni DOCX). Vérifiez le fichier."
-    )
+    raise RuntimeError(t("api.cv.no_text"))
 
