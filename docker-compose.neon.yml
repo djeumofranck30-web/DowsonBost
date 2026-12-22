@@ -14,9 +14,9 @@ x-app: &app
   environment: &app-env
     DATABASE_URL: ${DATABASE_URL:?DATABASE_URL (adresse Neon) manquant dans .env}
     DATABASE_SSLMODE: require
-    # Ferme les connexions après usage : Neon peut se mettre en veille (et ne
-    # rien facturer) quand personne n'utilise l'appli.
-    DATABASE_POOL_MODE: transaction
+    # Réutilise les connexions puis les ferme après 1 minute sans activité : l'appli
+    # est rapide et Neon peut se mettre en veille quand personne ne l'utilise.
+    DATABASE_POOL_MODE: pool
     APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
   restart: unless-stopped
 

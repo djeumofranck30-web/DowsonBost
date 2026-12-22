@@ -28,8 +28,15 @@ from world_geo import (
     profile_countries,
 )
 from constants import (
+    ATS_MATCH_MAX_TOKENS,
     CACHE_TTL_SECONDS,
     CV_MATCH_TEXT_LIMIT_WITH_PROFILE,
+    MATCH_BATCH_ATTEMPTS,
+    MATCH_BATCH_MAX_CHARS,
+    MATCH_BATCH_MAX_OFFERS,
+    MATCH_JOB_DESCRIPTION_LIMIT,
+    MATCH_SCORE_BASE_TOKENS,
+    MATCH_SCORE_TOKENS_PER_OFFER,
 )
 from services.matching import (
     fallback_match_result,
@@ -420,7 +427,7 @@ def match_cv_to_job(
                     api_key=llm_api_key,
                 )
             else:
-                raw = call_llm(prompt, user_prompt)
+                raw = call_llm(prompt, user_prompt, max_tokens=ATS_MATCH_MAX_TOKENS)
             return _normalize_match_result(_parse_json_response(raw), job)
         except (json.JSONDecodeError, TypeError, ValueError):
             if attempt == 0:
@@ -435,11 +442,6 @@ def match_cv_to_job(
             raise exc
 
     return fallback_match_result(job)
-
-
-BATCH_MATCH_SYSTEM_PROMPT = ATS_MATCH_SYSTEM_PROMPT + """
-
-MODE BATCH : retourne un TABLEAU JSON avec EXACTEMENT un objet par offre, dans le MÊME ordre."""
 
 
 def build_cv_match_context(
@@ -537,81 +539,135 @@ def _job_summary_for_match(job: dict[str, Any], desc_limit: int = 5000) -> str:
     )
 
 
-def match_cv_to_jobs_batch(
+ATS_SCORE_SYSTEM_PROMPT = """Tu es un expert ATS (Applicant Tracking System) et recruteur senior.
+Évalue la correspondance entre le CV du candidat et CHAQUE offre d'emploi, indépendamment des autres offres.
+
+Pour chaque offre, compare les compétences exigées et souhaitées, les technos et le niveau demandé
+avec les compétences, missions, durées et secteurs du CV, puis donne quatre sous-scores (0-100) :
+- score_competences : compétences techniques + outils + langages + certifications
+- score_experiences : adéquation parcours, missions passées, durée, secteur, niveau
+- score_titre : alignement poste visé / titre CV / intitulé offre
+- score_localisation : lieu et type de contrat
+
+Réponds UNIQUEMENT en JSON valide, sans markdown, avec un objet par offre :
+{"resultats": [{
+  "offre": 1,
+  "score_competences": 82,
+  "score_experiences": 70,
+  "score_titre": 85,
+  "score_localisation": 90,
+  "synthese_ats": "Synthèse en 1 phrase sur la pertinence globale",
+  "titre_cv_recommande": "Titre de CV optimisé pour cette offre",
+  "mots_cles_manquants": ["terme de l'offre absent du CV"]
+}]}
+
+Règles :
+- "offre" reprend le numéro de l'offre évaluée.
+- Sois strict et réaliste comme un ATS professionnel (pas 90 si des compétences clés manquent).
+- mots_cles_manquants : 6 termes au maximum.
+- Réponds en français."""
+
+_SUB_SCORES = ("score_competences", "score_experiences", "score_titre", "score_localisation")
+
+
+def match_cache_key(
+    cv_text: str,
+    job: dict[str, Any],
+    target_job_title: str = "",
+    user_profile: dict[str, Any] | None = None,
+) -> str:
+    """Everything that can change an offer's score; same key = same question to the AI."""
+    from services.ai_cache import ai_cache_key
+    from world_geo import format_profile_geo_summary
+
+    profile = user_profile or {}
+    return ai_cache_key(
+        "match_v1",
+        cv_text,
+        target_job_title.strip(),
+        str(profile.get("skills_text") or "").strip(),
+        format_profile_geo_summary(profile) if profile else "",
+        _job_summary_for_match(job, MATCH_JOB_DESCRIPTION_LIMIT),
+    )
+
+
+def group_jobs_for_scoring(jobs: list[dict[str, Any]]) -> list[list[int]]:
+    """Indexes of the offers sent together, bounded in count and in text size."""
+    groups: list[list[int]] = []
+    size = 0
+    for index, job in enumerate(jobs):
+        length = len(_job_summary_for_match(job, MATCH_JOB_DESCRIPTION_LIMIT))
+        if (
+            not groups
+            or len(groups[-1]) >= MATCH_BATCH_MAX_OFFERS
+            or size + length > MATCH_BATCH_MAX_CHARS
+        ):
+            groups.append([])
+            size = 0
+        groups[-1].append(index)
+        size += length
+    return groups
+
+
+def score_cv_against_jobs(
     cv_text: str,
     jobs: list[dict[str, Any]],
     *,
+    slots: list[tuple[str, str]],
     cv_profile: dict[str, Any] | None = None,
     target_job_title: str = "",
+    user_profile: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Compare CV against several job offers in one LLM call (saves Groq quota)."""
-    if not jobs:
-        return []
-    if len(jobs) == 1:
-        return [
-            match_cv_to_job(
-                cv_text,
-                jobs[0],
-                cv_profile=cv_profile,
-                target_job_title=target_job_title,
-            )
-        ]
+    """Score several offers in one AI call; the detailed report comes later.
 
-    offers_block = "\n\n".join(
-        f"--- OFFRE {idx} ---\n{_job_summary_for_match(job)}"
-        for idx, job in enumerate(jobs, start=1)
+    ``slots`` are the (provider, key) pairs to try in order. Offers missing from
+    an answer are asked again with the next one. Offers that never get a score
+    keep the neutral fallback report.
+    """
+    candidate = build_cv_match_context(
+        cv_text, cv_profile, target_job_title, user_profile=user_profile
     )
-    candidate_block = build_cv_match_context(cv_text, cv_profile, target_job_title)
-    user_prompt = f"{candidate_block}\n\nOffres à évaluer (dans l'ordre) :\n{offers_block}"
-
-    for attempt in range(2):
-        try:
-            prompt = BATCH_MATCH_SYSTEM_PROMPT
-            if attempt == 1:
-                prompt += (
-                    "\n\nRAPPEL : retourne UNIQUEMENT le tableau JSON, "
-                    f"avec exactement {len(jobs)} objet(s), dans l'ordre des offres."
-                )
-            raw = call_llm(prompt, user_prompt)
-            parsed = _parse_json_response(raw)
-            if not isinstance(parsed, list):
-                raise ValueError("Réponse batch invalide (attendu: tableau JSON).")
-
-            results: list[dict[str, Any]] = []
-            for idx, job in enumerate(jobs):
-                item = parsed[idx] if idx < len(parsed) else {}
-                if isinstance(item, dict) and item.get("score_correspondance") is not None:
-                    results.append(_normalize_match_result(item, job))
-                else:
-                    results.append(
-                        match_cv_to_job(
-                            cv_text,
-                            job,
-                            cv_profile=cv_profile,
-                            target_job_title=target_job_title,
-                        )
-                    )
-            return results
-        except GroqRateLimitError:
-            raise
-        except (json.JSONDecodeError, TypeError, ValueError):
-            if attempt == 0:
-                continue
+    scored: dict[int, dict[str, Any]] = {}
+    for attempt in range(MATCH_BATCH_ATTEMPTS):
+        missing = [index for index in range(len(jobs)) if index not in scored]
+        if not missing or not slots:
             break
-        except RuntimeError as exc:
-            if "quota" in str(exc).lower() or "rate limit" in str(exc).lower():
-                raise
-            break
-
-    return [
-        match_cv_to_job(
-            cv_text,
-            job,
-            cv_profile=cv_profile,
-            target_job_title=target_job_title,
+        provider, api_key = slots[attempt % len(slots)]
+        offers = "\n\n".join(
+            f"--- OFFRE {number} ---\n"
+            + _job_summary_for_match(jobs[index], MATCH_JOB_DESCRIPTION_LIMIT)
+            for number, index in enumerate(missing, start=1)
         )
-        for job in jobs
-    ]
+        try:
+            raw = call_llm_direct(
+                provider,
+                ATS_SCORE_SYSTEM_PROMPT,
+                f"{candidate}\n\nOffres à évaluer :\n{offers}",
+                api_key=api_key,
+                max_tokens=MATCH_SCORE_BASE_TOKENS + MATCH_SCORE_TOKENS_PER_OFFER * len(missing),
+            )
+            items = _parse_json_response(raw).get("resultats")
+        except Exception:  # noqa: BLE001 — quota or unusable answer: next key
+            continue
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            try:
+                number = int(item.get("offre") or 0)
+                for field in _SUB_SCORES:
+                    int(item[field])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not 1 <= number <= len(missing):
+                continue
+            index = missing[number - 1]
+            match = _normalize_match_result(item, jobs[index])
+            # Placeholders of the full report, not advice about this offer.
+            match["conseils"] = []
+            match["modifications_cv"] = []
+            match["details_pending"] = True
+            scored.setdefault(index, match)
+    return [scored.get(index) or fallback_match_result(job) for index, job in enumerate(jobs)]
 
 
 # ---------------------------------------------------------------------------
@@ -622,38 +678,6 @@ def match_cv_to_jobs_batch(
 @cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
 def cached_extract_criteria(cv_text: str) -> dict[str, Any]:
     return extract_search_criteria(cv_text)
-
-
-@cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def cached_match_cv_to_job(
-    cv_text: str,
-    job_json: str,
-    profile_json: str = "",
-    target_job_title: str = "",
-) -> dict[str, Any]:
-    cv_profile = json.loads(profile_json) if profile_json else None
-    return match_cv_to_job(
-        cv_text,
-        json.loads(job_json),
-        cv_profile=cv_profile,
-        target_job_title=target_job_title,
-    )
-
-
-@cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def cached_match_cv_to_jobs_batch(
-    cv_text: str,
-    jobs_json: str,
-    profile_json: str = "",
-    target_job_title: str = "",
-) -> list[dict[str, Any]]:
-    cv_profile = json.loads(profile_json) if profile_json else None
-    return match_cv_to_jobs_batch(
-        cv_text,
-        json.loads(jobs_json),
-        cv_profile=cv_profile,
-        target_job_title=target_job_title,
-    )
 
 
 def format_profile_geo_summary(profile: dict[str, Any]) -> tuple[str, str, str]:

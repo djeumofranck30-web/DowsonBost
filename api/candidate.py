@@ -20,6 +20,8 @@ from auth import (
     update_user_preferred_language,
     update_user_profile,
 )
+from constants import ANALYSIS_JOB_MAX_PDF_BYTES
+from database import connect
 from persistence import (
     already_applied_to_company,
     already_applied_to_offer,
@@ -51,6 +53,7 @@ from services.analysis_queue import (
     get_latest_analysis_job,
 )
 from services.hunter import find_recruiter_email, hunter_configured
+from services.match_details import MatchDetailsUnavailable, ensure_match_details
 from services.support import user_support_unread
 
 router = APIRouter(tags=["candidate"])
@@ -152,17 +155,19 @@ def _http_error(ok: bool, message: str, *, code: int = status.HTTP_400_BAD_REQUE
 def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     """One round-trip for the interface shell: profile + dashboard counts."""
     user_id = int(user["id"])
-    return {
-        "profile": public_user(user),
-        "analyses": [public_analysis_summary(row) for row in list_analyses(user_id)],
-        "notifications": get_notification_settings(user_id),
-        "control_center": control_center_counts(user_id),
-        "application_count": count_user_applications(user_id),
-        "support_unread": user_support_unread(user_id),
-        "job_accounts": [public_job_account(row) for row in list_connected_job_accounts(user_id)],
-        "hunter_configured": hunter_configured(),
-        "latest_job": public_analysis_job(get_latest_analysis_job(user_id)),
-    }
+    # One connection for the whole page instead of one per block.
+    with connect():
+        return {
+            "profile": public_user(user),
+            "analyses": [public_analysis_summary(row) for row in list_analyses(user_id)],
+            "notifications": get_notification_settings(user_id),
+            "control_center": control_center_counts(user_id),
+            "application_count": count_user_applications(user_id),
+            "support_unread": user_support_unread(user_id),
+            "job_accounts": [public_job_account(row) for row in list_connected_job_accounts(user_id)],
+            "hunter_configured": hunter_configured(),
+            "latest_job": public_analysis_job(get_latest_analysis_job(user_id)),
+        }
 
 
 @router.patch("/users/me")
@@ -236,14 +241,14 @@ def get_photo(user: dict[str, Any] = Depends(current_user)) -> Response:
 
 
 @router.put("/users/me/photo")
-async def put_photo(
+def put_photo(
     photo: UploadFile = File(...),
     user: dict[str, Any] = Depends(current_user),
 ) -> dict[str, str]:
     from constants import PROFILE_PHOTO_MAX_UPLOAD_BYTES
     from services.profile_photo import save_profile_photo
 
-    raw = await photo.read(PROFILE_PHOTO_MAX_UPLOAD_BYTES + 1)
+    raw = photo.file.read(PROFILE_PHOTO_MAX_UPLOAD_BYTES + 1)
     ok, reason = save_profile_photo(int(user["id"]), raw, photo.content_type or "")
     if not ok:
         raise HTTPException(
@@ -333,6 +338,24 @@ def read_result(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
     return row
+
+
+@router.post("/results/{result_id}/analysis")
+def write_result_analysis(
+    result_id: int,
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, Any]:
+    """Full ATS report of one offer; the AI writes it the first time only."""
+    row = get_analysis_result(int(user["id"]), int(result_id))
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+    try:
+        return ensure_match_details(int(user["id"]), row)
+    except MatchDetailsUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Analyse détaillée indisponible : {exc}",
+        ) from exc
 
 
 @router.get("/results")
@@ -528,7 +551,7 @@ def post_analysis_job(
 
 
 @router.post("/analysis-jobs/upload")
-async def post_analysis_job_upload(
+def post_analysis_job_upload(
     job_provider: str = Form("all"),
     analysis_depth: str = Form("standard"),
     cv_fingerprint: str = Form(""),
@@ -537,7 +560,8 @@ async def post_analysis_job_upload(
     pdf: UploadFile | None = File(None),
     user: dict[str, Any] = Depends(current_user),
 ) -> dict[str, Any]:
-    pdf_bytes = await pdf.read() if pdf is not None else None
+    # Plain ``def`` route: the database write must not block the other requests.
+    pdf_bytes = pdf.file.read(ANALYSIS_JOB_MAX_PDF_BYTES + 1) if pdf is not None else None
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
         public_user(user),

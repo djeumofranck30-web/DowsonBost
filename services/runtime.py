@@ -37,6 +37,10 @@ def _memory_cache(ttl: float | None, *, copy_result: bool) -> Callable[[Callable
                 return copy.deepcopy(hit[1]) if copy_result else hit[1]
             value = func(*args, **kwargs)
             with lock:
+                if ttl is not None:
+                    # The worker runs for weeks: drop expired entries.
+                    for old in [k for k, (at, _v) in store.items() if now - at >= ttl]:
+                        del store[old]
                 store[key] = (now, value)
             return copy.deepcopy(value) if copy_result else value
 

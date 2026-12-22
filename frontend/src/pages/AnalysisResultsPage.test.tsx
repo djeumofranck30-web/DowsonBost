@@ -38,6 +38,11 @@ function setup() {
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.startsWith("/api/analyses/7/dashboard")) return json({ results: RESULTS });
     if (url === "/api/meta/options") return json(OPTIONS);
+    if (url === "/api/apply/readiness") return json({ hunter: true, email: true, llm: true, ready: true, missing: [] });
+    if (url === "/api/results/1") return json({ ...RESULTS[0], match: { ...RESULTS[0].match, details_pending: true } });
+    if (url === "/api/results/1/analysis")
+      return json({ ...RESULTS[0], match: { ...RESULTS[0].match, modifications_cv: ["Ajouter Django"] } });
+    if (url === "/api/results/2") return json({ ...RESULTS[1], match: { ...RESULTS[1].match, conseils: ["Citer Spring"] } });
     return json({ ok: true });
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -75,4 +80,18 @@ it("records an application when a new offer is marked as applied", async () => {
   const call = fetchMock.mock.calls.find(([url]) => url === "/api/applications");
   expect(call).toBeTruthy();
   expect(JSON.parse(call![1]!.body as string)).toEqual({ result_id: 1, channel: "manual", status: "applied" });
+});
+
+it("asks for the full report only when an offer without one is opened", async () => {
+  const fetchMock = setup();
+  const analysisCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/analysis")).map(([url]) => url);
+  const card = async (title: string) => (await screen.findByText(title)).closest("article") as HTMLElement;
+
+  await userEvent.click(within(await card("Dev Java")).getByText("Voir l'analyse"));
+  expect(await screen.findByText("Citer Spring")).toBeInTheDocument();
+  expect(analysisCalls()).toEqual([]);
+
+  await userEvent.click(within(await card("Dev Python")).getByText("Voir l'analyse"));
+  expect(await screen.findByText("Ajouter Django")).toBeInTheDocument();
+  expect(analysisCalls()).toEqual(["/api/results/1/analysis"]);
 });

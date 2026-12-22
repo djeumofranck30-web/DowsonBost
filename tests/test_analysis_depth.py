@@ -131,11 +131,13 @@ def test_build_matching_results_returns_only_requested_best(monkeypatch) -> None
         lambda _n: [("groq", "k1"), ("groq", "k2")],
     )
 
-    def fake_match(_cv_text, job, **_kwargs):
-        idx = int(str(job["title"]).split()[-1])
-        return {"score_correspondance": idx, "_fallback": True}
+    def fake_score(_cv_text, group, **_kwargs):
+        return [
+            {"score_correspondance": int(str(job["title"]).split()[-1]), "_fallback": True}
+            for job in group
+        ]
 
-    monkeypatch.setattr(app_mod, "match_cv_to_job", fake_match)
+    monkeypatch.setattr(app_mod, "score_cv_against_jobs", fake_score)
 
     results, partial = app_mod.build_matching_results(
         jobs,

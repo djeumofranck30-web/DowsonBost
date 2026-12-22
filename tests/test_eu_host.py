@@ -48,7 +48,7 @@ def test_neon_compose_has_no_local_database_and_lets_neon_sleep():
         assert service in compose
     assert "\n  db:" not in compose and "pgdata" not in compose
     assert "DATABASE_URL: ${DATABASE_URL:?" in compose
-    assert "DATABASE_POOL_MODE: transaction" in compose
+    assert "DATABASE_POOL_MODE: pool" in compose
     assert "ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake" in compose
     assert 'ANALYSIS_WORKER_WAKE_PORT: "8001"' in compose
     assert "BACKUP_DATABASE_URL" in compose

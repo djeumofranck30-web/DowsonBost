@@ -327,3 +327,79 @@ def test_neon_url_keeps_ssl_and_drops_unknown_options():
         "postgresql://u:p@ep-quiet-1234-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
     )
     assert url.endswith("/neondb?sslmode=require")
+
+
+def test_pool_mode_shares_connections_then_closes_idle_ones(monkeypatch):
+    import socket
+    import threading
+    import time
+
+    import database
+
+    class FakeConn:
+        def __init__(self) -> None:
+            self.closed = False
+            self.local, self.server = socket.socketpair()
+
+        def fileno(self) -> int:
+            return self.local.fileno()
+
+        def commit(self) -> None:
+            return None
+
+        def rollback(self) -> None:
+            return None
+
+        def close(self) -> None:
+            self.closed = True
+            self.local.close()
+
+    opened: list[FakeConn] = []
+
+    def fake_connect(*_args, **_kwargs):
+        opened.append(FakeConn())
+        return opened[-1]
+
+    monkeypatch.setenv("DATABASE_POOL_MODE", "pool")
+    monkeypatch.setattr("psycopg.connect", fake_connect)
+    monkeypatch.setattr(database, "_configured", True)
+    monkeypatch.setattr(database, "_backend", "postgres")
+    monkeypatch.setattr(database, "_database_url", DIRECT_URL)
+    monkeypatch.setattr(database, "_pool_idle", [])
+    database._pg_local.depth = 0
+    database._pg_local.conn = None
+
+    def use_once() -> None:
+        with database.connect():
+            pass
+
+    # Another thread reuses the connection released by this one.
+    use_once()
+    thread = threading.Thread(target=use_once)
+    thread.start()
+    thread.join()
+    assert len(opened) == 1
+
+    # The connection of a failed transaction is not reused.
+    with pytest.raises(ValueError):
+        with database.connect():
+            raise ValueError("boom")
+    assert opened[0].closed is True
+    use_once()
+    assert len(opened) == 2
+
+    # The server closed it while idle (Neon went to sleep): open a new one.
+    opened[1].server.close()
+    use_once()
+    assert len(opened) == 3
+    assert opened[1].closed is True
+
+    # Idle connections do not stay open.
+    monkeypatch.setattr(database, "_POOL_IDLE_SECONDS", 0.05)
+    monkeypatch.setattr(database, "_pool_reaper", None)
+    database._close_idle_pool()
+    use_once()
+    deadline = time.monotonic() + 5
+    while not opened[-1].closed and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert opened[-1].closed is True

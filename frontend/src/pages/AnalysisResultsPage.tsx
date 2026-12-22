@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { get } from "../api/client";
+import { get, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { ApplyPanel } from "../components/ApplyPanel";
 import { StatusSelect } from "../components/StatusSelect";
@@ -42,9 +42,19 @@ function ResultDetail({ resultId }: { resultId: number }) {
     queryKey: ["result", resultId],
     queryFn: () => get<FullResult>(`/results/${resultId}`),
   });
+  // The analysis only scores offers; the full report is written on first opening.
+  const pending = Boolean(data?.match.details_pending);
+  const report = useQuery({
+    queryKey: ["result-analysis", resultId],
+    queryFn: () => post<FullResult>(`/results/${resultId}/analysis`),
+    enabled: pending,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
   if (isLoading) return <p className="muted">Chargement…</p>;
   if (error || !data) return <Alert>Impossible de charger le détail.</Alert>;
-  const m = data.match;
+  const m = (pending && report.data?.match) || data.match;
   const sections: Array<[string, string[]]> = [
     ["Compétences", asTextList(m.analyse_competences)],
     ["Expérience", asTextList(m.analyse_experiences)],
@@ -60,6 +70,15 @@ function ResultDetail({ resultId }: { resultId: number }) {
         <p>
           <strong>Titre de CV conseillé :</strong> {m.titre_cv_recommande}
         </p>
+      ) : null}
+      {pending && report.isFetching ? <p className="muted">Rédaction de l'analyse détaillée…</p> : null}
+      {pending && report.error ? (
+        <div className="stack">
+          <Alert>{report.error instanceof Error ? report.error.message : "Analyse détaillée indisponible."}</Alert>
+          <Button type="button" variant="secondary" onClick={() => report.refetch()} disabled={report.isFetching}>
+            Réessayer
+          </Button>
+        </div>
       ) : null}
       {sections
         .filter(([, items]) => items.length > 0)

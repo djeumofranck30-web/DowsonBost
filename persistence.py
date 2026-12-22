@@ -71,6 +71,7 @@ _USER_OWNED_TABLES = (
     "support_conversations",
     "user_profile_photos",
     "analysis_jobs",
+    "ai_cache",
 )
 
 _PERSISTENCE_SCHEMA_KEY = (
@@ -87,6 +88,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "analysis_jobs_v1",
     "notification_settings_v2",
     "admin_events_v1",
+    "ai_cache_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -724,6 +726,21 @@ def _create_analysis_jobs_table(conn: Any) -> None:
     )
 
 
+def _create_ai_cache_table(conn: Any) -> None:
+    """AI answers kept per candidate (see services/ai_cache.py)."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_cache (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            cache_key TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, cache_key)
+        )
+        """
+    )
+
+
 def init_persistence_tables() -> None:
     """Create persistence tables once per process."""
     global _persistence_initialized_for
@@ -743,6 +760,7 @@ def init_persistence_tables() -> None:
         _migrate_support_conversations(conn)
         _create_user_profile_photos_table(conn)
         _create_analysis_jobs_table(conn)
+        _create_ai_cache_table(conn)
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
 
@@ -1102,11 +1120,25 @@ def save_analysis(
             ).fetchone()
             analysis_id = int(row["id"]) if row else analysis_id
 
+        rows = []
         for entry in analysis.get("results", []):
             job = entry.get("job") or {}
             match = entry.get("match") or {}
-            score = int(match.get("score_correspondance", 0))
-            conn.execute(
+            rows.append(
+                (
+                    analysis_id,
+                    user_id,
+                    _db_text(job_offer_key(job)),
+                    _json_dumps(job),
+                    _json_dumps(match),
+                    int(match.get("score_correspondance", 0)),
+                    "new",
+                    created_at,
+                )
+            )
+        if rows:
+            # One batch instead of one network round trip per offer.
+            conn.cursor().executemany(
                 adapt_sql(
                     """
                     INSERT INTO analysis_results (
@@ -1115,16 +1147,7 @@ def save_analysis(
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
-                (
-                    analysis_id,
-                    user_id,
-                    _db_text(job_offer_key(job)),
-                    _json_dumps(job),
-                    _json_dumps(match),
-                    score,
-                    "new",
-                    created_at,
-                ),
+                rows,
             )
 
     analysis["analysis_id"] = analysis_id
@@ -1457,7 +1480,7 @@ def get_analysis_apply_context(user_id: int, analysis_id: int) -> dict[str, Any]
         row = conn.execute(
             adapt_sql(
                 """
-                SELECT cv_text, user_profile_snapshot
+                SELECT cv_text, user_profile_snapshot, criteria_json
                 FROM analyses
                 WHERE id = ? AND user_id = ?
                 """
@@ -1469,6 +1492,7 @@ def get_analysis_apply_context(user_id: int, analysis_id: int) -> dict[str, Any]
     return {
         "cv_text": row["cv_text"] or "",
         "user_profile": _json_loads(row["user_profile_snapshot"], {}),
+        "criteria": _json_loads(row["criteria_json"], {}),
     }
 
 
@@ -1790,64 +1814,87 @@ def already_applied_to_offer(
     return None
 
 
+def _followup_cutoff(after_days: int = FOLLOWUP_AFTER_DAYS) -> datetime:
+    return datetime.now(timezone.utc) - timedelta(days=max(1, int(after_days)))
+
+
 def applications_needing_followup(
     user_id: int,
     *,
     after_days: int = FOLLOWUP_AFTER_DAYS,
 ) -> list[dict[str, Any]]:
     """Applications still waiting for a reply after ``after_days``."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, int(after_days)))
-    due: list[dict[str, Any]] = []
-    for entry in list_user_applications(user_id):
-        if str(entry.get("application_status") or "") != "applied":
-            continue
-        stamp = _parse_iso_datetime(
-            str(entry.get("status_updated_at") or entry.get("analysis_created_at") or "")
-        )
-        if stamp and stamp <= cutoff:
-            due.append(entry)
-    return due
+    cutoff = _followup_cutoff(after_days)
+    return [
+        entry
+        for entry in list_user_applications(user_id)
+        if str(entry.get("application_status") or "") == "applied"
+        and _followup_is_due(entry, cutoff)
+    ]
+
+
+def _control_center_rows(conn: Any, user_id: int) -> tuple[Any, list[Any]]:
+    """Totals, then the dates of the applications still waiting for a reply."""
+    totals = conn.execute(
+        adapt_sql(
+            """
+            SELECT COUNT(*) AS found,
+                   SUM(CASE WHEN application_status = 'applied' THEN 1 ELSE 0 END) AS waiting,
+                   SUM(CASE WHEN application_status = 'interview' THEN 1 ELSE 0 END) AS interview,
+                   SUM(CASE WHEN application_status = 'offer' THEN 1 ELSE 0 END) AS offer,
+                   SUM(CASE WHEN application_status = 'rejected' THEN 1 ELSE 0 END) AS rejected,
+                   COALESCE(AVG(score), 0) AS avg_score,
+                   SUM(CASE WHEN score >= 75 THEN 1 ELSE 0 END) AS high_matches
+            FROM analysis_results
+            WHERE user_id = ?
+            """
+        ),
+        (user_id,),
+    ).fetchone()
+    waiting = conn.execute(
+        adapt_sql(
+            """
+            SELECT ar.status_updated_at, a.created_at AS analysis_created_at
+            FROM analysis_results ar
+            INNER JOIN analyses a ON a.id = ar.analysis_id
+            WHERE ar.user_id = ? AND ar.application_status = 'applied'
+            """
+        ),
+        (user_id,),
+    ).fetchall()
+    return totals, waiting
+
+
+def _followup_is_due(entry: Any, cutoff: datetime) -> bool:
+    stamp = _parse_iso_datetime(
+        str(entry["status_updated_at"] or entry["analysis_created_at"] or "")
+    )
+    return bool(stamp and stamp <= cutoff)
 
 
 def control_center_counts(user_id: int) -> dict[str, int]:
     """Pipeline counts for the student job-search control center."""
-    status_counts = dashboard_status_counts(user_id)
-    waiting = int(status_counts.get("applied") or 0)
-    offer = int(status_counts.get("offer") or 0)
-    interview = int(status_counts.get("interview") or 0)
-    found = int(status_counts.get("all") or 0)
-    applied = waiting + interview + offer
-    responses = interview + offer
-    avg_score = 0
-    high_matches = 0
     init_persistence_tables()
     with connect() as conn:
-        row = conn.execute(
-            adapt_sql(
-                """
-                SELECT COALESCE(AVG(score), 0) AS avg_score,
-                       SUM(CASE WHEN score >= 75 THEN 1 ELSE 0 END) AS high_matches
-                FROM analysis_results
-                WHERE user_id = ?
-                """
-            ),
-            (user_id,),
-        ).fetchone()
-    if row:
-        avg_score = int(round(float(row["avg_score"] or 0)))
-        high_matches = int(row["high_matches"] or 0)
-    matching_rate = round((high_matches / found) * 100) if found else 0
-    response_rate = round((responses / applied) * 100) if applied else 0
+        totals, waiting_rows = _control_center_rows(conn, user_id)
+    found = int(totals["found"] or 0)
+    waiting = int(totals["waiting"] or 0)
+    offer = int(totals["offer"] or 0)
+    interview = int(totals["interview"] or 0)
+    high_matches = int(totals["high_matches"] or 0)
+    applied = waiting + interview + offer
+    responses = interview + offer
+    cutoff = _followup_cutoff()
     return {
         "found": found,
         "applied": applied,
         "waiting": waiting,
-        "rejected": int(status_counts.get("rejected") or 0),
+        "rejected": int(totals["rejected"] or 0),
         "offer": offer,
-        "followup": len(applications_needing_followup(user_id)),
-        "avg_score": avg_score,
-        "matching_rate": matching_rate,
-        "response_rate": response_rate,
+        "followup": sum(1 for row in waiting_rows if _followup_is_due(row, cutoff)),
+        "avg_score": int(round(float(totals["avg_score"] or 0))),
+        "matching_rate": round((high_matches / found) * 100) if found else 0,
+        "response_rate": round((responses / applied) * 100) if applied else 0,
     }
 
 
@@ -1994,6 +2041,16 @@ def save_result_recruiter_email(
             (_json_dumps(job), result_id, user_id),
         )
         return bool(getattr(cur, "rowcount", 0))
+
+
+def save_result_match(user_id: int, result_id: int, match: dict[str, Any]) -> None:
+    """Replace the ATS report of one offer (its ranking score does not change)."""
+    init_persistence_tables()
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET match_json = ? WHERE id = ? AND user_id = ?"),
+            (_json_dumps(match), int(result_id), int(user_id)),
+        )
 
 
 def save_generated_documents(

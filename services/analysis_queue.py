@@ -19,6 +19,16 @@ ACTIVE_JOB_STATUSES = ("queued", "running")
 JOB_STATUSES = ("queued", "running", "completed", "failed")
 
 
+# Status columns only: the uploaded CV (pdf_blob, several MB) stays in the database.
+# The interface polls these rows every 2 seconds during an analysis.
+_JOB_STATUS_COLUMNS = """
+    id, user_id, status, created_at, started_at, finished_at, job_provider,
+    analysis_depth, matching_pool, matching_top, cv_fingerprint, cv_text,
+    extraction_method, user_profile_json, trigger_source, progress_percent,
+    progress_label, error_message, analysis_id, notices_json
+"""
+
+
 def _as_json_field(value: Any) -> Any:
     if isinstance(value, (dict, list)) or value is None:
         return value
@@ -55,7 +65,7 @@ def get_analysis_job(job_id: int, user_id: int | None = None) -> dict[str, Any] 
     if user_id is not None:
         clauses.append("user_id = ?")
         params.append(int(user_id))
-    sql = f"SELECT * FROM analysis_jobs WHERE {' AND '.join(clauses)} LIMIT 1"
+    sql = f"SELECT {_JOB_STATUS_COLUMNS} FROM analysis_jobs WHERE {' AND '.join(clauses)} LIMIT 1"
     with connect() as conn:
         row = conn.execute(adapt_sql(sql), tuple(params)).fetchone()
     return _row_to_job(row) if row else None
@@ -66,8 +76,8 @@ def get_active_analysis_job(user_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         row = conn.execute(
             adapt_sql(
-                """
-                SELECT * FROM analysis_jobs
+                f"""
+                SELECT {_JOB_STATUS_COLUMNS} FROM analysis_jobs
                 WHERE user_id = ? AND status IN ('queued', 'running')
                 ORDER BY id DESC
                 LIMIT 1
@@ -83,8 +93,8 @@ def get_latest_analysis_job(user_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         row = conn.execute(
             adapt_sql(
-                """
-                SELECT * FROM analysis_jobs
+                f"""
+                SELECT {_JOB_STATUS_COLUMNS} FROM analysis_jobs
                 WHERE user_id = ?
                 ORDER BY id DESC
                 LIMIT 1

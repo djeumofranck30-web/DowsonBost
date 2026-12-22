@@ -39,6 +39,7 @@ Routes utiles pour l'UI :
 - `POST /auth/login` — jeton JWT + profil
 - `GET /me/workspace` — profil, analyses, compteur candidatures (1 aller-retour)
 - `GET /analyses/{id}/dashboard` — cartes d'offres
+- `POST /results/{id}/analysis` — rapport détaillé d'une offre (écrit par l'IA à la première ouverture)
 - `POST /applications` — suivi de candidature
 - `POST /hunter/email` — e-mail recruteur
 

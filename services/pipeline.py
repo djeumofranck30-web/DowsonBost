@@ -5,9 +5,9 @@ Extracted from ``app.py``; ``app`` re-exports these names for compatibility.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import re
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 from job_filters import (
@@ -35,19 +35,16 @@ from world_geo import (
 )
 from constants import (
     ANALYSIS_DEPTH_TOP,
-    GROQ_INTER_CALL_DELAY_SEC,
     MATCHING_CANDIDATE_POOL,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
     TOP_MATCHING_JOBS,
 )
+from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
 from services.application import (
     prefetch_recruiter_emails_for_results,
     stored_recruiter_email,
-)
-from services.matching import (
-    fallback_match_result,
 )
 from job_providers import (
     serpapi_quota_exhausted,
@@ -62,8 +59,9 @@ from services.job_search import (  # noqa: F401
 from services.cv_analysis import (  # noqa: F401
     cached_build_job_search_plan,
     cached_extract_criteria,
-    cached_match_cv_to_job,
-    match_cv_to_job,
+    group_jobs_for_scoring,
+    match_cache_key,
+    score_cv_against_jobs,
 )
 from services.llm import (  # noqa: F401
     collect_parallel_llm_slots,
@@ -166,9 +164,19 @@ def build_matching_results(
         user_profile=user_profile,
     )
 
+    user_id = (user_profile or {}).get("id")
+    keys = [match_cache_key(cv_text, job, target_job_title, user_profile) for job in candidates]
+    known = load_ai_answers(user_id, keys)
+    matches: list[dict[str, Any] | None] = [
+        {**known[key], "cache_key": key} if key in known else None for key in keys
+    ]
+    to_score = [index for index, match in enumerate(matches) if match is None]
+
     key_slots = collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER)
-    worker_count = min(PARALLEL_MATCH_MAX_WORKERS, max(1, len(key_slots)))
-    use_parallel = worker_count > 1 and len(candidates) > 1
+    if to_score and not key_slots:
+        raise RuntimeError(
+            "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY, GEMINI_API_KEY ou OPENAI_API_KEY."
+        )
 
     _report_progress(
         progress,
@@ -180,8 +188,6 @@ def build_matching_results(
         ),
     )
 
-    results: list[dict[str, Any]] = []
-    partial_matches = 0
     match_start = 60
     match_end = 95
     total_candidates = len(candidates)
@@ -197,70 +203,52 @@ def build_matching_results(
             f"Matching IA — {done}/{total_candidates} offre(s) analysée(s)",
         )
 
-    def _match_one(index: int, job: dict[str, Any]) -> tuple[int, dict[str, Any], dict[str, Any]]:
-        provider, api_key = key_slots[index % len(key_slots)]
-        try:
-            match = match_cv_to_job(
+    if to_score:
+        groups = [
+            [to_score[position] for position in group]
+            for group in group_jobs_for_scoring([candidates[index] for index in to_score])
+        ]
+
+        def _score_group(number: int, group: list[int]) -> list[dict[str, Any]]:
+            first = number % len(key_slots)
+            return score_cv_against_jobs(
                 cv_text,
-                job,
+                [candidates[index] for index in group],
+                slots=key_slots[first:] + key_slots[:first],
                 cv_profile=cv_profile,
                 target_job_title=target_job_title,
                 user_profile=user_profile,
-                llm_provider=provider,
-                llm_api_key=api_key,
             )
-        except Exception:  # noqa: BLE001 — fallback per offer
-            match = fallback_match_result(job)
-        return index, job, match
 
-    if use_parallel:
-        ordered: list[tuple[int, dict[str, Any], dict[str, Any]] | None] = [None] * len(candidates)
-        completed = 0
-        with ThreadPoolExecutor(max_workers=worker_count) as executor:
-            futures = [
-                executor.submit(_match_one, index, job)
-                for index, job in enumerate(candidates)
-            ]
+        done = total_candidates - len(to_score)
+        workers = min(PARALLEL_MATCH_MAX_WORKERS, len(key_slots), len(groups))
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            # copy_context: token usage stays attached to the candidate.
+            futures = {
+                executor.submit(
+                    contextvars.copy_context().run, _score_group, number, group
+                ): group
+                for number, group in enumerate(groups)
+            }
             for future in as_completed(futures):
-                index, job, match = future.result()
-                ordered[index] = (index, job, match)
-                completed += 1
-                _report_match_progress(completed)
-        for item in ordered:
-            if item is None:
-                continue
-            _, job, match = item
-            if match.get("_fallback"):
-                partial_matches += 1
-            results.append({"job": job, "match": match})
-    else:
-        profile_json = json.dumps(cv_profile or {}, sort_keys=True, ensure_ascii=False)
-        provider, api_key = key_slots[0] if key_slots else (None, None)
-        for index, job in enumerate(candidates):
-            if index > 0:
-                time.sleep(GROQ_INTER_CALL_DELAY_SEC)
-            if provider and api_key:
-                match = match_cv_to_job(
-                    cv_text,
-                    job,
-                    cv_profile=cv_profile,
-                    target_job_title=target_job_title,
-                    user_profile=user_profile,
-                    llm_provider=provider,
-                    llm_api_key=api_key,
-                )
-            else:
-                job_json = json.dumps(job, sort_keys=True, ensure_ascii=False)
-                match = cached_match_cv_to_job(
-                    cv_text,
-                    job_json,
-                    profile_json,
-                    target_job_title,
-                )
-            if match.get("_fallback"):
-                partial_matches += 1
-            results.append({"job": job, "match": match})
-            _report_match_progress(index + 1)
+                group = futures[future]
+                for index, match in zip(group, future.result(), strict=True):
+                    matches[index] = {**match, "cache_key": keys[index]}
+                done += len(group)
+                _report_match_progress(done)
+        save_ai_answers(
+            user_id,
+            {
+                keys[index]: matches[index]
+                for index in to_score
+                if matches[index] and not matches[index].get("_fallback")
+            },
+        )
+
+    results: list[dict[str, Any]] = [
+        {"job": job, "match": match} for job, match in zip(candidates, matches, strict=True) if match
+    ]
+    partial_matches = sum(1 for entry in results if entry["match"].get("_fallback"))
 
     employer_countries = profile_countries(user_profile) if user_profile else None
     _report_progress(progress, match_end, "Classement des meilleures offres…")
@@ -310,6 +298,30 @@ def cap_results_to_requested_best(
     return ranked[: max(0, limit)]
 
 
+def _search_plan_for(user_id: int | None, target_title: str) -> dict[str, Any]:
+    """Search plan of this title, reused from an earlier analysis when possible."""
+    key = ai_cache_key("plan_v1", target_title)
+    stored = load_ai_answers(user_id, [key]).get(key)
+    if stored:
+        return stored
+    plan = cached_build_job_search_plan(target_title)
+    if plan.get("variantes"):  # without variants the AI did not answer
+        save_ai_answers(user_id, {key: plan})
+    return plan
+
+
+def _criteria_for(user_id: int | None, cv_text: str) -> dict[str, Any]:
+    """Candidate profile read from the CV, reused while the CV text is unchanged."""
+    key = ai_cache_key("criteria_v1", cv_text)
+    stored = load_ai_answers(user_id, [key]).get(key)
+    if stored:
+        return stored
+    criteria = cached_extract_criteria(cv_text)
+    if not criteria.get("_heuristic"):
+        save_ai_answers(user_id, {key: criteria})
+    return criteria
+
+
 def run_cv_analysis_pipeline(
     pdf_bytes: bytes | None,
     job_provider: str,
@@ -349,19 +361,22 @@ def run_cv_analysis_pipeline(
         return None, notices
 
     _report_progress(progress, 8, t("analysis.progress.extract"))
+    user_id = user_profile.get("id")
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        plan_future = executor.submit(cached_build_job_search_plan, target_title)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        # The plan only needs the target title: write it while the CV is read.
+        plan_future = executor.submit(
+            contextvars.copy_context().run, _search_plan_for, user_id, target_title
+        )
         if cv_text_override:
-            search_plan = plan_future.result()
             cv_text, method = cv_text_override, extraction_method_override
         else:
-            cv_future = executor.submit(extract_cv_text, pdf_bytes or b"")
-            search_plan = plan_future.result()
-            cv_text, method = cv_future.result()
+            cv_text, method = extract_cv_text(pdf_bytes or b"")
+        _report_progress(progress, 14, t("analysis.progress.extract"))
+        criteria = _criteria_for(user_id, cv_text)
+        search_plan = plan_future.result()
 
     _report_progress(progress, 18, t("analysis.progress.extract"))
-    criteria = cached_extract_criteria(cv_text)
     extra_skills = [
         item.strip()
         for item in re.split(r"[,;\n]", str(user_profile.get("skills_text") or ""))
