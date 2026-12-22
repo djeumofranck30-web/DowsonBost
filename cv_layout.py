@@ -2810,6 +2810,19 @@ _LETTER_CLOSING_RE = re.compile(
 )
 
 
+_FRENCH_WORDS = frozenset(
+    "les des et je vous pour votre une dans du au mon mes est avec ce cette nous".split()
+)
+
+
+def is_french_letter(text: str) -> bool:
+    """False only for a text long enough to be clearly in another language."""
+    words = re.findall(r"[^\W\d_]+", (text or "").lower())
+    if len(words) < 25:
+        return True
+    return sum(word in _FRENCH_WORDS for word in words) / len(words) >= 0.07
+
+
 def _default_letter_object(job: dict[str, Any] | None) -> str:
     title = str((job or {}).get("title") or "").strip()
     company = str((job or {}).get("company") or "").strip()
@@ -2845,6 +2858,9 @@ def normalize_cover_letter(
     if not raw:
         return ""
     parts = [item.strip() for item in re.split(r"\n\s*\n+", raw) if item.strip()]
+    if not is_french_letter(raw):
+        # The French subject, greeting and closing below would be added to it.
+        return "\n\n".join(parts)
     if len(parts) == 1:
         single = parts[0]
         greeting_match = _LETTER_GREETING_RE.match(single)
@@ -2922,7 +2938,7 @@ def cover_letter_blocks(letter: str) -> list[str]:
     return [item.strip() for item in re.split(r"\n\s*\n+", (letter or "").strip()) if item.strip()]
 
 
-def _letter_place_date(user_profile: dict[str, Any] | None) -> str:
+def _letter_place_date(user_profile: dict[str, Any] | None, *, french: bool = True) -> str:
     months = (
         "janvier",
         "février",
@@ -2938,7 +2954,7 @@ def _letter_place_date(user_profile: dict[str, Any] | None) -> str:
         "décembre",
     )
     today = date.today()
-    stamped = f"le {today.day} {months[today.month - 1]} {today.year}"
+    stamped = f"le {today.day} {months[today.month - 1]} {today.year}" if french else today.isoformat()
     location = str(
         (user_profile or {}).get("location")
         or (user_profile or {}).get("city")
@@ -2975,7 +2991,8 @@ def render_cover_letter_pdf(
         )
         if part
     )
-    place_date = _letter_place_date(user_profile)
+    french = is_french_letter(shaped)
+    place_date = _letter_place_date(user_profile, french=french)
 
     def _build(font_pt: float, line_h: float, para_gap: float) -> ProfessionCvPdf:
         pdf = ProfessionCvPdf(tpl, name, title, show_footer=False)
@@ -3003,7 +3020,7 @@ def render_cover_letter_pdf(
         for index, block in enumerate(blocks):
             safe = pdf_safe_text(block)
             lower = block.strip().lower()
-            is_object = lower.startswith("objet")
+            is_object = lower.startswith("objet") or (not french and index == 0)
             is_greeting = bool(_LETTER_GREETING_RE.match(block.strip()))
             is_closing = bool(_LETTER_CLOSING_RE.match(block.strip()))
             is_sign = _looks_like_signature(block) and index == len(blocks) - 1

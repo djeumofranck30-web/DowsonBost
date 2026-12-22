@@ -9,7 +9,8 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from france_geo import FRANCE_REGIONS, fetch_commune_names
 from config import get_secret
-from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL
+from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL, ANALYSIS_JOB_MAX_PDF_BYTES
+from document_generation import LETTER_LANGUAGES
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, sector_label, t
 from job_providers import (
     JOB_PROVIDER_ALL,
@@ -49,6 +50,7 @@ def form_options(lang: str = Query("fr", min_length=2, max_length=8)) -> dict[st
         ],
         "countries": list(COUNTRY_OPTIONS),
         "languages": [{"value": code, "label": label} for code, label in LOCALE_LABELS.items()],
+        "letter_languages": list(LETTER_LANGUAGES),
         "lang": lang,
         "application_statuses": [
             {"value": status_key, "label": t(f"status.{status_key}")} for status_key in APPLICATION_STATUSES
@@ -76,6 +78,7 @@ def analysis_options() -> dict[str, Any]:
             for depth in ANALYSIS_DEPTH_OPTIONS
         ],
         "default_depth": "standard",
+        "max_pdf_mb": ANALYSIS_JOB_MAX_PDF_BYTES // (1024 * 1024),
     }
 
 

@@ -76,7 +76,15 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         analysis.get("criteria"),
     )
     settings = get_notification_settings(user_id)
-    if settings.get("email_alerts_enabled"):
+    if settings.get("email_alerts_enabled") and not email_configured():
+        notices.append(
+            {
+                "level": "info",
+                "text": "Alertes e-mail activées — configurez RESEND_API_KEY ou SMTP dans secrets.",
+            }
+        )
+    elif settings.get("email_alerts_enabled") and settings.get("alert_frequency") == "after_search":
+        # The daily and weekly summaries are sent by services/analysis_digest.py.
         offers = [
             {
                 "score": int(entry["match"].get("score_correspondance", 0)),
@@ -96,13 +104,6 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         if sent:
             mark_alert_sent(user_id)
             notices.append({"level": "success", "text": f"Alerte e-mail envoyée — {msg}"})
-        elif settings.get("alert_frequency") == "after_search" and not email_configured():
-            notices.append(
-                {
-                    "level": "info",
-                    "text": "Alertes e-mail activées — configurez RESEND_API_KEY ou SMTP dans secrets.",
-                }
-            )
     if str(job.get("trigger_source") or "") == "auto":
         mark_auto_search_completed(
             user_id,

@@ -23,6 +23,12 @@ export function ApplyPanel({ result }: { result: FullResult }) {
     }
   };
 
+  // The offer stays in the query cache: without this, reopening it shows the old documents.
+  const remember = (cover_letter_text: string, adapted_cv_text: string) =>
+    queryClient.setQueryData<FullResult>(["result", result.result_id], (old) =>
+      old ? { ...old, cover_letter_text, adapted_cv_text } : old,
+    );
+
   const generate = useMutation({
     mutationFn: (regenerate: boolean) =>
       post<{ cover_letter_text: string; adapted_cv_text: string }>(`/results/${result.result_id}/documents/generate`, {
@@ -31,11 +37,13 @@ export function ApplyPanel({ result }: { result: FullResult }) {
     onSuccess: (docs) => {
       setLetter(docs.cover_letter_text);
       setAdapted(docs.adapted_cv_text);
+      remember(docs.cover_letter_text, docs.adapted_cv_text);
     },
   });
   const saveDocs = useMutation({
     mutationFn: () =>
       post(`/results/${result.result_id}/documents`, { cover_letter_text: letter, adapted_cv_text: adapted }),
+    onSuccess: () => remember(letter, adapted),
   });
   const apply = useMutation({
     mutationFn: () =>

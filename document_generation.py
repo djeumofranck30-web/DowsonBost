@@ -6,6 +6,7 @@ import re
 import unicodedata
 from typing import Any, Callable
 
+from i18n import normalize_locale, t
 from cv_layout import (
     build_cv_system_addon,
     cv_text_for_candidate,
@@ -507,6 +508,53 @@ def _locked_experience_block(cv_text: str) -> str:
     return serialize_locked_experiences(source.experiences)
 
 
+# Letters are sent as PDFs drawn with Latin-1 fonts: only languages they can print.
+LETTER_LANGUAGES = {
+    "fr": "français",
+    "en": "anglais",
+    "es": "espagnol",
+    "de": "allemand",
+    "it": "italien",
+    "pt": "portugais",
+    "nl": "néerlandais",
+    "sv": "suédois",
+    "da": "danois",
+    "no": "norvégien",
+    "fi": "finnois",
+    "ca": "catalan",
+    "id": "indonésien",
+    "ms": "malais",
+}
+
+
+def letter_language(user_profile: dict[str, Any] | None) -> str:
+    """Language of the candidate's letters; French when the PDF cannot print theirs."""
+    code = normalize_locale(str((user_profile or {}).get("preferred_language") or "fr"))
+    return code if code in LETTER_LANGUAGES else "fr"
+
+
+def _profile_facts_block(user_profile: dict[str, Any]) -> str:
+    """What the candidate wrote in "Parcours" on the profile page."""
+    facts = [
+        f"{label} : {text[:1500]}"
+        for label, field in (
+            ("Compétences", "skills_text"),
+            ("Diplômes", "diplomas_text"),
+            ("Expériences", "experiences_text"),
+            ("Portfolio / LinkedIn", "portfolio_url"),
+        )
+        if (text := str(user_profile.get(field) or "").strip())
+    ]
+    if not facts:
+        return ""
+    return (
+        "=== INFORMATIONS AJOUTÉES PAR LE CANDIDAT (réelles : utilise celles qui servent "
+        "l'offre, sans répéter le CV ni changer un diplôme, une date ou un lien) ===\n"
+        + "\n".join(facts)
+        + "\n\n"
+    )
+
+
 def _candidate_block(
     cv_text: str,
     match: dict[str, Any],
@@ -518,6 +566,7 @@ def _candidate_block(
         f"Nom candidat : {name}\n"
         f"Poste visé (profil) : {target}\n\n"
         f"{_locked_experience_block(cv_text)}\n\n"
+        f"{_profile_facts_block(user_profile)}"
         f"=== ANALYSE ATS POUR CETTE OFFRE ===\n"
         f"{_match_analysis_block(match)}\n\n"
         f"=== CV ORIGINAL (source de vérité — ne pas inventer au-delà) ===\n"
@@ -601,7 +650,9 @@ def _generate_aligned_document(
     alignment: dict[str, Any],
     max_tokens: int,
     postprocess: Callable[[str], str] | None = None,
+    required: dict[str, Any] | None = None,
 ) -> str:
+    """``required``: what the text is checked against, ``alignment`` by default."""
     from services.llm_errors import is_llm_unavailable_error
 
     user_prompt = f"{base_user_prompt}\n\n{_alignment_checklist(alignment, kind=kind)}"
@@ -610,7 +661,7 @@ def _generate_aligned_document(
         text = postprocess(text)
     first_draft = text
     for _attempt in range(MAX_ALIGNMENT_REWRITES):
-        gaps = missing_alignment_gaps(text, alignment, kind=kind)
+        gaps = missing_alignment_gaps(text, required or alignment, kind=kind)
         if not gaps:
             break
         rewrite_prompt = (
@@ -712,26 +763,37 @@ def fallback_cover_letter(
         for item in (alignment.get("adapted_skills") or alignment.get("required_terms") or [])
         if str(item).strip()
     ]
+    lang = letter_language(user_profile)
     skill_bit = ", ".join(skills[:8])
-    missions = _original_mission_lines(cv_text)
-    if missions:
-        mission_block = "Parmi les missions déjà réalisées : " + " ; ".join(missions[:3]) + "."
-    else:
-        mission_block = (
-            "Mon parcours est détaillé dans le CV joint, sans aucune mission inventée."
-        )
+    missions = _original_mission_lines(cv_text) or _freelance_project_lines(user_profile, cv_text)
+    education = " ; ".join(
+        line.strip() for line in str(user_profile.get("diplomas_text") or "").splitlines() if line.strip()
+    ).rstrip(".")
+    portfolio = str(user_profile.get("portfolio_url") or "").strip()
     skill_sentence = (
-        f"Les compétences visées par l'offre ({skill_bit}) correspondent à mon profil. "
+        t("letter.skills", locale=lang, skills=skill_bit)
         if skill_bit
-        else "Mon profil correspond aux attendus de cette offre. "
+        else t("letter.skills_none", locale=lang)
     )
-    letter = (
-        f"Objet : Candidature — {title} — {company}\n\n"
-        "Madame, Monsieur,\n\n"
-        f"Je vous adresse ma candidature pour le poste de {title} au sein de {company}.\n\n"
-        f"{skill_sentence}{mission_block}\n\n"
-        "Je reste à votre disposition pour un échange.\n\n"
-        f"Cordialement,\n{name}\n"
+    mission_sentence = (
+        t("letter.missions", locale=lang, missions=" ; ".join(missions[:3]))
+        if missions
+        else t("letter.missions_none", locale=lang)
+    )
+    details = [skill_sentence, mission_sentence]
+    if education:
+        details.append(t("letter.education", locale=lang, education=education[:300]))
+    if portfolio:
+        details.append(t("letter.portfolio", locale=lang, url=portfolio))
+    letter = "\n\n".join(
+        (
+            t("letter.object", locale=lang, title=title, company=company),
+            t("letter.greeting", locale=lang),
+            t("letter.intro", locale=lang, title=title, company=company),
+            " ".join(details),
+            t("letter.closing", locale=lang),
+            t("letter.signoff", locale=lang) + "\n" + name,
+        )
     )
     return normalize_cover_letter(letter, job=job, user_profile=user_profile)
 
@@ -806,18 +868,33 @@ def generate_cover_letter(
         "de chaque expérience. Pas de faux employeur, diplôme, date ou ville."
     )
 
+    lang = letter_language(user_profile)
+    system_prompt = COVER_LETTER_SYSTEM_PROMPT
+    required = None
+    if lang != "fr":
+        language = LETTER_LANGUAGES[lang]
+        system_prompt = system_prompt.replace("en français.", f"en {language}.") + (
+            f"\nLANGUE OBLIGATOIRE : toute la lettre est en {language}, y compris la ligne "
+            "d'objet, la formule d'appel et la formule de politesse, avec les usages de cette "
+            "langue. Garde les mêmes blocs, séparés par une ligne vide. Les consignes, l'analyse "
+            f"et le CV sont en français : traduis leur contenu en {language}, sauf les noms propres."
+        )
+        # The report is in French: its wording cannot be looked for in this letter.
+        required = {key: alignment.get(key) for key in ("job_title", "company")}
+
     def _shape_letter(text: str) -> str:
         return normalize_cover_letter(text, job=job, user_profile=user_profile)
 
     try:
         return _generate_aligned_document(
             kind="letter",
-            system_prompt=COVER_LETTER_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             base_user_prompt=user_prompt,
             llm_call=llm_call,
             alignment=alignment,
             max_tokens=2000,
             postprocess=_shape_letter,
+            required=required,
         )
     except Exception as exc:  # noqa: BLE001
         from services.llm_errors import is_llm_unavailable_error
@@ -942,28 +1019,31 @@ def generate_freelance_proposal(
     projects = _freelance_project_lines(user_profile, cv_text)
     rate = int(user_profile.get("daily_rate") or 0)
     portfolio = str(user_profile.get("portfolio_url") or "").strip()
-    skill_block = "\n".join(f"- {item}" for item in skills) or "- Compétences détaillées dans le CV joint"
+    education = str(user_profile.get("diplomas_text") or "").strip().rstrip(".")
+    lang = letter_language(user_profile)
+
+    def say(key: str, **values: Any) -> str:
+        return t(key, locale=lang, **values)
+
+    skill_block = "\n".join(f"- {item}" for item in skills or [say("proposal.skills_none")])
     if projects:
-        project_block = "\n".join(f"- {item}" for item in projects)
-        project_section = (
-            f"J’ai déjà réalisé des projets similaires :\n{project_block}\n"
-        )
+        project_section = say("proposal.projects") + "\n" + "\n".join(f"- {item}" for item in projects)
     else:
-        project_section = (
-            "Les projets déjà réalisés sont décrits dans le CV joint "
-            "(aucune mission n’est inventée).\n"
-        )
-    rate_line = f"TJM : {rate} € HT / jour.\n" if rate else ""
-    portfolio_line = f"Portfolio : {portfolio}\n" if portfolio else ""
+        project_section = say("proposal.projects_none")
+    closing = [say("proposal.available")]
+    if education:
+        closing.append(say("letter.education", education=" ; ".join(education.splitlines())))
+    if rate:
+        closing.append(say("proposal.rate", rate=rate))
+    if portfolio:
+        closing.append(say("letter.portfolio", url=portfolio))
     return (
-        f"Bonjour,\n\n"
-        f"Je suis intéressé par votre mission « {title} » ({company}). "
-        f"Voici ce que je peux apporter :\n"
+        f"{say('proposal.greeting')}\n\n"
+        f"{say('proposal.intro', title=title, company=company)}\n"
         f"{skill_block}\n\n"
-        f"{project_section}\n"
-        f"Je suis disponible immédiatement.\n"
-        f"{rate_line}{portfolio_line}\n"
-        f"Cordialement,\n{name}\n"
+        f"{project_section}\n\n"
+        + "\n".join(closing)
+        + f"\n\n{say('letter.signoff')}\n{name}\n"
     )
 
 

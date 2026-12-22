@@ -91,6 +91,10 @@
     .event-card.error { border-left-color: #EF4444; background: #FFF7F7; }
     .event-card.warning { border-left-color: #F59E0B; background: #FFFBEB; }
     .event-card .meta { color: var(--muted); font-size: .75rem; margin-top: .2rem; }
+    .mark-read {
+      margin-top: .5rem; padding: 0; border: 0; background: none; color: var(--violet);
+      font-size: .8rem; font-weight: 600; text-decoration: underline; cursor: pointer;
+    }
     .event-table { width: 100%; border-collapse: collapse; min-width: 640px; }
     .event-table th, .event-table td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid #f1f5f9; font-size: .86rem; vertical-align: top; }
     .event-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
@@ -299,6 +303,7 @@
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
         <a class="ghost" href="/" id="back-link">Retour à l’app</a>
+        <button type="button" class="ghost" id="logout-btn">Se déconnecter</button>
       </div>
     </header>
 
@@ -394,6 +399,7 @@
         <div class="board-head">
           <h2>Alertes incidents</h2>
           <p>Notification directe : échec d’analyse, blocage, limite IA / SerpAPI, candidature.</p>
+          <button type="button" class="ghost" id="alerts-read-all">Tout marquer comme lu</button>
         </div>
         <div id="alerts-feed" class="event-feed"></div>
       </article>
@@ -819,6 +825,7 @@
         + escapeHtml(eventWho(item)) + ' · ' + escapeHtml(item.kind_label || item.kind || "")
         + (item.unread ? " · non lu" : "") + '</div>'
         + '<div style="margin-top:.35rem">' + escapeHtml(item.message || "") + '</div>'
+        + (item.unread ? '<button type="button" class="mark-read" data-event-id="' + Number(item.id) + '">Marquer comme lu</button>' : "")
         + '</article>';
     }
 
@@ -865,6 +872,7 @@
       }
       const btn = $("tab-alerts-btn");
       if (btn) btn.textContent = unread > 0 ? ("Alertes (" + unread + ")") : "Alertes";
+      show($("alerts-read-all"), unread > 0);
       const overviewBox = $("overview-alerts");
       if (overviewBox) {
         const preview = alerts.slice(0, 4);
@@ -1086,6 +1094,16 @@
       await openSupportThread(userId, null);
     }
 
+    async function markAlertsRead(body) {
+      await api("/api/admin/alerts/read", { method: "POST", body: JSON.stringify(body) });
+      await loadFromApi();
+    }
+
+    function logout() {
+      localStorage.removeItem("dowsonbost_admin_token");
+      window.location.reload();
+    }
+
     function openDelete(user) {
       state.deleteId = user.id;
       $("modal-text").textContent = `Le compte ${user.full_name} (${user.email}) et toutes ses données seront effacés.`;
@@ -1167,6 +1185,14 @@
         return;
       }
       try { await loadFromApi(); } catch (err) { alert(err.message); }
+    });
+    $("logout-btn").addEventListener("click", logout);
+    $("alerts-read-all").addEventListener("click", () => {
+      markAlertsRead({ all_unread: true }).catch((err) => alert(err.message));
+    });
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest(".mark-read");
+      if (btn) markAlertsRead({ event_ids: [Number(btn.dataset.eventId)] }).catch((err) => alert(err.message));
     });
     $("modal-cancel").addEventListener("click", () => show($("modal"), false));
     $("modal-confirm").addEventListener("click", async () => {

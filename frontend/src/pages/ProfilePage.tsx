@@ -93,7 +93,7 @@ function ProfileForm({ user }: { user: User }) {
         <AreaPicker value={area} onChange={setArea} />
       </Card>
 
-      <Card title="Parcours (utilisé pour les lettres et e-mails)">
+      <Card title="Parcours (utilisé pour vos lettres et le CV adapté)">
         <Field label="Compétences">
           <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
         </Field>
@@ -124,7 +124,9 @@ function ProfileForm({ user }: { user: User }) {
 
 function PhotoAndLanguageCard({ user }: { user: User }) {
   const { setUser } = useAuth();
-  const languages = useFormOptions().data?.languages ?? [];
+  const options = useFormOptions().data;
+  const languages = options?.languages ?? [];
+  const letterInFrench = !(options?.letter_languages ?? []).includes(user.preferred_language ?? "fr");
   const change = useMutation({
     mutationFn: (preferred_language: string) =>
       patch<{ message: string; user: User }>("/users/me/language", { preferred_language }),
@@ -136,7 +138,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
         <ProfilePhotoEditor userId={user.id} name={user.full_name} />
         <Field
           label="Langue"
-          hint="Langue des lettres de motivation, des e-mails et des messages du serveur. L'interface reste en français pour l'instant."
+          hint="Langue des prochaines lettres de motivation, des e-mails et des messages du serveur. L'interface et le CV adapté restent en français."
         >
           <Select
             value={user.preferred_language ?? "fr"}
@@ -150,6 +152,12 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
             ))}
           </Select>
         </Field>
+        {options && letterInFrench ? (
+          <Alert kind="info">
+            Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette
+            langue.
+          </Alert>
+        ) : null}
         <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
         <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
       </div>

@@ -2472,7 +2472,63 @@ def get_high_score_results_since(
     ]
 
 
-def mark_alert_sent(user_id: int) -> None:
+def get_users_due_for_analysis_digest() -> list[dict[str, Any]]:
+    """Candidates who chose a daily or weekly summary and got none in that period.
+
+    ``since`` is where the next summary starts: the last one, unless it is too old.
+    """
+    init_persistence_tables()
+    now = datetime.now(timezone.utc)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT user_id, alert_frequency, last_alert_sent_at
+                FROM user_notification_settings
+                WHERE email_alerts_enabled = 1 AND alert_frequency IN ('daily', 'weekly')
+                ORDER BY user_id
+                """
+            )
+        ).fetchall()
+    due: list[dict[str, Any]] = []
+    for row in rows:
+        period = timedelta(days=7 if row["alert_frequency"] == "weekly" else 1)
+        start = (now - period).replace(microsecond=0).isoformat()
+        last = str(row["last_alert_sent_at"] or "")
+        if last <= start:
+            oldest = (now - 2 * period).replace(microsecond=0).isoformat()
+            since = max(last, oldest) if last else start
+            due.append({"user_id": int(row["user_id"]), "since": since})
+    return due
+
+
+def best_results_since(user_id: int, since: str, min_score: int) -> list[dict[str, Any]]:
+    """Best offers of the analyses finished after ``since``, each offer once.
+
+    New-offer alerts (depth ``alerte``) are left out: they were already e-mailed.
+    """
+    init_persistence_tables()
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT ar.job_key, ar.job_json, ar.score
+                FROM analysis_results ar
+                JOIN analyses a ON a.id = ar.analysis_id
+                WHERE ar.user_id = ? AND a.created_at > ? AND ar.score >= ?
+                  AND COALESCE(a.analysis_depth, '') <> 'alerte'
+                ORDER BY ar.score DESC, ar.id DESC
+                """
+            ),
+            (user_id, since, min_score),
+        ).fetchall()
+    best: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        best.setdefault(row["job_key"], {"score": int(row["score"]), "job": json.loads(row["job_json"])})
+    return list(best.values())
+
+
+def mark_alert_sent(user_id: int, at: str | None = None) -> None:
     init_persistence_tables()
     with connect() as conn:
         conn.execute(
@@ -2483,7 +2539,7 @@ def mark_alert_sent(user_id: int) -> None:
                 WHERE user_id = ?
                 """
             ),
-            (utc_now_iso(), user_id),
+            (at or utc_now_iso(), user_id),
         )
 
 

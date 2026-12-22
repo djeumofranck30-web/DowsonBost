@@ -117,10 +117,10 @@ export function AlertsPage() {
           </div>
         </Card>
 
-        <Card title="Résumé après chaque analyse">
+        <Card title="Résumé des analyses par e-mail">
           <div className="stack">
             <Checkbox
-              label="M'envoyer par e-mail les meilleures offres de l'analyse"
+              label="M'envoyer par e-mail les meilleures offres de mes analyses"
               checked={form.email_alerts_enabled}
               onChange={(e) => set("email_alerts_enabled", e.target.checked)}
             />
@@ -145,15 +145,25 @@ export function AlertsPage() {
                     ))}
                   </Select>
                 </Field>
+                <Field label="Nombre d'offres par e-mail" hint="Entre 1 et 50, les mieux notées d'abord">
+                  <TextInput
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={form.auto_search_daily_limit}
+                    onChange={(e) => set("auto_search_daily_limit", Number(e.target.value))}
+                  />
+                </Field>
               </div>
             ) : null}
+            {form.email_alerts_enabled && noEmail ? <Alert>{NO_EMAIL}</Alert> : null}
           </div>
         </Card>
 
         <Card title="Recherche automatique">
           <div className="stack">
             <p className="muted small">
-              DowsonBost relance l'analyse avec votre CV actuel, puis vous envoie un résumé. Il ne postule jamais tout seul
+              DowsonBost relance l'analyse avec votre CV actuel, puis envoie le résumé ci-dessus s'il est activé. Il ne postule jamais tout seul
               sur Indeed ou LinkedIn. Il faut au moins une analyse déjà faite.
             </p>
             <Checkbox
@@ -204,15 +214,6 @@ export function AlertsPage() {
                         </option>
                       ))}
                     </Select>
-                  </Field>
-                  <Field label="Offres à préparer par jour" hint="Entre 1 et 50">
-                    <TextInput
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={form.auto_search_daily_limit}
-                      onChange={(e) => set("auto_search_daily_limit", Number(e.target.value))}
-                    />
                   </Field>
                 </div>
                 {form.next_auto_search_at ? (

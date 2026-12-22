@@ -7,7 +7,6 @@ import { Alert, Button, Card, Field, Select } from "../components/ui";
 import { formatDate } from "../lib/format";
 
 const ACTIVE = new Set(["queued", "running"]);
-const MAX_PDF_MB = 10;
 
 function useLatestJob() {
   return useQuery({
@@ -43,6 +42,7 @@ export function AnalysisPage() {
   });
   const latest = useLatestJob();
   const job = latest.data;
+  const maxPdfMb = options.data?.max_pdf_mb ?? 10;
 
   const [source, setSource] = useState<"upload" | "current">("upload");
   const [file, setFile] = useState<File | null>(null);
@@ -93,7 +93,7 @@ export function AnalysisPage() {
     setFormError("");
     if (source === "upload") {
       if (!file) return setFormError("Choisissez votre CV au format PDF.");
-      if (file.size > MAX_PDF_MB * 1024 * 1024) return setFormError(`Le PDF dépasse ${MAX_PDF_MB} Mo.`);
+      if (file.size > maxPdfMb * 1024 * 1024) return setFormError(`Le PDF dépasse ${maxPdfMb} Mo.`);
     }
     launch.mutate();
   }
@@ -145,7 +145,7 @@ export function AnalysisPage() {
             ) : null}
 
             {source === "upload" ? (
-              <Field label="CV au format PDF" hint={`${MAX_PDF_MB} Mo maximum`}>
+              <Field label="CV au format PDF" hint={`${maxPdfMb} Mo maximum`}>
                 <input
                   className="input"
                   type="file"
