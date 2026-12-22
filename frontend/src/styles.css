@@ -218,5 +218,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .apply-panel summary { cursor: pointer; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
 
 @media (max-width: 760px) {
+  .links { column-gap: .8rem; }
   .links .job-status { width: 116px; }
 }
