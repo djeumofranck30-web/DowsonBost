@@ -42,7 +42,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       <ul>
         <li>Votre compte : nom, e-mail, mot de passe (brouillé, personne ne peut le lire) et, si vous les donnez, téléphone et photo.</li>
         <li>Votre recherche : métier, contrat, expérience et lieux souhaités.</li>
-        <li>Le texte de votre CV, vos analyses, vos lettres et CV adaptés, et le suivi de vos candidatures.</li>
+        <li>Le texte de votre CV, vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.</li>
         <li>Vos messages au support.</li>
         <li>Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.</li>
       </ul>

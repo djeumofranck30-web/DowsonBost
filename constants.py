@@ -30,6 +30,8 @@ MATCH_SCORE_BASE_TOKENS = 2000
 MATCH_SCORE_TOKENS_PER_OFFER = 260
 # A second AI key is only asked when the first one is this slow.
 LLM_HEDGE_DELAY_SEC = 15.0
+INTERVIEW_CV_LIMIT = 9000
+INTERVIEW_MAX_TOKENS = 4000
 AI_CACHE_DAYS = 30
 # Analyses are deleted after this period, except those with an application being followed.
 ANALYSIS_RETENTION_MONTHS = 3
