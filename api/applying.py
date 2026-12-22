@@ -8,14 +8,15 @@ found on the listing or through Hunter, and record it.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from api.deps import current_user
 from api.serializers import public_user
 from freelance_platforms import is_freelance_mode
+from cv_layout import application_document
 from document_generation import generate_followup_message, generate_freelance_proposal
 from email_service import email_configured, send_application_email
 from i18n import t
@@ -116,6 +117,33 @@ def generate_documents(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Génération impossible : {exc}") from exc
     save_generated_documents(int(user["id"]), int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
     return {"cover_letter_text": letter, "adapted_cv_text": adapted}
+
+
+class DocumentPdfRequest(BaseModel):
+    kind: Literal["letter", "cv"]
+    # The text on screen, saved or not.
+    text: str = Field(min_length=1, max_length=30_000)
+
+
+@router.post("/results/{result_id}/documents/pdf")
+def download_document(
+    result_id: int,
+    body: DocumentPdfRequest,
+    user: dict[str, Any] = Depends(current_user),
+) -> Response:
+    """Same PDF as the one attached to the automatic application."""
+    result, cv_text, profile = _load(user, result_id)
+    filename, content, mime = application_document(
+        body.kind,
+        body.text,
+        job=dict(result.get("job") or {}),
+        match=dict(result.get("match") or {}),
+        user_profile=profile,
+        original_cv=cv_text,
+    )
+    return Response(
+        content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 @router.post("/results/{result_id}/apply")

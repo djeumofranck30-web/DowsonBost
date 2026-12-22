@@ -21,7 +21,7 @@ export function StatusSelect({ resultId, status, notes, invalidate = [] }: Props
         ? post("/applications", { result_id: resultId, channel: "manual", status: next })
         : patch(`/applications/${resultId}`, { status: next, notes }),
     onSuccess: () => {
-      for (const key of [["workspace"], ["applications"], ["control-center"], ...invalidate]) {
+      for (const key of [["workspace"], ["applications"], ["control-center"], ["today"], ...invalidate]) {
         queryClient.invalidateQueries({ queryKey: key });
       }
     },

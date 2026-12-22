@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from xml.etree import ElementTree as ET
 
 from constants import MIN_CV_TEXT_LENGTH
 
 _W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# Word writes text boxes twice: the second copy is for old versions.
+_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+_MAX_DOCX_XML_BYTES = 20 * 1024 * 1024
 
 
 def detect_document_kind(data: bytes, filename: str = "") -> str:
@@ -42,20 +46,51 @@ def _zip_has_word_document(data: bytes) -> bool:
         return False
 
 
+def _collect_paragraphs(node: ET.Element, lines: list[str]) -> None:
+    """Append one line per paragraph; text boxes inside a paragraph get their own lines."""
+    if node.tag == _FALLBACK:
+        return
+    if node.tag == f"{_W_NS}p":
+        lines.append("")
+        own, boxes = len(lines) - 1, []
+
+        def walk(element: ET.Element) -> None:
+            for child in element:
+                if child.tag == _FALLBACK:
+                    continue
+                if child.tag == f"{_W_NS}p":
+                    boxes.append(child)
+                elif child.tag == f"{_W_NS}t":
+                    lines[own] += child.text or ""
+                elif child.tag in (f"{_W_NS}tab", f"{_W_NS}br"):
+                    lines[own] += " " if child.tag.endswith("tab") else "\n"
+                else:
+                    walk(child)
+
+        walk(node)
+        for box in boxes:
+            _collect_paragraphs(box, lines)
+        return
+    for child in node:
+        _collect_paragraphs(child, lines)
+
+
 def extract_docx_text(data: bytes) -> str:
     """Read paragraph text from a Word .docx (Office Open XML)."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            xml = archive.read("word/document.xml")
-    except (KeyError, OSError, zipfile.BadZipFile) as exc:
+            # Name and contact details are often in the page header.
+            headers = sorted(n for n in archive.namelist() if re.fullmatch(r"word/header\d*\.xml", n))
+            names = [*headers, "word/document.xml"]
+            if sum(archive.getinfo(name).file_size for name in names) > _MAX_DOCX_XML_BYTES:
+                raise RuntimeError("Fichier DOCX trop volumineux.")
+            roots = [ET.fromstring(archive.read(name)) for name in names]
+    except (KeyError, OSError, zipfile.BadZipFile, ET.ParseError) as exc:
         raise RuntimeError("Fichier DOCX illisible.") from exc
-    root = ET.fromstring(xml)
     paragraphs: list[str] = []
-    for paragraph in root.iter(f"{_W_NS}p"):
-        parts = [node.text or "" for node in paragraph.iter(f"{_W_NS}t")]
-        line = "".join(parts).strip()
-        if line:
-            paragraphs.append(line)
+    for root in roots:
+        _collect_paragraphs(root, paragraphs)
+    paragraphs = list(filter(None, (line.strip() for line in paragraphs)))
     from cv_layout import normalize_extracted_cv_text
 
     return normalize_extracted_cv_text("\n".join(paragraphs))

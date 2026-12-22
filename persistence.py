@@ -29,6 +29,9 @@ APPLICATION_METHODS = (
 )
 
 _APPLIED_HISTORY_STATUSES = ("applied", "interview", "offer")
+# The candidate has dealt with these offers: applied, refused or not interested.
+HANDLED_STATUSES = (*_APPLIED_HISTORY_STATUSES, "rejected", "archived")
+HOME_OFFER_DAYS = 14
 FOLLOWUP_AFTER_DAYS = 7
 _COMPANY_STOPWORDS = {
     "sas",
@@ -981,6 +984,7 @@ def _job_preview_from_row(row: Any) -> dict[str, Any]:
         "published_at": row["job_published_at"] or "",
         "contract_type": row["job_contract_type"] or "",
         "inferred_contract": row["job_inferred_contract"] or "",
+        "already_seen": bool(row["job_already_seen"]),
     }
     if "job_listing_kind" in keys:
         preview["listing_kind"] = str(row["job_listing_kind"] or "")
@@ -1032,6 +1036,7 @@ def _analysis_result_select_preview_sql() -> str:
         {_sql_json_text(job, "published_at")} AS job_published_at,
         {_sql_json_text(job, "contract_type")} AS job_contract_type,
         {_sql_json_text(job, "inferred_contract")} AS job_inferred_contract,
+        {_sql_json_text(job, "already_seen")} AS job_already_seen,
         {_sql_json_text(job, "listing_kind")} AS job_listing_kind,
         {_sql_json_text(job, "apply_url")} AS job_apply_url,
         {_sql_json_text(job, "company_url")} AS job_company_url,
@@ -1075,6 +1080,8 @@ def save_analysis(
     """Persist a completed analysis and its job results. Returns analysis id."""
     init_persistence_tables()
     created_at = utc_now_iso()
+    seen = SeenOffers(user_id)
+    to_apply = SeenOffers(user_id, ("saved",))
     with connect() as conn:
         cur = conn.execute(
             adapt_sql(
@@ -1123,8 +1130,11 @@ def save_analysis(
 
         rows = []
         for entry in analysis.get("results", []):
-            job = entry.get("job") or {}
+            job = dict(entry.get("job") or {})
             match = entry.get("match") or {}
+            job.pop("already_seen", None)
+            if job in seen:
+                job["already_seen"] = 1
             rows.append(
                 (
                     analysis_id,
@@ -1133,7 +1143,7 @@ def save_analysis(
                     _json_dumps(job),
                     _json_dumps(match),
                     int(match.get("score_correspondance", 0)),
-                    "new",
+                    "saved" if job in to_apply else "new",
                     created_at,
                 )
             )
@@ -1545,11 +1555,15 @@ def list_dashboard_results(
     max_score: int = 100,
     company_query: str = "",
     sort_by: str = "score_desc",
+    since_iso: str = "",
     limit: int = 200,
 ) -> list[dict[str, Any]]:
     init_persistence_tables()
     clauses = ["ar.user_id = ?", "ar.score >= ?", "ar.score <= ?"]
     params: list[Any] = [user_id, min_score, max_score]
+    if since_iso:
+        clauses.append("a.created_at >= ?")
+        params.append(since_iso)
     if analysis_id is not None:
         clauses.append("ar.analysis_id = ?")
         params.append(analysis_id)
@@ -2428,19 +2442,53 @@ def offer_identity(job: dict[str, Any]) -> str:
     return "|".join(" ".join(part.lower().split()) for part in parts)
 
 
-def list_seen_offers(user_id: int) -> tuple[set[str], set[str]]:
-    """(links, identities) of every offer already in one of the candidate's analyses."""
+class SeenOffers:
+    """Offers already in the candidate's analyses, whatever their link: ``job in seen``.
+
+    ``statuses`` keeps only the offers given one of these application statuses.
+    """
+
+    def __init__(self, user_id: int, statuses: tuple[str, ...] = ()) -> None:
+        self._urls, self._identities = _list_seen_offers(user_id, statuses)
+
+    def __contains__(self, job: dict[str, Any]) -> bool:
+        return str(job.get("url") or "").strip() in self._urls or offer_identity(job) in self._identities
+
+    def add(self, job: dict[str, Any]) -> None:
+        self._identities.add(offer_identity(job))
+
+
+def _list_seen_offers(user_id: int, statuses: tuple[str, ...]) -> tuple[set[str], set[str]]:
     init_persistence_tables()
     fields = ("url", "title", "company", "location")
     columns = ", ".join(f"{_sql_json_text('job_json', field)} AS {field}" for field in fields)
+    only = f" AND application_status IN ({', '.join('?' for _ in statuses)})" if statuses else ""
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql(f"SELECT {columns} FROM analysis_results WHERE user_id = ?"),
-            (user_id,),
+            adapt_sql(f"SELECT {columns} FROM analysis_results WHERE user_id = ?{only}"),
+            (user_id, *statuses),
         ).fetchall()
     seen = [{field: row[field] for field in fields} for row in rows]
     urls = {str(job["url"]).strip() for job in seen if job["url"]}
-    return urls, {offer_identity(job) for job in seen}
+    # An offer without title nor company cannot be recognised.
+    return urls, {offer_identity(job) for job in seen if job["title"] or job["company"]}
+
+
+def best_open_offers(user_id: int, *, limit: int = 5) -> list[dict[str, Any]]:
+    """Best recent offers the candidate has not dealt with, each once."""
+    since = datetime.now(timezone.utc) - timedelta(days=HOME_OFFER_DAYS)
+    done = SeenOffers(user_id, HANDLED_STATUSES)
+    best: list[dict[str, Any]] = []
+    for row in list_dashboard_results(
+        user_id, since_iso=since.replace(microsecond=0).isoformat(), limit=200
+    ):
+        if row["job"] in done:
+            continue
+        done.add(row["job"])
+        best.append(row)
+        if len(best) == limit:
+            break
+    return best
 
 
 def delete_analysis(user_id: int, analysis_id: int) -> None:
@@ -2459,7 +2507,7 @@ def get_high_score_results_since(
     since_iso: str | None,
 ) -> list[dict[str, Any]]:
     init_persistence_tables()
-    clauses = ["ar.user_id = ?", "ar.score >= ?"]
+    clauses = ["ar.user_id = ?", "ar.score >= ?", "ar.application_status <> 'archived'"]
     params: list[Any] = [user_id, min_score]
     if since_iso:
         clauses.append("a.created_at > ?")

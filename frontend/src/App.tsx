@@ -7,7 +7,6 @@ import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { HistoryPage } from "./pages/HistoryPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -40,7 +39,7 @@ export function App() {
         <Route path="analyse" element={<AnalysisPage />} />
         <Route path="analyse/:id" element={<AnalysisResultsPage />} />
         <Route path="candidatures" element={<ApplicationsPage />} />
-        <Route path="historique" element={<HistoryPage />} />
+        <Route path="historique" element={<Navigate to="/" replace />} />
         <Route path="support" element={<SupportPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -221,3 +221,7 @@ a.btn { text-decoration: none; display: inline-block; }
   .links { column-gap: .8rem; }
   .links .job-status { width: 116px; }
 }
+
+.job-dismissed { flex-direction: row; justify-content: space-between; align-items: center; font-size: .9rem; }
+.app-row > .btn { align-self: center; }
+@media (max-width: 760px) { .app-row > .btn { align-self: flex-start; } }

@@ -148,6 +148,8 @@ export interface JobPreview {
   company_url?: string;
   recruiter_email?: string;
   description?: string;
+  /** Shown by an earlier analysis. */
+  already_seen?: boolean;
   [key: string]: unknown;
 }
 
@@ -201,6 +203,11 @@ export interface FollowupDraft {
   /** Known recruiter address; empty when the message can only be copied. */
   to_email: string;
   message: string;
+}
+
+export interface Today {
+  offers: DashboardResult[];
+  followups: ApplicationEntry[];
 }
 
 export interface ControlCenter {

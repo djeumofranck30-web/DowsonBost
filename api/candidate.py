@@ -28,6 +28,7 @@ from persistence import (
     analysis_to_session_dict,
     applications_csv,
     applications_needing_followup,
+    best_open_offers,
     connect_job_account,
     control_center_counts,
     count_user_applications,
@@ -52,6 +53,7 @@ from services.analysis_queue import (
     get_analysis_job,
     get_latest_analysis_job,
 )
+from services.cv_import import detect_document_kind
 from services.hunter import find_recruiter_email, hunter_configured
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 from services.support import user_support_unread
@@ -170,6 +172,17 @@ def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
             "job_accounts": [public_job_account(row) for row in list_connected_job_accounts(user_id)],
             "hunter_configured": hunter_configured(),
             "latest_job": public_analysis_job(get_latest_analysis_job(user_id)),
+        }
+
+
+@router.get("/me/today")
+def read_today(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """Home page: what is worth doing now."""
+    user_id = int(user["id"])
+    with connect():
+        return {
+            "offers": best_open_offers(user_id),
+            "followups": applications_needing_followup(user_id),
         }
 
 
@@ -565,6 +578,8 @@ def post_analysis_job_upload(
 ) -> dict[str, Any]:
     # Plain ``def`` route: the database write must not block the other requests.
     pdf_bytes = pdf.file.read(ANALYSIS_JOB_MAX_PDF_BYTES + 1) if pdf is not None else None
+    if pdf_bytes and detect_document_kind(pdf_bytes) == "unknown":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported_cv")
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
         public_user(user),

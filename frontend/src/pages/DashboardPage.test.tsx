@@ -1,0 +1,66 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../auth/AuthContext";
+import { mockApi, renderPage } from "../test/utils";
+import { DashboardPage } from "./DashboardPage";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const offer = (id: number, title: string, status = "new") => ({
+  result_id: id,
+  analysis_id: 1,
+  job: { title, company: "Acme", location: "Paris", url: "https://example.com" },
+  match: {},
+  score: 80,
+  application_status: status,
+  status_updated_at: "2026-12-01T10:00:00Z",
+  notes: "",
+});
+const analyses = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, created_at: "2026-12-20T10:00:00Z", target_job_title: `Poste ${i + 1}`, jobs_found: 3 }));
+const workspace = (rows: unknown[]) => ({ profile: { target_job_title: "Dev" }, analyses: rows, latest_job: null });
+
+function open(routes: Record<string, unknown>) {
+  const fetchMock = mockApi({ "/api/meta/options": { application_statuses: [] }, "/api/applications": { ok: true }, ...routes });
+  renderPage(
+    <AuthProvider>
+      <DashboardPage />
+    </AuthProvider>,
+  );
+  return fetchMock;
+}
+
+it("shows follow-ups, best offers and every analysis on request", async () => {
+  open({
+    "/api/me/workspace": workspace(analyses),
+    "/api/me/today": { offers: [offer(1, "Dev Python")], followups: [offer(2, "Dev Java", "applied")] },
+    "/api/results/2/followup": { to_email: "", message: "Bonjour, où en est ma candidature ?" },
+  });
+  expect(await screen.findByText("À relancer (1)")).toBeInTheDocument();
+  expect(screen.getByText("Dev Python")).toBeInTheDocument();
+
+  expect(screen.queryByText("Poste 7")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Voir les 7 analyses" }));
+  expect(screen.getByText("Poste 7")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Relancer" }));
+  expect(await screen.findByLabelText("Message de relance")).toHaveValue("Bonjour, où en est ma candidature ?");
+});
+
+it("dismisses an offer and can undo it", async () => {
+  const fetchMock = open({
+    "/api/me/workspace": workspace(analyses),
+    "/api/me/today": { offers: [offer(1, "Dev Python")], followups: [] },
+  });
+  const card = (await screen.findByText("Dev Python")).closest("article") as HTMLElement;
+  await userEvent.click(within(card).getByRole("button", { name: "Pas intéressé" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+  expect(await screen.findByRole("button", { name: "Pas intéressé" })).toBeInTheDocument();
+  const sent = fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(String(init?.body)).status);
+  expect(sent).toEqual(["archived", "new"]);
+});
+
+it("invites a new candidate to import a CV", async () => {
+  open({ "/api/me/workspace": workspace([]), "/api/me/today": { offers: [], followups: [] } });
+  expect(await screen.findByRole("link", { name: "Analyser mon CV" })).toBeInTheDocument();
+});

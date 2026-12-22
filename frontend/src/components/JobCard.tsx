@@ -1,0 +1,177 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { get, patch, post } from "../api/client";
+import type { DashboardResult, FullResult } from "../api/types";
+import { ApplyPanel } from "./ApplyPanel";
+import { StatusSelect } from "./StatusSelect";
+import { Alert, Button } from "./ui";
+import { asTextList, formatDate, scoreTone } from "../lib/format";
+
+function ScoreBadge({ score }: { score: number }) {
+  return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
+}
+
+function SubScores({ result }: { result: DashboardResult }) {
+  const m = result.match;
+  const rows: Array<[string, number]> = [
+    ["Compétences", m.score_competences],
+    ["Expérience", m.score_experiences],
+    ["Intitulé", m.score_titre],
+    ["Localisation", m.score_localisation],
+  ];
+  return (
+    <div className="subscores">
+      {rows.map(([label, value]) => (
+        <div key={label} className="subscore">
+          <span>{label}</span>
+          <div className="meter">
+            <div className={`meter-fill score-${scoreTone(value ?? 0)}`} style={{ width: `${value ?? 0}%` }} />
+          </div>
+          <span className="subscore-value">{value ?? "—"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ResultDetail({ resultId }: { resultId: number }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["result", resultId],
+    queryFn: () => get<FullResult>(`/results/${resultId}`),
+  });
+  // The analysis only scores offers; the full report is written on first opening.
+  const pending = Boolean(data?.match.details_pending);
+  const report = useQuery({
+    queryKey: ["result-analysis", resultId],
+    queryFn: () => post<FullResult>(`/results/${resultId}/analysis`),
+    enabled: pending,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  if (isLoading) return <p className="muted">Chargement…</p>;
+  if (error || !data) return <Alert>Impossible de charger le détail.</Alert>;
+  const m = (pending && report.data?.match) || data.match;
+  const sections: Array<[string, string[]]> = [
+    ["Compétences", asTextList(m.analyse_competences)],
+    ["Expérience", asTextList(m.analyse_experiences)],
+    ["Mots-clés absents de votre CV", asTextList(m.mots_cles_manquants)],
+    ["Modifications conseillées pour le CV", asTextList(m.modifications_cv)],
+    ["Conseils", asTextList(m.conseils)],
+  ];
+  const description = typeof data.job.description === "string" ? data.job.description : "";
+  return (
+    <div className="detail stack">
+      <SubScores result={data} />
+      {m.synthese_ats ? <p>{m.synthese_ats}</p> : null}
+      {m.titre_cv_recommande ? (
+        <p>
+          <strong>Titre de CV conseillé :</strong> {m.titre_cv_recommande}
+        </p>
+      ) : null}
+      {pending && report.isFetching ? <p className="muted">Rédaction de l'analyse détaillée…</p> : null}
+      {pending && report.error ? (
+        <div className="stack">
+          <Alert>{report.error instanceof Error ? report.error.message : "Analyse détaillée indisponible."}</Alert>
+          <Button type="button" variant="secondary" onClick={() => report.refetch()} disabled={report.isFetching}>
+            Réessayer
+          </Button>
+        </div>
+      ) : null}
+      {sections
+        .filter(([, items]) => items.length > 0)
+        .map(([title, items]) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <ul>
+              {items.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      {description ? (
+        <details>
+          <summary>Description de l'offre</summary>
+          <p className="pre">{description}</p>
+        </details>
+      ) : null}
+      {data.job.recruiter_email ? <p className="muted small">Recruteur : {data.job.recruiter_email}</p> : null}
+      <ApplyPanel result={data} />
+    </div>
+  );
+}
+
+/** One offer: score, link, status, and the full analysis on demand. */
+export function JobCard({ result }: { result: DashboardResult }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const dismiss = useMutation({
+    mutationFn: (hide: boolean) =>
+      patch(`/applications/${result.result_id}`, {
+        status: hide ? "archived" : result.application_status,
+        notes: result.notes,
+      }),
+    onSuccess: (_, hide) => {
+      setDismissed(hide);
+      // The lists themselves are kept, so that the choice can be undone here.
+      queryClient.invalidateQueries({ queryKey: ["analysis-results"], refetchType: "none" });
+      queryClient.invalidateQueries({ queryKey: ["today"], refetchType: "none" });
+    },
+  });
+  const canDismiss = ["new", "saved"].includes(result.application_status);
+  const job = result.job;
+  const link = job.apply_url || job.url;
+  if (dismissed) {
+    return (
+      <article className="job job-dismissed">
+        <span className="muted">« {job.title || "Offre"} » ne vous sera plus proposée.</span>
+        <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
+          Annuler
+        </button>
+      </article>
+    );
+  }
+  return (
+    <article className="job">
+      <div className="job-head">
+        <ScoreBadge score={result.score} />
+        <div className="job-main">
+          <h3>{job.title || "Offre sans titre"}</h3>
+          <p className="muted">
+            {[job.company, job.location, job.contract_type || job.inferred_contract, job.source]
+              .filter(Boolean)
+              .join(" · ")}
+            {job.published_at ? ` · publiée le ${formatDate(job.published_at, false)}` : ""}
+          </p>
+        </div>
+      </div>
+      <div className="row links">
+        <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? "Masquer l'analyse" : "Voir l'analyse"}
+        </button>
+        {link ? (
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            Voir l'offre
+          </a>
+        ) : null}
+        {canDismiss ? (
+          <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
+            Pas intéressé
+          </button>
+        ) : null}
+        <div className="job-status">
+          <StatusSelect
+            resultId={result.result_id}
+            status={result.application_status}
+            notes={result.notes}
+            invalidate={[["analysis-results", result.analysis_id]]}
+          />
+        </div>
+      </div>
+      <Alert>{dismiss.error instanceof Error ? dismiss.error.message : ""}</Alert>
+      {open ? <ResultDetail resultId={result.result_id} /> : null}
+    </article>
+  );
+}

@@ -34,9 +34,9 @@ function json(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
-function setup() {
+function setup(results = RESULTS) {
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
-    if (url.startsWith("/api/analyses/7/dashboard")) return json({ results: RESULTS });
+    if (url.startsWith("/api/analyses/7/dashboard")) return json({ results });
     if (url === "/api/meta/options") return json(OPTIONS);
     if (url === "/api/apply/readiness") return json({ hunter: true, email: true, llm: true, ready: true, missing: [] });
     if (url === "/api/results/1") return json({ ...RESULTS[0], match: { ...RESULTS[0].match, details_pending: true } });
@@ -112,4 +112,41 @@ it("keeps the generated letter when the offer is closed and opened again", async
   await userEvent.click(within(card).getByText("Masquer l'analyse"));
   await userEvent.click(within(card).getByText("Voir l'analyse"));
   expect(within(card).getByLabelText("Lettre de motivation")).toHaveValue("Ma lettre");
+});
+
+it("folds offers already seen or dismissed until asked", async () => {
+  const seen = { ...result(3, "Déjà vue", "Initech", 90), job: { ...result(3, "Déjà vue", "Initech", 90).job, already_seen: true } };
+  const kept = { ...seen, result_id: 5, application_status: "saved", job: { ...seen.job, title: "À postuler" } };
+  setup([...RESULTS, seen, kept, result(4, "Écartée", "Hooli", 88, "archived")]);
+  expect(await screen.findByText("Dev Python")).toBeInTheDocument();
+  expect(screen.getByText("À postuler")).toBeInTheDocument();
+  expect(screen.queryByText("Déjà vue")).toBeNull();
+  expect(screen.queryByText("Écartée")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Voir aussi les offres déjà vues ou écartées (2)" }));
+  expect(screen.getByText("Déjà vue")).toBeInTheDocument();
+  expect(screen.getByText("Écartée")).toBeInTheDocument();
+});
+
+it("downloads the letter as it is on screen", async () => {
+  const fetchMock = setup();
+  const answer = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url === "/api/results/2") return json({ ...RESULTS[1], cover_letter_text: "Ma lettre", adapted_cv_text: "Mon CV" });
+    if (url === "/api/results/2/documents/pdf")
+      return new Response("%PDF", { headers: { "Content-Disposition": 'attachment; filename="lettre_dev.pdf"' } });
+    return answer(url, init);
+  });
+  const names: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  URL.createObjectURL = () => "blob:x";
+  const card = (await screen.findByText("Dev Java")).closest("article") as HTMLElement;
+  await userEvent.click(within(card).getByText("Voir l'analyse"));
+  await userEvent.type(await within(card).findByLabelText("Lettre de motivation"), " relue");
+  await userEvent.click(within(card).getByRole("button", { name: "Télécharger en PDF : Lettre de motivation" }));
+
+  await vi.waitFor(() => expect(names).toEqual(["lettre_dev.pdf"]));
+  const call = fetchMock.mock.calls.find(([url]) => url === "/api/results/2/documents/pdf");
+  expect(JSON.parse(call![1]!.body as string)).toEqual({ kind: "letter", text: "Ma lettre relue" });
 });

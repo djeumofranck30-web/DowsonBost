@@ -92,8 +92,8 @@ export function AnalysisPage() {
     event.preventDefault();
     setFormError("");
     if (source === "upload") {
-      if (!file) return setFormError("Choisissez votre CV au format PDF.");
-      if (file.size > maxPdfMb * 1024 * 1024) return setFormError(`Le PDF dépasse ${maxPdfMb} Mo.`);
+      if (!file) return setFormError("Choisissez votre CV (PDF ou Word).");
+      if (file.size > maxPdfMb * 1024 * 1024) return setFormError(`Le fichier dépasse ${maxPdfMb} Mo.`);
     }
     launch.mutate();
   }
@@ -101,9 +101,11 @@ export function AnalysisPage() {
   const running = job && ACTIVE.has(job.status);
   const launchError =
     launch.error instanceof ApiError && launch.error.message === "missing_cv"
-      ? "CV manquant : importez un PDF."
+      ? "CV manquant : importez votre CV."
       : launch.error instanceof ApiError && launch.error.message === "pdf_too_large"
-        ? "Le PDF est trop volumineux."
+        ? "Le fichier est trop volumineux."
+        : launch.error instanceof ApiError && launch.error.message === "unsupported_cv"
+          ? "Format non reconnu : utilisez un PDF ou un fichier Word .docx."
         : launch.error instanceof Error
           ? launch.error.message
           : "";
@@ -145,11 +147,11 @@ export function AnalysisPage() {
             ) : null}
 
             {source === "upload" ? (
-              <Field label="CV au format PDF" hint={`${maxPdfMb} Mo maximum`}>
+              <Field label="CV (PDF ou Word)" hint={`Fichier .pdf ou .docx, ${maxPdfMb} Mo maximum`}>
                 <input
                   className="input"
                   type="file"
-                  accept="application/pdf,.pdf"
+                  accept=".pdf,.docx"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 />
               </Field>
