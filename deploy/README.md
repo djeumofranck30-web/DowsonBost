@@ -15,6 +15,9 @@ Deux montages possibles :
 - **Base chez Neon** (`docker-compose.neon.yml`) : le serveur fait tourner
   l'interface et l'API, la base est hébergée par Neon. Suivez les étapes 1 et 2,
   puis la section [Base Neon](#base-neon).
+- **Démarrage gratuit, sans serveur** (`render.yaml`) : tout sur un service
+  gratuit Render, la base chez Neon. Voir
+  [Démarrage gratuit : Render + Neon](#démarrage-gratuit--render--neon).
 
 ## Ce qui tourne
 
@@ -213,6 +216,43 @@ Pour restaurer une copie dans une base Neon vide :
 gunzip -c backups/dowsonbost-AAAA-MM-JJ_HHMM.sql.gz \
   | docker run --rm -i postgres:17-alpine psql "ADRESSE_NEON"
 ```
+
+## Démarrage gratuit : Render + Neon
+
+Pour commencer sans payer et sans carte bancaire : un seul service gratuit sur
+[Render](https://render.com/docs/free) fait tourner l'interface, l'API, les analyses
+et les alertes (`Dockerfile.render`, `scripts/run_single_service.py`), et la base est
+sur Neon (gratuit). La configuration est dans `render.yaml`.
+
+Limites du gratuit, à connaître :
+
+- 512 Mo de mémoire (DowsonBost en utilise environ 170 Mo au plus fort) et une
+  petite part de processeur : la connexion prend 2 à 5 secondes, une analyse est
+  plus lente que sur un VPS.
+- Le service s'endort après 15 minutes sans visite et met environ une minute à se
+  réveiller. Le workflow `.github/workflows/keep-awake.yml` le visite toutes les
+  10 minutes dès que la variable GitHub `KEEP_AWAKE_URL` est remplie (750 heures
+  gratuites par mois, assez pour un service allumé en permanence).
+- Les ports SMTP sont bloqués : les e-mails passent par l'API HTTPS de Brevo
+  (`BREVO_API_KEY`, gratuit sans carte).
+- Pas de disque permanent : tout est dans Neon (photos comprises), rien ne se perd.
+
+Étapes :
+
+1. Créer la base Neon (section « Base Neon », N1). Pour y copier les anciennes
+   données sans rien installer : secrets GitHub `OLD_DATABASE_URL` et
+   `NEON_DATABASE_URL`, puis **Actions → Copy the old data to Neon (once) → Run
+   workflow** (`.github/workflows/migrate-to-neon.yml`, qui lance N3).
+2. Sur Render : **New → Blueprint**, choisir ce dépôt. Render lit `render.yaml`
+   et demande les valeurs marquées `sync: false`. Collez-les **sans**
+   apostrophes : contrairement au fichier `.env`, Render garde les `$` tels quels
+   et prendrait les apostrophes pour une partie du mot de passe.
+3. Une fois en ligne, mettre l'adresse `https://….onrender.com` dans
+   `APP_BASE_URL` (Render) et dans la variable GitHub `KEEP_AWAKE_URL`.
+
+Passer ensuite sur un VPS (OVH) : suivre « Base Neon », N2 et N4, avec la même
+`DATABASE_URL`. Les données restent dans Neon, rien à copier. Puis vider
+`KEEP_AWAKE_URL` et supprimer le service Render.
 
 ## Après la bascule
 

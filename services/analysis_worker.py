@@ -215,6 +215,8 @@ _wake_event = threading.Event()
 
 def wake_analysis_worker() -> None:
     """Tell the worker a ticket is waiting (best effort; it also polls)."""
+    # Same process (single-service hosting such as Render): wake the loop directly.
+    _wake_event.set()
     url = os.getenv("ANALYSIS_WORKER_WAKE_URL", "").strip()
     if not url:
         return

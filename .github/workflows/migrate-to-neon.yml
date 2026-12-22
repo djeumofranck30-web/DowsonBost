@@ -1,0 +1,37 @@
+name: Copy the old data to Neon (once)
+
+# Runs deploy/migrate_to_neon.sh on a GitHub machine, so nothing has to be
+# installed on your PC. Started by hand: Actions → this workflow → Run workflow.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   OLD_DATABASE_URL   old base (Supabase « Session pooler », port 5432, password included)
+#   NEON_DATABASE_URL  new Neon base (direct address, without « -pooler »)
+# The Neon base must be empty: the script stops otherwise and overwrites nothing.
+# The export stays on the GitHub machine, which is deleted at the end of the run;
+# it is never uploaded or printed in the logs.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the data
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          if [ -z "$SOURCE_DATABASE_URL" ] || [ -z "$DATABASE_URL" ]; then
+            echo "Ajoutez les secrets OLD_DATABASE_URL et NEON_DATABASE_URL avant de lancer." >&2
+            exit 1
+          fi
+          sh deploy/migrate_to_neon.sh
+      - name: Delete the export
+        if: always()
+        run: rm -rf backups

@@ -1,0 +1,63 @@
+"""One web service for the interface and the API (free hosting such as Render).
+
+On a VPS, Caddy does this routing (deploy/Caddyfile). Here a small ASGI wrapper
+does the same so a single container answers on a single port:
+
+- ``/dashboard*`` and ``/api/admin/*`` go to the API unchanged;
+- ``/api/...`` goes to the API without the ``/api`` prefix;
+- everything else is the React build, with ``index.html`` for unknown paths.
+"""
+
+from __future__ import annotations
+
+import mimetypes
+from pathlib import Path
+from typing import Any
+
+from starlette.responses import FileResponse, RedirectResponse, Response
+
+ASSETS_CACHE = "public, max-age=31536000, immutable"
+
+
+def _goes_to_api_unchanged(path: str) -> bool:
+    return path == "/dashboard" or path.startswith(("/dashboard/", "/api/admin/")) or path == "/api/admin"
+
+
+class SingleHostApp:
+    def __init__(self, api: Any, static_dir: Path) -> None:
+        self.api = api
+        self.static_dir = Path(static_dir).resolve()
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] not in ("http", "websocket"):
+            await self.api(scope, receive, send)  # lifespan: API startup and shutdown
+            return
+        path = scope.get("path") or "/"
+        if _goes_to_api_unchanged(path):
+            await self.api(scope, receive, send)
+            return
+        if path == "/api" or path.startswith("/api/"):
+            inner = path[len("/api"):] or "/"
+            child = dict(scope)
+            child["path"] = inner
+            child["raw_path"] = inner.encode("utf-8")
+            await self.api(child, receive, send)
+            return
+        response = self._static_response(path, scope.get("method", "GET"))
+        await response(scope, receive, send)
+
+    def _static_response(self, path: str, method: str) -> Response:
+        if method not in ("GET", "HEAD"):
+            return Response(status_code=405)
+        # Old links from the transition period (/app/...) keep working.
+        if path == "/app" or path.startswith("/app/"):
+            return RedirectResponse(path[len("/app"):] or "/", status_code=301)
+        candidate = (self.static_dir / path.lstrip("/")).resolve()
+        if candidate.is_file() and candidate.is_relative_to(self.static_dir):
+            headers = {"Cache-Control": ASSETS_CACHE} if path.startswith("/assets/") else {"Cache-Control": "no-cache"}
+            media_type = mimetypes.guess_type(candidate.name)[0]
+            return FileResponse(candidate, headers=headers, media_type=media_type)
+        index = self.static_dir / "index.html"
+        if not index.is_file():
+            return Response("Interface introuvable : lancez « npm run build » dans frontend/.", status_code=404)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"}, media_type="text/html")
