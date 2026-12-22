@@ -112,7 +112,7 @@ export function CompanyFields({ value, onChange }: Props) {
           <TextInput value={value.vat_number} onChange={(e) => set({ vat_number: e.target.value })} />
         </Field>
         <Field label={t("Site internet (facultatif)")}>
-          <TextInput placeholder="www.exemple.fr" value={value.website} onChange={(e) => set({ website: e.target.value })} />
+          <TextInput value={value.website} onChange={(e) => set({ website: e.target.value })} />
         </Field>
       </div>
       <Field label={t("Présentation (facultatif)")} hint={t("Affichée aux candidats avec vos offres.")}>

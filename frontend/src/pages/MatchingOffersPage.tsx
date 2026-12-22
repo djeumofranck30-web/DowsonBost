@@ -48,7 +48,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       return queryClient.invalidateQueries({ queryKey: ["company-offers"] });
     },
   });
-  const applied = apply.isSuccess || Boolean(offer.application_status);
+  const applied = Boolean(offer.application_status);
   const { company } = offer;
   return (
     <article className="job">

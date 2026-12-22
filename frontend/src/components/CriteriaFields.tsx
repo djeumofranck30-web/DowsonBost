@@ -184,7 +184,6 @@ export function AtsFields({ value, onChange }: Props) {
             min={0}
             max={40}
             value={value.min_experience_years || ""}
-            placeholder="0"
             onChange={(e) => onChange({ min_experience_years: Number(e.target.value) || 0 })}
           />
         </Field>
