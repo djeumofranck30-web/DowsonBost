@@ -7,10 +7,9 @@ import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { useAuth } from "../auth/AuthContext";
 
 const NAV = [
-  { to: "/", label: "Tableau de bord", end: true },
+  { to: "/", label: "Accueil", end: true },
   { to: "/analyse", label: "Analyse de CV" },
   { to: "/candidatures", label: "Candidatures" },
-  { to: "/historique", label: "Historique" },
   { to: "/alertes", label: "Alertes" },
   { to: "/support", label: "Support" },
   { to: "/profil", label: "Profil" },

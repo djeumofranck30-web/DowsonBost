@@ -3219,6 +3219,35 @@ def letter_pdf_filename(job: dict[str, Any] | None = None) -> str:
     return f"lettre_{title}.pdf"
 
 
+def application_document(
+    kind: str,
+    text: str,
+    *,
+    job: dict[str, Any] | None = None,
+    match: dict[str, Any] | None = None,
+    user_profile: dict[str, Any] | None = None,
+    original_cv: str = "",
+) -> tuple[str, bytes, str]:
+    """(file name, PDF, type) of the ``letter`` or the adapted ``cv``."""
+    job = job or {}
+    match = match or {}
+    user_profile = user_profile or {}
+    family = detect_job_family(job, match)
+    if kind == "letter":
+        pdf = render_cover_letter_pdf(
+            text, job=job, match=match, user_profile=user_profile, family=family
+        )
+        return letter_pdf_filename(job), pdf, "application/pdf"
+    pdf = render_adapted_cv_pdf(
+        cv_text_for_candidate(text),
+        job=job,
+        match=match,
+        user_profile=user_profile,
+        original_cv=original_cv,
+    )
+    return cv_pdf_filename(job, family), pdf, "application/pdf"
+
+
 def application_document_attachments(
     letter: str,
     adapted: str,
@@ -3229,26 +3258,9 @@ def application_document_attachments(
     original_cv: str = "",
 ) -> list[tuple[str, bytes, str]]:
     """PDF attachments for recruiter / candidate e-mails."""
-    job = job or {}
-    match = match or {}
-    user_profile = user_profile or {}
-    family = detect_job_family(job, match)
-    clean_cv = cv_text_for_candidate(adapted)
-    cv_pdf = render_adapted_cv_pdf(
-        clean_cv,
-        job=job,
-        match=match,
-        user_profile=user_profile,
-        original_cv=original_cv,
-    )
-    letter_pdf = render_cover_letter_pdf(
-        letter,
-        job=job,
-        match=match,
-        user_profile=user_profile,
-        family=family,
-    )
     return [
-        (cv_pdf_filename(job, family), cv_pdf, "application/pdf"),
-        (letter_pdf_filename(job), letter_pdf, "application/pdf"),
+        application_document(
+            kind, text, job=job, match=match, user_profile=user_profile, original_cv=original_cv
+        )
+        for kind, text in (("cv", adapted), ("letter", letter))
     ]

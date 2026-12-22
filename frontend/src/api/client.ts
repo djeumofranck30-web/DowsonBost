@@ -44,8 +44,8 @@ export function errorMessage(body: unknown, fallback: string): string {
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json", "X-DowsonBost-Lang": language };
+async function request(method: Method, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = { "X-DowsonBost-Lang": language };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload: BodyInit | undefined;
@@ -57,23 +57,28 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
   }
 
   const response = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
-  const text = await response.text();
-  let data: unknown = null;
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
-  }
   if (!response.ok) {
     if (response.status === 401 && token) {
       setToken(null);
       window.dispatchEvent(new Event("dowsonbost:logout"));
     }
-    throw new ApiError(response.status, errorMessage(data, `Erreur ${response.status}`));
+    throw new ApiError(response.status, errorMessage(await readBody(response), `Erreur ${response.status}`));
   }
-  return data as T;
+  return response;
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  return (await readBody(await request(method, path, body))) as T;
 }
 
 export const get = <T>(path: string) => api<T>("GET", path);
@@ -84,11 +89,17 @@ export const del = <T>(path: string) => api<T>("DELETE", path);
 
 /** Binary resource (e.g. the profile photo), or null when the server has none (404). */
 export async function getBlob(path: string): Promise<Blob | null> {
-  const headers: Record<string, string> = { "X-DowsonBost-Lang": language };
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${API_BASE}${path}`, { headers });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new ApiError(response.status, `Erreur ${response.status}`);
-  return response.blob();
+  try {
+    return await (await request("GET", path)).blob();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** File built by the server, with the name it gives. */
+export async function postForFile(path: string, body: unknown): Promise<{ blob: Blob; filename: string }> {
+  const response = await request("POST", path, body);
+  const filename = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  return { blob: await response.blob(), filename: filename ?? "document.pdf" };
 }

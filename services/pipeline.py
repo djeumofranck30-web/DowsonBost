@@ -40,6 +40,7 @@ from constants import (
     PARALLEL_MATCH_MAX_WORKERS,
     TOP_MATCHING_JOBS,
 )
+from persistence import HANDLED_STATUSES, SeenOffers
 from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
 from services.application import (
@@ -452,6 +453,13 @@ def run_cv_analysis_pipeline(
         cv_profile=criteria,
         min_keep=0,
     )
+    if user_id and jobs:
+        handled = SeenOffers(int(user_id), HANDLED_STATUSES)
+        jobs = [job for job in jobs if job not in handled]
+        if not jobs:
+            # First, because the interface shows the first warning of a run without result.
+            notices.insert(0, {"level": "warning", "text": t("pipeline.all_handled")})
+            return None, notices
     _report_progress(
         progress,
         58,

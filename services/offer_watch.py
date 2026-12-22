@@ -18,12 +18,11 @@ from job_filters import apply_strict_job_filters, normalize_job_max_age_days
 from observability import get_logger
 from persistence import (
     claim_offer_watch,
+    SeenOffers,
     delete_analysis,
     get_active_cv_document,
     get_users_due_for_offer_watch,
-    list_seen_offers,
     log_scheduled_run,
-    offer_identity,
     save_analysis,
 )
 from services.ai_cache import load_ai_answers
@@ -38,14 +37,12 @@ TRIGGER = "watch"
 
 def _unseen(user_id: int, jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Offers not in any analysis yet, each once even if several boards list it."""
-    urls, identities = list_seen_offers(user_id)
+    seen = SeenOffers(user_id)
     fresh: list[dict[str, Any]] = []
     for job in jobs:
-        url = str(job.get("url") or "").strip()
-        identity = offer_identity(job)
-        if (url and url in urls) or identity in identities:
+        if job in seen:
             continue
-        identities.add(identity)
+        seen.add(job)
         fresh.append(job)
     return fresh
 

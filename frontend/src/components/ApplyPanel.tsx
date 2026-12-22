@@ -1,8 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { get, post } from "../api/client";
+import { get, post, postForFile } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult } from "../api/types";
+import { downloadBlob } from "../lib/download";
 import { Alert, Button, TextArea } from "./ui";
+
+/** One generated document: folded text to reread, and its PDF. */
+function DocumentEditor(props: {
+  title: string;
+  kind: "letter" | "cv";
+  resultId: number;
+  open?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { title, kind, resultId, open, value, onChange } = props;
+  const pdf = useMutation({
+    mutationFn: () => postForFile(`/results/${resultId}/documents/pdf`, { kind, text: value }),
+    onSuccess: ({ filename, blob }) => downloadBlob(filename, blob),
+  });
+  return (
+    <details open={open}>
+      <summary>{title}</summary>
+      <TextArea aria-label={title} rows={10} value={value} onChange={(e) => onChange(e.target.value)} />
+      <button
+        type="button"
+        className="link-button"
+        disabled={pdf.isPending || !value.trim()}
+        onClick={() => pdf.mutate()}
+        aria-label={`Télécharger en PDF : ${title}`}
+      >
+        {pdf.isPending ? "Préparation du PDF…" : "Télécharger en PDF"}
+      </button>
+      <Alert>{pdf.error instanceof Error ? pdf.error.message : ""}</Alert>
+    </details>
+  );
+}
 
 /** Cover letter, adapted CV and the automatic e-mail application for one offer. */
 export function ApplyPanel({ result }: { result: FullResult }) {
@@ -18,7 +51,7 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   const hasDocuments = Boolean(letter.trim() || adapted.trim());
 
   const refresh = () => {
-    for (const key of [["result", result.result_id], ["analysis-results", result.analysis_id], ["applications"], ["workspace"], ["control-center"]]) {
+    for (const key of [["result", result.result_id], ["analysis-results", result.analysis_id], ["applications"], ["workspace"], ["control-center"], ["today"]]) {
       queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -82,14 +115,8 @@ export function ApplyPanel({ result }: { result: FullResult }) {
         </div>
       ) : (
         <>
-          <details open>
-            <summary>Lettre de motivation</summary>
-            <TextArea aria-label="Lettre de motivation" rows={10} value={letter} onChange={(e) => setLetter(e.target.value)} />
-          </details>
-          <details>
-            <summary>CV adapté à l'offre</summary>
-            <TextArea aria-label="CV adapté à l'offre" rows={10} value={adapted} onChange={(e) => setAdapted(e.target.value)} />
-          </details>
+          <DocumentEditor title="Lettre de motivation" kind="letter" resultId={result.result_id} open value={letter} onChange={setLetter} />
+          <DocumentEditor title="CV adapté à l'offre" kind="cv" resultId={result.result_id} value={adapted} onChange={setAdapted} />
           <div className="row">
             <Button type="button" variant="secondary" busy={saveDocs.isPending} onClick={() => saveDocs.mutate()}>
               Enregistrer mes modifications

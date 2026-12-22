@@ -30,7 +30,7 @@ _STATUS_LABELS = {
     "interview": "Entretien",
     "offer": "Offre",
     "rejected": "Refusé",
-    "archived": "Archivé",
+    "archived": "Pas intéressé",
 }
 _SCORE_BANDS = (
     ("high", "Fort · 75–100", 75, 100),

@@ -22,6 +22,7 @@ export function FollowupPanel({ resultId, onClose }: { resultId: number; onClose
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["control-center"] });
+      queryClient.invalidateQueries({ queryKey: ["today"] });
       onClose();
     },
   });
