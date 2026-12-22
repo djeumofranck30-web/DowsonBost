@@ -5,40 +5,43 @@ import type { LegalNotice } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
 import { Alert } from "../components/ui";
+import { rich, t } from "../i18n";
 
 export function LegalPage() {
   const { user } = useAuth();
   const { data, error } = useQuery({ queryKey: ["legal"], queryFn: () => get<LegalNotice>("/meta/legal") });
 
   return (
-    <AuthLayout title="Mentions légales">
+    <AuthLayout title={t("Mentions légales")}>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data ? (
         <div className="privacy">
-          <h2>Éditeur du site</h2>
-          <p>{data.operator_name || "L'éditeur de DowsonBost"}</p>
-          {data.address ? <p>Adresse : {data.address}</p> : null}
+          <h2>{t("Éditeur du site")}</h2>
+          <p>{data.operator_name || t("L'éditeur de DowsonBost")}</p>
+          {data.address ? <p>{t("Adresse : {address}", { address: data.address })}</p> : null}
           {data.phone ? (
             <p>
-              Téléphone : <a href={`tel:${data.phone.replace(/[^\d+]/g, "")}`}>{data.phone}</a>
+              {rich("Téléphone : {phone}", {
+                phone: <a href={`tel:${data.phone.replace(/[^\d+]/g, "")}`}>{data.phone}</a>,
+              })}
             </p>
           ) : null}
           {data.contact_email ? (
             <p>
-              E-mail : <a href={`mailto:${data.contact_email}`}>{data.contact_email}</a>
+              {rich("E-mail : {email}", { email: <a href={`mailto:${data.contact_email}`}>{data.contact_email}</a> })}
             </p>
           ) : null}
           {data.host ? (
             <>
-              <h2>Hébergeur</h2>
+              <h2>{t("Hébergeur")}</h2>
               <p>{data.host}</p>
             </>
           ) : null}
         </div>
       ) : null}
       <div className="auth-links">
-        <Link to={user ? "/" : "/connexion"}>{user ? "Retour à l'accueil" : "Retour à la connexion"}</Link>
-        <Link to="/confidentialite">Vos données</Link>
+        <Link to={user ? "/" : "/connexion"}>{user ? t("Retour à l'accueil") : t("Retour à la connexion")}</Link>
+        <Link to="/confidentialite">{t("Vos données")}</Link>
       </div>
     </AuthLayout>
   );

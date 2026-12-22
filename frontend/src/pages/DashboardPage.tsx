@@ -9,6 +9,7 @@ import { JobCard } from "../components/JobCard";
 import { useWorkspace } from "../components/Layout";
 import { Alert, Card } from "../components/ui";
 import { formatDate } from "../lib/format";
+import { t } from "../i18n";
 
 const RECENT_ANALYSES = 5;
 const FOLLOWUPS_SHOWN = 3;
@@ -18,9 +19,9 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
   return (
     <article className="app-row">
       <div className="app-main">
-        <h3>{entry.job.title || "Offre"}</h3>
+        <h3>{entry.job.title || t("Offre")}</h3>
         <p className="muted small">
-          {[entry.job.company, entry.status_updated_at ? `sans réponse depuis le ${formatDate(entry.status_updated_at, false)}` : ""]
+          {[entry.job.company, entry.status_updated_at ? t("sans réponse depuis le {date}", { date: formatDate(entry.status_updated_at, false) }) : ""]
             .filter(Boolean)
             .join(" · ")}
         </p>
@@ -28,7 +29,7 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
       </div>
       {writing ? null : (
         <button type="button" className="btn btn-secondary btn-small" onClick={() => setWriting(true)}>
-          Relancer
+          {t("Relancer")}
         </button>
       )}
     </article>
@@ -38,13 +39,13 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
 function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
   const [all, setAll] = useState(false);
   return (
-    <Card title="Mes analyses" actions={<Link to="/analyse">Nouvelle analyse</Link>}>
+    <Card title={t("Mes analyses")} actions={<Link to="/analyse">{t("Nouvelle analyse")}</Link>}>
       <table className="table">
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Poste</th>
-            <th>Offres</th>
+            <th>{t("Date")}</th>
+            <th>{t("Poste")}</th>
+            <th>{t("Offres")}</th>
           </tr>
         </thead>
         <tbody>
@@ -52,8 +53,8 @@ function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
             <tr key={a.id}>
               <td>{formatDate(a.created_at)}</td>
               <td>
-                <Link to={`/analyse/${a.id}`}>{a.target_job_title || "Analyse"}</Link>
-                {a.analysis_depth === "alerte" ? <span className="muted"> (alerte)</span> : null}
+                <Link to={`/analyse/${a.id}`}>{a.target_job_title || t("Analyse")}</Link>
+                {a.analysis_depth === "alerte" ? <span className="muted"> {t("(alerte)")}</span> : null}
               </td>
               <td>{a.jobs_found ?? "—"}</td>
             </tr>
@@ -62,7 +63,7 @@ function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
       </table>
       {!all && analyses.length > RECENT_ANALYSES ? (
         <button type="button" className="link-button" onClick={() => setAll(true)}>
-          Voir les {analyses.length} analyses
+          {t("Voir les {count} analyses", { count: analyses.length })}
         </button>
       ) : null}
     </Card>
@@ -74,8 +75,8 @@ export function DashboardPage() {
   const { data, isLoading, error } = useWorkspace();
   const today = useQuery({ queryKey: ["today"], queryFn: () => get<Today>("/me/today") });
 
-  if (isLoading || today.isLoading) return <p className="muted">Chargement…</p>;
-  if (error || !data) return <Alert>{error instanceof Error ? error.message : "Chargement impossible."}</Alert>;
+  if (isLoading || today.isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
 
   const job = data.latest_job;
   const offers = today.data?.offers ?? [];
@@ -83,24 +84,24 @@ export function DashboardPage() {
 
   return (
     <div className="page">
-      <h1>Bonjour {user?.full_name?.split(" ")[0]}</h1>
+      <h1>{t("Bonjour {name}", { name: user?.full_name?.split(" ")[0] ?? "" })}</h1>
 
       {job?.status === "queued" || job?.status === "running" ? (
         <Alert kind="info">
-          Une analyse est en cours. <Link to="/analyse">Suivre l'analyse</Link>
+          {t("Une analyse est en cours.")} <Link to="/analyse">{t("Suivre l'analyse")}</Link>
         </Alert>
       ) : null}
       {job?.status === "failed" ? (
         <Alert>
-          La dernière analyse n'a pas abouti. <Link to="/analyse">Voir pourquoi</Link>
+          {t("La dernière analyse n'a pas abouti.")} <Link to="/analyse">{t("Voir pourquoi")}</Link>
         </Alert>
       ) : null}
       <Alert>{today.error instanceof Error ? today.error.message : ""}</Alert>
 
       {followups.length > 0 ? (
         <Card
-          title={`À relancer (${followups.length})`}
-          actions={followups.length > FOLLOWUPS_SHOWN ? <Link to="/candidatures">Tout voir</Link> : null}
+          title={t("À relancer ({count})", { count: followups.length })}
+          actions={followups.length > FOLLOWUPS_SHOWN ? <Link to="/candidatures">{t("Tout voir")}</Link> : null}
         >
           <div className="app-list">
             {followups.slice(0, FOLLOWUPS_SHOWN).map((entry) => (
@@ -112,7 +113,7 @@ export function DashboardPage() {
 
       {offers.length > 0 ? (
         <>
-          <h2>Vos meilleures offres du moment</h2>
+          <h2>{t("Vos meilleures offres du moment")}</h2>
           <div className="jobs">
             {offers.map((offer) => (
               <JobCard key={offer.result_id} result={offer} />
@@ -124,12 +125,15 @@ export function DashboardPage() {
       {data.analyses.length > 0 ? (
         <Analyses analyses={data.analyses} />
       ) : (
-        <Card title="Pour commencer">
+        <Card title={t("Pour commencer")}>
           <p>
-            Importez votre CV : nous cherchons les offres qui vous correspondent
-            {data.profile.target_job_title ? ` pour le poste « ${data.profile.target_job_title} »` : ""}.
+            {data.profile.target_job_title
+              ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {
+                  title: data.profile.target_job_title,
+                })
+              : t("Importez votre CV : nous cherchons les offres qui vous correspondent.")}
           </p>
-          <Link to="/analyse">Analyser mon CV</Link>
+          <Link to="/analyse">{t("Analyser mon CV")}</Link>
         </Card>
       )}
     </div>

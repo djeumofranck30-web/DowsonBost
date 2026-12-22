@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { get, getToken, post, setLanguage, setToken } from "../api/client";
+import { get, getToken, post, setToken } from "../api/client";
 import type { User } from "../api/types";
 
 interface AuthState {
@@ -23,8 +23,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(() => Boolean(getToken()));
-
-  useEffect(() => setLanguage(user?.preferred_language), [user?.preferred_language]);
 
   const logout = useCallback(() => {
     setToken(null);

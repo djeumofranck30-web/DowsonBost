@@ -5,6 +5,7 @@ import { ApiError, get, post } from "../api/client";
 import type { ActiveCv, AnalysisJob, AnalysisOptions } from "../api/types";
 import { Alert, Button, Card, Field, Select } from "../components/ui";
 import { formatDate } from "../lib/format";
+import { t } from "../i18n";
 
 const ACTIVE = new Set(["queued", "running"]);
 
@@ -20,14 +21,14 @@ function useLatestJob() {
 function JobProgress({ job }: { job: AnalysisJob }) {
   const percent = Math.max(3, Math.min(100, Math.round(job.progress_percent || 0)));
   return (
-    <Card title="Analyse en cours">
+    <Card title={t("Analyse en cours")}>
       <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <div className="progress-bar" style={{ width: `${percent}%` }} />
       </div>
       <p className="muted">
-        {job.progress_label || (job.status === "queued" ? "En file d'attente…" : "Analyse en cours…")} ({percent} %)
+        {t(job.progress_label) || (job.status === "queued" ? t("En file d'attente…") : t("Analyse en cours…"))} ({percent} %)
       </p>
-      <p className="muted small">Vous pouvez quitter cette page : l'analyse continue sur le serveur.</p>
+      <p className="muted small">{t("Vous pouvez quitter cette page : l'analyse continue sur le serveur.")}</p>
     </Card>
   );
 }
@@ -92,8 +93,8 @@ export function AnalysisPage() {
     event.preventDefault();
     setFormError("");
     if (source === "upload") {
-      if (!file) return setFormError("Choisissez votre CV (PDF ou Word).");
-      if (file.size > maxPdfMb * 1024 * 1024) return setFormError(`Le fichier dépasse ${maxPdfMb} Mo.`);
+      if (!file) return setFormError(t("Choisissez votre CV (PDF ou Word)."));
+      if (file.size > maxPdfMb * 1024 * 1024) return setFormError(t("Le fichier dépasse {size} Mo.", { size: maxPdfMb }));
     }
     launch.mutate();
   }
@@ -101,53 +102,60 @@ export function AnalysisPage() {
   const running = job && ACTIVE.has(job.status);
   const launchError =
     launch.error instanceof ApiError && launch.error.message === "missing_cv"
-      ? "CV manquant : importez votre CV."
+      ? t("CV manquant : importez votre CV.")
       : launch.error instanceof ApiError && launch.error.message === "pdf_too_large"
-        ? "Le fichier est trop volumineux."
+        ? t("Le fichier est trop volumineux.")
         : launch.error instanceof ApiError && launch.error.message === "unsupported_cv"
-          ? "Format non reconnu : utilisez un PDF ou un fichier Word .docx."
+          ? t("Format non reconnu : utilisez un PDF ou un fichier Word .docx.")
         : launch.error instanceof Error
           ? launch.error.message
           : "";
 
   return (
     <div className="page">
-      <h1>Analyse de CV</h1>
+      <h1>{t("Analyse de CV")}</h1>
       <p className="muted">
-        L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.
+        {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
 
       {running ? <JobProgress job={job} /> : null}
 
       {job && !running && job.status === "failed" ? (
-        <Alert>La dernière analyse a échoué : {(job.error_message || "erreur inconnue").replace(/\.+$/, "")}.</Alert>
+        <Alert>
+          {t("La dernière analyse a échoué : {reason}.", {
+            reason: (job.error_message || t("erreur inconnue")).replace(/\.+$/, ""),
+          })}
+        </Alert>
       ) : null}
       {job && !running && job.status === "completed" && job.analysis_id ? (
         <Alert kind="success">
-          Dernière analyse terminée {job.finished_at ? `le ${formatDate(job.finished_at)}` : ""} :{" "}
-          <Link to={`/analyse/${job.analysis_id}`}>voir les offres</Link>
+          {job.finished_at
+            ? t("Dernière analyse terminée le {date} :", { date: formatDate(job.finished_at) })
+            : t("Dernière analyse terminée :")}{" "}
+          <Link to={`/analyse/${job.analysis_id}`}>{t("voir les offres")}</Link>
         </Alert>
       ) : null}
 
       {!running ? (
-        <Card title="Nouvelle analyse">
+        <Card title={t("Nouvelle analyse")}>
           <form className="stack" onSubmit={onSubmit}>
             {activeCv.data?.extracted_text ? (
               <Field label="CV" group>
                 <label className="radio">
                   <input type="radio" checked={source === "current"} onChange={() => setSource("current")} />
-                  Mon CV actuel
-                  {activeCv.data.uploaded_at ? ` (importé le ${formatDate(activeCv.data.uploaded_at, false)})` : ""}
+                  {activeCv.data.uploaded_at
+                    ? t("Mon CV actuel (importé le {date})", { date: formatDate(activeCv.data.uploaded_at, false) })
+                    : t("Mon CV actuel")}
                 </label>
                 <label className="radio">
                   <input type="radio" checked={source === "upload"} onChange={() => setSource("upload")} />
-                  Importer un nouveau CV
+                  {t("Importer un nouveau CV")}
                 </label>
               </Field>
             ) : null}
 
             {source === "upload" ? (
-              <Field label="CV (PDF ou Word)" hint={`Fichier .pdf ou .docx, ${maxPdfMb} Mo maximum`}>
+              <Field label={t("CV (PDF ou Word)")} hint={t("Fichier .pdf ou .docx, {size} Mo maximum", { size: maxPdfMb })}>
                 <input
                   className="input"
                   type="file"
@@ -158,7 +166,7 @@ export function AnalysisPage() {
             ) : null}
 
             <div className="grid-2">
-              <Field label="Moteurs de recherche">
+              <Field label={t("Moteurs de recherche")}>
                 <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
                   {(options.data?.providers ?? []).map((p) => (
                     <option key={p.value} value={p.value}>
@@ -167,7 +175,7 @@ export function AnalysisPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Profondeur">
+              <Field label={t("Profondeur")}>
                 <Select value={depth} onChange={(e) => setDepth(e.target.value)}>
                   {(options.data?.depths ?? []).map((d) => (
                     <option key={d.value} value={d.value}>
@@ -181,7 +189,7 @@ export function AnalysisPage() {
             <Alert>{formError || launchError}</Alert>
             <div>
               <Button type="submit" busy={launch.isPending}>
-                Lancer l'analyse
+                {t("Lancer l'analyse")}
               </Button>
             </div>
           </form>

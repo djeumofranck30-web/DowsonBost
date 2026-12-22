@@ -7,6 +7,7 @@ from typing import Any
 
 from auth import get_user_by_id
 from constants import SUPPORT_MESSAGE_MAX_LEN
+from i18n import t
 from persistence import (
     count_admin_unread_support,
     count_unread_support_messages,
@@ -58,7 +59,7 @@ def send_user_support_message(
     if conversation_id and not get_support_conversation(
         int(conversation_id), user_id=int(user_id)
     ):
-        return False, "Conversation introuvable.", None
+        return False, t("api.conversation_not_found"), None
     message = insert_support_message(
         int(user_id),
         SENDER_USER,
@@ -71,7 +72,7 @@ def send_user_support_message(
         record_support_message_event(user_id=int(user_id), preview=text)
     except Exception:  # noqa: BLE001
         pass
-    return True, "Message envoyé.", message
+    return True, t("api.message_sent"), message
 
 
 def send_admin_support_reply(
@@ -90,7 +91,7 @@ def send_admin_support_reply(
     if conversation_id and not get_support_conversation(
         int(conversation_id), user_id=int(user_id)
     ):
-        return False, "Conversation introuvable.", None
+        return False, t("api.conversation_not_found"), None
     message = insert_support_message(
         int(user_id),
         SENDER_ADMIN,

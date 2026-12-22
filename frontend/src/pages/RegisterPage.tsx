@@ -9,6 +9,7 @@ import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
 import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, Select, TextInput } from "../components/ui";
+import { getLanguage, t } from "../i18n";
 
 type Step = 1 | 2 | 3;
 
@@ -16,7 +17,8 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [step, setStep] = useState<Step>(1);
-  const [account, setAccount] = useState({ full_name: "", email: "", password: "", phone: "", preferred_language: "fr" });
+  const [account, setAccount] = useState({ full_name: "", email: "", password: "", phone: "", preferred_language: "" });
+  const letterLanguage = account.preferred_language || getLanguage();
   const languages = useFormOptions().data?.languages ?? [];
   const [search, setSearch] = useState<SearchValues>({
     target_job_title: "",
@@ -39,11 +41,11 @@ export function RegisterPage() {
     event.preventDefault();
     setError("");
     if (step === 1 && account.password.length < 8) {
-      setError("Le mot de passe doit faire au moins 8 caractères.");
+      setError(t("Le mot de passe doit faire au moins 8 caractères."));
       return;
     }
     if (step === 2 && search.target_job_title.trim().length < 2) {
-      setError("Indiquez le poste visé.");
+      setError(t("Indiquez le poste visé."));
       return;
     }
     setStep((s) => (s + 1) as Step);
@@ -61,6 +63,7 @@ export function RegisterPage() {
     try {
       await post("/auth/register", {
         ...account,
+        preferred_language: letterLanguage,
         email: account.email.trim(),
         full_name: account.full_name.trim(),
         ...search,
@@ -71,7 +74,7 @@ export function RegisterPage() {
       navigate("/", { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
-      else setError(err instanceof Error ? err.message : "Inscription impossible.");
+      else setError(err instanceof Error ? err.message : t("Inscription impossible."));
     } finally {
       setBusy(false);
     }
@@ -79,17 +82,17 @@ export function RegisterPage() {
 
   if (codeNotice) {
     return (
-      <AuthLayout title="Confirmez votre e-mail">
+      <AuthLayout title={t("Confirmez votre e-mail")}>
         <ConfirmEmail email={account.email.trim()} password={account.password} notice={codeNotice} />
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Créer un compte" subtitle={`Étape ${step} sur 3`}>
+    <AuthLayout title={t("Créer un compte")} subtitle={t("Étape {step} sur 3", { step })}>
       {step === 1 ? (
         <form onSubmit={next} className="stack">
-          <Field label="Nom complet">
+          <Field label={t("Nom complet")}>
             <TextInput
               required
               minLength={2}
@@ -107,7 +110,7 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, email: e.target.value })}
             />
           </Field>
-          <Field label="Téléphone (facultatif)">
+          <Field label={t("Téléphone (facultatif)")}>
             <TextInput
               type="tel"
               autoComplete="tel"
@@ -115,7 +118,7 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, phone: e.target.value })}
             />
           </Field>
-          <Field label="Mot de passe" hint="8 caractères minimum">
+          <Field label={t("Mot de passe")} hint={t("8 caractères minimum")}>
             <TextInput
               type="password"
               required
@@ -125,9 +128,9 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, password: e.target.value })}
             />
           </Field>
-          <Field label="Langue" hint="Pour vos lettres de motivation et les e-mails.">
+          <Field label={t("Langue des lettres et des e-mails")} hint={t("Vous pourrez la changer dans votre profil.")}>
             <Select
-              value={account.preferred_language}
+              value={letterLanguage}
               onChange={(e) => setAccount({ ...account, preferred_language: e.target.value })}
             >
               {(languages.length ? languages : [{ value: "fr", label: "Français" }]).map((language) => (
@@ -138,7 +141,7 @@ export function RegisterPage() {
             </Select>
           </Field>
           <Alert>{error}</Alert>
-          <Button type="submit">Continuer</Button>
+          <Button type="submit">{t("Continuer")}</Button>
         </form>
       ) : null}
 
@@ -148,32 +151,32 @@ export function RegisterPage() {
           <Alert>{error}</Alert>
           <div className="row">
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>
-              Retour
+              {t("Retour")}
             </Button>
-            <Button type="submit">Continuer</Button>
+            <Button type="submit">{t("Continuer")}</Button>
           </div>
         </form>
       ) : null}
 
       {step === 3 ? (
         <form onSubmit={submit} className="stack">
-          <p className="muted">Où cherchez-vous ? Ajoutez d'autres pays si besoin.</p>
+          <p className="muted">{t("Où cherchez-vous ? Ajoutez d'autres pays si besoin.")}</p>
           <AreaPicker value={area} onChange={setArea} />
           <Alert>{error}</Alert>
           <div className="row">
             <Button type="button" variant="secondary" onClick={() => setStep(2)}>
-              Retour
+              {t("Retour")}
             </Button>
             <Button type="submit" busy={busy}>
-              Créer mon compte
+              {t("Créer mon compte")}
             </Button>
           </div>
         </form>
       ) : null}
 
       <div className="auth-links">
-        <Link to="/connexion">J'ai déjà un compte</Link>
-        <Link to="/confidentialite">Comment vos données sont utilisées</Link>
+        <Link to="/connexion">{t("J'ai déjà un compte")}</Link>
+        <Link to="/confidentialite">{t("Comment vos données sont utilisées")}</Link>
       </div>
     </AuthLayout>
   );

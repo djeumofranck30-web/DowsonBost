@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from i18n import t
+
 _QUOTA_MARKERS = (
     "429",
     "resource_exhausted",
@@ -32,27 +34,17 @@ def is_llm_unavailable_error(exc: BaseException | str) -> bool:
 
 
 def public_llm_error(exc: BaseException | str) -> str:
-    """Short French message suitable for UI error banners."""
+    """Short message suitable for UI error banners."""
     raw = str(exc or "").strip()
     lower = raw.lower()
     if any(marker in lower for marker in _QUOTA_MARKERS):
-        return (
-            "Limite IA atteinte (quota Gemini / Groq). "
-            "Réessayez dans 1 à 2 minutes, ou ajoutez GROQ_API_KEY "
-            "et d'autres clés Gemini dans le fichier `.env` du serveur."
-        )
+        return t("api.ai_quota")
     if "absente" in lower and "groq" in lower:
-        return (
-            "GROQ_API_KEY est absente des secrets. "
-            "Ajoutez-la, ou une clé Gemini encore disponible."
-        )
+        return t("api.ai_no_key")
     if "vide" in lower:
-        return (
-            "Le moteur IA n'a pas renvoyé de texte. "
-            "Réessayez, ou ajoutez une autre clé Groq / Gemini."
-        )
+        return t("api.ai_empty")
     cleaned = re.sub(r"\{.*", "", raw, flags=re.S)
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .:")
     if not cleaned:
-        return "Génération IA indisponible. Réessayez dans quelques instants."
+        return t("api.ai_unavailable")
     return cleaned[:220]

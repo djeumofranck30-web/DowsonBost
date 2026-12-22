@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from constants import INTERVIEW_CV_LIMIT, INTERVIEW_MAX_TOKENS, MATCH_JOB_DESCRIPTION_LIMIT
 from document_generation import LETTER_LANGUAGES, letter_language
+from i18n import t
 from services.llm import _parse_json_response
 
 MAX_QUESTIONS = 8
@@ -118,7 +119,7 @@ def write_interview_prep(
     try:
         prep = _clean(_parse_json_response(raw))
     except json.JSONDecodeError as exc:
-        raise InterviewPrepUnavailable("l'IA n'a pas renvoyé de réponse exploitable. Réessayez.") from exc
+        raise InterviewPrepUnavailable(t("api.interview_unreadable")) from exc
     if not prep["questions"]:
-        raise InterviewPrepUnavailable("l'IA n'a proposé aucune question. Réessayez.")
+        raise InterviewPrepUnavailable(t("api.interview_empty"))
     return prep

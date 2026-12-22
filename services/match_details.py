@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from i18n import t
 from observability import get_logger
 from persistence import get_active_cv_document, get_analysis_apply_context, save_result_match
 from services.ai_cache import save_ai_answers
@@ -49,7 +50,7 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
     if not cv_text:
         cv_text = str((get_active_cv_document(user_id) or {}).get("extracted_text") or "").strip()
     if not cv_text:
-        raise MatchDetailsUnavailable("CV introuvable : relancez une analyse avec votre CV.")
+        raise MatchDetailsUnavailable(t("api.cv_not_found"))
 
     profile = dict(context.get("user_profile") or {})
     bind_usage_user_id(user_id)
@@ -67,7 +68,7 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
     finally:
         bind_usage_user_id(None)
     if report.get("_fallback"):
-        raise MatchDetailsUnavailable("L'IA n'a pas renvoyé de rapport exploitable. Réessayez.")
+        raise MatchDetailsUnavailable(t("api.report_unreadable"))
 
     full = {**report, **{key: match[key] for key in _SCORE_FIELDS if match.get(key) not in (None, "")}}
     cache_key = str(match.get("cache_key") or "")

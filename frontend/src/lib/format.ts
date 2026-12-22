@@ -1,8 +1,10 @@
+import { getLanguage, msg, t } from "../i18n";
+
 export function formatDate(value: string | null | undefined, withTime = true): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("fr-FR", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+  return date.toLocaleString(getLanguage() === "en" ? "en-GB" : "fr-FR", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 
 export function scoreTone(score: number): "high" | "mid" | "low" {
@@ -12,12 +14,12 @@ export function scoreTone(score: number): "high" | "mid" | "low" {
 }
 
 const KEY_LABELS: Record<string, string> = {
-  presentes: "Présentes",
-  partielles: "Partielles",
-  manquantes: "Manquantes",
-  alignement_niveau: "Niveau",
-  ecarts: "Écarts",
-  points_forts: "Points forts",
+  presentes: msg("Présentes"),
+  partielles: msg("Partielles"),
+  manquantes: msg("Manquantes"),
+  alignement_niveau: msg("Niveau"),
+  ecarts: msg("Écarts"),
+  points_forts: msg("Points forts"),
 };
 
 /** LLM fields may be a string, a list of strings or a list of objects. */
@@ -32,7 +34,7 @@ export function asTextList(value: unknown): string[] {
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0))
-      .map(([key, v]) => `${KEY_LABELS[key] ?? key} : ${Array.isArray(v) ? v.join(", ") : String(v)}`);
+      .map(([key, v]) => t("{label} : {value}", { label: t(KEY_LABELS[key] ?? key), value: Array.isArray(v) ? v.join(", ") : String(v) }));
   }
   return [String(value)];
 }

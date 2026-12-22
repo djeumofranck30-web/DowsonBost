@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { patch, post } from "../api/client";
 import { useFormOptions } from "./SearchFields";
 import { Select } from "./ui";
+import { t } from "../i18n";
 
 interface Props {
   resultId: number;
@@ -28,7 +29,7 @@ export function StatusSelect({ resultId, status, notes, invalidate = [] }: Props
   });
   return (
     <Select
-      aria-label="Statut de la candidature"
+      aria-label={t("Statut de la candidature")}
       value={status}
       disabled={update.isPending}
       onChange={(e) => update.mutate(e.target.value)}

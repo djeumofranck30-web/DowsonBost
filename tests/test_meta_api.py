@@ -94,3 +94,26 @@ def test_legal_notice_comes_from_the_server_settings(monkeypatch):
     body = _client().get("/meta/legal").json()
     assert body["phone"] == "01 02 03 04 05"
     assert body["address"] == ""
+
+
+def test_labels_and_notices_follow_the_interface_language(monkeypatch):
+    client = _client()
+    english = {"X-DowsonBost-Lang": "en"}
+
+    def label(headers):
+        statuses = client.get("/meta/options", headers=headers).json()["application_statuses"]
+        return next(item["label"] for item in statuses if item["value"] == "rejected")
+
+    assert (label({}), label(english)) == ("Refus", "Rejected")
+
+    monkeypatch.setattr("api.meta.configured_providers", lambda secrets: ["adzuna"])
+    providers = client.get("/meta/analysis", headers=english).json()["providers"]
+    assert providers == [{"value": "adzuna", "label": "Adzuna (free)"}]
+
+
+def test_server_texts_exist_in_both_interface_languages():
+    import json
+    from pathlib import Path
+
+    fr, en = (json.loads(Path(f"locales/{code}.json").read_text(encoding="utf-8")) for code in ("fr", "en"))
+    assert set(fr) == set(en)

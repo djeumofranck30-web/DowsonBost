@@ -4,11 +4,14 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { getLanguage } from "./i18n";
 import "./styles.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
+
+document.documentElement.lang = getLanguage();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

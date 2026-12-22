@@ -6,6 +6,7 @@ import type { DashboardResult } from "../api/types";
 import { JobCard } from "../components/JobCard";
 import { Alert, Button, Card, Field, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
+import { t } from "../i18n";
 
 const PAGE_SIZE = 20;
 
@@ -47,31 +48,36 @@ export function AnalysisResultsPage() {
     return sorted;
   }, [data, minScore, query, sort, withSetAside]);
 
-  if (isLoading) return <p className="muted">Chargement des offres…</p>;
-  if (error) return <Alert>{error instanceof Error ? error.message : "Chargement impossible."}</Alert>;
+  if (isLoading) return <p className="muted">{t("Chargement des offres…")}</p>;
+  if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   const first = data?.[0];
 
   return (
     <div className="page">
-      <Link to="/analyse">← Nouvelle analyse</Link>
-      <h1>{first?.target_job_title || "Offres analysées"}</h1>
+      <Link to="/analyse">{t("← Nouvelle analyse")}</Link>
+      <h1>{first?.target_job_title || t("Offres analysées")}</h1>
       <p className="muted">
-        {(data?.length ?? 0) - setAside} offres{first ? ` · analyse du ${formatDate(first.analysis_created_at)}` : ""}
+        {[
+          t("{count} offres", { count: (data?.length ?? 0) - setAside }),
+          first ? t("analyse du {date}", { date: formatDate(first.analysis_created_at) }) : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
 
       <Card>
         <div className="filters">
-          <Field label="Rechercher">
-            <TextInput placeholder="Poste, entreprise, ville" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Field label={t("Rechercher")}>
+            <TextInput placeholder={t("Poste, entreprise, ville")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </Field>
-          <Field label={`Score minimum : ${minScore}`}>
+          <Field label={t("Score minimum : {score}", { score: minScore })}>
             <input type="range" min={0} max={100} step={5} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} />
           </Field>
-          <Field label="Trier par">
+          <Field label={t("Trier par")}>
             <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-              <option value="score">Meilleur score</option>
-              <option value="date">Plus récentes</option>
-              <option value="company">Entreprise</option>
+              <option value="score">{t("Meilleur score")}</option>
+              <option value="date">{t("Plus récentes")}</option>
+              <option value="company">{t("Entreprise")}</option>
             </Select>
           </Field>
         </div>
@@ -80,8 +86,8 @@ export function AnalysisResultsPage() {
       {visible.length === 0 ? (
         <p className="muted">
           {setAside > 0 && setAside === data?.length && !withSetAside
-            ? "Rien de nouveau depuis vos analyses précédentes."
-            : "Aucune offre ne correspond à ces filtres."}
+            ? t("Rien de nouveau depuis vos analyses précédentes.")
+            : t("Aucune offre ne correspond à ces filtres.")}
         </p>
       ) : (
         <div className="jobs">
@@ -90,14 +96,14 @@ export function AnalysisResultsPage() {
           ))}
           {visible.length > shown ? (
             <Button type="button" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-              {`Afficher plus d'offres (${visible.length - shown} restantes)`}
+              {t("Afficher plus d'offres ({count} restantes)", { count: visible.length - shown })}
             </Button>
           ) : null}
         </div>
       )}
       {setAside > 0 ? (
         <button type="button" className="link-button" onClick={() => setWithSetAside((v) => !v)}>
-          {withSetAside ? "Masquer les offres déjà vues ou écartées" : `Voir aussi les offres déjà vues ou écartées (${setAside})`}
+          {withSetAside ? t("Masquer les offres déjà vues ou écartées") : t("Voir aussi les offres déjà vues ou écartées ({count})", { count: setAside })}
         </button>
       ) : null}
     </div>

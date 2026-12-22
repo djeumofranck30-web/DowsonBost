@@ -79,4 +79,6 @@ def test_worker_runs_jobs_in_the_candidate_language():
     assert i18n.get_locale() == "en"
     _bind_job_locale({"user_id": 1}, {"preferred_language": "de"})
     assert i18n.get_locale() == "de"
+    _bind_job_locale({"user_id": 1}, {"preferred_language": "de", "interface_language": "en"})
+    assert i18n.get_locale() == "en"
     i18n.set_locale("fr")

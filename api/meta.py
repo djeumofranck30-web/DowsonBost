@@ -17,10 +17,9 @@ from constants import (
     ANALYSIS_RETENTION_MONTHS,
 )
 from document_generation import LETTER_LANGUAGES
-from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, sector_label, t
+from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
 from job_providers import (
     JOB_PROVIDER_ALL,
-    JOB_PROVIDER_LABELS,
     configured_providers,
     default_job_provider,
     provider_secrets_from_getter,
@@ -72,7 +71,7 @@ def analysis_options() -> dict[str, Any]:
     providers = ([JOB_PROVIDER_ALL] if len(available) > 1 else []) + available
     return {
         "providers": [
-            {"value": key, "label": JOB_PROVIDER_LABELS.get(key, key)} for key in providers
+            {"value": key, "label": job_provider_label(key)} for key in providers
         ],
         "default_provider": default_job_provider(secrets=secrets),
         "depths": [

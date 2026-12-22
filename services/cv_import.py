@@ -8,6 +8,7 @@ import zipfile
 from xml.etree import ElementTree as ET
 
 from constants import MIN_CV_TEXT_LENGTH
+from i18n import t
 
 _W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 # Word writes text boxes twice: the second copy is for old versions.
@@ -83,10 +84,10 @@ def extract_docx_text(data: bytes) -> str:
             headers = sorted(n for n in archive.namelist() if re.fullmatch(r"word/header\d*\.xml", n))
             names = [*headers, "word/document.xml"]
             if sum(archive.getinfo(name).file_size for name in names) > _MAX_DOCX_XML_BYTES:
-                raise RuntimeError("Fichier DOCX trop volumineux.")
+                raise RuntimeError(t("api.cv.docx_too_large"))
             roots = [ET.fromstring(archive.read(name)) for name in names]
     except (KeyError, OSError, zipfile.BadZipFile, ET.ParseError) as exc:
-        raise RuntimeError("Fichier DOCX illisible.") from exc
+        raise RuntimeError(t("api.cv.docx_unreadable")) from exc
     paragraphs: list[str] = []
     for root in roots:
         _collect_paragraphs(root, paragraphs)
@@ -116,13 +117,11 @@ def extract_document_text(data: bytes, filename: str = "") -> tuple[str, str]:
     if kind == "docx":
         text = extract_docx_text(data)
         if len(text) < MIN_CV_TEXT_LENGTH:
-            raise RuntimeError(
-                "Impossible d'extraire suffisamment de texte du DOCX."
-            )
+            raise RuntimeError(t("api.cv.no_text"))
         return text, "docx"
     if kind == "txt":
         text = extract_plain_text(data)
         if len(text) < MIN_CV_TEXT_LENGTH:
-            raise RuntimeError("Le fichier texte du CV est trop court.")
+            raise RuntimeError(t("api.cv.text_too_short"))
         return text, "txt"
     return "", kind

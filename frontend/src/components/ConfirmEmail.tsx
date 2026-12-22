@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Button, Field, TextInput } from "./ui";
+import { t } from "../i18n";
 
 /** The server answers 403 to a right password when the address is not confirmed yet. */
 export function needsEmailCode(error: unknown): error is ApiError {
@@ -26,7 +27,7 @@ export function ConfirmEmail({ email, password, notice }: { email: string; passw
       await login(email, password, typed);
       navigate("/", { replace: true });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Une erreur est survenue.";
+      const message = err instanceof Error ? err.message : t("Une erreur est survenue.");
       if (!typed && needsEmailCode(err)) setInfo(message);
       else setError(message);
     } finally {
@@ -42,15 +43,15 @@ export function ConfirmEmail({ email, password, notice }: { email: string; passw
   return (
     <form onSubmit={onSubmit} className="stack">
       <Alert kind="info">{info}</Alert>
-      <Field label="Code reçu par e-mail" hint="Pensez à regarder dans les indésirables.">
+      <Field label={t("Code reçu par e-mail")} hint={t("Pensez à regarder dans les indésirables.")}>
         <TextInput required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
       </Field>
       <Alert>{error}</Alert>
       <Button type="submit" busy={busy}>
-        Confirmer
+        {t("Confirmer")}
       </Button>
       <Button type="button" variant="secondary" disabled={busy} onClick={() => void send()}>
-        Renvoyer un code
+        {t("Renvoyer un code")}
       </Button>
     </form>
   );
