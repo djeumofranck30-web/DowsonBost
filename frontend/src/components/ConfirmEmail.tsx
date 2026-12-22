@@ -11,7 +11,18 @@ export function needsEmailCode(error: unknown): error is ApiError {
 }
 
 /** Last step of a new account: the code e-mailed to it. */
-export function ConfirmEmail({ email, password, notice }: { email: string; password: string; notice: string }) {
+export function ConfirmEmail({
+  email,
+  password,
+  notice,
+  next = "/",
+}: {
+  email: string;
+  password: string;
+  notice: string;
+  /** Page opened once the address is confirmed. */
+  next?: string;
+}) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
@@ -25,7 +36,7 @@ export function ConfirmEmail({ email, password, notice }: { email: string; passw
     setBusy(true);
     try {
       await login(email, password, typed);
-      navigate("/", { replace: true });
+      navigate(next, { replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : t("Une erreur est survenue.");
       if (!typed && needsEmailCode(err)) setInfo(message);

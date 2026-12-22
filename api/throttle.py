@@ -1,4 +1,4 @@
-"""Limit on refused logins.
+"""Limits on refused logins and on CVs read without an account.
 
 Kept in memory: the API runs as a single process, and an attack must not wake
 or fill the database.
@@ -14,6 +14,9 @@ import time
 from fastapi import HTTPException, Request, status
 
 from constants import (
+    CV_PREFILL_MAX_PER_IP,
+    CV_PREFILL_MAX_TOTAL,
+    CV_PREFILL_WINDOW_SECONDS,
     LOGIN_MAX_FAILURES_PER_ACCOUNT,
     LOGIN_MAX_FAILURES_PER_IP,
     LOGIN_WINDOW_SECONDS,
@@ -22,6 +25,7 @@ from i18n import t
 
 _lock = threading.Lock()
 _failures: dict[str, list[float]] = {}
+_cv_readings: list[tuple[float, str]] = []
 
 
 def client_ip(request: Request) -> str:
@@ -72,6 +76,20 @@ class LoginAttempt:
                 _failures.pop(self._ip, None)
 
 
+def check_cv_reading_limit(request: Request) -> None:
+    """Refuse with 429 past the limit of this visitor, or of all visitors together."""
+    ip, now = client_ip(request), time.monotonic()
+    with _lock:
+        _cv_readings[:] = [r for r in _cv_readings if now - r[0] < CV_PREFILL_WINDOW_SECONDS]
+        own = sum(1 for _at, reader in _cv_readings if reader == ip)
+        if own >= CV_PREFILL_MAX_PER_IP or len(_cv_readings) >= CV_PREFILL_MAX_TOTAL:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="too_many_cv_readings"
+            )
+        _cv_readings.append((now, ip))
+
+
 def reset_login_attempts() -> None:
     with _lock:
         _failures.clear()
+        _cv_readings.clear()
