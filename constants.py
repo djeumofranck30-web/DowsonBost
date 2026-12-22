@@ -31,6 +31,10 @@ MATCH_SCORE_TOKENS_PER_OFFER = 260
 # A second AI key is only asked when the first one is this slow.
 LLM_HEDGE_DELAY_SEC = 15.0
 AI_CACHE_DAYS = 30
+# New-offer alert: recent offers only, and a cap on what one run can cost.
+OFFER_WATCH_MAX_AGE_DAYS = 3
+OFFER_WATCH_MAX_NEW_OFFERS = 30
+OFFER_WATCH_INTERVAL_HOURS = (6, 12, 24)
 
 ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "complet", "etendu")
 ANALYSIS_DEPTH_POOL = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}

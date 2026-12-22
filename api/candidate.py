@@ -107,6 +107,9 @@ class NotificationSettingsRequest(BaseModel):
     auto_search_depth: str = "standard"
     auto_search_daily_limit: int = 10
     followup_emails_enabled: bool = False
+    watch_enabled: bool = False
+    watch_min_score: int = 75
+    watch_interval_hours: int = 24
 
 
 class ApplicationRecordRequest(BaseModel):

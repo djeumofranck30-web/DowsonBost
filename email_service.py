@@ -308,36 +308,68 @@ def _deliver_email(
     return False, t("email.not_configured", locale=locale)
 
 
+def build_followup_html(
+    user_name: str,
+    applications: list[dict[str, Any]],
+    *,
+    locale: str,
+    app_url: str,
+) -> str:
+    """Reminder listing ``{"job", "days"}`` applications, ten at most."""
+    rows = []
+    for entry in applications[:10]:
+        job = entry["job"]
+        title = html.escape(str(job.get("title") or t("email.default_job", locale=locale)))
+        company = html.escape(str(job.get("company") or ""))
+        since = t("email.followup_since", locale=locale, days=entry["days"])
+        rows.append(f"<li><strong>{title}</strong> — {company} — {since}</li>")
+    return f"""
+    <html><body>
+    <p>{t("email.greeting", locale=locale, name=html.escape(user_name))}</p>
+    <p>{t("email.followup_intro", locale=locale, count=len(applications))}</p>
+    <ul>{"".join(rows)}</ul>
+    <p><a href="{html.escape(app_url)}">{t("email.followup_link", locale=locale)}</a></p>
+    </body></html>
+    """
+
+
 def build_alert_html(
     user_name: str,
     target_title: str,
     offers: list[dict[str, Any]],
     *,
     locale: str | None = None,
+    app_url: str = "",
 ) -> str:
+    """Offers come from job boards: their text is escaped before going into the e-mail."""
     lang = locale or get_locale()
     rows = []
     for entry in offers[:10]:
         job = entry.get("job") or {}
         score = entry.get("score", 0)
-        title = job.get("title", t("email.default_job", locale=lang))
-        company = job.get("company", "")
-        url = job.get("url", "")
+        title = html.escape(str(job.get("title") or t("email.default_job", locale=lang)))
+        company = html.escape(str(job.get("company") or ""))
+        url = str(job.get("url") or "").strip()
         link = (
-            f'<a href="{url}">{t("email.view_offer", locale=lang)}</a>'
-            if url
+            f'<a href="{html.escape(url)}">{t("email.view_offer", locale=lang)}</a>'
+            if url.lower().startswith(("https://", "http://"))
             else ""
         )
         rows.append(
             f"<li><strong>{title}</strong> — {company} — score {score}% {link}</li>"
         )
     items = "\n".join(rows) if rows else f"<li>{t('email.no_offers', locale=lang)}</li>"
+    greeting = t("email.greeting", locale=lang, name=html.escape(user_name))
+    intro = t("email.intro", locale=lang, title=f"<strong>{html.escape(target_title)}</strong>")
+    footer = t("email.footer", locale=lang)
+    if app_url:
+        footer = f'<a href="{html.escape(app_url)}">{footer}</a>'
     return f"""
     <html><body>
-    <p>{t('email.greeting', locale=lang, name=user_name)}</p>
-    <p>{t('email.intro', locale=lang, title=f'<strong>{target_title}</strong>')}</p>
+    <p>{greeting}</p>
+    <p>{intro}</p>
     <ul>{items}</ul>
-    <p>{t('email.footer', locale=lang)}</p>
+    <p>{footer}</p>
     </body></html>
     """
 
@@ -391,8 +423,8 @@ def maybe_send_analysis_alert(
         count=len(filtered),
         title=target_title,
     )
-    html = build_alert_html(user_name, target_title, filtered, locale=lang)
-    return send_alert_email(user_email, subject, html, locale=lang)
+    body = build_alert_html(user_name, target_title, filtered, locale=lang)
+    return send_alert_email(user_email, subject, body, locale=lang)
 
 
 def _plain_to_simple_html(text: str) -> str:

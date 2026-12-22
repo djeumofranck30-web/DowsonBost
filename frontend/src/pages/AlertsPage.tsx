@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { get, api } from "../api/client";
-import type { AnalysisOptions, NotificationSettings } from "../api/types";
+import type { AnalysisOptions, ApplyReadiness, NotificationSettings } from "../api/types";
 import { Alert, Button, Card, Checkbox, Field, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { localToUtcHour, utcToLocalHour } from "../lib/time";
@@ -23,6 +23,14 @@ const FREQUENCIES: Array<[string, string]> = [
   ["weekly", "Une fois par semaine"],
 ];
 
+const WATCH_INTERVALS: Array<[number, string]> = [
+  [24, "Une fois par jour"],
+  [12, "Toutes les 12 heures"],
+  [6, "Toutes les 6 heures"],
+];
+
+const NO_EMAIL = "L'envoi d'e-mails n'est pas configuré sur le serveur : aucun e-mail ne partira.";
+
 export function AlertsPage() {
   const queryClient = useQueryClient();
   const settings = useQuery({
@@ -30,6 +38,8 @@ export function AlertsPage() {
     queryFn: () => get<NotificationSettings>("/me/notifications"),
   });
   const analysis = useQuery({ queryKey: ["meta", "analysis"], queryFn: () => get<AnalysisOptions>("/meta/analysis") });
+  const readiness = useQuery({ queryKey: ["apply", "readiness"], queryFn: () => get<ApplyReadiness>("/apply/readiness") });
+  const noEmail = readiness.data?.email === false;
   const [form, setForm] = useState<NotificationSettings | null>(null);
 
   useEffect(() => {
@@ -61,10 +71,56 @@ export function AlertsPage() {
     <div className="page">
       <h1>Alertes et recherche automatique</h1>
       <form className="stack" onSubmit={onSubmit}>
-        <Card title="Alertes par e-mail">
+        <Card title="Alerte nouvelles offres">
+          <div className="stack">
+            <p className="muted small">
+              DowsonBost cherche les offres récentes, note seulement celles que vous n'avez jamais vues et vous écrit si
+              l'une d'elles atteint votre score. Il faut au moins une analyse déjà faite.
+            </p>
+            <Checkbox
+              label="M'alerter quand une nouvelle offre atteint mon score"
+              checked={form.watch_enabled}
+              onChange={(e) => set("watch_enabled", e.target.checked)}
+            />
+            {form.watch_enabled ? (
+              <>
+                <div className="grid-2">
+                  <Field label={`Score à atteindre : ${form.watch_min_score}`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={form.watch_min_score}
+                      onChange={(e) => set("watch_min_score", Number(e.target.value))}
+                    />
+                  </Field>
+                  <Field label="Vérifier">
+                    <Select
+                      value={form.watch_interval_hours}
+                      onChange={(e) => set("watch_interval_hours", Number(e.target.value))}
+                    >
+                      {WATCH_INTERVALS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+                {noEmail ? <Alert>{NO_EMAIL}</Alert> : null}
+                {form.next_watch_at ? (
+                  <p className="muted small">Prochaine vérification : à partir du {formatDate(form.next_watch_at)}</p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card title="Résumé après chaque analyse">
           <div className="stack">
             <Checkbox
-              label="M'envoyer un e-mail quand de nouvelles offres correspondent"
+              label="M'envoyer par e-mail les meilleures offres de l'analyse"
               checked={form.email_alerts_enabled}
               onChange={(e) => set("email_alerts_enabled", e.target.checked)}
             />
@@ -169,10 +225,11 @@ export function AlertsPage() {
 
         <Card title="Relances">
           <Checkbox
-            label="Me rappeler les candidatures sans réponse depuis 7 jours"
+            label="Me rappeler par e-mail les candidatures sans réponse depuis 7 jours"
             checked={form.followup_emails_enabled}
             onChange={(e) => set("followup_emails_enabled", e.target.checked)}
           />
+          {form.followup_emails_enabled && noEmail ? <Alert>{NO_EMAIL}</Alert> : null}
         </Card>
 
         <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>

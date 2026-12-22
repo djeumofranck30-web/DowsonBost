@@ -17,6 +17,9 @@ const SETTINGS = {
   auto_search_depth: "standard",
   auto_search_daily_limit: 10,
   followup_emails_enabled: false,
+  watch_enabled: false,
+  watch_min_score: 75,
+  watch_interval_hours: 24,
 };
 
 it("saves the auto-search schedule with the hour converted to UTC", async () => {
@@ -45,5 +48,28 @@ it("saves the auto-search schedule with the hour converted to UTC", async () => 
     auto_search_enabled: true,
     auto_search_weekday: "monday",
     auto_search_hour: 6,
+  });
+});
+
+it("turns on the new-offer alert and warns when the server cannot send e-mails", async () => {
+  const fetchMock = mockApi({
+    "/api/me/notifications": (init?: RequestInit) =>
+      init?.method === "PUT" ? JSON.parse(init.body as string) : SETTINGS,
+    "/api/meta/analysis": { providers: [], depths: [], default_provider: "all", default_depth: "standard" },
+    "/api/apply/readiness": { hunter: false, email: false, llm: true, ready: false, missing: [] },
+  });
+  renderPage(<AlertsPage />);
+
+  await userEvent.click(await screen.findByLabelText("M'alerter quand une nouvelle offre atteint mon score"));
+  expect(await screen.findByText(/aucun e-mail ne partira/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Vérifier"), "12");
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+  expect(await screen.findByText("Préférences enregistrées.")).toBeInTheDocument();
+  const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+  expect(JSON.parse(put![1]!.body as string)).toMatchObject({
+    watch_enabled: true,
+    watch_min_score: 75,
+    watch_interval_hours: 12,
   });
 });
