@@ -238,6 +238,11 @@ export interface NotificationSettings {
   followup_emails_enabled: boolean;
   last_auto_search_at?: string | null;
   next_auto_search_at?: string | null;
+  /** New-offer alert: only offers never seen are scored. */
+  watch_enabled: boolean;
+  watch_min_score: number;
+  watch_interval_hours: number;
+  next_watch_at?: string | null;
 }
 
 export interface ApplyReadiness {

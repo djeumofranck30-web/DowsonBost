@@ -83,6 +83,9 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "auto_search_enabled": bool(settings.get("auto_search_enabled")),
             "auto_search_daily_limit": settings.get("auto_search_daily_limit"),
             "alert_min_score": settings.get("alert_min_score"),
+            "watch_enabled": bool(settings.get("watch_enabled")),
+            "watch_min_score": settings.get("watch_min_score"),
+            "watch_interval_hours": settings.get("watch_interval_hours"),
         },
         "job_accounts": [
             {

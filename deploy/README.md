@@ -24,7 +24,7 @@ Deux montages possibles :
 | `frontend`  | Interface React (fichiers statiques), sur `/`                        |
 | `api`       | API REST FastAPI (`/docs` pour la documentation)                     |
 | `worker`    | Traite les analyses de CV en file d'attente                          |
-| `scheduler` | Recherche automatique planifiée (remplace GitHub Actions)            |
+| `scheduler` | Recherche automatique planifiée et alertes « nouvelles offres »      |
 | `db`        | PostgreSQL 17, jamais exposé sur internet                            |
 | `backup`    | Sauvegarde quotidienne de la base dans `./backups`                   |
 

@@ -9,6 +9,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from constants import OFFER_WATCH_INTERVAL_HOURS
 from database import adapt_sql, connect, database_backend, existing_columns
 
 APPLICATION_STATUSES = (
@@ -312,6 +313,10 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
     extras = (
         ("auto_search_daily_limit", "INTEGER NOT NULL DEFAULT 10"),
         ("followup_emails_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("watch_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("watch_min_score", "INTEGER NOT NULL DEFAULT 75"),
+        ("watch_interval_hours", "INTEGER NOT NULL DEFAULT 24"),
+        ("next_watch_at", "TEXT"),
     )
     for column, typedef in extras:
         if column in cols:
@@ -2101,6 +2106,10 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
         "next_auto_search_at": None,
         "auto_search_daily_limit": 10,
         "followup_emails_enabled": False,
+        "watch_enabled": False,
+        "watch_min_score": 75,
+        "watch_interval_hours": 24,
+        "next_watch_at": None,
     }
     with connect() as conn:
         row = conn.execute(
@@ -2113,6 +2122,7 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
     data["email_alerts_enabled"] = bool(data.get("email_alerts_enabled"))
     data["auto_search_enabled"] = bool(data.get("auto_search_enabled"))
     data["followup_emails_enabled"] = bool(data.get("followup_emails_enabled"))
+    data["watch_enabled"] = bool(data.get("watch_enabled"))
     try:
         data["auto_search_daily_limit"] = max(
             1, min(50, int(data.get("auto_search_daily_limit") or 10))
@@ -2132,12 +2142,30 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
     if frequency not in _ALERT_FREQUENCIES:
         frequency = "after_search"
     next_run = compute_next_auto_search_at(weekday, hour)
+    watch_enabled = bool(settings.get("watch_enabled"))
+    watch_interval = int(settings.get("watch_interval_hours") or 24)
+    if watch_interval not in OFFER_WATCH_INTERVAL_HOURS:
+        watch_interval = 24
 
     with connect() as conn:
         existing = conn.execute(
-            adapt_sql("SELECT user_id FROM user_notification_settings WHERE user_id = ?"),
+            adapt_sql(
+                """
+                SELECT watch_enabled, watch_interval_hours, next_watch_at
+                FROM user_notification_settings WHERE user_id = ?
+                """
+            ),
             (user_id,),
         ).fetchone()
+        next_watch = None
+        if watch_enabled:
+            unchanged = (
+                existing
+                and existing["watch_enabled"]
+                and int(existing["watch_interval_hours"]) == watch_interval
+            )
+            # Saving another setting must not bring the next (paid) run forward.
+            next_watch = (existing["next_watch_at"] if unchanged else None) or utc_now_iso()
         values = (
             1 if settings.get("email_alerts_enabled") else 0,
             max(0, min(100, int(settings.get("alert_min_score", 70)))),
@@ -2150,6 +2178,10 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
             max(1, min(50, int(settings.get("auto_search_daily_limit", 10) or 10))),
             1 if settings.get("followup_emails_enabled") else 0,
             next_run,
+            1 if watch_enabled else 0,
+            max(0, min(100, int(settings.get("watch_min_score", 75)))),
+            watch_interval,
+            next_watch,
             user_id,
         )
         if existing:
@@ -2167,7 +2199,11 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         auto_search_depth = ?,
                         auto_search_daily_limit = ?,
                         followup_emails_enabled = ?,
-                        next_auto_search_at = ?
+                        next_auto_search_at = ?,
+                        watch_enabled = ?,
+                        watch_min_score = ?,
+                        watch_interval_hours = ?,
+                        next_watch_at = ?
                     WHERE user_id = ?
                     """
                 ),
@@ -2182,8 +2218,9 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         auto_search_enabled, auto_search_weekday, auto_search_hour,
                         auto_search_provider, auto_search_depth,
                         auto_search_daily_limit, followup_emails_enabled,
-                        next_auto_search_at, user_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        next_auto_search_at, watch_enabled, watch_min_score,
+                        watch_interval_hours, next_watch_at, user_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 values,
@@ -2293,6 +2330,76 @@ def get_users_due_for_auto_search() -> list[dict[str, Any]]:
             (now,),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def get_users_due_for_offer_watch() -> list[dict[str, Any]]:
+    init_persistence_tables()
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT user_id, watch_min_score, watch_interval_hours, next_watch_at,
+                       auto_search_provider
+                FROM user_notification_settings
+                WHERE watch_enabled = 1
+                  AND (next_watch_at IS NULL OR next_watch_at <= ?)
+                ORDER BY user_id
+                """
+            ),
+            (utc_now_iso(),),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def claim_offer_watch(row: dict[str, Any]) -> bool:
+    """Set the next run date. False when another process already took this one."""
+    next_at = datetime.now(timezone.utc) + timedelta(hours=int(row["watch_interval_hours"]))
+    with connect() as conn:
+        updated = conn.execute(
+            adapt_sql(
+                """
+                UPDATE user_notification_settings SET next_watch_at = ?
+                WHERE user_id = ? AND watch_enabled = 1 AND COALESCE(next_watch_at, '') = ?
+                """
+            ),
+            (
+                next_at.replace(microsecond=0).isoformat(),
+                int(row["user_id"]),
+                str(row.get("next_watch_at") or ""),
+            ),
+        )
+        return int(updated.rowcount or 0) > 0
+
+
+def offer_identity(job: dict[str, Any]) -> str:
+    """Same offer whatever its link: job boards put a new tracking code in each URL."""
+    parts = (str(job.get(field) or "") for field in ("title", "company", "location"))
+    return "|".join(" ".join(part.lower().split()) for part in parts)
+
+
+def list_seen_offers(user_id: int) -> tuple[set[str], set[str]]:
+    """(links, identities) of every offer already in one of the candidate's analyses."""
+    init_persistence_tables()
+    fields = ("url", "title", "company", "location")
+    columns = ", ".join(f"{_sql_json_text('job_json', field)} AS {field}" for field in fields)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(f"SELECT {columns} FROM analysis_results WHERE user_id = ?"),
+            (user_id,),
+        ).fetchall()
+    seen = [{field: row[field] for field in fields} for row in rows]
+    urls = {str(job["url"]).strip() for job in seen if job["url"]}
+    return urls, {offer_identity(job) for job in seen}
+
+
+def delete_analysis(user_id: int, analysis_id: int) -> None:
+    init_persistence_tables()
+    with connect() as conn:
+        for sql in (
+            "DELETE FROM analysis_results WHERE analysis_id = ? AND user_id = ?",
+            "DELETE FROM analyses WHERE id = ? AND user_id = ?",
+        ):
+            conn.execute(adapt_sql(sql), (analysis_id, user_id))
 
 
 def get_high_score_results_since(
