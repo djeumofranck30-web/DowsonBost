@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+import html
 import ipaddress
 import re
 import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date
+from functools import lru_cache, partial
 from typing import Any, Callable
 from urllib.parse import urlparse
 
 import requests
 
+from company_boards import (
+    GREENHOUSE_BOARDS,
+    LEVER_BOARDS,
+    SMARTRECRUITERS_BOARDS,
+    direct_board_companies,
+)
+from observability import get_logger
 from priority_employers import (
     career_company_names,
     career_hosts,
-    employer_google_terms,
     greenhouse_tokens,
     lever_slugs,
     normalize_employer_country,
@@ -26,6 +35,8 @@ from freelance_platforms import (
     platforms_for_countries,
     tag_freelance_mission,
 )
+
+_logger = get_logger(__name__)
 
 JOB_PROVIDER_ADZUNA = "adzuna"
 JOB_PROVIDER_SERPAPI = "serpapi"
@@ -559,7 +570,8 @@ def _serpapi_signals_quota_exhausted(
     return any(marker in text for marker in SERPAPI_QUOTA_MARKERS)
 
 
-def _serpapi_country_gl(country: str) -> str:
+def _country_iso2(country: str) -> str:
+    """Two-letter code of a country name, empty when it is not in the list."""
     mapping = {
         "france": "fr",
         "royaume-uni": "gb",
@@ -591,7 +603,11 @@ def _serpapi_country_gl(country: str) -> str:
         "egypte": "eg",
         "rwanda": "rw",
     }
-    return mapping.get(_normalize_country_key(country), "fr")
+    return mapping.get(_normalize_country_key(country), "")
+
+
+def _serpapi_country_gl(country: str) -> str:
+    return _country_iso2(country) or "fr"
 
 
 def _serpapi_get(
@@ -1223,41 +1239,25 @@ COMPANY_CAREER_COMPANY_NAMES: dict[str, str] = {
     **career_company_names(),
 }
 
-# Public job-board tokens (Greenhouse / Lever / SmartRecruiters) queried directly,
-# so career-site search still runs when SerpApi is missing.
-_LEGACY_GREENHOUSE_BOARD_TOKENS: tuple[tuple[str, str], ...] = (
-    ("datadog", "Datadog"),
-    ("stripe", "Stripe"),
-    ("dashlane", "Dashlane"),
-    ("algolia", "Algolia"),
-    ("shifttechnology", "Shift Technology"),
-)
-
+# Public boards (Greenhouse / Lever / SmartRecruiters) queried directly, so
+# career-site search still runs when SerpApi is missing.
 GREENHOUSE_BOARD_TOKENS: tuple[tuple[str, str], ...] = tuple(
-    dict.fromkeys((*greenhouse_tokens(), *_LEGACY_GREENHOUSE_BOARD_TOKENS))
+    dict.fromkeys((*greenhouse_tokens(), *GREENHOUSE_BOARDS))
 )
-
-_LEGACY_LEVER_COMPANY_SLUGS: tuple[tuple[str, str], ...] = (
-    ("ledger", "Ledger"),
-)
-
 LEVER_COMPANY_SLUGS: tuple[tuple[str, str], ...] = tuple(
-    dict.fromkeys((*lever_slugs(), *_LEGACY_LEVER_COMPANY_SLUGS))
+    dict.fromkeys((*lever_slugs(), *LEVER_BOARDS))
 )
-
-_LEGACY_SMARTRECRUITERS_COMPANIES: tuple[tuple[str, str], ...] = (
-    ("LOrealGroup", "L'Oréal"),
-)
-
 SMARTRECRUITERS_COMPANIES: tuple[tuple[str, str], ...] = tuple(
-    dict.fromkeys((*smartrecruiters_companies(), *_LEGACY_SMARTRECRUITERS_COMPANIES))
+    dict.fromkeys((*smartrecruiters_companies(), *SMARTRECRUITERS_BOARDS))
 )
 
-DIRECT_ATS_MAX_WORKERS = 10
+DIRECT_ATS_MAX_WORKERS = 16
 DIRECT_ATS_PER_BOARD = 8
+# Greenhouse and SmartRecruiters lists have no job text: one more request per offer.
+DIRECT_ATS_DETAILS_CAP = 60
 CAREER_GOOGLE_QUERY_CAP = 3
-
-MAJOR_EMPLOYER_SEARCH_TERMS = employer_google_terms()
+# Google ignores the words of a query after the 32nd.
+GOOGLE_QUERY_MAX_WORDS = 32
 
 JOB_BOARD_EXCLUSION_HOSTS: tuple[str, ...] = (
     "indeed.com",
@@ -1456,24 +1456,6 @@ def _job_from_google_organic(
     )
 
 
-def _chunk_search_terms(terms: list[str], *, max_chars: int = 1400) -> list[list[str]]:
-    chunks: list[list[str]] = []
-    current: list[str] = []
-    size = 0
-    for term in terms:
-        extra = len(term) + (4 if current else 0)
-        if current and size + extra > max_chars:
-            chunks.append(current)
-            current = [term]
-            size = len(term)
-        else:
-            current.append(term)
-            size += extra
-    if current:
-        chunks.append(current)
-    return chunks
-
-
 def _search_countries(countries: list[str] | tuple[str, ...] | None, country: str) -> list[str]:
     wanted: list[str] = []
     for item in list(countries or []) or [country or "France"]:
@@ -1483,32 +1465,44 @@ def _search_countries(countries: list[str] | tuple[str, ...] | None, country: st
     return wanted or ["France"]
 
 
+def _site_queries(prefix: str, hosts: list[str]) -> list[str]:
+    """``prefix (site:a OR site:b …)`` queries that Google reads to the end."""
+    # n hosts and the n - 1 OR between them.
+    per_query = max(1, (GOOGLE_QUERY_MAX_WORDS - len(prefix.split()) + 1) // 2)
+    return [
+        f"{prefix} ({' OR '.join(f'site:{host}' for host in hosts[start : start + per_query])})"
+        for start in range(0, len(hosts), per_query)
+    ]
+
+
 def _career_site_google_queries(
     query: str,
     location: str,
     countries: list[str] | tuple[str, ...] | None = None,
+    *,
+    day: int | None = None,
 ) -> list[str]:
-    q = query.strip()
-    geo = f" {location.strip()}" if location.strip() else ""
-    ats = " OR ".join(f"site:{host}" for host in CAREER_ATS_HOSTS)
-    excluded = " ".join(f"-site:{host}" for host in JOB_BOARD_EXCLUSION_HOSTS[:14])
-    queries = [f"{q}{geo} ({ats})"]
-    terms = list(employer_google_terms(countries or ["France"]))
-    for chunk in _chunk_search_terms(terms)[:3]:
-        employers = " OR ".join(chunk)
-        queries.append(
-            f"{q}{geo} ({employers}) "
-            f"(inurl:careers OR inurl:carriere OR inurl:recrutement OR inurl:emploi) "
-            f"{excluded}"
-        )
-    hosts = list(career_hosts(countries or ["France"]))
-    if not hosts and not (countries or []):
-        hosts = list(COMPANY_CAREER_HOSTS)
-    for start in range(0, len(hosts), 12):
-        chunk = hosts[start : start + 12]
-        company_sites = " OR ".join(f"site:{host}" for host in chunk)
-        queries.append(f"{q}{geo} ({company_sites})")
-    return queries
+    """Recruiting software first, then the career sites of the known employers.
+
+    Only the first queries are sent (``CAREER_GOOGLE_QUERY_CAP``), so the
+    employers rotate every day instead of always being the same ones.
+    """
+    prefix = " ".join(f"{query} {location}".split())
+    direct = direct_board_companies()
+    names = career_company_names(countries or ["France"])
+    hosts = [
+        host
+        for host in career_hosts(countries or ["France"])
+        if names.get(host) not in direct
+    ]
+    by_software = _site_queries(prefix, list(CAREER_ATS_HOSTS))
+    by_employer = _site_queries(prefix, hosts)
+    if by_employer:
+        sent_per_day = max(1, CAREER_GOOGLE_QUERY_CAP - len(by_software))
+        today = date.today().toordinal() if day is None else int(day)
+        first = today * sent_per_day % len(by_employer)
+        by_employer = by_employer[first:] + by_employer[:first]
+    return by_software + by_employer
 
 
 def _search_google_organic(
@@ -1629,142 +1623,215 @@ def _ats_location_fits_search(job_location: str, search_location: str) -> bool:
     return not any(marker in job_fold for marker in foreign)
 
 
-def _fetch_greenhouse_board(token: str, company: str, query: str, location: str) -> list[dict[str, Any]]:
-    url = f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs"
+_reported_boards: dict[str, date] = {}
+_reported_boards_lock = threading.Lock()
+
+
+def _report_board_down(company: str, url: str, status: int) -> None:
+    """Tell the administrators, once a day per company."""
+    with _reported_boards_lock:
+        if _reported_boards.get(company) == date.today():
+            return
+        _reported_boards[company] = date.today()
     try:
-        response = requests.get(url, timeout=8)
+        from services.admin_events import record_board_down
+
+        record_board_down(company=company, address=url, status=status)
+    except Exception:  # noqa: BLE001 — an alert must not break the search
+        _logger.warning("Could not record the unreachable board of %s", company)
+
+
+def _board_json(url: str, company: str, params: dict[str, Any] | None = None) -> Any:
+    """JSON of a public board, or None. Failures are logged, dead addresses reported."""
+    try:
+        response = requests.get(url, params=params, timeout=15)
         if not response.ok:
-            return []
-        payload = response.json()
-    except (requests.RequestException, ValueError, TypeError):
-        return []
+            _logger.warning("Career board of %s answered %s: %s", company, response.status_code, url)
+            if response.status_code in {404, 410}:
+                _report_board_down(company, url, response.status_code)
+            return None
+        return response.json()
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        _logger.warning("Career board of %s unreachable: %s", company, exc)
+        return None
+
+
+def _board_text(*fragments: Any) -> str:
+    """Plain text of the HTML fragments of an offer."""
+    text = html.unescape("\n".join(str(item) for item in fragments if item))
+    text = re.sub(r"<li[^>]*>", "\n- ", text)
+    text = re.sub(r"</(?:p|div|li|ul|ol|h\d)>|<br\s*/?>", "\n", text)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
+    text = re.sub(r"[ \t]+", " ", text)
+    return re.sub(r"\s*\n\s*", "\n", text).strip()
+
+
+def _fetch_greenhouse_board(token: str, company: str) -> list[dict[str, Any]]:
+    url = f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs"
+    payload = _board_json(url, company)
     jobs: list[dict[str, Any]] = []
-    for item in payload.get("jobs") or []:
+    for item in (payload.get("jobs") if isinstance(payload, dict) else None) or []:
         if not isinstance(item, dict):
             continue
-        title = str(item.get("title") or "").strip()
-        link = str(item.get("absolute_url") or "").strip()
-        if not title or not link or not _title_matches_ats_query(title, query):
-            continue
-        loc = ""
-        loc_obj = item.get("location")
-        if isinstance(loc_obj, dict):
-            loc = str(loc_obj.get("name") or "").strip()
-        if loc and not _ats_location_fits_search(loc, location):
-            continue
-        jobs.append(
-            _standard_job(
-                title,
-                company,
-                loc or location or "N/A",
-                title,
-                link,
-                source=CAREER_SITE_SOURCE_LABEL,
-                published_at=item.get("updated_at") or item.get("created_at") or "",
-            )
+        place = item.get("location") if isinstance(item.get("location"), dict) else {}
+        job = _standard_job(
+            str(item.get("title") or "").strip(),
+            company,
+            str(place.get("name") or "").strip(),
+            "",
+            str(item.get("absolute_url") or "").strip(),
+            source=CAREER_SITE_SOURCE_LABEL,
+            published_at=item.get("updated_at") or item.get("created_at") or "",
         )
-        if len(jobs) >= DIRECT_ATS_PER_BOARD:
-            break
+        if item.get("id"):
+            job["_details_url"] = f"{url}/{item['id']}"
+        jobs.append(job)
     return jobs
 
 
-def _fetch_lever_board(slug: str, company: str, query: str, location: str) -> list[dict[str, Any]]:
-    url = f"https://api.lever.co/v0/postings/{slug}"
-    try:
-        response = requests.get(url, params={"mode": "json"}, timeout=8)
-        if not response.ok:
-            return []
-        payload = response.json()
-    except (requests.RequestException, ValueError, TypeError):
-        return []
-    if not isinstance(payload, list):
-        return []
+def _fetch_lever_board(slug: str, company: str) -> list[dict[str, Any]]:
+    payload = _board_json(f"https://api.lever.co/v0/postings/{slug}", company, {"mode": "json"})
     jobs: list[dict[str, Any]] = []
-    for item in payload:
+    for item in payload if isinstance(payload, list) else []:
         if not isinstance(item, dict):
             continue
-        title = str(item.get("text") or item.get("title") or "").strip()
-        link = str(item.get("hostedUrl") or item.get("applyUrl") or "").strip()
-        if not title or not link or not _title_matches_ats_query(title, query):
-            continue
         categories = item.get("categories") if isinstance(item.get("categories"), dict) else {}
-        loc = str((categories or {}).get("location") or "").strip()
-        if loc and not _ats_location_fits_search(loc, location):
-            continue
-        description = str(item.get("descriptionPlain") or title).strip()
-        jobs.append(
-            _standard_job(
-                title,
-                company,
-                loc or location or "N/A",
-                description[:1500],
-                link,
-                contract_type=str((categories or {}).get("commitment") or ""),
-                source=CAREER_SITE_SOURCE_LABEL,
-                published_at=item.get("createdAt") or "",
-            )
+        sections = [part for part in item.get("lists") or [] if isinstance(part, dict)]
+        job = _standard_job(
+            str(item.get("text") or item.get("title") or "").strip(),
+            company,
+            ", ".join(str(place) for place in categories.get("allLocations") or [])
+            or str(categories.get("location") or "").strip(),
+            _board_text(
+                item.get("descriptionPlain"),
+                *(f"{part.get('text') or ''}\n{part.get('content') or ''}" for part in sections),
+            ),
+            str(item.get("hostedUrl") or item.get("applyUrl") or "").strip(),
+            contract_type=str(categories.get("commitment") or ""),
+            source=CAREER_SITE_SOURCE_LABEL,
+            published_at=item.get("createdAt") or "",
         )
-        if len(jobs) >= DIRECT_ATS_PER_BOARD:
-            break
+        job["_country"] = str(item.get("country") or "")
+        jobs.append(job)
     return jobs
 
 
 def _fetch_smartrecruiters_board(
-    company_id: str, company: str, query: str, location: str
+    company_id: str, company: str, query: str, countries: list[str] | tuple[str, ...]
 ) -> list[dict[str, Any]]:
     url = f"https://api.smartrecruiters.com/v1/companies/{company_id}/postings"
-    try:
-        response = requests.get(
-            url,
-            params={"limit": 100, "q": query.strip(), "offset": 0},
-            timeout=8,
-        )
-        if not response.ok:
-            return []
-        payload = response.json()
-    except (requests.RequestException, ValueError, TypeError):
-        return []
-    content = payload.get("content") if isinstance(payload, dict) else payload
-    if not isinstance(content, list):
-        return []
+    codes = [_country_iso2(country) for country in countries]
+    # One request per country, or a single worldwide one when a country has no code.
+    searches = [{"country": code} for code in codes] if codes and all(codes) else [{}]
     jobs: list[dict[str, Any]] = []
-    for item in content:
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("name") or item.get("title") or "").strip()
-        ident = str(item.get("id") or "").strip()
-        link = str(item.get("ref") or "").strip()
-        if not link and ident:
-            link = (
-                f"https://jobs.smartrecruiters.com/{company_id}/{ident}"
-            )
-        if not title or not link or not _title_matches_ats_query(title, query):
-            continue
-        loc_obj = item.get("location") if isinstance(item.get("location"), dict) else {}
-        loc = ", ".join(
-            part
-            for part in (
-                str((loc_obj or {}).get("city") or "").strip(),
-                str((loc_obj or {}).get("country") or "").strip(),
-            )
-            if part
-        )
-        if loc and not _ats_location_fits_search(loc, location):
-            continue
-        jobs.append(
-            _standard_job(
-                title,
+    for search in searches:
+        payload = _board_json(url, company, {"limit": 100, "q": query.strip(), **search})
+        for item in (payload.get("content") if isinstance(payload, dict) else None) or []:
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            place = item.get("location") if isinstance(item.get("location"), dict) else {}
+            identifier = (item.get("company") or {}).get("identifier") or company_id
+            job = _standard_job(
+                str(item.get("name") or "").strip(),
                 company,
-                loc or location or "N/A",
-                title,
-                link,
+                str(place.get("fullLocation") or place.get("city") or "").strip(),
+                "",
+                # ``ref`` is the address of the API, not of a page people can read.
+                f"https://jobs.smartrecruiters.com/{identifier}/{item['id']}",
                 source=CAREER_SITE_SOURCE_LABEL,
-                published_at=item.get("releasedDate") or item.get("createdOn") or "",
+                published_at=item.get("releasedDate") or "",
             )
-        )
-        if len(jobs) >= DIRECT_ATS_PER_BOARD:
-            break
+            job["_country"] = str(place.get("country") or "")
+            job["_details_url"] = f"{url}/{item['id']}"
+            jobs.append(job)
     return jobs
+
+
+def _plain_words(value: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", _fold_search_text(value)))
+
+
+@lru_cache(maxsize=1)
+def _country_codes_by_name() -> dict[str, str]:
+    """Country names in several languages. Two-letter codes are left out: CA is also California."""
+    from world_geo import COUNTRY_CODE_TO_NAME, country_location_match_tokens
+
+    names = {"uk": "GB", "usa": "US", "us": "US", "uae": "AE"}
+    for code, country in COUNTRY_CODE_TO_NAME.items():
+        for token in country_location_match_tokens(country):
+            if len(token) >= 4:
+                names[_plain_words(token)] = code
+    return names
+
+
+@lru_cache(maxsize=32)
+def _city_names(country_code: str) -> frozenset[str]:
+    from world_cities import _load_bundled_country_cities
+
+    return frozenset(_plain_words(city) for city in _load_bundled_country_cities(country_code))
+
+
+def _board_offer_in_countries(job: dict[str, Any], codes: frozenset[str]) -> bool:
+    """Worldwide boards mix every country: keep an offer only if its place is known to fit."""
+    if job.get("_country"):
+        return str(job["_country"]).upper() in codes
+    names = _country_codes_by_name()
+    for place in re.split(r"[;|]| or ", str(job.get("location") or "")):
+        parts = [_plain_words(part) for part in re.split(r"[,/()]| [-\u2013\u2014] ", place)]
+        stated = {names[part] for part in parts if part in names}
+        if stated & codes:
+            return True
+        if not stated and any(part in _city_names(code) for part in parts for code in codes):
+            return True
+    return False
+
+
+def _select_board_jobs(
+    jobs: list[dict[str, Any]],
+    query: str,
+    location: str,
+    countries: list[str] | tuple[str, ...] | None,
+    accept: Callable[[dict[str, Any]], bool] | None,
+) -> list[dict[str, Any]]:
+    """The offers of one company closest to the title, within the candidate's criteria."""
+    from world_geo import COUNTRY_NAME_TO_CODE, normalize_country_name
+
+    tokens = _query_tokens_for_ats(query)
+    codes = frozenset(
+        code
+        for country in countries or ()
+        if (code := COUNTRY_NAME_TO_CODE.get(normalize_country_name(country), ""))
+    )
+
+    def words_found(job: dict[str, Any]) -> int:
+        return sum(1 for token in tokens if _title_matches_ats_query(job["title"], token))
+
+    kept: list[dict[str, Any]] = []
+    for job in sorted(jobs, key=words_found, reverse=True):
+        if job["title"] == "N/A" or not job["url"] or not _title_matches_ats_query(job["title"], query):
+            continue
+        if codes and not _board_offer_in_countries(job, codes):
+            continue
+        if not codes and not _ats_location_fits_search(job["location"], location):
+            continue
+        if accept is not None and not accept(job):
+            continue
+        kept.append(job)
+        if len(kept) >= DIRECT_ATS_PER_BOARD:
+            break
+    return kept
+
+
+def _add_board_details(job: dict[str, Any], url: str) -> None:
+    """Full text of an offer. The list only gives its title, too little for a fair score."""
+    payload = _board_json(url, job["company"])
+    if not isinstance(payload, dict):
+        return
+    sections = (payload.get("jobAd") or {}).get("sections") or {}
+    job["description"] = _board_text(
+        payload.get("content"),
+        *((sections.get(name) or {}).get("text") for name in ("jobDescription", "qualifications")),
+    )
 
 
 def search_jobs_direct_ats_boards(
@@ -1773,58 +1840,61 @@ def search_jobs_direct_ats_boards(
     *,
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
+    accept: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """Query public Greenhouse / Lever / SmartRecruiters boards without SerpApi."""
+    """Query public Greenhouse / Lever / SmartRecruiters boards without SerpApi.
+
+    ``accept`` tells whether an offer fits the candidate's profile, so that the
+    few offers kept per company are not used up by other countries.
+    """
     if not query.strip() or limit <= 0:
         return []
     if countries:
-        gh_tokens = tuple(
-            dict.fromkeys((*greenhouse_tokens(countries), *_LEGACY_GREENHOUSE_BOARD_TOKENS))
-        )
-        lever_tokens = tuple(
-            dict.fromkeys((*lever_slugs(countries), *_LEGACY_LEVER_COMPANY_SLUGS))
-        )
+        gh_tokens = tuple(dict.fromkeys((*greenhouse_tokens(countries), *GREENHOUSE_BOARDS)))
+        lever_tokens = tuple(dict.fromkeys((*lever_slugs(countries), *LEVER_BOARDS)))
         sr_tokens = tuple(
-            dict.fromkeys(
-                (*smartrecruiters_companies(countries), *_LEGACY_SMARTRECRUITERS_COMPANIES)
-            )
+            dict.fromkeys((*smartrecruiters_companies(countries), *SMARTRECRUITERS_BOARDS))
         )
     else:
         gh_tokens = GREENHOUSE_BOARD_TOKENS
         lever_tokens = LEVER_COMPANY_SLUGS
         sr_tokens = SMARTRECRUITERS_COMPANIES
-    tasks: list[tuple[str, str, str]] = []
-    for token, company in gh_tokens:
-        tasks.append(("greenhouse", token, company))
-    for slug, company in lever_tokens:
-        tasks.append(("lever", slug, company))
-    for company_id, company in sr_tokens:
-        tasks.append(("smartrecruiters", company_id, company))
+    fetches: list[Callable[[], list[dict[str, Any]]]] = [
+        *(partial(_fetch_greenhouse_board, token, company) for token, company in gh_tokens),
+        *(partial(_fetch_lever_board, slug, company) for slug, company in lever_tokens),
+        *(
+            partial(_fetch_smartrecruiters_board, ident, company, query, countries or ())
+            for ident, company in sr_tokens
+        ),
+    ]
+    if not fetches:
+        return []
 
-    collected: list[dict[str, Any]] = []
+    def _run(fetch: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        try:
+            return _select_board_jobs(fetch(), query, location, countries, accept)
+        except Exception:  # noqa: BLE001 — one board must not fail the search
+            _logger.warning("Career board skipped", exc_info=True)
+            return []
 
-    def _run(kind: str, ident: str, company: str) -> list[dict[str, Any]]:
-        if kind == "greenhouse":
-            return _fetch_greenhouse_board(ident, company, query, location)
-        if kind == "lever":
-            return _fetch_lever_board(ident, company, query, location)
-        return _fetch_smartrecruiters_board(ident, company, query, location)
-
-    workers = min(DIRECT_ATS_MAX_WORKERS, len(tasks))
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-        futures = [
-            executor.submit(_run, kind, ident, company) for kind, ident, company in tasks
-        ]
-        for future in as_completed(futures):
-            try:
-                batch = future.result()
-            except Exception:  # noqa: BLE001 — one board must not fail the search
-                continue
-            if batch:
-                collected = merge_job_lists([collected, batch])
-            if len(collected) >= limit:
-                break
-    return collected[:limit]
+    with ThreadPoolExecutor(max_workers=min(DIRECT_ATS_MAX_WORKERS, len(fetches))) as executor:
+        boards = list(executor.map(_run, fetches))
+        # Best offer of each company, then the second ones: no company fills the list.
+        collected = merge_job_lists(
+            [[board[rank] for board in boards if len(board) > rank] for rank in range(DIRECT_ATS_PER_BOARD)]
+        )[:limit]
+        details = [(job, job.pop("_details_url", "")) for job in collected]
+        pending = [(job, url) for job, url in details if url][:DIRECT_ATS_DETAILS_CAP]
+        list(executor.map(lambda pair: _add_board_details(*pair), pending))
+    if accept is not None:
+        # The text may state a contract or a level that the title did not.
+        collected = [job for job in collected if accept(job)]
+    for job in collected:
+        job.pop("_country", None)
+        job["description"] = job["description"] or job["title"]
+        if job["location"] == "N/A" and location:
+            job["location"] = location
+    return collected
 
 
 def _search_career_sites_via_google(
@@ -1880,6 +1950,7 @@ def search_jobs_career_sites(
     *,
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
+    accept: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Find openings on company career / ATS pages (direct APIs, then Google)."""
     if not query.strip():
@@ -1887,7 +1958,7 @@ def search_jobs_career_sites(
 
     wanted = _search_countries(countries, country)
     jobs = search_jobs_direct_ats_boards(
-        query, location, limit=limit, countries=wanted
+        query, location, limit=limit, countries=wanted, accept=accept
     )
     if (
         api_key.strip()
@@ -1925,6 +1996,7 @@ def try_search_career_sites(
     *,
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
+    accept: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Career-site search that never fails the surrounding analysis."""
     if not query.strip():
@@ -1937,6 +2009,7 @@ def try_search_career_sites(
             api_key,
             limit=limit,
             countries=countries,
+            accept=accept,
         )
     except (RuntimeError, requests.RequestException, ValueError, TypeError, KeyError):
         return []
@@ -1953,6 +2026,7 @@ def merge_career_site_results(
     provider: str = "",
     api_key: str = "",
     limit: int = 80,
+    accept: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Prepend company career-site jobs to an existing search result (once)."""
     used = [str(p) for p in (result.get("providers_used") or [])]
@@ -1968,6 +2042,7 @@ def merge_career_site_results(
         api_key,
         limit=limit,
         countries=countries,
+        accept=accept,
     )
     if not extra:
         return result
