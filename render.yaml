@@ -1,0 +1,48 @@
+# Free start on Render (no bank card): one web service runs the interface, the
+# API, the analysis worker and the scheduled alerts. The database is on Neon.
+# Step-by-step guide: deploy/README.md, section « Démarrage gratuit : Render + Neon ».
+# Moving to a VPS later (OVH): docker-compose.neon.yml keeps the same Neon base.
+services:
+  - type: web
+    name: dowsonbost
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Filled in the Render dashboard (never in this file).
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Render blocks SMTP on free services: e-mails go through Brevo's HTTPS API.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: PRIVACY_OPERATOR_NAME
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
+      - key: LEGAL_ADDRESS
+        sync: false
+      - key: LEGAL_PHONE
+        sync: false
+      - key: LEGAL_HOST
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_POOL_MODE
+        value: transaction
+      - key: SCHEDULED_SEARCH_INTERVAL_MINUTES
+        value: "60"
