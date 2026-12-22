@@ -27,6 +27,14 @@ export interface CountryGeo {
   level2_options: string[];
 }
 
+export interface LegalNotice {
+  operator_name: string;
+  contact_email: string;
+  address: string;
+  phone: string;
+  host: string;
+}
+
 export interface PrivacyFacts {
   operator_name: string;
   contact_email: string;

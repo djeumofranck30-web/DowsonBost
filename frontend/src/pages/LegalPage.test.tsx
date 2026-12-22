@@ -1,0 +1,33 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { AuthProvider } from "../auth/AuthContext";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("is readable without an account and leaves out what is not filled in", async () => {
+  const notice = {
+    operator_name: "Atelier Test",
+    contact_email: "contact@example.com",
+    address: "",
+    phone: "01 02 03 04 05",
+    host: "Hébergeur Test",
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(notice), { status: 200 })));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/mentions-legales"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText("Atelier Test")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "01 02 03 04 05" })).toHaveAttribute("href", "tel:0102030405");
+  expect(screen.getByText("Hébergeur Test")).toBeInTheDocument();
+  expect(screen.queryByText(/Adresse/)).not.toBeInTheDocument();
+});
