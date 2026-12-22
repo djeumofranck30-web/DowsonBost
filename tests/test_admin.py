@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from auth import authenticate_admin, authenticate_user, register_user, user_is_admin
-from services.admin import admin_delete_user, dashboard_html, list_registered_users, platform_overview
+from persistence import save_analysis
+from services.admin import (
+    admin_delete_user,
+    dashboard_html,
+    list_registered_users,
+    platform_overview,
+    platform_statistics,
+)
 from services.llm_usage import estimate_tokens, record_llm_usage
 
 
@@ -118,6 +125,60 @@ def test_overview_includes_users_and_tokens(sqlite_db, monkeypatch):
     assert overview["queue"] == {"queued": 0, "running": 0}
 
 
+def test_statistics_surface_analysis_results(sqlite_db, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAIL", "boss@example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "AdminPass123!")
+    member = _register("jane@example.com")
+    save_analysis(
+        int(member["id"]),
+        {
+            "cv_text": "CV Jane",
+            "criteria": {},
+            "user_profile": {"full_name": "Jane Doe"},
+            "target_job_title": "Développeuse Python",
+            "search_plan": {},
+            "filter_stats": {},
+            "jobs_found": 2,
+            "jobs_raw": 8,
+            "job_provider": "wttj",
+            "results": [
+                {
+                    "job": {
+                        "title": "Backend engineer",
+                        "company": "Acme",
+                        "location": "Paris",
+                        "url": "https://example.com/1",
+                    },
+                    "match": {"score_correspondance": 88},
+                },
+                {
+                    "job": {
+                        "title": "Data analyst",
+                        "company": "Nova",
+                        "location": "Lyon",
+                        "url": "https://example.com/2",
+                    },
+                    "match": {"score_correspondance": 41},
+                },
+            ],
+        },
+        cv_fingerprint="dash-quality",
+    )
+    stats = platform_statistics()
+    analysis = stats["analysis"]
+    assert analysis["kpis"]["matches_total"] == 2
+    assert analysis["kpis"]["high_matches"] == 1
+    assert analysis["kpis"]["avg_score"] == 64.5
+    assert {item["key"]: item["count"] for item in analysis["score_bands"]} == {"high": 1, "mid": 0, "low": 1}
+    assert analysis["recent_runs"][0]["target_job_title"] == "Développeuse Python"
+    assert analysis["top_matches"][0]["job_title"] == "Backend engineer"
+    assert analysis["by_title"][0]["title"] == "Développeuse Python"
+    assert stats["series"]["analyses"][-1]["value"] == 1
+    assert stats["series"]["signups"][-1]["value"] == 1
+    assert stats["queue"]["recent_failures"] == []
+    assert {"user.register", "user.login"} <= {item["kind"] for item in stats["events"]}
+
+
 def test_admin_cannot_delete_linked_self(sqlite_db, monkeypatch):
     monkeypatch.setenv("ADMIN_EMAIL", "boss@example.com")
     monkeypatch.setenv("ADMIN_PASSWORD", "AdminPass123!")
@@ -156,7 +217,7 @@ def test_dashboard_html_injects_payload(sqlite_db, monkeypatch):
     assert "users_total" in html
     assert '"embedded": true' in html
     assert "data-tab=\"support\"" in html
-    for element in ("kpi-alerts", "alerts-feed", "token-bars", "users-body"):
+    for element in ("kpi-alerts", "alerts-feed", "token-bars", "users-body", "stats", "activity-body"):
         assert f'id="{element}"' in html
     # The page loads nothing from another site.
     assert "<script src=" not in html

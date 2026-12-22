@@ -71,6 +71,9 @@ def test_admin_overview_and_delete(sqlite_db, monkeypatch):
     assert "activity" in body
     assert "queue" in body
     assert "alerts_unread" in body["kpis"]
+    assert client.get("/api/admin/statistics").status_code in (401, 403)
+    statistics = client.get("/api/admin/statistics", headers=headers)
+    assert statistics.json()["tokens_by_user"] == [{"name": "Jane Doe", "tokens": 80}]
     events = client.get("/api/admin/events", headers=headers)
     assert events.status_code == 200
     assert any(item["kind"] == "user.register" for item in events.json()["events"])

@@ -106,7 +106,50 @@
     .token-bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); }
     .token-bars i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--violet); }
     .token-range { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; margin: .35rem 0 0; }
+    .band-list { display: flex; flex-direction: column; gap: .55rem; }
+    .band { display: grid; grid-template-columns: 1fr auto; gap: .35rem; font-size: .8rem; }
+    .band .meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .band-track { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
+    .band-track i { display: block; height: 100%; border-radius: inherit; }
+    .band-track i.high { background: var(--ok); }
+    .band-track i.mid { background: var(--warn); }
+    .band-track i.low { background: var(--danger); }
+    .title-bars { display: flex; flex-direction: column; gap: .7rem; margin-top: .4rem; }
+    .title-bar { display: grid; grid-template-columns: 1fr auto; gap: .25rem .7rem; font-size: .84rem; }
+    .title-bar .meta { color: var(--muted); font-size: .75rem; }
+    .title-track { grid-column: 1 / -1; height: 10px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
+    .title-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), #0ea5e9); }
+    .run-list, .match-list { display: flex; flex-direction: column; gap: .65rem; }
+    .run, .match {
+      display: grid; gap: .15rem .8rem; padding: .75rem .85rem; border-radius: 14px;
+      border: 1px solid var(--line); background: linear-gradient(180deg, #fff, #FBF9F5);
+    }
+    .run { grid-template-columns: 52px 1fr; align-items: center; }
+    .match { grid-template-columns: 52px 1fr; align-items: center; }
+    .score-pill {
+      width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+      font-weight: 800; color: #fff; letter-spacing: -.03em;
+      background: linear-gradient(135deg, var(--violet), var(--violet-dark));
+    }
+    .score-pill.high { background: #10B981; }
+    .score-pill.mid { background: #2563EB; color: #fff; }
+    .score-pill.low { background: #EF4444; }
+    .run strong, .match strong { font-size: .92rem; }
+    .run small, .match small { display: block; color: var(--muted); font-size: .75rem; }
+    .run .facts, .match .facts { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .28rem; }
+    .chip { display: inline-flex; align-items: center; border-radius: 6px; padding: .12rem .5rem; font-size: .7rem; font-weight: 700; background: #F3F4F6; color: #1E3A8A; }
+    .event-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    .event-table th, .event-table td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid #f1f5f9; font-size: .86rem; vertical-align: top; }
+    .event-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
     details { margin-top: .8rem; }
+    #stats { margin-top: 1rem; }
+    #stats > summary { font-weight: 700; font-size: 1rem; color: var(--ink); margin: 0; }
+    #stats h2 { font-size: .95rem; margin: 0 0 .7rem; }
+    .stats-kpis { grid-template-columns: repeat(4, 1fr); }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 1.4rem; margin-bottom: 1.6rem; }
+    .stats-grid > * { min-width: 0; }
+    .activity-wrap { max-height: 420px; }
+    .run-list, .match-list { max-height: 330px; overflow: auto; }
     summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-bottom: .55rem; }
     .card {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -199,10 +242,11 @@
     }
     @media (max-width: 980px) {
       .grid { grid-template-columns: 1fr; }
+      .stats-kpis { grid-template-columns: 1fr 1fr; }
       header.top { flex-direction: column; align-items: stretch; }
     }
     @media (max-width: 640px) {
-      .kpis { grid-template-columns: 1fr; }
+      .kpis, .stats-grid { grid-template-columns: 1fr; }
       .shell { padding: .85rem .75rem 1.5rem; }
     }
   </style>
@@ -297,6 +341,40 @@
         </div>
         <div id="users-empty" class="empty hidden">Aucun candidat.</div>
       </article>
+      <details id="stats" class="card">
+        <summary>Statistiques</summary>
+        <p id="stats-status" class="muted"></p>
+        <div id="stats-body" class="hidden">
+          <div class="kpis stats-kpis">
+            <article class="kpi"><div class="label">Score moyen</div><div class="value" id="kpi-avg-score">0</div><div class="hint">sur 100</div></article>
+            <article class="kpi"><div class="label">Offres notées</div><div class="value" id="kpi-matches">0</div><div class="hint">toutes analyses</div></article>
+            <article class="kpi"><div class="label">Offres très adaptées</div><div class="value" id="kpi-high">0</div><div class="hint">score de 75 ou plus</div></article>
+            <article class="kpi"><div class="label">Candidatures</div><div class="value" id="kpi-applied">0</div><div class="hint">envoyées ou suivies</div></article>
+          </div>
+          <div class="stats-grid">
+            <article><h2>File d’analyse</h2><div id="queue-board"></div></article>
+            <article><h2>Analyses récentes</h2><div class="run-list" id="recent-runs"></div></article>
+            <article><h2>Meilleures offres</h2><div class="match-list" id="top-matches"></div></article>
+            <article><h2>Métiers ciblés</h2><div class="title-bars" id="title-bars"></div></article>
+            <article><h2>Répartition des scores</h2><div class="band-list" id="score-bands"></div></article>
+            <article><h2>Tokens par candidat</h2><div class="title-bars" id="user-tokens"></div></article>
+            <article><h2>Score moyen par jour</h2><div id="quality-bars" class="token-bars"></div><p id="quality-range" class="token-range"></p></article>
+            <article><h2>Analyses par jour</h2><div id="analyses-bars" class="token-bars"></div><p id="analyses-range" class="token-range"></p></article>
+            <article><h2>Inscriptions par jour</h2><div id="signups-bars" class="token-bars"></div><p id="signups-range" class="token-range"></p></article>
+          </div>
+          <h2>Activité des candidats</h2>
+          <div class="toolbar">
+            <input id="activity-search" placeholder="Rechercher un nom, un e-mail, un type d’action…" />
+          </div>
+          <div class="table-wrap activity-wrap">
+            <table class="event-table">
+              <thead><tr><th>Quand</th><th>Type</th><th>Candidat</th><th>Détail</th></tr></thead>
+              <tbody id="activity-body"></tbody>
+            </table>
+          </div>
+          <div id="activity-empty" class="empty hidden">Aucune activité enregistrée.</div>
+        </div>
+      </details>
     </section>
 
     <section id="tab-support" class="hidden">
@@ -337,6 +415,7 @@
     const fmt = new Intl.NumberFormat("fr-FR");
     const state = {
       data: null,
+      stats: null,
       token: localStorage.getItem("dowsonbost_admin_token") || "",
       deleteId: null,
       supportUserId: null,
@@ -370,16 +449,20 @@
       if (viewer && viewer.email) $("viewer-label").textContent = viewer.full_name || viewer.email;
     }
 
-    function renderTokens(data) {
-      const days = (data.series && data.series.tokens) || [];
+    /* One bar per day, in the elements "<name>-bars" and "<name>-range". */
+    function renderDayBars(name, days, unit) {
       const max = Math.max(1, ...days.map((day) => Number(day.value || 0)));
-      $("token-bars").innerHTML = days.map((day) => {
-        const label = escapeHtml(day.label + " : " + fmt.format(day.value || 0) + " tokens");
+      $(name + "-bars").innerHTML = days.map((day) => {
+        const label = escapeHtml(day.label + " : " + fmt.format(day.value || 0) + " " + unit);
         return '<i style="height:' + (Number(day.value || 0) / max) * 100 + '%" title="' + label + '"></i>';
       }).join("");
-      $("token-range").innerHTML = days.length
+      $(name + "-range").innerHTML = days.length
         ? "<span>" + escapeHtml(days[0].label) + "</span><span>" + escapeHtml(days[days.length - 1].label) + "</span>"
         : "";
+    }
+
+    function renderTokens(data) {
+      renderDayBars("token", (data.series && data.series.tokens) || [], "tokens");
       $("token-providers").textContent = (data.tokens_by_provider || [])
         .map((item) => item.provider + " : " + fmt.format(item.tokens || 0)).join(" · ");
     }
@@ -414,7 +497,7 @@
             </div>
           </td>
           <td>${escapeHtml(u.target_job_title || "—")}<small style="display:block;color:var(--muted)">${escapeHtml(loc)}</small></td>
-          <td>${escapeHtml(formatDate(u.last_login_at))}<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div></td>
+          <td>${escapeHtml(formatDate(u.last_login_at))}<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div><small class="muted">Inscription : ${escapeHtml(formatDate(u.created_at))}</small></td>
           <td>${fmt.format(u.analyses_count || 0)}</td>
           <td><strong>${fmt.format(u.tokens_consumed || 0)}</strong></td>
           <td></td>`;
@@ -431,6 +514,70 @@
 
     function emptyInsight(title, text) {
       return '<div class="empty-insight"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(text) + '</div>';
+    }
+
+    function scoreTone(score) {
+      const n = Number(score || 0);
+      if (n >= 75) return "high";
+      if (n >= 50) return "mid";
+      return "low";
+    }
+
+    function renderAnalysisBoard(data) {
+      const board = (data && data.analysis) || {};
+      const bands = board.score_bands || [];
+      const bandBox = $("score-bands");
+      if (bandBox) {
+        bandBox.innerHTML = bands.map((band) => {
+          const pct = Number(band.pct || 0);
+          return '<div class="band"><span>' + escapeHtml(band.label) + '</span>'
+            + '<span class="meta">' + fmt.format(band.count || 0) + ' · ' + pct.toFixed(0) + '%</span>'
+            + '<div class="band-track"><i class="' + escapeHtml(band.key) + '" style="width:' + pct + '%"></i></div></div>';
+        }).join("");
+      }
+      const runsBox = $("recent-runs");
+      if (runsBox) {
+        const runs = board.recent_runs || [];
+        runsBox.innerHTML = runs.length ? runs.map((run) => {
+          const score = Number(run.avg_score || 0);
+          return '<article class="run">'
+            + '<div class="score-pill ' + scoreTone(score) + '">' + score.toFixed(score % 1 ? 1 : 0) + '</div>'
+            + '<div><strong>' + escapeHtml(run.full_name || run.email || "Candidat") + '</strong>'
+            + '<small>' + escapeHtml(run.target_job_title || "Analyse") + ' · ' + escapeHtml(formatDate(run.created_at)) + '</small>'
+            + '<div class="facts">'
+            + '<span class="chip">' + fmt.format(run.matches || 0) + ' offres</span>'
+            + '<span class="chip">' + fmt.format(run.high_matches || 0) + ' forts</span>'
+            + (run.job_provider ? '<span class="chip">' + escapeHtml(run.job_provider) + '</span>' : '')
+            + '</div></div></article>';
+        }).join("") : emptyInsight("Pas encore d’analyse", "Les matching lancés par les candidats apparaîtront ici.");
+      }
+      const matchBox = $("top-matches");
+      if (matchBox) {
+        const matches = board.top_matches || [];
+        matchBox.innerHTML = matches.length ? matches.map((item) => {
+          const score = Number(item.score || 0);
+          const where = [item.company, item.location].filter(Boolean).join(" · ");
+          return '<article class="match">'
+            + '<div class="score-pill ' + scoreTone(score) + '">' + fmt.format(score) + '</div>'
+            + '<div><strong>' + escapeHtml(item.job_title || "Offre") + '</strong>'
+            + '<small>' + escapeHtml(where || "Lieu non renseigné") + '</small>'
+            + '<div class="facts">'
+            + '<span class="chip">' + escapeHtml(item.full_name || item.email || "Candidat") + '</span>'
+            + (item.target_job_title ? '<span class="chip">' + escapeHtml(item.target_job_title) + '</span>' : '')
+            + '</div></div></article>';
+        }).join("") : emptyInsight("Aucun résultat", "Les meilleures correspondances CV / offre s’afficheront après la première analyse.");
+      }
+      const titleBox = $("title-bars");
+      if (titleBox) {
+        const titles = board.by_title || [];
+        const maxRuns = Math.max(1, ...titles.map((item) => Number(item.runs || 0)));
+        titleBox.innerHTML = titles.length ? titles.map((item) => {
+          const width = Math.max(8, Math.round((Number(item.runs || 0) / maxRuns) * 100));
+          return '<div class="title-bar"><strong>' + escapeHtml(item.title) + '</strong>'
+            + '<span class="meta">' + fmt.format(item.runs || 0) + ' analyses · score ' + Number(item.avg_score || 0).toFixed(0) + '</span>'
+            + '<div class="title-track"><i style="width:' + width + '%"></i></div></div>';
+        }).join("") : emptyInsight("Aucun métier encore", "Les postes ciblés par les candidats se regrouperont ici.");
+      }
     }
 
     function escapeHtml(value) {
@@ -470,6 +617,89 @@
         : emptyInsight("Aucune panne à traiter", "Les analyses en échec et les limites de l’IA apparaîtront ici.");
       show($("alerts-read"), read.length > 0);
       $("alerts-read-feed").innerHTML = read.map(renderEventCard).join("");
+    }
+
+    function renderQueueBoard(data) {
+      const box = $("queue-board");
+      if (!box) return;
+      const queue = (data && data.queue) || {};
+      const active = queue.active || [];
+      const failed = queue.recent_failures || [];
+      const summary = '<p style="margin:0 0 .7rem;color:var(--muted);font-size:.82rem">'
+        + fmt.format(queue.running || 0) + " en cours · "
+        + fmt.format(queue.queued || 0) + " en file · "
+        + fmt.format(queue.failed || 0) + " échecs · "
+        + fmt.format(queue.completed || 0) + " terminées</p>";
+      const activeHtml = active.length ? active.map((job) => {
+        return '<div class="event-card info"><strong>' + escapeHtml(job.full_name || job.email || "Candidat")
+          + '</strong><div class="meta">' + escapeHtml(job.status || "") + " · "
+          + fmt.format(job.progress_percent || 0) + "% · "
+          + escapeHtml(job.progress_label || job.analysis_depth || "") + '</div></div>';
+      }).join("") : '<p class="empty" style="padding:.4rem 0">Aucune analyse en file.</p>';
+      const failedHtml = failed.length ? '<div style="margin-top:.8rem"><strong style="font-size:.82rem">Derniers échecs</strong>'
+        + failed.map((job) => '<div class="event-card error" style="margin-top:.45rem"><strong>'
+          + escapeHtml(job.full_name || job.email || "Candidat") + '</strong>'
+          + '<div class="meta">' + escapeHtml(formatDate(job.created_at)) + '</div>'
+          + '<div style="margin-top:.3rem">' + escapeHtml(job.error_message || "Analyse impossible") + '</div></div>'
+        ).join("") + '</div>' : "";
+      box.innerHTML = summary + activeHtml + failedHtml;
+    }
+
+    function renderActivity() {
+      const body = $("activity-body");
+      if (!body) return;
+      const query = (($("activity-search") && $("activity-search").value) || "").trim().toLowerCase();
+      const events = (state.stats && state.stats.events) || [];
+      const rows = events.filter((item) => {
+        if (!query) return true;
+        return [item.user_name, item.user_email, item.title, item.message, item.kind, item.kind_label]
+          .join(" ").toLowerCase().includes(query);
+      });
+      const empty = $("activity-empty");
+      if (empty) show(empty, rows.length === 0);
+      body.innerHTML = rows.map((item) => {
+        return "<tr><td>" + escapeHtml(formatDate(item.created_at)) + "</td>"
+          + "<td><span class=\"pill " + (item.severity === "error" ? "off" : item.severity === "warning" ? "admin" : "on") + "\">"
+          + escapeHtml(item.kind_label || item.kind || "") + "</span></td>"
+          + "<td>" + escapeHtml(eventWho(item)) + "</td>"
+          + "<td><strong>" + escapeHtml(item.title || "") + "</strong><small style=\"display:block;color:var(--muted)\">"
+          + escapeHtml(item.message || "") + "</small></td></tr>";
+      }).join("");
+    }
+
+    function renderStats(stats) {
+      const k = (stats.analysis && stats.analysis.kpis) || {};
+      $("kpi-avg-score").textContent = fmt.format(k.avg_score || 0);
+      $("kpi-matches").textContent = fmt.format(k.matches_total || 0);
+      $("kpi-high").textContent = fmt.format(k.high_matches || 0);
+      $("kpi-applied").textContent = fmt.format(k.applied_total || 0);
+      renderQueueBoard(stats);
+      renderAnalysisBoard(stats);
+      renderDayBars("quality", (stats.analysis && stats.analysis.quality) || [], "sur 100");
+      renderDayBars("analyses", stats.series.analyses, "analyses");
+      renderDayBars("signups", stats.series.signups, "inscriptions");
+      const users = stats.tokens_by_user || [];
+      const max = Math.max(1, ...users.map((user) => user.tokens));
+      $("user-tokens").innerHTML = users.length ? users.map((user) =>
+        '<div class="title-bar"><strong>' + escapeHtml(user.name) + '</strong><span class="meta">'
+        + fmt.format(user.tokens) + '</span><div class="title-track"><i style="width:'
+        + (user.tokens / max) * 100 + '%"></i></div></div>'
+      ).join("") : emptyInsight("Aucun token consommé", "La consommation de chaque candidat apparaîtra ici.");
+      renderActivity();
+    }
+
+    // Computed by the server only while the section is open.
+    async function loadStats() {
+      if (!$("stats").open) return;
+      if (!state.stats) $("stats-status").textContent = "Chargement…";
+      try {
+        state.stats = await api("/api/admin/statistics");
+        renderStats(state.stats);
+        show($("stats-body"), true);
+        $("stats-status").textContent = "";
+      } catch (err) {
+        $("stats-status").textContent = err.message;
+      }
     }
 
     function renderApp(data) {
@@ -681,6 +911,7 @@
     async function loadFromApi() {
       const data = await api("/api/admin/overview");
       renderApp(data);
+      await loadStats();
     }
 
     async function boot() {
@@ -722,6 +953,8 @@
     document.querySelectorAll(".tabs button").forEach((btn) => {
       btn.addEventListener("click", () => setTab(btn.dataset.tab));
     });
+    $("stats").addEventListener("toggle", loadStats);
+    $("activity-search").addEventListener("input", renderActivity);
     $("user-search").addEventListener("input", renderUsers);
     if ($("support-user-search")) {
       $("support-user-search").addEventListener("input", renderSupportInbox);

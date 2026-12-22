@@ -11,7 +11,13 @@ from api.deps import current_admin
 from api.security import create_admin_token
 from api.throttle import LoginAttempt
 from auth import authenticate_admin, get_user_by_id
-from services.admin import admin_delete_user, list_registered_users, platform_overview, public_user_record
+from services.admin import (
+    admin_delete_user,
+    list_registered_users,
+    platform_overview,
+    platform_statistics,
+    public_user_record,
+)
 from services.admin_events import list_admin_alerts, list_admin_events, mark_admin_events_read
 from services.support import (
     admin_support_conversations,
@@ -65,6 +71,11 @@ def admin_overview(user: dict[str, Any] = Depends(current_admin)) -> dict[str, A
         "full_name": user.get("full_name") or "",
     }
     return payload
+
+
+@router.get("/statistics")
+def admin_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    return platform_statistics()
 
 
 @router.get("/events")
