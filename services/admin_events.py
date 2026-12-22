@@ -811,23 +811,11 @@ def record_support_message_event(
     )
 
 
-def admin_activity_payload(*, activity_limit: int = 80, alert_limit: int = 40) -> dict[str, Any]:
-    """Bundle used by the admin overview (HTML SPA)."""
-    alerts = list_admin_alerts(limit=alert_limit)
-    unread = unread_admin_alert_count()
-    events = list_admin_events(limit=activity_limit)
-    counts: dict[str, int] = {}
-    for item in events:
-        counts[item["kind"]] = counts.get(item["kind"], 0) + 1
+def admin_activity_payload(*, alert_limit: int = 40) -> dict[str, Any]:
+    """Alerts shown on the admin dashboard."""
     return {
-        "unread_alerts": unread,
-        "alerts": alerts,
-        "events": events,
-        "kind_counts": [
-            {"kind": kind, "label": KIND_LABELS.get(kind, kind), "count": count}
-            for kind, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-        ],
-        "kind_labels": KIND_LABELS,
+        "unread_alerts": unread_admin_alert_count(),
+        "alerts": list_admin_alerts(limit=alert_limit),
     }
 
 
