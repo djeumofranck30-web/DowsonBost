@@ -821,8 +821,13 @@ def _tables_with_user_id_column(conn: Any) -> list[str]:
     return names
 
 
-def delete_all_user_data(conn: Any, user_id: int) -> None:
-    """Erase every row owned by this user. Caller must then delete the users row."""
+def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
+    """Erase every row owned by this user. Caller must then delete the users row.
+
+    The admin log keeps what happened and when, without anything about the person:
+    messages and payloads can hold a name, a support message or a recruiter address.
+    Refused logins are only linked to the account by their e-mail.
+    """
     deleted: set[str] = set()
     for table in _USER_OWNED_TABLES:
         if not _table_exists(conn, table):
@@ -835,8 +840,15 @@ def delete_all_user_data(conn: Any, user_id: int) -> None:
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ?"), (user_id,))
     if _table_exists(conn, "admin_events"):
         conn.execute(
-            adapt_sql("UPDATE admin_events SET user_id = NULL WHERE user_id = ?"),
-            (user_id,),
+            adapt_sql(
+                """
+                UPDATE admin_events
+                SET user_id = NULL, user_email = '', user_name = 'Compte supprimé',
+                    message = '', payload_json = NULL
+                WHERE user_id = ? OR (user_email <> '' AND LOWER(user_email) = LOWER(?))
+                """
+            ),
+            (user_id, (email or "").strip()),
         )
 
 
@@ -852,7 +864,7 @@ def _delete_users_by_id_or_email(conn: Any, user_id: int, email: str) -> None:
 
 def release_user_identity(conn: Any, user_id: int, email: str) -> None:
     """Remove owned rows and the users identity so the e-mail can be registered again."""
-    delete_all_user_data(conn, user_id)
+    delete_all_user_data(conn, user_id, email)
     try:
         _delete_users_by_id_or_email(conn, user_id, email)
     except Exception:
@@ -860,7 +872,7 @@ def release_user_identity(conn: Any, user_id: int, email: str) -> None:
             raise
         conn.execute("PRAGMA foreign_keys = OFF")
         try:
-            delete_all_user_data(conn, user_id)
+            delete_all_user_data(conn, user_id, email)
             _delete_users_by_id_or_email(conn, user_id, email)
         finally:
             conn.execute("PRAGMA foreign_keys = ON")
