@@ -83,3 +83,22 @@ def test_admin_overview_and_delete(sqlite_db, monkeypatch):
     assert deleted.status_code == 200, deleted.text
     remaining = client.get("/api/admin/users", headers=headers).json()
     assert remaining == []
+
+
+def test_marking_alerts_as_read_lowers_the_counter(sqlite_db):
+    from services.admin_events import (
+        admin_activity_payload,
+        list_admin_alerts,
+        mark_admin_events_read,
+        record_admin_event,
+    )
+
+    for index in range(45):  # more than the overview lists
+        record_admin_event(
+            kind="analysis_failed", title=f"Échec {index}", message=f"m{index}", severity="error"
+        )
+    assert admin_activity_payload()["unread_alerts"] == 45
+    mark_admin_events_read([list_admin_alerts()[0]["id"]])
+    assert admin_activity_payload()["unread_alerts"] == 44
+    mark_admin_events_read(all_unread=True)
+    assert admin_activity_payload()["unread_alerts"] == 0

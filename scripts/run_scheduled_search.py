@@ -108,7 +108,8 @@ def main() -> int:
                 analysis.get("criteria"),
             )
             settings = get_notification_settings(user_id)
-            if settings.get("email_alerts_enabled"):
+            # The daily and weekly summaries are sent by scripts/run_alerts.py.
+            if settings.get("email_alerts_enabled") and settings["alert_frequency"] == "after_search":
                 offers = [
                     {
                         "score": int(entry["match"].get("score_correspondance", 0)),

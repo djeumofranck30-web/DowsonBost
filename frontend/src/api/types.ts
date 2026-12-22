@@ -109,6 +109,8 @@ export interface FormOptions {
   job_max_age_days: Array<{ value: number; label: string }>;
   countries: string[];
   languages: Option[];
+  /** Languages the cover letter can be written in; French otherwise. */
+  letter_languages: string[];
   application_statuses: Option[];
 }
 
@@ -129,6 +131,8 @@ export interface AnalysisOptions {
   default_provider: string;
   depths: Array<Option & { offers: number }>;
   default_depth: string;
+  /** Largest CV the server accepts. */
+  max_pdf_mb: number;
 }
 
 export interface JobPreview {

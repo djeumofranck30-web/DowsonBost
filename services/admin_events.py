@@ -793,9 +793,7 @@ def record_support_message_event(
 def admin_activity_payload(*, activity_limit: int = 80, alert_limit: int = 40) -> dict[str, Any]:
     """Bundle used by the admin overview (HTML SPA)."""
     alerts = list_admin_alerts(limit=alert_limit)
-    unread = sum(1 for item in alerts if item.get("unread"))
-    if unread == 0:
-        unread = unread_admin_alert_count()
+    unread = unread_admin_alert_count()
     events = list_admin_events(limit=activity_limit)
     counts: dict[str, int] = {}
     for item in events:

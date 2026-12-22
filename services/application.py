@@ -580,13 +580,23 @@ def ensure_application_documents(
     return letter, cv_text_for_candidate(adapted)
 
 
-def _application_subject(job: dict[str, Any], profile: dict[str, str]) -> str:
+def _application_subject(
+    job: dict[str, Any], profile: dict[str, str], *, locale: str = "fr"
+) -> str:
+    from i18n import t
+
     title = str(job.get("title") or "Offre").strip()
     name = profile.get("full_name") or "Candidat"
     company = str(job.get("company") or "").strip()
     if company:
-        return f"Candidature — {title} — {company} — {name}"
-    return f"Candidature — {title} — {name}"
+        return t(
+            "job.apply_email_subject_company",
+            locale=locale,
+            title=title,
+            company=company,
+            name=name,
+        )
+    return t("job.apply_email_subject", locale=locale, title=title, name=name)
 
 
 def _application_body(
@@ -602,7 +612,7 @@ def _application_body(
     title = str(job.get("title") or "cette offre").strip()
     company = str(job.get("company") or "").strip()
     name = str(profile.get("full_name") or "Candidat").strip()
-    company_bit = f" au sein de {company}" if company else ""
+    company_bit = t("job.apply_email_company", locale=locale, company=company) if company else ""
     lines = [
         t("job.apply_email_greeting", locale=locale),
         "",
@@ -621,7 +631,13 @@ def _application_body(
         name,
     ]
     contact = " · ".join(
-        part for part in (profile.get("phone") or "", profile.get("email") or "") if part
+        part
+        for part in (
+            profile.get("phone") or "",
+            profile.get("email") or "",
+            profile.get("portfolio_url") or "",
+        )
+        if part
     )
     if contact:
         lines.append(contact)
@@ -672,7 +688,7 @@ def _send_user_application_copy(
     copy_subject = t(
         "job.apply_mail_copy_subject",
         locale=locale,
-        subject=subject or _application_subject(job, profile),
+        subject=subject or _application_subject(job, profile, locale=locale),
     )
     return send_application_email(
         to_email=user_email,
@@ -862,7 +878,7 @@ def submit_application_automatically(
             return message
         return f"{message} {t('job.document_fallback', locale=locale)}"
 
-    subject = _application_subject(job, profile)
+    subject = _application_subject(job, profile, locale=locale)
     body = _application_body(job, profile, job_url, locale=locale)
     attachments = application_document_attachments(
         letter,

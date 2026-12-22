@@ -95,3 +95,21 @@ it("asks for the full report only when an offer without one is opened", async ()
   expect(await screen.findByText("Ajouter Django")).toBeInTheDocument();
   expect(analysisCalls()).toEqual(["/api/results/1/analysis"]);
 });
+
+it("keeps the generated letter when the offer is closed and opened again", async () => {
+  const fetchMock = setup();
+  const answer = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) =>
+    url === "/api/results/2/documents/generate"
+      ? json({ cover_letter_text: "Ma lettre", adapted_cv_text: "Mon CV" })
+      : answer(url, init),
+  );
+  const card = (await screen.findByText("Dev Java")).closest("article") as HTMLElement;
+  await userEvent.click(within(card).getByText("Voir l'analyse"));
+  await userEvent.click(await within(card).findByRole("button", { name: "Générer la lettre et le CV adapté" }));
+  expect(await within(card).findByDisplayValue("Ma lettre")).toBeInTheDocument();
+
+  await userEvent.click(within(card).getByText("Masquer l'analyse"));
+  await userEvent.click(within(card).getByText("Voir l'analyse"));
+  expect(within(card).getByLabelText("Lettre de motivation")).toHaveValue("Ma lettre");
+});

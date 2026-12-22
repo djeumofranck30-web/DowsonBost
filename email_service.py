@@ -344,7 +344,7 @@ def build_alert_html(
     """Offers come from job boards: their text is escaped before going into the e-mail."""
     lang = locale or get_locale()
     rows = []
-    for entry in offers[:10]:
+    for entry in offers:
         job = entry.get("job") or {}
         score = entry.get("score", 0)
         title = html.escape(str(job.get("title") or t("email.default_job", locale=lang)))
@@ -402,7 +402,7 @@ def maybe_send_analysis_alert(
     *,
     locale: str | None = None,
 ) -> tuple[bool, str]:
-    """Send alert if enabled and offers meet minimum score."""
+    """Send alert if enabled and offers meet minimum score (``offers``: best first)."""
     lang = locale or get_locale()
     if not settings.get("email_alerts_enabled"):
         return False, t("email.alerts_disabled", locale=lang)
