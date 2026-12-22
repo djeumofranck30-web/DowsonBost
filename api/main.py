@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from auth import (
@@ -34,8 +34,10 @@ from api.deps import current_user
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt
+from api.company import router as company_router
 from api.support import router as support_router
 from services.admin import ADMIN_INDEX_PATH
+from services.companies import CompanyError
 
 setup_logging()
 logger = get_logger(__name__)
@@ -66,6 +68,12 @@ app.include_router(support_router)
 app.include_router(candidate_router)
 app.include_router(meta_router)
 app.include_router(applying_router)
+app.include_router(company_router)
+
+
+@app.exception_handler(CompanyError)
+def company_error(_request: Request, exc: CompanyError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 
 class LoginRequest(BaseModel):

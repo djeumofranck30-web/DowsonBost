@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_admin
@@ -19,6 +19,7 @@ from services.admin import (
     public_user_record,
 )
 from services.admin_events import list_admin_alerts, list_admin_events, mark_admin_events_read
+from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services.support import (
     admin_support_conversations,
     admin_support_thread,
@@ -44,6 +45,10 @@ class AdminTokenResponse(BaseModel):
 
 class SupportReplyRequest(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+
+
+class CompanyStatusRequest(BaseModel):
+    status: str
 
 
 class AlertReadRequest(BaseModel):
@@ -108,6 +113,25 @@ def admin_remove_user(user_id: int, user: dict[str, Any] = Depends(current_admin
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
     return {"message": message}
+
+
+@router.get("/companies")
+def admin_companies(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    return {"companies": list_companies()}
+
+
+@router.post("/companies/{company_id}/status")
+def admin_company_status(
+    company_id: int,
+    body: CompanyStatusRequest,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_admin),
+) -> dict[str, Any]:
+    before = (get_company(int(company_id)) or {}).get("status")
+    company = set_company_status(int(company_id), body.status)
+    if company["status"] != before and company["status"] != STATUS_PENDING:
+        background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
+    return {"company": company}
 
 
 @router.get("/support/conversations")

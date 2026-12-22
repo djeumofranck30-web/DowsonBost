@@ -1,0 +1,390 @@
+"""Company accounts: tables, sign-up, legal details and approval by the administrator.
+
+A company signs in like a candidate (``users.account_type = 'company'``): e-mail
+confirmation, forgotten password, support chat and account deletion are shared.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from auth import (
+    EMAIL_PATTERN,
+    _hash_password,
+    _validate_password,
+    get_user_by_id,
+    init_db,
+    preserve_person_name,
+)
+from database import adapt_sql, connect, database_backend, is_unique_violation
+from i18n import normalize_locale, t
+from job_filters import SECTOR_OPTIONS
+from observability import get_logger
+from world_geo import COUNTRY_OPTIONS, normalize_country_name
+
+logger = get_logger(__name__)
+
+STATUS_PENDING = "pending"
+STATUS_APPROVED = "approved"
+STATUS_REFUSED = "refused"
+STATUSES = (STATUS_PENDING, STATUS_APPROVED, STATUS_REFUSED)
+
+COMPANY_SIZES = ("1-9", "10-49", "50-249", "250-999", "1000+")
+
+# Column -> longest text accepted.
+_TEXT_FIELDS = {
+    "name": 160,
+    "country": 80,
+    "registration_number": 40,
+    "vat_number": 30,
+    "sector": 80,
+    "size": 20,
+    "address": 200,
+    "postal_code": 16,
+    "city": 100,
+    "website": 300,
+    "description": 3000,
+    "contact_role": 100,
+}
+# Changing one of these after approval sends the account back to the administrator.
+_CHECKED_FIELDS = ("name", "country", "registration_number")
+
+
+class CompanyError(ValueError):
+    """Refused request; the message is already in the user's language."""
+
+    def __init__(self, key: str, *, status: int = 400, **values: Any) -> None:
+        super().__init__(t(key, **values))
+        self.status = status
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def ensure_company_tables(conn: Any) -> None:
+    pk = "SERIAL PRIMARY KEY" if database_backend() == "postgres" else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    texts = ",\n".join(f"{name} TEXT NOT NULL DEFAULT ''" for name in _TEXT_FIELDS)
+    # ``user_id`` is always the owner: its rows go away with the account (see persistence).
+    for sql in (
+        f"""
+        CREATE TABLE IF NOT EXISTS companies (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            {texts},
+            status TEXT NOT NULL DEFAULT '{STATUS_PENDING}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """,
+        f"""
+        CREATE TABLE IF NOT EXISTS company_offers (
+            id {pk},
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'draft',
+            title TEXT NOT NULL,
+            offer_json TEXT NOT NULL,
+            closes_on TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            published_at TEXT NOT NULL DEFAULT ''
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_offers_user_idx ON company_offers (user_id, id)",
+        "CREATE INDEX IF NOT EXISTS company_offers_status_idx ON company_offers (status, published_at)",
+        f"""
+        CREATE TABLE IF NOT EXISTS company_applications (
+            id {pk},
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            offer_id INTEGER NOT NULL REFERENCES company_offers(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'received',
+            score INTEGER NOT NULL DEFAULT 0,
+            match_json TEXT NOT NULL DEFAULT '{{}}',
+            cv_text TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (user_id, offer_id)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_applications_offer_idx ON company_applications (offer_id, score)",
+        "CREATE INDEX IF NOT EXISTS company_applications_company_idx ON company_applications (company_id)",
+        f"""
+        CREATE TABLE IF NOT EXISTS company_conversations (
+            id {pk},
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            offer_id INTEGER,
+            blocked INTEGER NOT NULL DEFAULT 0,
+            candidate_read_id INTEGER NOT NULL DEFAULT 0,
+            company_read_id INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            UNIQUE (user_id, company_id)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_conversations_company_idx ON company_conversations (company_id)",
+        f"""
+        CREATE TABLE IF NOT EXISTS company_messages (
+            id {pk},
+            conversation_id INTEGER NOT NULL REFERENCES company_conversations(id) ON DELETE CASCADE,
+            sender TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_messages_conversation_idx ON company_messages (conversation_id, id)",
+    ):
+        conn.execute(sql)
+
+
+def delete_company_links(conn: Any, user_id: int) -> None:
+    """Rows shared by a candidate and a company, when either account is deleted."""
+    conn.execute(
+        adapt_sql(
+            """
+            DELETE FROM company_messages WHERE conversation_id IN (
+                SELECT id FROM company_conversations WHERE user_id = ? OR company_id = ?
+            )
+            """
+        ),
+        (user_id, user_id),
+    )
+    for table in ("company_conversations", "company_applications"):
+        conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
+
+
+def valid_siret(value: str) -> bool:
+    """14 digits with the right check digit (La Poste has its own rule)."""
+    if not re.fullmatch(r"\d{14}", value):
+        return False
+    digits = [int(char) for char in value]
+    if value.startswith("356000000") and sum(digits) % 5 == 0:
+        return True
+    doubled = sum(sum(divmod(digit * 2, 10)) for digit in digits[0::2])
+    return (doubled + sum(digits[1::2])) % 10 == 0
+
+
+def _clean_details(details: dict[str, Any]) -> dict[str, str]:
+    clean = {
+        name: str(details.get(name) or "").replace("\x00", "").strip()[:limit]
+        for name, limit in _TEXT_FIELDS.items()
+    }
+    for name in _TEXT_FIELDS:
+        if name != "description":
+            clean[name] = " ".join(clean[name].split())
+    clean["country"] = normalize_country_name(clean["country"] or "France")
+    if clean["country"] not in COUNTRY_OPTIONS:
+        raise CompanyError("company.error.country")
+    if len(clean["name"]) < 2:
+        raise CompanyError("company.error.name")
+    if clean["country"] == "France":
+        clean["registration_number"] = re.sub(r"\D", "", clean["registration_number"])
+        if not valid_siret(clean["registration_number"]):
+            raise CompanyError("company.error.siret")
+    elif len(clean["registration_number"]) < 3:
+        raise CompanyError("company.error.registration")
+    if not (clean["address"] and clean["postal_code"] and clean["city"]):
+        raise CompanyError("company.error.address")
+    if clean["sector"] not in SECTOR_OPTIONS:
+        raise CompanyError("company.error.sector")
+    if clean["size"] not in COMPANY_SIZES:
+        raise CompanyError("company.error.size")
+    website = clean["website"]
+    if website and "://" not in website:
+        website = f"https://{website}"
+    # Shown as a link to candidates: nothing but a web address.
+    if website and not re.fullmatch(r"https?://[^\s/]+\.[^\s]+", website, re.IGNORECASE):
+        raise CompanyError("company.error.website")
+    clean["website"] = website
+    return clean
+
+
+def _clean_contact(full_name: str, phone: str) -> tuple[str, str]:
+    full_name = preserve_person_name(full_name.replace("\x00", ""))[:160]
+    phone = " ".join(phone.replace("\x00", "").split())[:40]
+    if len(full_name) < 2:
+        raise CompanyError("auth.name.min")
+    if len(re.sub(r"\D", "", phone)) < 6:
+        raise CompanyError("company.error.phone")
+    return full_name, phone
+
+
+def register_company(
+    *,
+    email: str,
+    password: str,
+    contact_name: str,
+    phone: str,
+    details: dict[str, Any],
+    preferred_language: str = "fr",
+) -> str:
+    """Create the account, to be approved by the administrator. Returns the message to show."""
+    from email_service import email_configured
+
+    email = email.strip().lower()
+    if not EMAIL_PATTERN.match(email):
+        raise CompanyError("auth.email.invalid")
+    password = password.strip()
+    valid, problem = _validate_password(password)
+    if not valid:
+        raise CompanyError(problem)
+    contact_name, phone = _clean_contact(contact_name, phone)
+    clean = _clean_details(details)
+    language = normalize_locale(preferred_language)
+    confirm_needed = email_configured()
+    init_db()
+    now = now_iso()
+    try:
+        with connect() as conn:
+            pending = conn.execute(
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0"), (email,)
+            ).fetchone()
+            if pending:  # never confirmed: same rule as for candidates
+                from persistence import release_user_identity
+
+                release_user_identity(conn, int(pending["id"]), email)
+            conn.execute(
+                adapt_sql(
+                    """
+                    INSERT INTO users (
+                        full_name, email, password_hash, created_at, country, preferred_language,
+                        phone, email_verified, account_type
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'company')
+                    """
+                ),
+                (
+                    contact_name, email, _hash_password(password), now, clean["country"], language,
+                    phone, 0 if confirm_needed else 1,
+                ),
+            )
+            row = conn.execute(adapt_sql("SELECT id FROM users WHERE email = ?"), (email,)).fetchone()
+            columns = ", ".join(clean)
+            marks = ", ".join("?" for _ in clean)
+            conn.execute(
+                adapt_sql(
+                    f"INSERT INTO companies (user_id, {columns}, status, created_at, updated_at)"
+                    f" VALUES (?, {marks}, ?, ?, ?)"
+                ),
+                (int(row["id"]), *clean.values(), STATUS_PENDING, now, now),
+            )
+    except Exception as exc:  # noqa: BLE001
+        if is_unique_violation(exc):
+            raise CompanyError("auth.register.email_exists") from exc
+        raise
+
+    from services.admin_events import record_admin_event
+
+    record_admin_event(
+        "company.register",
+        message=f"{clean['name']} attend votre validation.",
+        user_id=int(row["id"]),
+        user_email=email,
+        user_name=contact_name,
+        source="company",
+        dedupe=False,
+    )
+    key = "auth.register.confirm_needed" if confirm_needed else "auth.register.success"
+    return t(key, locale=language)
+
+
+def get_company(user_id: int) -> dict[str, Any] | None:
+    init_db()
+    with connect() as conn:
+        row = conn.execute(adapt_sql("SELECT * FROM companies WHERE user_id = ?"), (int(user_id),)).fetchone()
+    return dict(row) if row else None
+
+
+def company_card(company: dict[str, Any]) -> dict[str, Any]:
+    """What candidates see of a company."""
+    fields = ("name", "sector", "size", "city", "country", "website", "description")
+    return {"id": int(company["user_id"]), **{key: company[key] for key in fields}}
+
+
+def update_company(user_id: int, *, contact_name: str, phone: str, details: dict[str, Any]) -> dict[str, Any]:
+    current = get_company(user_id)
+    if not current:
+        raise CompanyError("company.error.not_found", status=404)
+    contact_name, phone = _clean_contact(contact_name, phone)
+    clean = _clean_details(details)
+    status = current["status"]
+    # A refused company corrects its details here: they are looked at again.
+    if status == STATUS_REFUSED or any(clean[key] != current[key] for key in _CHECKED_FIELDS):
+        status = STATUS_PENDING
+    assignments = ", ".join(f"{name} = ?" for name in clean)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(f"UPDATE companies SET {assignments}, status = ?, updated_at = ? WHERE user_id = ?"),
+            (*clean.values(), status, now_iso(), int(user_id)),
+        )
+        conn.execute(
+            adapt_sql("UPDATE users SET full_name = ?, phone = ?, country = ? WHERE id = ?"),
+            (contact_name, phone, clean["country"], int(user_id)),
+        )
+    return get_company(user_id) or {}
+
+
+def set_company_status(user_id: int, status: str) -> dict[str, Any]:
+    if status not in STATUSES:
+        raise CompanyError("company.error.status")
+    with connect() as conn:
+        updated = conn.execute(
+            adapt_sql("UPDATE companies SET status = ?, updated_at = ? WHERE user_id = ?"),
+            (status, now_iso(), int(user_id)),
+        ).rowcount
+    if not updated:
+        raise CompanyError("company.error.not_found", status=404)
+    return get_company(user_id) or {}
+
+
+def list_companies() -> list[dict[str, Any]]:
+    """Administration: every company, those to approve first."""
+    init_db()
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT c.*, u.full_name AS contact_name, u.email, u.phone, u.last_login_at, u.email_verified,
+                (SELECT COUNT(*) FROM company_offers o
+                 WHERE o.user_id = c.user_id AND o.status = 'published') AS offers,
+                (SELECT COUNT(*) FROM company_applications a WHERE a.company_id = c.user_id) AS applications
+            FROM companies c JOIN users u ON u.id = c.user_id
+            ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def company_names() -> dict[int, str]:
+    with connect() as conn:
+        rows = conn.execute("SELECT user_id, name FROM companies").fetchall()
+    return {int(row["user_id"]): str(row["name"]) for row in rows}
+
+
+def notify(user_id: int, kind: str, path: str = "/", **values: Any) -> None:
+    """Short e-mail with a link (texts ``company.mail.<kind>_*``). Never raises: run in background."""
+    import html
+
+    from config import get_app_base_url
+    from email_service import email_configured, send_alert_email
+
+    try:
+        user = get_user_by_id(int(user_id))
+        if not user or not email_configured():
+            return
+        locale = str(user.get("preferred_language") or "fr")
+        subject = " ".join(t(f"company.mail.{kind}_subject", locale=locale, **values).split())
+        text = t(f"company.mail.{kind}_text", locale=locale, **values)
+        url = f"{get_app_base_url()}{path}"
+        greeting = t("email.greeting", locale=locale, name=str(user.get("full_name") or ""))
+        sent, detail = send_alert_email(
+            str(user["email"]),
+            subject,
+            f"<html><body><p>{html.escape(greeting)}</p><p>{html.escape(text)}</p>"
+            f'<p><a href="{html.escape(url)}">{t("company.mail.open", locale=locale)}</a></p></body></html>',
+            text_body=f"{greeting}\n\n{text}\n\n{url}\n",
+            locale=locale,
+        )
+        if not sent:
+            logger.warning("Company e-mail %s not sent: %s", kind, detail)
+    except Exception:  # noqa: BLE001
+        logger.exception("Company e-mail %s failed", kind)

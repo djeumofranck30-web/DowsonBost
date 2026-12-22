@@ -1,0 +1,303 @@
+"""REST routes of the company area, and what candidates see of companies."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends
+from pydantic import BaseModel, EmailStr, Field
+
+from api.deps import current_candidate, current_company
+from services import companies, company_chat, company_offers
+from services.ats_match import DIPLOMA_LEVELS, LANGUAGES
+from services.support import user_support_unread
+
+router = APIRouter(tags=["company"])
+
+
+class CompanyDetails(BaseModel):
+    contact_name: str = Field(max_length=200)
+    phone: str = Field(max_length=60)
+    name: str = Field(max_length=300)
+    country: str = "France"
+    registration_number: str = Field(default="", max_length=60)
+    vat_number: str = Field(default="", max_length=60)
+    sector: str = ""
+    size: str = ""
+    address: str = Field(default="", max_length=400)
+    postal_code: str = Field(default="", max_length=40)
+    city: str = Field(default="", max_length=200)
+    website: str = Field(default="", max_length=400)
+    description: str = Field(default="", max_length=6000)
+    contact_role: str = Field(default="", max_length=200)
+
+    def details(self) -> dict[str, Any]:
+        return self.model_dump(exclude={"contact_name", "phone", "email", "password", "preferred_language"})
+
+
+class CompanyRegistration(CompanyDetails):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    preferred_language: str = "fr"
+
+
+class Criteria(BaseModel):
+    """Job, place and ATS filters."""
+
+    title: str = Field(default="", max_length=300)
+    contract_type: str = ""
+    work_mode: str = ""
+    country: str = ""
+    region: str = Field(default="", max_length=200)
+    department_code: str = Field(default="", max_length=100)
+    city: str = Field(default="", max_length=200)
+    required_skills: list[str] = Field(default_factory=list, max_length=60)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=60)
+    min_experience_years: int = 0
+    min_diploma: str = "none"
+    languages: list[str] = Field(default_factory=list, max_length=20)
+    min_score: int = 50
+    strict_filters: bool = False
+
+
+class OfferBody(Criteria):
+    description: str = Field(default="", max_length=20000)
+    salary_min: int = 0
+    salary_max: int = 0
+    closes_on: str = ""
+    status: str = "draft"
+
+
+class ConversationStart(BaseModel):
+    candidate_id: int
+    offer_id: int | None = None
+
+
+class MessageBody(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class StatusBody(BaseModel):
+    status: str
+
+
+class VisibilityBody(BaseModel):
+    visible: bool
+
+
+class BlockBody(BaseModel):
+    blocked: bool
+
+
+def _profile(user: dict[str, Any]) -> dict[str, Any]:
+    company = companies.get_company(int(user["id"])) or {}
+    return {**company, "contact_name": user["full_name"], "email": user["email"], "phone": user["phone"]}
+
+
+@router.post("/auth/register-company")
+def register_company(body: CompanyRegistration) -> dict[str, str]:
+    return {
+        "message": companies.register_company(
+            email=str(body.email),
+            password=body.password,
+            contact_name=body.contact_name,
+            phone=body.phone,
+            details=body.details(),
+            preferred_language=body.preferred_language,
+        )
+    }
+
+
+@router.get("/meta/company")
+def company_options() -> dict[str, Any]:
+    return {
+        "sizes": list(companies.COMPANY_SIZES),
+        "diplomas": list(DIPLOMA_LEVELS),
+        "languages": list(LANGUAGES),
+    }
+
+
+# --- Company --------------------------------------------------------------
+
+
+@router.get("/company")
+def read_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    """Profile, offers and unread messages: everything the shell and the home page show."""
+    company_id = int(user["id"])
+    return {
+        "company": _profile(user),
+        "offers": company_offers.list_offers(company_id),
+        "unread": company_chat.unread_count(company_chat.COMPANY, company_id),
+        "support_unread": user_support_unread(company_id),
+    }
+
+
+@router.put("/company")
+def put_company(body: CompanyDetails, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    companies.update_company(
+        int(user["id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
+    )
+    return {"status": (companies.get_company(int(user["id"])) or {}).get("status")}
+
+
+@router.post("/company/offers")
+def post_offer(body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_offers.save_offer(int(user["id"]), body.model_dump(), body.status)
+
+
+@router.get("/company/offers/{offer_id}")
+def read_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_offers.get_offer(int(user["id"]), offer_id)
+
+
+@router.put("/company/offers/{offer_id}")
+def put_offer(offer_id: int, body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_offers.save_offer(int(user["id"]), body.model_dump(), body.status, offer_id)
+
+
+@router.delete("/company/offers/{offer_id}")
+def remove_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_offers.delete_offer(int(user["id"]), offer_id)
+    return {"ok": True}
+
+
+@router.get("/company/offers/{offer_id}/applications")
+def read_offer_applications(
+    offer_id: int, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, Any]:
+    return {"applications": company_offers.list_applications(int(user["id"]), offer_id)}
+
+
+@router.get("/company/offers/{offer_id}/candidates")
+def read_offer_candidates(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    offer = company_offers.get_offer(int(user["id"]), offer_id)
+    return {"candidates": company_offers.search_candidates(int(user["id"]), offer)}
+
+
+@router.get("/company/applications/{application_id}")
+def read_application(application_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_offers.get_application(int(user["id"]), application_id)
+
+
+@router.patch("/company/applications/{application_id}")
+def patch_application(
+    application_id: int, body: StatusBody, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, bool]:
+    company_offers.set_application_status(int(user["id"]), application_id, body.status)
+    return {"ok": True}
+
+
+@router.post("/company/candidates/search")
+def search_candidates(body: Criteria, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    criteria = company_offers.clean_criteria(body.model_dump())
+    return {"candidates": company_offers.search_candidates(int(user["id"]), criteria)}
+
+
+@router.get("/company/conversations")
+def read_company_conversations(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return {"conversations": company_chat.list_conversations(company_chat.COMPANY, int(user["id"]))}
+
+
+@router.post("/company/conversations")
+def post_company_conversation(
+    body: ConversationStart, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, int]:
+    return {"id": company_chat.start_conversation(int(user["id"]), body.candidate_id, body.offer_id)}
+
+
+@router.get("/company/conversations/{conversation_id}")
+def read_company_messages(
+    conversation_id: int, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, Any]:
+    return {"messages": company_chat.read_messages(company_chat.COMPANY, int(user["id"]), conversation_id)}
+
+
+@router.post("/company/conversations/{conversation_id}")
+def post_company_message(
+    conversation_id: int,
+    body: MessageBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_company),
+) -> dict[str, bool]:
+    sent = company_chat.send_message(company_chat.COMPANY, int(user["id"]), conversation_id, body.body)
+    if sent["notify"]:
+        name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+        background.add_task(companies.notify, sent["notify"], "message", "/messages", sender=name)
+    return {"ok": True}
+
+
+# --- Candidate ------------------------------------------------------------
+
+
+@router.get("/company-offers")
+def read_matching_offers(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {
+        **company_offers.offers_for_candidate(user),
+        "applications": company_offers.applications_of_candidate(int(user["id"])),
+        "visible": bool(user["visible_to_companies"]),
+    }
+
+
+@router.get("/company-offers/{offer_id}")
+def read_matching_offer(offer_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return company_offers.offer_for_candidate(user, offer_id)
+
+
+@router.post("/company-offers/{offer_id}/apply")
+def apply_to_company_offer(
+    offer_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, bool]:
+    offer = company_offers.apply_to_offer(user, offer_id)
+    background.add_task(
+        companies.notify, offer["company_id"], "application", f"/offres/{offer['id']}",
+        sender=user["full_name"], title=offer["title"],
+    )
+    return {"ok": True}
+
+
+@router.delete("/company-applications/{application_id}")
+def withdraw_company_application(
+    application_id: int, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, bool]:
+    company_offers.withdraw_application(int(user["id"]), application_id)
+    return {"ok": True}
+
+
+@router.put("/me/visibility")
+def put_visibility(body: VisibilityBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    company_offers.set_visibility(int(user["id"]), body.visible)
+    return {"visible": body.visible}
+
+
+@router.get("/me/company-conversations")
+def read_my_conversations(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"conversations": company_chat.list_conversations(company_chat.CANDIDATE, int(user["id"]))}
+
+
+@router.get("/me/company-conversations/{conversation_id}")
+def read_my_messages(
+    conversation_id: int, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    return {"messages": company_chat.read_messages(company_chat.CANDIDATE, int(user["id"]), conversation_id)}
+
+
+@router.post("/me/company-conversations/{conversation_id}")
+def post_my_message(
+    conversation_id: int,
+    body: MessageBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_candidate),
+) -> dict[str, bool]:
+    sent = company_chat.send_message(company_chat.CANDIDATE, int(user["id"]), conversation_id, body.body)
+    if sent["notify"]:
+        name = company_offers.short_name(user["full_name"])
+        background.add_task(companies.notify, sent["notify"], "message", "/messages", sender=name)
+    return {"ok": True}
+
+
+@router.put("/me/company-conversations/{conversation_id}/block")
+def put_block(
+    conversation_id: int, body: BlockBody, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, bool]:
+    company_chat.set_blocked(int(user["id"]), conversation_id, body.blocked)
+    return {"blocked": body.blocked}

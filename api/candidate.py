@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
-from api.deps import current_user
+from api.deps import current_candidate, current_user
 from api.serializers import (
     public_analysis_job,
     public_analysis_summary,
@@ -54,6 +54,7 @@ from services.analysis_queue import (
     get_analysis_job,
     get_latest_analysis_job,
 )
+from services.company_chat import CANDIDATE, unread_count
 from services.cv_import import detect_document_kind
 from services.hunter import find_recruiter_email, hunter_configured
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
@@ -158,7 +159,7 @@ def _http_error(ok: bool, message: str, *, code: int = status.HTTP_400_BAD_REQUE
 
 
 @router.get("/me/workspace")
-def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_workspace(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     """One round-trip for the interface shell: profile + dashboard counts."""
     user_id = int(user["id"])
     # One connection for the whole page instead of one per block.
@@ -170,6 +171,7 @@ def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
             "control_center": control_center_counts(user_id),
             "application_count": count_user_applications(user_id),
             "support_unread": user_support_unread(user_id),
+            "company_unread": unread_count(CANDIDATE, user_id),
             "job_accounts": [public_job_account(row) for row in list_connected_job_accounts(user_id)],
             "hunter_configured": hunter_configured(),
             "latest_job": public_analysis_job(get_latest_analysis_job(user_id)),
@@ -177,7 +179,7 @@ def read_workspace(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
 
 
 @router.get("/me/today")
-def read_today(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_today(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     """Home page: what is worth doing now."""
     user_id = int(user["id"])
     with connect():
@@ -190,7 +192,7 @@ def read_today(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
 @router.patch("/users/me")
 def patch_current_user(
     body: ProfileUpdateRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     ok, message, updated = update_user_profile(
         int(user["id"]),
@@ -240,7 +242,7 @@ _PHOTO_ERRORS = {"empty", "too_large", "invalid"}
 
 
 @router.get("/users/me/photo")
-def get_photo(user: dict[str, Any] = Depends(current_user)) -> Response:
+def get_photo(user: dict[str, Any] = Depends(current_candidate)) -> Response:
     from persistence import get_user_profile_photo
 
     record = get_user_profile_photo(int(user["id"]))
@@ -256,7 +258,7 @@ def get_photo(user: dict[str, Any] = Depends(current_user)) -> Response:
 @router.put("/users/me/photo")
 def put_photo(
     photo: UploadFile = File(...),
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, str]:
     from constants import PROFILE_PHOTO_MAX_UPLOAD_BYTES
     from services.profile_photo import save_profile_photo
@@ -272,7 +274,7 @@ def put_photo(
 
 
 @router.delete("/users/me/photo")
-def delete_photo(user: dict[str, Any] = Depends(current_user)) -> dict[str, str]:
+def delete_photo(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
     from services.profile_photo import remove_profile_photo
 
     remove_profile_photo(int(user["id"]))
@@ -292,14 +294,14 @@ def post_password(
 
 
 @router.get("/me/notifications")
-def read_notifications(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_notifications(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return get_notification_settings(int(user["id"]))
 
 
 @router.put("/me/notifications")
 def put_notifications(
     body: NotificationSettingsRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     settings = body.model_dump()
     save_notification_settings(int(user["id"]), settings)
@@ -309,7 +311,7 @@ def put_notifications(
 @router.get("/analyses/{analysis_id}")
 def read_analysis(
     analysis_id: int,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     stored = get_analysis(int(user["id"]), int(analysis_id))
     if not stored:
@@ -321,7 +323,7 @@ def read_analysis(
 def read_analysis_dashboard(
     analysis_id: int,
     limit: int = 200,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     rows = list_dashboard_results(
         int(user["id"]),
@@ -334,7 +336,7 @@ def read_analysis_dashboard(
 @router.get("/analyses/{analysis_id}/apply-context")
 def read_apply_context(
     analysis_id: int,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     ctx = get_analysis_apply_context(int(user["id"]), int(analysis_id))
     if not ctx:
@@ -345,7 +347,7 @@ def read_apply_context(
 @router.get("/results/{result_id}")
 def read_result(
     result_id: int,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     row = get_analysis_result(int(user["id"]), int(result_id))
     if not row:
@@ -356,7 +358,7 @@ def read_result(
 @router.post("/results/{result_id}/analysis")
 def write_result_analysis(
     result_id: int,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     """Full ATS report of one offer; the AI writes it the first time only."""
     row = get_analysis_result(int(user["id"]), int(result_id))
@@ -374,7 +376,7 @@ def write_result_analysis(
 @router.get("/results")
 def read_results(
     ids: str = "",
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     parsed: list[int] = []
     for part in (ids or "").split(","):
@@ -393,7 +395,7 @@ def read_results(
 def post_result_documents(
     result_id: int,
     body: GeneratedDocumentsRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, str]:
     save_generated_documents(
         int(user["id"]),
@@ -405,22 +407,22 @@ def post_result_documents(
 
 
 @router.get("/applications")
-def read_applications(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_applications(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return {"applications": list_user_applications(int(user["id"]))}
 
 
 @router.get("/applications/control-center")
-def read_control_center(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_control_center(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return control_center_counts(int(user["id"]))
 
 
 @router.get("/applications/followups")
-def read_followups(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_followups(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return {"applications": applications_needing_followup(int(user["id"]))}
 
 
 @router.get("/applications/csv")
-def read_applications_csv(user: dict[str, Any] = Depends(current_user)) -> dict[str, str]:
+def read_applications_csv(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
     return {"csv": applications_csv(int(user["id"]))}
 
 
@@ -433,7 +435,7 @@ class DuplicateCheckRequest(BaseModel):
 @router.post("/applications/duplicates")
 def read_duplicates(
     body: DuplicateCheckRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     user_id = int(user["id"])
     return {
@@ -449,7 +451,7 @@ def read_duplicates(
 @router.post("/applications")
 def post_application(
     body: ApplicationRecordRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     saved = record_application(
         int(user["id"]),
@@ -467,7 +469,7 @@ def post_application(
 def patch_application(
     result_id: int,
     body: ApplicationStatusRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     saved = update_application_status(
         int(user["id"]),
@@ -481,14 +483,14 @@ def patch_application(
 
 
 @router.get("/job-accounts")
-def read_job_accounts(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_job_accounts(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return {"accounts": [public_job_account(row) for row in list_connected_job_accounts(int(user["id"]))]}
 
 
 @router.post("/job-accounts")
 def post_job_account(
     body: JobAccountRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     ok, message = connect_job_account(
         int(user["id"]),
@@ -504,7 +506,7 @@ def post_job_account(
 @router.delete("/job-accounts/{provider}")
 def delete_job_account(
     provider: str,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, str]:
     ok, message = disconnect_job_account(int(user["id"]), provider)
     _http_error(ok, message)
@@ -512,7 +514,7 @@ def delete_job_account(
 
 
 @router.get("/me/cv")
-def read_active_cv(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_active_cv(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     doc = get_active_cv_document(int(user["id"]))
     return {"document": doc}
 
@@ -520,7 +522,7 @@ def read_active_cv(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
 @router.post("/hunter/email")
 def post_hunter_email(
     body: HunterLookupRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     del user
     email = find_recruiter_email(body.job or {})
@@ -528,14 +530,14 @@ def post_hunter_email(
 
 
 @router.get("/analysis-jobs/latest")
-def read_latest_job(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_latest_job(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return {"job": public_analysis_job(get_latest_analysis_job(int(user["id"])))}
 
 
 @router.get("/analysis-jobs/{job_id}")
 def read_analysis_job(
     job_id: int,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     job = get_analysis_job(int(job_id), int(user["id"]))
     if not job:
@@ -546,7 +548,7 @@ def read_analysis_job(
 @router.post("/analysis-jobs")
 def post_analysis_job(
     body: EnqueueAnalysisRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
@@ -571,7 +573,7 @@ def post_analysis_job_upload(
     extraction_method: str = Form("native"),
     trigger_source: str = Form("ui"),
     pdf: UploadFile | None = File(None),
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     # Plain ``def`` route: the database write must not block the other requests.
     pdf_bytes = pdf.file.read(ANALYSIS_JOB_MAX_PDF_BYTES + 1) if pdf is not None else None

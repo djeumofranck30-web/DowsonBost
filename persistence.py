@@ -93,6 +93,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "notification_settings_v2",
     "admin_events_v2",
     "ai_cache_v1",
+    "companies_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -767,9 +768,11 @@ def init_persistence_tables() -> None:
         _create_ai_cache_table(conn)
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
+        from services.companies import ensure_company_tables
 
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
+        ensure_company_tables(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 
@@ -828,6 +831,10 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
     messages and payloads can hold a name, a support message or a recruiter address.
     Refused logins are only linked to the account by their e-mail.
     """
+    from services.companies import delete_company_links
+
+    if _table_exists(conn, "companies"):
+        delete_company_links(conn, user_id)
     deleted: set[str] = set()
     for table in _USER_OWNED_TABLES:
         if not _table_exists(conn, table):

@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from auth import get_user_by_id
+from i18n import t
 from api.security import decode_access_token
 
 bearer = HTTPBearer(auto_error=False)
@@ -24,6 +25,18 @@ def current_user(
     user = get_user_by_id(int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    return user
+
+
+def current_candidate(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    if user["account_type"] != "candidate":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.candidates_only"))
+    return user
+
+
+def current_company(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    if user["account_type"] != "company":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.companies_only"))
     return user
 
 

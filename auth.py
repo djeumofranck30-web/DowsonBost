@@ -104,6 +104,10 @@ _USER_COLUMNS = [
     ("confirm_expires_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("confirm_sent_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("confirm_attempts", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    # "candidate" or "company" (details in the ``companies`` table).
+    ("account_type", "TEXT NOT NULL DEFAULT 'candidate'", "TEXT NOT NULL DEFAULT 'candidate'"),
+    # Companies only find the candidates who said yes.
+    ("visible_to_companies", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
@@ -826,7 +830,8 @@ _USER_SELECT_SQL = """
     selected_countries, geo_by_country,
     target_job_title, job_max_age_days, preferred_language, phone,
     is_admin, last_login_at, work_mode, salary_min, skills_text,
-    diplomas_text, experiences_text, daily_rate, portfolio_url
+    diplomas_text, experiences_text, daily_rate, portfolio_url,
+    account_type, visible_to_companies
 """
 
 
@@ -958,6 +963,8 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "experiences_text": _row_text(row, "experiences_text"),
         "daily_rate": int(row["daily_rate"] or 0) if _row_has(row, "daily_rate") else 0,
         "portfolio_url": _row_text(row, "portfolio_url"),
+        "account_type": _row_text(row, "account_type") or "candidate",
+        "visible_to_companies": _row_flag(row, "visible_to_companies"),
     }
     if include_created:
         user["created_at"] = row["created_at"]

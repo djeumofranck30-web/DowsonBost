@@ -8,6 +8,7 @@ from typing import Any
 from auth import get_user_by_id
 from constants import SUPPORT_MESSAGE_MAX_LEN
 from i18n import t
+from services.companies import company_names
 from persistence import (
     count_admin_unread_support,
     count_unread_support_messages,
@@ -159,7 +160,12 @@ def admin_support_unread() -> int:
 
 def admin_support_conversations() -> list[dict[str, Any]]:
     """Inbox rows: real conversations plus candidates who do not have one yet."""
-    return list_support_conversations()
+    names = company_names()
+    rows = list_support_conversations()
+    for row in rows:
+        if row["user_id"] in names:
+            row["full_name"] = f"{names[row['user_id']]} ({row['full_name']})"
+    return rows
 
 
 def public_support_message(message: dict[str, Any]) -> dict[str, Any]:
