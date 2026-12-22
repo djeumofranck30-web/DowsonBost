@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Send the analysis summaries, new-offer alerts and follow-up reminders (called by scripts/run_scheduler.py)."""
+"""E-mails and clean-up of the scheduler (called by scripts/run_scheduler.py).
+
+Analysis summaries, follow-up reminders, new-offer alerts, incident e-mail to the
+administrators, then deletion of the analyses past the retention period.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +23,9 @@ def main() -> int:
     from database import configure_database
     from observability import setup_logging
     from services.analysis_digest import run_due_analysis_digests
+    from services.data_retention import purge_old_data
     from services.followup_reminders import run_due_followup_reminders
+    from services.incident_alerts import run_due_incident_alerts
     from services.offer_watch import run_due_offer_watches
 
     setup_logging()
@@ -31,6 +37,8 @@ def main() -> int:
     print(f"Analysis summaries: {run_due_analysis_digests()}", flush=True)
     print(f"Follow-up reminders: {run_due_followup_reminders()}", flush=True)
     print(f"New-offer alerts: {run_due_offer_watches()}", flush=True)
+    print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)
+    print(f"Old data deleted: {purge_old_data()}", flush=True)
     return 0
 
 

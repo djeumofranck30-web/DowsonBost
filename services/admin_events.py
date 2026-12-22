@@ -12,7 +12,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from database import adapt_sql, connect, database_backend
+from database import adapt_sql, connect, database_backend, existing_columns
 from observability import get_logger
 from persistence import utc_now_iso
 
@@ -69,9 +69,17 @@ def ensure_admin_events_table(conn: Any | None = None) -> None:
     """Create the admin_events table if needed."""
     if conn is not None:
         _create_admin_events_table(conn)
+        _add_notified_column(conn)
         return
     with connect() as opened:
         _create_admin_events_table(opened)
+        _add_notified_column(opened)
+
+
+def _add_notified_column(conn: Any) -> None:
+    """``notified_at``: when the incident was e-mailed to the administrators."""
+    if "notified_at" not in existing_columns(conn, "admin_events"):
+        conn.execute("ALTER TABLE admin_events ADD COLUMN notified_at TEXT")
 
 
 def _create_admin_events_table(conn: Any) -> None:
@@ -695,6 +703,19 @@ def record_analysis_finished(
     )
 
 
+def record_scheduled_run_failed(*, user_id: int, error: str) -> None:
+    """Automatic search or new-offer alert that failed for one candidate."""
+    kind, severity, title = classify_analysis_failure(error)
+    record_admin_event(
+        kind,
+        title=title,
+        message=error or "Recherche automatique impossible.",
+        severity=severity,
+        user_id=user_id,
+        source="scheduler",
+    )
+
+
 def record_llm_quota(*, provider: str, reason: str = "", switched_to: str = "") -> None:
     label = (provider or "IA").strip() or "IA"
     if switched_to:
@@ -808,3 +829,39 @@ def admin_activity_payload(*, activity_limit: int = 80, alert_limit: int = 40) -
         ],
         "kind_labels": KIND_LABELS,
     }
+
+
+def unnotified_admin_events(kinds: tuple[str, ...], *, since: str) -> list[dict[str, Any]]:
+    """Events of these kinds not e-mailed yet, oldest first."""
+    ensure_admin_events_table()
+    marks = ", ".join("?" for _ in kinds)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT id, kind, title, message FROM admin_events
+                WHERE notified_at IS NULL AND created_at >= ? AND kind IN ({marks})
+                ORDER BY id
+                """
+            ),
+            (since, *kinds),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def last_admin_notification_at() -> str:
+    """Time of the last incident e-mail, empty if none was sent."""
+    ensure_admin_events_table()
+    with connect() as conn:
+        row = conn.execute("SELECT MAX(notified_at) AS last_at FROM admin_events").fetchone()
+    return str(row["last_at"] or "")
+
+
+def mark_admin_events_notified(event_ids: list[int]) -> None:
+    now = utc_now_iso()
+    with connect() as conn:
+        for event_id in event_ids:
+            conn.execute(
+                adapt_sql("UPDATE admin_events SET notified_at = ? WHERE id = ?"),
+                (now, event_id),
+            )

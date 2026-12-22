@@ -91,7 +91,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "user_profile_photos_v1",
     "analysis_jobs_v1",
     "notification_settings_v2",
-    "admin_events_v1",
+    "admin_events_v2",
     "ai_cache_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
@@ -2374,6 +2374,11 @@ def log_scheduled_run(
             (user_id, started_at, finished_at, status, analysis_id, error_message, trigger_source),
         )
         run_id = int(getattr(cur, "lastrowid", 0) or 0)
+    # The analysis queue ("app") already reports its own failures.
+    if status == "failed" and trigger_source != "app":
+        from services.admin_events import record_scheduled_run_failed
+
+        record_scheduled_run_failed(user_id=user_id, error=error_message)
     return run_id
 
 

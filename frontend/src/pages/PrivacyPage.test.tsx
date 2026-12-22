@@ -1,0 +1,37 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { AuthProvider } from "../auth/AuthContext";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("is readable without an account and shows the facts of this server", async () => {
+  const facts = {
+    operator_name: "Atelier Test",
+    contact_email: "donnees@example.com",
+    ai_services: ["Groq"],
+    analysis_retention_months: 3,
+    ai_cache_days: 30,
+    backup_days: 14,
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(facts), { status: 200 })));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/confidentialite"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText(/Atelier Test/)).toBeInTheDocument();
+  expect(screen.getByText(/Analyses : 3 mois/)).toBeInTheDocument();
+  expect(screen.getByText(/\(Groq\)/)).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "donnees@example.com" })[0]).toHaveAttribute(
+    "href",
+    "mailto:donnees@example.com",
+  );
+});

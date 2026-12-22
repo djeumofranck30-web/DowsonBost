@@ -65,6 +65,7 @@ export function LoginPage() {
       <div className="auth-links">
         <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
         <Link to="/inscription">Créer un compte</Link>
+        <Link to="/confidentialite">Vos données</Link>
       </div>
     </AuthLayout>
   );

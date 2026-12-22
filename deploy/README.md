@@ -68,6 +68,9 @@ Renseignez aussi les réglages e-mail : chaque nouveau candidat reçoit un code 
 confirmer son adresse. Si l'envoi échoue, personne ne peut s'inscrire. Sans aucun
 réglage e-mail, les comptes s'ouvrent sans confirmation.
 
+Remplissez enfin `PRIVACY_OPERATOR_NAME` et `PRIVACY_CONTACT_EMAIL` : ils sont affichés
+aux candidats sur la page `/confidentialite`.
+
 ## 4. Copier les données depuis Supabase (une seule fois)
 
 ```bash
@@ -102,6 +105,13 @@ pour l'interface, sur `https://APP_DOMAIN/api/`. L'espace administrateur est sur
 docker compose logs -f api worker      # journaux
 git pull && docker compose up -d --build   # mise à jour
 ```
+
+### Pannes et suppression des vieilles données
+
+- Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse
+  `ADMIN_EMAIL` reçoit un e-mail récapitulatif, au plus toutes les 6 heures.
+- Les analyses de plus de 3 mois sont supprimées automatiquement, sauf celles qui
+  contiennent une candidature suivie ou une note.
 
 ### Sauvegardes et restauration
 

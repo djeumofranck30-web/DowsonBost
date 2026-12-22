@@ -1,0 +1,25 @@
+name: Backend
+
+on:
+  pull_request:
+    paths-ignore: ["frontend/**", "**.md"]
+  push:
+    branches: [main]
+    paths-ignore: ["frontend/**", "**.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          # Same version as the Dockerfile.
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q

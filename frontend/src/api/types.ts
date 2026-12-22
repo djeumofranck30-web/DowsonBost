@@ -27,6 +27,15 @@ export interface CountryGeo {
   level2_options: string[];
 }
 
+export interface PrivacyFacts {
+  operator_name: string;
+  contact_email: string;
+  ai_services: string[];
+  analysis_retention_months: number;
+  ai_cache_days: number;
+  backup_days: number;
+}
+
 export interface User {
   id: number;
   full_name: string;
