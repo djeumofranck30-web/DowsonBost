@@ -30,6 +30,7 @@ from api.admin import router as admin_router
 from api.candidate import router as candidate_router
 from api.meta import router as meta_router
 from api.applying import router as applying_router
+from api.cv_prefill import router as cv_prefill_router
 from api.deps import current_user
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
@@ -69,6 +70,7 @@ app.include_router(candidate_router)
 app.include_router(meta_router)
 app.include_router(applying_router)
 app.include_router(company_router)
+app.include_router(cv_prefill_router)
 
 
 @app.exception_handler(CompanyError)
@@ -114,6 +116,7 @@ class RegisterRequest(BaseModel):
     geo_by_country: dict[str, dict[str, Any]] | None = None
     preferred_language: str = "fr"
     phone: str = ""
+    skills_text: str = Field(default="", max_length=4000)
 
 
 class PasswordResetCodeRequest(BaseModel):
@@ -186,6 +189,7 @@ def register(body: RegisterRequest) -> MessageResponse:
         geo_by_country=body.geo_by_country,
         preferred_language=body.preferred_language,
         phone=body.phone,
+        skills_text=body.skills_text,
     )
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)

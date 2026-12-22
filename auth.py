@@ -1108,6 +1108,7 @@ def register_user(
     geo_by_country: dict[str, dict[str, Any]] | None = None,
     preferred_language: str = "fr",
     phone: str = "",
+    skills_text: str = "",
 ) -> tuple[bool, str]:
     """Register a new user. Returns (success, message)."""
     full_name = preserve_person_name(full_name)
@@ -1217,9 +1218,9 @@ def register_user(
                         country, admin_regions, selected_departments, selected_cities, all_cities,
                         selected_countries, geo_by_country,
                         target_job_title, job_max_age_days, preferred_language, phone,
-                        email_verified
+                        skills_text, email_verified
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 (
@@ -1249,6 +1250,7 @@ def register_user(
                     publication_days,
                     language,
                     phone_clean,
+                    " ".join(skills_text.split()),
                     0 if confirm_needed else 1,
                 ),
             )

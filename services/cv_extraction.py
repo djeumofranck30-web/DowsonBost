@@ -35,12 +35,13 @@ def pdf_fingerprint(pdf_bytes: bytes) -> str:
 # ---------------------------------------------------------------------------
 
 
-def extract_text_native(pdf_bytes: bytes) -> str:
+def extract_text_native(pdf_bytes: bytes, *, max_pages: int | None = None) -> str:
     """Extract plain text from a PDF using pdfplumber."""
     import pdfplumber
 
     text_parts: list[str] = []
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+    pages = list(range(1, max_pages + 1)) if max_pages else None
+    with pdfplumber.open(io.BytesIO(pdf_bytes), pages=pages) as pdf:
         for page in pdf.pages:
             page_text = page.extract_text()
             if page_text:
