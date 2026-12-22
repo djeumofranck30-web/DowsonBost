@@ -44,7 +44,7 @@ export function CompanyLayout() {
 function Shell({ nav, unread }: { nav: typeof NAV; unread: Record<string, number> }) {
   const { user, logout } = useAuth();
   const total = Object.values(unread).reduce((sum, count) => sum + count, 0);
-  const photo = useProfilePhoto(user?.id);
+  const photo = useProfilePhoto(user?.account_type === "company" ? undefined : user?.id); // companies have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
 
   return (
