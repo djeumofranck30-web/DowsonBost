@@ -13,6 +13,7 @@ from typing import Any, Iterator
 import bcrypt
 
 from constants import (
+    EMAIL_CONFIRM_CODE_TTL_SECONDS,
     PASSWORD_RESET_CODE_ALPHABET,
     PASSWORD_RESET_CODE_LENGTH,
     PASSWORD_RESET_CODE_MAX_ATTEMPTS,
@@ -97,7 +98,17 @@ _USER_COLUMNS = [
     ("experiences_text", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("daily_rate", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
     ("portfolio_url", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # Accounts created before the confirmation step stay usable: default 1.
+    ("email_verified", "INTEGER NOT NULL DEFAULT 1", "INTEGER NOT NULL DEFAULT 1"),
+    ("confirm_code_hash", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    ("confirm_expires_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    ("confirm_sent_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    ("confirm_attempts", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
 ]
+
+
+class EmailNotConfirmed(Exception):
+    """Right password, but the address was never proven. The message is for the candidate."""
 
 
 def preserve_person_name(value: str) -> str:
@@ -373,6 +384,21 @@ def _hash_reset_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _issue_reset_token(conn: Any, user_id: int, ttl: timedelta) -> str:
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+    conn.execute(
+        adapt_sql(
+            """
+            INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at)
+            VALUES (?, ?, ?, ?)
+            """
+        ),
+        (user_id, _hash_reset_token(token), (now + ttl).isoformat(), now.isoformat()),
+    )
+    return token
+
+
 def create_password_reset_token(email: str) -> tuple[bool, str, str]:
     """Create a single-use password reset token for a registered e-mail."""
     email = email.strip().lower()
@@ -387,23 +413,9 @@ def create_password_reset_token(email: str) -> tuple[bool, str, str]:
     if not row:
         return False, t("auth.reset.not_found"), ""
 
-    token = secrets.token_urlsafe(32)
-    now = datetime.now(timezone.utc)
-    expires = now + timedelta(hours=PASSWORD_RESET_TOKEN_TTL_HOURS)
     with _connect() as conn:
-        conn.execute(
-            adapt_sql(
-                """
-                INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at)
-                VALUES (?, ?, ?, ?)
-                """
-            ),
-            (
-                int(row["id"]),
-                _hash_reset_token(token),
-                expires.isoformat(),
-                now.isoformat(),
-            ),
+        token = _issue_reset_token(
+            conn, int(row["id"]), timedelta(hours=PASSWORD_RESET_TOKEN_TTL_HOURS)
         )
     return True, t("auth.reset.token_created"), token
 
@@ -439,12 +451,15 @@ def reset_password_with_token(token: str, new_password: str) -> tuple[bool, str]
         if str(row["expires_at"]) < now:
             return False, t("auth.reset.token_expired")
         conn.execute(
-            adapt_sql("UPDATE users SET password_hash = ? WHERE id = ?"),
+            # The token was e-mailed, or given against an e-mailed code: the address is proven.
+            adapt_sql("UPDATE users SET password_hash = ?, email_verified = 1 WHERE id = ?"),
             (_hash_password(new_password), int(row["user_id"])),
         )
         conn.execute(
-            adapt_sql("UPDATE password_reset_tokens SET used_at = ? WHERE id = ?"),
-            (now, int(row["id"])),
+            adapt_sql(
+                "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL"
+            ),
+            (now, int(row["user_id"])),
         )
     return True, t("auth.reset.success")
 
@@ -592,8 +607,8 @@ def request_password_reset_code(email: str, full_name: str) -> tuple[bool, str, 
     return True, t("auth.reset.code_sent"), expires.isoformat()
 
 
-def verify_password_reset_code(email: str, code: str) -> tuple[bool, str, int | None]:
-    """Validate the e-mailed code. Password fields stay locked until this succeeds."""
+def verify_password_reset_code(email: str, code: str) -> tuple[bool, str, str | None]:
+    """Exchange the e-mailed code, once, for the token that allows a new password."""
     email = email.strip().lower()
     normalized = _normalize_reset_code(code)
     if not EMAIL_PATTERN.match(email):
@@ -630,50 +645,65 @@ def verify_password_reset_code(email: str, code: str) -> tuple[bool, str, int | 
                 return False, t("auth.reset.code_locked"), None
             return False, t("auth.reset.code_invalid"), None
         conn.execute(
-            adapt_sql("UPDATE password_reset_codes SET verified_at = ? WHERE id = ?"),
-            (now.isoformat(), int(row["id"])),
+            adapt_sql("UPDATE password_reset_codes SET verified_at = ?, used_at = ? WHERE id = ?"),
+            (now.isoformat(), now.isoformat(), int(row["id"])),
         )
-    return True, t("auth.reset.code_ok"), int(user["id"])
+        token = _issue_reset_token(
+            conn, int(user["id"]), timedelta(seconds=PASSWORD_RESET_VERIFIED_TTL_SECONDS)
+        )
+    return True, t("auth.reset.code_ok"), token
 
 
-def complete_verified_password_reset(user_id: int, new_password: str) -> tuple[bool, str]:
-    """Set a new password only after a still-valid verified reset code."""
-    new_password = new_password.strip()
-    valid_pw, pw_msg = _validate_password(new_password)
-    if not valid_pw:
-        return False, pw_msg
-    if user_id <= 0:
-        return False, t("auth.reset.code_required")
+def _confirm_email(conn: Any, row: Any, code: str, locale: str) -> str:
+    """Check the code typed at login, or e-mail one. Returns "" once the address is proven."""
+    from email_service import send_email_confirmation_code
 
-    init_db()
+    user_id = int(row["id"])
     now = datetime.now(timezone.utc)
-    with _connect() as conn:
-        row = conn.execute(
-            adapt_sql(
-                """
-                SELECT id, verified_at, used_at
-                FROM password_reset_codes
-                WHERE user_id = ? AND used_at IS NULL AND verified_at IS NOT NULL
-                ORDER BY id DESC
-                LIMIT 1
-                """
-            ),
+    code = _normalize_reset_code(code)
+    live = bool(row["confirm_code_hash"]) and _parse_iso_datetime(row["confirm_expires_at"]) > now
+    if code:
+        if not live:
+            return t("auth.reset.code_expired", locale=locale)
+        if int(row["confirm_attempts"]) >= PASSWORD_RESET_CODE_MAX_ATTEMPTS:
+            return t("auth.reset.code_locked", locale=locale)
+        if hmac.compare_digest(str(row["confirm_code_hash"]), _hash_reset_token(code)):
+            conn.execute(
+                adapt_sql("UPDATE users SET email_verified = 1, confirm_code_hash = '' WHERE id = ?"),
+                (user_id,),
+            )
+            return ""
+        conn.execute(
+            adapt_sql("UPDATE users SET confirm_attempts = confirm_attempts + 1 WHERE id = ?"),
             (user_id,),
-        ).fetchone()
-        if not row:
-            return False, t("auth.reset.code_required")
-        verified_at = _parse_iso_datetime(str(row["verified_at"]))
-        if verified_at + timedelta(seconds=PASSWORD_RESET_VERIFIED_TTL_SECONDS) <= now:
-            return False, t("auth.reset.code_expired")
-        conn.execute(
-            adapt_sql("UPDATE users SET password_hash = ? WHERE id = ?"),
-            (_hash_password(new_password), user_id),
         )
-        conn.execute(
-            adapt_sql("UPDATE password_reset_codes SET used_at = ? WHERE id = ?"),
-            (now.isoformat(), int(row["id"])),
-        )
-    return True, t("auth.reset.success")
+        return t("auth.reset.code_invalid", locale=locale)
+
+    if live:
+        waited = (now - _parse_iso_datetime(row["confirm_sent_at"])).total_seconds()
+        wait = PASSWORD_RESET_CODE_RESEND_COOLDOWN_SECONDS - waited
+        if wait > 0:
+            return t("auth.confirm.sent", locale=locale, email=row["email"])
+    new_code = _generate_reset_code()
+    sent, detail = send_email_confirmation_code(str(row["email"]), new_code, locale=locale)
+    if not sent:
+        return t("auth.confirm.send_failed", locale=locale, error=detail)
+    conn.execute(
+        adapt_sql(
+            """
+            UPDATE users
+            SET confirm_code_hash = ?, confirm_expires_at = ?, confirm_sent_at = ?, confirm_attempts = 0
+            WHERE id = ?
+            """
+        ),
+        (
+            _hash_reset_token(new_code),
+            (now + timedelta(seconds=EMAIL_CONFIRM_CODE_TTL_SECONDS)).isoformat(),
+            now.isoformat(),
+            user_id,
+        ),
+    )
+    return t("auth.confirm.sent", locale=locale, email=row["email"])
 
 
 def init_db() -> None:
@@ -1152,9 +1182,23 @@ def register_user(
     if not valid_profile:
         return False, profile_msg
 
+    from email_service import email_configured
+
+    # Without an e-mail service no code can be sent: the account opens directly.
+    confirm_needed = email_configured()
     init_db()
     try:
         with _connect() as conn:
+            pending = conn.execute(
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0"),
+                (email,),
+            ).fetchone()
+            if pending:
+                # Never confirmed: whoever registers again starts from scratch, so an
+                # address cannot be held by someone who does not own it.
+                from persistence import release_user_identity
+
+                release_user_identity(conn, int(pending["id"]), email)
             conn.execute(
                 adapt_sql(
                     """
@@ -1165,9 +1209,10 @@ def register_user(
                         search_radius_km, geo_filter_mode, experience_level, target_sectors,
                         country, admin_regions, selected_departments, selected_cities, all_cities,
                         selected_countries, geo_by_country,
-                        target_job_title, job_max_age_days, preferred_language, phone
+                        target_job_title, job_max_age_days, preferred_language, phone,
+                        email_verified
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 (
@@ -1197,6 +1242,7 @@ def register_user(
                     publication_days,
                     language,
                     phone_clean,
+                    0 if confirm_needed else 1,
                 ),
             )
     except Exception as exc:  # noqa: BLE001
@@ -1204,28 +1250,23 @@ def register_user(
             return False, t("auth.register.email_exists")
         raise
 
-    sent = False
-    try:
-        from config import get_app_base_url
-        from email_service import send_welcome_email
-
-        login_url = f"{get_app_base_url()}/"
-        sent, _ = send_welcome_email(email, full_name, login_url, locale=language)
-    except Exception:  # noqa: BLE001 — registration must succeed even if mail fails
-        sent = False
     try:
         from services.admin_events import record_user_registered
 
         record_user_registered(email=email, full_name=full_name)
     except Exception:  # noqa: BLE001
         pass
-    if sent:
-        return True, t("auth.register.success_email_sent", locale=language)
+    if confirm_needed:
+        return True, t("auth.register.confirm_needed", locale=language)
     return True, t("auth.register.success", locale=language)
 
 
-def authenticate_user(email: str, password: str) -> tuple[bool, str, dict | None]:
-    """Authenticate user. Returns (success, message, user_dict)."""
+def authenticate_user(email: str, password: str, code: str = "") -> tuple[bool, str, dict | None]:
+    """Authenticate user. Returns (success, message, user_dict).
+
+    A new account must also give the ``code`` e-mailed to it, otherwise
+    ``EmailNotConfirmed`` is raised (and the code sent when it is missing).
+    """
     email = email.strip().lower()
     password = password.strip()
 
@@ -1237,7 +1278,8 @@ def authenticate_user(email: str, password: str) -> tuple[bool, str, dict | None
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT password_hash, {_USER_SELECT_SQL}
+                SELECT password_hash, email_verified, confirm_code_hash, confirm_expires_at,
+                    confirm_sent_at, confirm_attempts, {_USER_SELECT_SQL}
                 FROM users WHERE LOWER(email) = LOWER(?)
                 """
             ),
@@ -1260,6 +1302,12 @@ def authenticate_user(email: str, password: str) -> tuple[bool, str, dict | None
         except Exception:  # noqa: BLE001
             pass
         return False, t("auth.login.invalid"), None
+
+    if not int(row["email_verified"]):
+        with _connect() as conn:
+            problem = _confirm_email(conn, row, code, str(row["preferred_language"] or "fr"))
+        if problem:
+            raise EmailNotConfirmed(problem)
 
     user = _row_to_user(row, include_created=True)
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()

@@ -56,3 +56,33 @@ it("shows the backend error message on a refused login", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Mot de passe incorrect.");
   expect(localStorage.getItem("dowsonbost.token")).toBeNull();
 });
+
+it("asks for the e-mailed code when the address is not confirmed", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(jsonResponse(403, { detail: "Un code a été envoyé à jane@example.com." }))
+    .mockResolvedValueOnce(jsonResponse(403, { detail: "Code incorrect." }))
+    .mockResolvedValueOnce(jsonResponse(200, { access_token: "tok", user: { id: 1, full_name: "Jane" } }));
+  vi.stubGlobal("fetch", fetchMock);
+  renderLogin();
+
+  await userEvent.type(screen.getByLabelText("E-mail"), "jane@example.com");
+  await userEvent.type(screen.getByLabelText("Mot de passe"), "Secret123!");
+  await userEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+
+  const field = await screen.findByLabelText(/Code reçu par e-mail/);
+  expect(screen.getByText("Un code a été envoyé à jane@example.com.")).toBeInTheDocument();
+  await userEvent.type(field, "ZZZZZZZZ");
+  await userEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Code incorrect.");
+
+  await userEvent.clear(field);
+  await userEvent.type(field, "AB23K7NP");
+  await userEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+  expect(await screen.findByText("Espace candidat")).toBeInTheDocument();
+  expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
+    email: "jane@example.com",
+    password: "Secret123!",
+    code: "AB23K7NP",
+  });
+});

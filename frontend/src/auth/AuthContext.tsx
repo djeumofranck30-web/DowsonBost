@@ -6,7 +6,8 @@ import type { User } from "../api/types";
 interface AuthState {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Throws a 403 `ApiError` while a new account has not given the e-mailed `code`. */
+  login: (email: string, password: string, code?: string) => Promise<void>;
   logout: () => void;
   setUser: (user: User) => void;
 }
@@ -48,8 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("dowsonbost:logout", onExpired);
   }, [queryClient]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await post<LoginResponse>("/auth/login", { email, password });
+  const login = useCallback(async (email: string, password: string, code?: string) => {
+    const response = await post<LoginResponse>("/auth/login", { email, password, code });
     setToken(response.access_token);
     setUser(response.user ?? (await get<User>("/users/me")));
   }, []);

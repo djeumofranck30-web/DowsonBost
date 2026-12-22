@@ -6,6 +6,7 @@ import type { SearchArea } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
+import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, Select, TextInput } from "../components/ui";
 
@@ -31,6 +32,7 @@ export function RegisterPage() {
   });
   const schemas = useCountrySchemas(area.countries);
   const [error, setError] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   function next(event: FormEvent) {
@@ -68,10 +70,19 @@ export function RegisterPage() {
       await login(account.email.trim(), account.password);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Inscription impossible.");
+      if (needsEmailCode(err)) setCodeNotice(err.message);
+      else setError(err instanceof Error ? err.message : "Inscription impossible.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (codeNotice) {
+    return (
+      <AuthLayout title="Confirmez votre e-mail">
+        <ConfirmEmail email={account.email.trim()} password={account.password} notice={codeNotice} />
+      </AuthLayout>
+    );
   }
 
   return (

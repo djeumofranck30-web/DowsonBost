@@ -1,0 +1,184 @@
+"""New accounts prove their address, refused logins are limited, resets need the token."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+ACCOUNT = {
+    "full_name": "Jane Doe",
+    "email": "jane@example.com",
+    "password": "Secret123!",
+    "target_job_title": "Developer",
+    "admin_regions": ["Île-de-France"],
+    "selected_departments": [{"code": "75", "name": "Paris", "region": "Île-de-France"}],
+    "selected_cities": ["Paris"],
+}
+
+
+@pytest.fixture()
+def client(sqlite_db):
+    return TestClient(app, client=("172.18.0.5", 50000))  # Caddy, on the Docker network
+
+
+@pytest.fixture()
+def codes(monkeypatch):
+    """E-mail service on; the codes it would send, per kind."""
+    sent: list[tuple[str, str]] = []
+
+    def record(email, code, *, locale=None):
+        sent.append((email, code))
+        return True, "ok"
+
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr("email_service.send_email_confirmation_code", record)
+    monkeypatch.setattr("email_service.send_password_reset_code_email", record)
+    return sent
+
+
+def _login(client, password="Secret123!", ip="203.0.113.1", email="jane@example.com", **body):
+    return client.post(
+        "/auth/login",
+        json={"email": email, "password": password, **body},
+        headers={"X-Forwarded-For": ip},
+    )
+
+
+def _register(client, **changes):
+    response = client.post("/auth/register", json={**ACCOUNT, **changes})
+    assert response.status_code == 200, response.text
+
+
+def test_new_account_opens_only_with_the_emailed_code(client, codes):
+    _register(client)
+    refused = _login(client)
+    assert refused.status_code == 403
+    assert "jane@example.com" in refused.json()["detail"]
+    assert "access_token" not in refused.json()
+    assert _login(client, code="ZZZZZZZZ").status_code == 403
+
+    assert _login(client, code=codes[0][1]).status_code == 200
+    assert _login(client).status_code == 200  # asked once only
+    assert len(codes) == 1
+
+
+def test_wrong_password_never_sends_a_code(client, codes):
+    _register(client)
+    assert _login(client, password="nope").status_code == 401
+    assert codes == []
+
+
+def test_expired_code_is_refused_and_a_new_one_works(client, codes):
+    from database import connect
+
+    _register(client)
+    _login(client)
+    with connect() as conn:
+        conn.execute("UPDATE users SET confirm_expires_at = '2020-01-01T00:00:00+00:00'")
+    assert _login(client, code=codes[0][1]).status_code == 403
+    _login(client)
+    assert len(codes) == 2
+    assert _login(client, code=codes[1][1]).status_code == 200
+
+
+def test_an_unconfirmed_address_can_be_registered_by_its_owner(client, codes):
+    _register(client, password="Squatter1!")
+    _login(client, password="Squatter1!")
+    _register(client)
+    assert _login(client, password="Squatter1!", code=codes[0][1]).status_code == 401
+    _login(client)
+    assert _login(client, code=codes[-1][1]).status_code == 200
+    # A confirmed account cannot be replaced.
+    assert client.post("/auth/register", json=ACCOUNT).status_code == 400
+
+
+def test_account_opens_directly_without_email_service(client, monkeypatch):
+    monkeypatch.setattr("email_service.email_configured", lambda: False)
+    _register(client)
+    assert _login(client).status_code == 200
+
+
+def test_existing_accounts_stay_open_after_the_update(client, codes):
+    import auth
+    from database import connect
+
+    _register(client)
+    with connect() as conn:
+        for column in ("email_verified", "confirm_code_hash", "confirm_expires_at", "confirm_sent_at", "confirm_attempts"):
+            conn.execute(f"ALTER TABLE users DROP COLUMN {column}")
+    auth._db_initialized_for = None
+    auth.init_db()
+    assert _login(client).status_code == 200
+
+
+def test_reset_needs_the_token_and_not_the_account_number(client, codes):
+    _register(client)
+    client.post("/auth/password-reset/code", json={"email": "jane@example.com", "full_name": "Jane Doe"})
+    body = {"email": "jane@example.com", "code": codes[-1][1]}
+    verified = client.post("/auth/password-reset/verify", json=body).json()
+    assert "user_id" not in verified
+    # A code is exchanged once.
+    assert client.post("/auth/password-reset/verify", json=body).status_code == 400
+
+    stolen = {"user_id": 1, "new_password": "Pirate12345"}
+    assert client.post("/auth/password-reset/complete", json=stolen).status_code == 404
+    guess = {"token": "00000001", "new_password": "Pirate12345"}
+    assert client.post("/auth/password-reset/confirm", json=guess).status_code == 400
+
+    mine = {"token": verified["reset_token"], "new_password": "NewSecret456!"}
+    assert client.post("/auth/password-reset/confirm", json=mine).status_code == 200
+    assert client.post("/auth/password-reset/confirm", json=mine).status_code == 400
+    # Receiving the reset code proves the address too.
+    assert _login(client, password="NewSecret456!").status_code == 200
+
+
+def test_refused_logins_are_limited(client):
+    _register(client)
+    assert [_login(client, password="x").status_code for _ in range(6)] == [401] * 5 + [429]
+    assert _login(client).status_code == 429  # even with the right password
+    assert "15 min" in _login(client).json()["detail"]
+    # The owner, elsewhere, is not locked out by the attacker.
+    assert _login(client, ip="203.0.113.2").status_code == 200
+
+
+def test_a_good_login_clears_the_failures(client):
+    _register(client)
+    for _ in range(3):
+        for _ in range(4):
+            _login(client, password="x")
+        assert _login(client).status_code == 200
+
+
+def test_one_place_cannot_try_many_accounts(client):
+    codes = [_login(client, email=f"user{i}@example.com").status_code for i in range(51)]
+    assert codes == [401] * 50 + [429]
+
+
+def test_limit_ends_after_the_window(client, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("api.throttle.time.monotonic", lambda: now[0])
+    for _ in range(6):
+        response = _login(client, password="x")
+    assert response.status_code == 429
+    now[0] += 901
+    assert _login(client, password="x").status_code == 401
+
+
+def test_admin_login_is_limited(client, monkeypatch):
+    monkeypatch.setattr("config.get_admin_accounts", lambda: [("boss@example.com", "Right-Password-1")])
+    body = {"email": "boss@example.com", "password": "x"}
+    assert [client.post("/api/admin/login", json=body).status_code for _ in range(6)] == [401] * 5 + [429]
+
+
+def test_forged_forwarded_header_is_ignored():
+    from types import SimpleNamespace
+
+    from api.throttle import client_ip
+
+    def ip(peer, forwarded):
+        return client_ip(SimpleNamespace(client=SimpleNamespace(host=peer), headers={"x-forwarded-for": forwarded}))
+
+    assert ip("172.18.0.5", "1.2.3.4, 203.0.113.9") == "203.0.113.9"
+    assert ip("8.8.8.8", "1.2.3.4") == "8.8.8.8"

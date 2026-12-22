@@ -25,6 +25,17 @@ def _reset_serpapi_quota_breaker():
     reset_serpapi_quota_state()
 
 
+@pytest.fixture(autouse=True)
+def _reset_request_state():
+    """Refused logins and the current language must not leak between tests."""
+    from api.throttle import reset_login_attempts
+    from i18n import _current_locale
+
+    _current_locale.set(None)
+
+    reset_login_attempts()
+
+
 @pytest.fixture()
 def sqlite_db(tmp_path, monkeypatch):
     """Configure isolated SQLite database for a test."""

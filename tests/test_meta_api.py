@@ -72,7 +72,7 @@ def test_country_geo_lists_zones_and_cities(monkeypatch):
     assert client.get("/geo/countries/Atlantide").status_code == 404
 
 
-def test_options_list_languages_and_requests_follow_the_language_header():
+def test_options_list_languages_and_requests_follow_the_language_header(sqlite_db):
     client = _client()
     languages = client.get("/meta/options").json()["languages"]
     assert {"value": "fr", "label": "Français"} in languages

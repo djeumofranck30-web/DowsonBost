@@ -10,8 +10,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from auth import (
+    EmailNotConfirmed,
     authenticate_user,
-    complete_verified_password_reset,
     delete_user_account,
     init_db,
     register_user,
@@ -33,6 +33,7 @@ from api.applying import router as applying_router
 from api.deps import current_user
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
+from api.throttle import LoginAttempt
 from api.support import router as support_router
 from services.admin import ADMIN_INDEX_PATH
 
@@ -70,6 +71,8 @@ app.include_router(applying_router)
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
+    # Only for a new account: the code that proves the address.
+    code: str = Field(default="", max_length=32)
 
 
 class TokenResponse(BaseModel):
@@ -113,11 +116,6 @@ class PasswordResetCodeRequest(BaseModel):
 class PasswordResetVerifyRequest(BaseModel):
     email: EmailStr
     code: str = Field(min_length=4, max_length=16)
-
-
-class PasswordResetCompleteRequest(BaseModel):
-    user_id: int
-    new_password: str = Field(min_length=8)
 
 
 class PasswordResetRequest(BaseModel):
@@ -187,10 +185,16 @@ def register(body: RegisterRequest) -> MessageResponse:
 
 
 @app.post("/auth/login", response_model=TokenResponse)
-def login(body: LoginRequest) -> TokenResponse:
-    ok, message, user = authenticate_user(body.email, body.password)
+def login(body: LoginRequest, request: Request) -> TokenResponse:
+    """403 means the password is right but the address must be confirmed with ``code``."""
+    attempt = LoginAttempt(request, str(body.email))
+    try:
+        ok, message, user = authenticate_user(body.email, body.password, body.code)
+    except EmailNotConfirmed as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     if not ok or not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
+    attempt.accepted()
     token = create_access_token(int(user["id"]), user["email"])
     return TokenResponse(access_token=token, user=public_user(user))
 
@@ -205,18 +209,10 @@ def password_reset_code(body: PasswordResetCodeRequest) -> MessageResponse:
 
 @app.post("/auth/password-reset/verify")
 def password_reset_verify(body: PasswordResetVerifyRequest) -> dict[str, Any]:
-    ok, message, user_id = verify_password_reset_code(str(body.email), body.code)
-    if not ok or not user_id:
+    ok, message, reset_token = verify_password_reset_code(str(body.email), body.code)
+    if not ok or not reset_token:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    return {"message": message, "user_id": int(user_id)}
-
-
-@app.post("/auth/password-reset/complete", response_model=MessageResponse)
-def password_reset_complete(body: PasswordResetCompleteRequest) -> MessageResponse:
-    ok, message = complete_verified_password_reset(int(body.user_id), body.new_password)
-    if not ok:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    return MessageResponse(message=message)
+    return {"message": message, "reset_token": reset_token}
 
 
 @app.post("/auth/password-reset/request", response_model=MessageResponse)

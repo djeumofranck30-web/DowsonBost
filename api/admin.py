@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_admin
 from api.security import create_admin_token
+from api.throttle import LoginAttempt
 from auth import authenticate_admin, get_user_by_id
 from services.admin import admin_delete_user, list_registered_users, platform_overview, public_user_record
 from services.admin_events import list_admin_alerts, list_admin_events, mark_admin_events_read
@@ -45,10 +46,12 @@ class AlertReadRequest(BaseModel):
 
 
 @router.post("/login", response_model=AdminTokenResponse)
-def admin_login(body: AdminLoginRequest) -> AdminTokenResponse:
+def admin_login(body: AdminLoginRequest, request: Request) -> AdminTokenResponse:
+    attempt = LoginAttempt(request, str(body.email), "admin")
     ok, message, admin = authenticate_admin(body.email, body.password)
     if not ok or not admin:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
+    attempt.accepted()
     token = create_admin_token(str(admin["email"]), int(admin.get("id") or 0))
     return AdminTokenResponse(access_token=token)
 

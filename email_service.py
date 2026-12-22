@@ -478,30 +478,39 @@ def send_application_email(
 
 
 def send_password_reset_code_email(
-    user_email: str,
-    code: str,
-    *,
-    locale: str | None = None,
+    user_email: str, code: str, *, locale: str | None = None
 ) -> tuple[bool, str]:
     """Send a short-lived 8-character password reset code."""
+    return _send_code_email("reset_code", user_email, code, locale)
+
+
+def send_email_confirmation_code(
+    user_email: str, code: str, *, locale: str | None = None
+) -> tuple[bool, str]:
+    """Send the code that proves a new account owns its address."""
+    return _send_code_email("confirm_code", user_email, code, locale)
+
+
+def _send_code_email(kind: str, user_email: str, code: str, locale: str | None) -> tuple[bool, str]:
+    """``kind`` selects the ``email.<kind>_*`` texts."""
     lang = locale or get_locale()
     if not email_configured():
         return False, t("email.service_not_configured", locale=lang)
     safe_code = html.escape(str(code or "").strip().upper())
-    subject = t("email.reset_code_subject", locale=lang)
+    subject = t(f"email.{kind}_subject", locale=lang)
     html_body = f"""
     <html><body style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5;color:#0B1220">
-      <p>{t("email.reset_code_intro", locale=lang)}</p>
+      <p>{t(f"email.{kind}_intro", locale=lang)}</p>
       <p style="margin:1.2rem 0;padding:1rem 1.15rem;background:#F5F7F8;border:1px solid #E5E7EB;border-radius:12px;text-align:center;font-size:1.65rem;letter-spacing:0.28em;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">{safe_code}</p>
-      <p>{t("email.reset_code_ttl", locale=lang)}</p>
-      <p style="color:#64748b;font-size:12px">{t("email.reset_code_footer", locale=lang)}</p>
+      <p>{t(f"email.{kind}_ttl", locale=lang)}</p>
+      <p style="color:#64748b;font-size:12px">{t(f"email.{kind}_footer", locale=lang)}</p>
     </body></html>
     """
     text_body = (
-        f"{t('email.reset_code_intro', locale=lang)}\n\n"
+        f"{t(f'email.{kind}_intro', locale=lang)}\n\n"
         f"{code}\n\n"
-        f"{t('email.reset_code_ttl', locale=lang)}\n"
-        f"{t('email.reset_code_footer', locale=lang)}\n"
+        f"{t(f'email.{kind}_ttl', locale=lang)}\n"
+        f"{t(f'email.{kind}_footer', locale=lang)}\n"
     )
     return send_alert_email(
         user_email, subject, html_body, text_body=text_body, locale=lang
@@ -522,40 +531,6 @@ def send_password_reset_email(user_email: str, reset_url: str, *, locale: str | 
     </body></html>
     """
     return send_alert_email(user_email, subject, html, locale=lang)
-
-
-def send_welcome_email(
-    user_email: str,
-    user_name: str,
-    login_url: str,
-    *,
-    locale: str | None = None,
-) -> tuple[bool, str]:
-    """Send account creation confirmation e-mail."""
-    lang = locale or get_locale()
-    if not email_configured():
-        return False, t("email.service_not_configured", locale=lang)
-    safe_name = html.escape(user_name or user_email)
-    safe_url = html.escape(login_url, quote=True)
-    subject = t("email.welcome_subject", locale=lang)
-    html_body = f"""
-    <html><body style="font-family:sans-serif;line-height:1.5">
-      <p>{t("email.greeting", locale=lang, name=safe_name)}</p>
-      <p>{t("email.welcome_intro", locale=lang)}</p>
-      <p>{t("email.welcome_body", locale=lang)}</p>
-      <p><a href="{safe_url}">{t("email.welcome_button", locale=lang)}</a></p>
-      <p style="color:#64748b;font-size:12px">{t("email.welcome_footer", locale=lang)}</p>
-    </body></html>
-    """
-    text_body = (
-        f"{t('email.greeting', locale=lang, name=user_name or user_email)}\n\n"
-        f"{t('email.welcome_intro', locale=lang)}\n"
-        f"{t('email.welcome_body', locale=lang)}\n\n"
-        f"{login_url}\n"
-    )
-    return send_alert_email(
-        user_email, subject, html_body, text_body=text_body, locale=lang
-    )
 
 
 def send_application_confirmation_email(
