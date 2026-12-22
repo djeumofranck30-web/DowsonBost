@@ -197,6 +197,12 @@ export interface ApplicationEntry extends Omit<DashboardResult, "job_provider"> 
   channel: "automatic" | "manual" | string;
 }
 
+export interface FollowupDraft {
+  /** Known recruiter address; empty when the message can only be copied. */
+  to_email: string;
+  message: string;
+}
+
 export interface ControlCenter {
   found: number;
   applied: number;

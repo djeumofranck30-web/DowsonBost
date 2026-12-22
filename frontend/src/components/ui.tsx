@@ -75,6 +75,29 @@ export function Card({ title, children, actions }: { title?: string; children: R
   );
 }
 
+/** Card folded behind its title, with a one-line summary of what it holds. */
+export function FoldCard({
+  title,
+  summary,
+  open = false,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="card fold" open={open}>
+      <summary>
+        <h2>{title}</h2>
+        {summary ? <span className="muted small fold-summary">{summary}</span> : null}
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
 export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="checkbox">

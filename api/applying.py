@@ -7,27 +7,33 @@ found on the listing or through Hunter, and record it.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.deps import current_user
 from api.serializers import public_user
 from freelance_platforms import is_freelance_mode
-from document_generation import generate_freelance_proposal
+from document_generation import generate_followup_message, generate_freelance_proposal
+from email_service import email_configured, send_application_email
+from i18n import t
 from observability import get_logger
 from persistence import (
+    applications_needing_followup,
     get_active_cv_document,
     get_analysis_apply_context,
     get_analysis_result,
     record_application,
+    record_followup,
     save_generated_documents,
     save_result_recruiter_email,
 )
 from services.application import (
     auto_apply_readiness,
     ensure_application_documents,
+    extract_apply_email,
     stored_recruiter_email,
     submit_application_automatically,
 )
@@ -175,3 +181,76 @@ def apply_automatically(
         "email_subject": outcome.get("email_subject") or "",
         "user_notified": bool(outcome.get("user_notified")),
     }
+
+
+class FollowupRequest(BaseModel):
+    message: str = Field(default="", max_length=5000)
+    # False: the candidate wrote to the recruiter on their own, only record it.
+    send: bool = True
+
+
+def _followup_job(user_id: int, result_id: int) -> tuple[dict[str, Any], str]:
+    """Offer to follow up and its notes. Refused before a week, so nobody is written to twice."""
+    due = {int(entry["result_id"]) for entry in applications_needing_followup(user_id)}
+    result = get_analysis_result(user_id, int(result_id))
+    if not result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+    if int(result_id) not in due:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cette candidature n'est pas à relancer pour l'instant.",
+        )
+    return dict(result.get("job") or {}), str(result.get("notes") or "")
+
+
+def _followup_recipient(job: dict[str, Any]) -> str:
+    """Address already known for this offer; the request can never choose another one."""
+    return stored_recruiter_email(job) or extract_apply_email(job) or ""
+
+
+@router.get("/results/{result_id}/followup")
+def read_followup(result_id: int, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """Follow-up message to reread. Nothing is sent."""
+    job, _ = _followup_job(int(user["id"]), result_id)
+    locale = str(user.get("preferred_language") or "fr")
+    return {
+        "to_email": _followup_recipient(job) if email_configured() else "",
+        "message": generate_followup_message(job, user, locale=locale),
+    }
+
+
+@router.post("/results/{result_id}/followup")
+def post_followup(
+    result_id: int,
+    body: FollowupRequest,
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, Any]:
+    """Send the reread message to the recruiter, or record one sent by the candidate."""
+    user_id = int(user["id"])
+    job, notes = _followup_job(user_id, result_id)
+    if body.send:
+        recipient = _followup_recipient(job)
+        if not recipient or not body.message.strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Adresse du recruteur ou message manquant.",
+            )
+        locale = str(user.get("preferred_language") or "fr")
+        name = str(user.get("full_name") or "").strip()
+        sender = str(user.get("email") or "").strip()
+        ok, detail = send_application_email(
+            to_email=recipient,
+            subject=t(
+                "job.followup_subject", locale=locale, title=str(job.get("title") or "").strip(), name=name
+            ),
+            body_text=body.message.strip(),
+            from_email=sender,
+            from_name=name,
+            reply_to=sender or None,
+            locale=locale,
+        )
+        if not ok:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Envoi impossible : {detail}")
+    line = f"Relance envoyée le {datetime.now(timezone.utc):%d/%m/%Y}"
+    record_followup(user_id, int(result_id), f"{notes}\n{line}".strip())
+    return {"ok": True}

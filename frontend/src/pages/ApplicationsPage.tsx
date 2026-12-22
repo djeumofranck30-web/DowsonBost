@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { get, patch } from "../api/client";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
+import { FollowupPanel } from "../components/FollowupPanel";
 import { useFormOptions } from "../components/SearchFields";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
@@ -22,13 +23,20 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
   });
   if (!open) {
     return (
-      <button type="button" className="link-button" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="link-button pre"
+        onClick={() => {
+          setNotes(entry.notes); // may have changed since the page was opened
+          setOpen(true);
+        }}
+      >
         {entry.notes ? `Notes : ${entry.notes}` : "Ajouter une note"}
       </button>
     );
   }
   return (
-    <div className="stack">
+    <div className="stack notes-editor">
       <TextArea rows={3} aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       <div className="row">
         <Button type="button" busy={save.isPending} onClick={() => save.mutate()}>
@@ -39,6 +47,49 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
+  const [following, setFollowing] = useState(false);
+  const link = entry.job.apply_url || entry.job.url;
+  return (
+    <article className="app-row">
+      <div className="app-main">
+        <h3>
+          {entry.job.title || "Offre"}
+          {due ? <span className="tag tag-warn">À relancer</span> : null}
+        </h3>
+        <p className="muted small">
+          {[
+            entry.job.company,
+            entry.job.location,
+            entry.status_updated_at ? formatDate(entry.status_updated_at, false) : "",
+            `score ${entry.score}`,
+            entry.channel === "automatic" ? "envoyée par DowsonBost" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <div className="row links">
+          {due && !following ? (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => setFollowing(true)}>
+              Relancer
+            </button>
+          ) : null}
+          {link ? (
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Voir l'offre
+            </a>
+          ) : null}
+          <NotesEditor entry={entry} />
+        </div>
+        {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
+      </div>
+      <div className="app-side">
+        <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />
+      </div>
+    </article>
   );
 }
 
@@ -129,29 +180,7 @@ export function ApplicationsPage() {
         ) : null}
         <div className="app-list">
           {visible.map((entry) => (
-            <article key={entry.result_id} className="app-row">
-              <div className="app-main">
-                <h3>
-                  {entry.job.title || "Offre"}
-                  {followupIds.has(entry.result_id) ? <span className="tag tag-warn">À relancer</span> : null}
-                  {entry.channel === "automatic" ? <span className="tag">Automatique</span> : null}
-                </h3>
-                <p className="muted">
-                  {[entry.job.company, entry.job.location].filter(Boolean).join(" · ")}
-                  {entry.status_updated_at ? ` · mis à jour le ${formatDate(entry.status_updated_at, false)}` : ""}
-                  {" · "}score {entry.score}
-                </p>
-                <NotesEditor entry={entry} />
-              </div>
-              <div className="app-side">
-                <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />
-                {entry.job.apply_url || entry.job.url ? (
-                  <a href={entry.job.apply_url || entry.job.url} target="_blank" rel="noopener noreferrer">
-                    Voir l'offre
-                  </a>
-                ) : null}
-              </div>
-            </article>
+            <ApplicationRow key={entry.result_id} entry={entry} due={followupIds.has(entry.result_id)} />
           ))}
         </div>
       </Card>

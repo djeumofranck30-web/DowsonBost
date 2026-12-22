@@ -70,12 +70,12 @@ export function AlertsPage() {
   return (
     <div className="page">
       <h1>Alertes et recherche automatique</h1>
+      <p className="muted">Faites d'abord une analyse : les alertes et la recherche automatique s'appuient dessus.</p>
       <form className="stack" onSubmit={onSubmit}>
         <Card title="Alerte nouvelles offres">
           <div className="stack">
             <p className="muted small">
-              DowsonBost cherche les offres récentes, note seulement celles que vous n'avez jamais vues et vous écrit si
-              l'une d'elles atteint votre score. Il faut au moins une analyse déjà faite.
+              Un e-mail dès qu'une offre récente, jamais vue, atteint votre score.
             </p>
             <Checkbox
               label="M'alerter quand une nouvelle offre atteint mon score"
@@ -163,8 +163,7 @@ export function AlertsPage() {
         <Card title="Recherche automatique">
           <div className="stack">
             <p className="muted small">
-              DowsonBost relance l'analyse avec votre CV actuel, puis envoie le résumé ci-dessus s'il est activé. Il ne postule jamais tout seul
-              sur Indeed ou LinkedIn. Il faut au moins une analyse déjà faite.
+              L'analyse repart toute seule avec votre CV actuel. Aucune candidature n'est envoyée sans vous.
             </p>
             <Checkbox
               label="Activer la recherche automatique"

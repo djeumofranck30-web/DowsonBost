@@ -22,7 +22,6 @@ export function HistoryPage() {
                 <th>Date</th>
                 <th>Poste</th>
                 <th>Offres retenues</th>
-                <th>Offres trouvées</th>
                 <th>Profondeur</th>
               </tr>
             </thead>
@@ -33,8 +32,10 @@ export function HistoryPage() {
                   <td>
                     <Link to={`/analyse/${a.id}`}>{a.target_job_title || "Analyse"}</Link>
                   </td>
-                  <td>{a.jobs_found ?? "—"}</td>
-                  <td>{a.jobs_raw ?? "—"}</td>
+                  <td>
+                    {a.jobs_found ?? "—"}
+                    {a.jobs_raw != null ? ` sur ${a.jobs_raw}` : ""}
+                  </td>
                   <td>{a.analysis_depth ?? "—"}</td>
                 </tr>
               ))}

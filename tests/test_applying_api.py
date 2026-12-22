@@ -126,3 +126,89 @@ def test_readiness_lists_missing_keys(sqlite_db):
     client, _, _ = _setup("ready@example.com")
     body = client.get("/apply/readiness").json()
     assert set(body) >= {"hunter", "email", "llm", "ready", "missing"}
+
+
+def _applied_long_ago(user_id: int, result_id: int, notes: str = "") -> None:
+    from persistence import adapt_sql, connect, record_application
+
+    record_application(user_id, result_id, "manual", notes=notes)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET status_updated_at = ? WHERE id = ?"),
+            ("2026-01-01T10:00:00+00:00", result_id),
+        )
+
+
+def _capture_followups(monkeypatch, ok: bool = True) -> list[dict]:
+    import api.applying as applying
+
+    sent: list[dict] = []
+    monkeypatch.setattr(applying, "email_configured", lambda: True)
+    monkeypatch.setattr(
+        applying, "send_application_email", lambda **k: (sent.append(k) or ok, "boîte pleine")
+    )
+    return sent
+
+
+def test_followup_is_reread_then_sent_once_to_the_known_recruiter(monkeypatch, sqlite_db):
+    from persistence import save_result_recruiter_email
+
+    sent = _capture_followups(monkeypatch)
+    client, user, result_id = _setup("followup@example.com")
+    user_id = int(user["id"])
+    save_result_recruiter_email(user_id, result_id, "rh@acme.fr", "listing")
+    _applied_long_ago(user_id, result_id, notes="Vu au salon")
+
+    draft = client.get(f"/results/{result_id}/followup").json()
+    assert draft["to_email"] == "rh@acme.fr"
+    assert "Dev au sein de Acme" in draft["message"] and "Jane Doe" in draft["message"]
+    assert sent == []
+
+    body = {"message": "Mon texte relu", "to_email": "autre@example.com"}
+    assert client.post(f"/results/{result_id}/followup", json=body).status_code == 200
+    assert [(m["to_email"], m["body_text"], m["reply_to"]) for m in sent] == [
+        ("rh@acme.fr", "Mon texte relu", "followup@example.com")
+    ]
+    stored = get_analysis_result(user_id, result_id)
+    assert stored["application_status"] == "applied"
+    assert stored["notes"].startswith("Vu au salon\nRelance envoyée le ")
+    assert client.get("/applications/followups").json()["applications"] == []
+    assert client.post(f"/results/{result_id}/followup", json=body).status_code == 409
+    assert len(sent) == 1
+
+
+def test_followup_without_recruiter_address_is_only_recorded(monkeypatch, sqlite_db):
+    sent = _capture_followups(monkeypatch)
+    client, user, result_id = _setup("copy@example.com")
+    _applied_long_ago(int(user["id"]), result_id)
+
+    assert client.get(f"/results/{result_id}/followup").json()["to_email"] == ""
+    assert client.post(f"/results/{result_id}/followup", json={"message": "Bonjour"}).status_code == 400
+    assert client.post(f"/results/{result_id}/followup", json={"send": False}).status_code == 200
+    assert sent == []
+    assert client.get("/applications/followups").json()["applications"] == []
+
+
+def test_failed_followup_stays_to_do_and_others_cannot_send_it(monkeypatch, sqlite_db):
+    from persistence import save_result_recruiter_email
+
+    _capture_followups(monkeypatch, ok=False)
+    client, user, result_id = _setup("down@example.com")
+    save_result_recruiter_email(int(user["id"]), result_id, "rh@acme.fr", "listing")
+    _applied_long_ago(int(user["id"]), result_id)
+
+    assert client.post(f"/results/{result_id}/followup", json={"message": "Bonjour"}).status_code == 502
+    assert len(client.get("/applications/followups").json()["applications"]) == 1
+    other, _, _ = _setup("curious@example.com")
+    assert other.get(f"/results/{result_id}/followup").status_code == 404
+    assert other.post(f"/results/{result_id}/followup", json={"message": "x"}).status_code == 404
+
+
+def test_a_note_does_not_restart_the_week_before_a_followup(sqlite_db):
+    client, user, result_id = _setup("note@example.com")
+    _applied_long_ago(int(user["id"]), result_id)
+    client.patch(f"/applications/{result_id}", json={"status": "applied", "notes": "Rappeler lundi"})
+    due = client.get("/applications/followups").json()["applications"]
+    assert [entry["notes"] for entry in due] == ["Rappeler lundi"]
+    client.patch(f"/applications/{result_id}", json={"status": "interview", "notes": "Rappeler lundi"})
+    assert get_analysis_result(int(user["id"]), result_id)["status_updated_at"] > "2026-02"

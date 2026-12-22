@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../api/client";
@@ -24,18 +25,28 @@ export function Layout() {
   const workspace = useWorkspace();
   const unread = workspace.data?.support_unread ?? 0;
   const photo = useProfilePhoto(user?.id);
+  const [menuOpen, setMenuOpen] = useState(false); // phones only
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className={`sidebar ${menuOpen ? "menu-open" : ""}`}>
         <div className="brand">DowsonBost</div>
+        <button
+          type="button"
+          className="nav-link menu-toggle"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? "Fermer" : "Menu"}
+          {!menuOpen && unread > 0 ? <span className="badge">{unread}</span> : null}
+        </button>
         <div className="sidebar-user">
           <Avatar url={photo} name={user?.full_name ?? ""} size={32} />
           <span>{user?.full_name}</span>
         </div>
         <nav>
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
+            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link" onClick={() => setMenuOpen(false)}>
               {item.label}
               {item.to === "/support" && unread > 0 ? <span className="badge">{unread}</span> : null}
             </NavLink>
