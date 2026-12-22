@@ -2635,7 +2635,13 @@ def provider_secrets_from_getter(get_secret: Callable[[str, str], str]) -> dict[
         "careerjet_user_ip": get_secret("CAREERJET_USER_IP", "127.0.0.1"),
         "careerjet_referer": get_secret("CAREERJET_REFERER", "https://localhost/"),
         "apify_api_token": get_secret("APIFY_API_TOKEN", ""),
+        "france_travail_client_id": get_secret("FRANCE_TRAVAIL_CLIENT_ID", ""),
+        "france_travail_client_secret": get_secret("FRANCE_TRAVAIL_CLIENT_SECRET", ""),
     }
+
+
+def has_official_france_travail(secrets: dict[str, str]) -> bool:
+    return bool(secrets.get("france_travail_client_id") and secrets.get("france_travail_client_secret"))
 
 
 def configured_providers(
@@ -2666,6 +2672,8 @@ def configured_providers(
         available.append(JOB_PROVIDER_ADZUNA)
     if has_apify:
         available.append(JOB_PROVIDER_JOBTEASER)
+    if secrets is not None and has_official_france_travail(secrets):
+        available.append(JOB_PROVIDER_FRANCE_TRAVAIL)
     if has_jooble:
         available.append(JOB_PROVIDER_JOOBLE)
     if has_careerjet:
@@ -2676,11 +2684,12 @@ def configured_providers(
                 JOB_PROVIDER_INDEED,
                 JOB_PROVIDER_LINKEDIN,
                 JOB_PROVIDER_GLASSDOOR,
-                JOB_PROVIDER_FRANCE_TRAVAIL,
                 JOB_PROVIDER_FREELANCE,
                 JOB_PROVIDER_SERPAPI,
             ]
         )
+        if JOB_PROVIDER_FRANCE_TRAVAIL not in available:
+            available.append(JOB_PROVIDER_FRANCE_TRAVAIL)
     if has_apify or has_serpapi:
         for provider_id in (
             JOB_PROVIDER_HELLOWORK,
