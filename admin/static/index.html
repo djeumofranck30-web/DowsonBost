@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Administration · DowsonBost</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --violet: #2563EB;
@@ -67,22 +66,16 @@
     .ghost { background: #fff; color: var(--violet); border: 1.5px solid var(--violet); padding: 12px 20px; }
     .primary { background: var(--violet); color: #fff; }
     .danger { background: var(--danger); color: #fff; }
+    td .danger { background: none; color: var(--danger); min-height: 0; padding: .4rem .6rem; font-size: .85rem; }
     .ghost:hover, .primary:hover, .danger:hover { filter: brightness(1.08); box-shadow: 0 1px 2px rgba(17,24,39,.06); }
     .ghost:active, .primary:active, .danger:active { transform: scale(.98); }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.2rem 0; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.2rem 0; }
     .kpi {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 1.05rem 1.15rem; box-shadow: var(--shadow); animation: rise .55s ease both;
       position: relative; overflow: hidden;
     }
     .kpi.warn-kpi .value { color: #B91C1C; }
-    .alert-banner {
-      display: flex; justify-content: space-between; align-items: center; gap: .8rem;
-      background: #FEF2F2; border: 1px solid #FECACA; color: #9F1239;
-      border-radius: 14px; padding: .85rem 1rem; margin: 1rem 0 0;
-    }
-    .alert-banner strong { display: block; }
-    .alert-banner span { font-size: .82rem; }
     .event-feed { display: flex; flex-direction: column; gap: .55rem; }
     .event-card {
       border: 1px solid var(--line); border-radius: 14px; padding: .75rem .9rem;
@@ -95,10 +88,6 @@
       margin-top: .5rem; padding: 0; border: 0; background: none; color: var(--violet);
       font-size: .8rem; font-weight: 600; text-decoration: underline; cursor: pointer;
     }
-    .event-table { width: 100%; border-collapse: collapse; min-width: 640px; }
-    .event-table th, .event-table td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid #f1f5f9; font-size: .86rem; vertical-align: top; }
-    .event-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
-    .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.2rem 0; }
     .kpi::after {
       content: ""; position: absolute; inset: auto -20px -30px auto; width: 90px; height: 90px;
       border-radius: 50%; background: linear-gradient(135deg, rgba(14,116,144,.16), transparent);
@@ -106,28 +95,17 @@
     .kpi .label { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
     .kpi .value { font-size: 1.7rem; font-weight: 800; margin: .25rem 0 .15rem; letter-spacing: -.03em; }
     .kpi .hint { color: var(--muted); font-size: .8rem; }
-    .insight-kpis { display: grid; grid-template-columns: 1.15fr repeat(3, 1fr); gap: 1rem; margin: 0 0 1.2rem; }
-    .kpi.hero {
-      display: grid; grid-template-columns: auto 1fr; gap: .9rem; align-items: center;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.92), #fff),
-        radial-gradient(ellipse 80% 70% at 100% 0%, rgba(232,185,35,.16), transparent 55%);
-    }
-    .score-ring {
-      width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
-      background: conic-gradient(var(--ring, var(--ok)) calc(var(--p, 0) * 1%), #F3F4F6 0);
-      box-shadow: inset 0 0 0 1px rgba(14,116,144,.08);
-    }
-    .score-ring span {
-      width: 54px; height: 54px; border-radius: 50%; background: #fff;
-      display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; letter-spacing: -.03em;
-      color: var(--ink); grid-area: 1 / 1;
-    }
-    .bento { display: grid; grid-template-columns: 1.05fr 1.35fr; gap: 1rem; margin-bottom: 1rem; }
     .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin: 0 0 .85rem; }
     .board-head h2 { margin: 0; }
     .board-head p { margin: 0; color: var(--muted); font-size: .8rem; }
-    .quality-layout { display: grid; grid-template-columns: 150px 1fr; gap: 1rem; align-items: center; }
+    .empty-insight { color: var(--muted); text-align: center; padding: 1.6rem .8rem; }
+    .empty-insight strong { display: block; color: var(--ink); margin-bottom: .25rem; }
+    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; margin-bottom: 1rem; align-items: start; }
+    .grid > * { min-width: 0; }
+    .muted { color: var(--muted); font-size: .82rem; margin: .6rem 0 0; }
+    .token-bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); }
+    .token-bars i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--violet); }
+    .token-range { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; margin: .35rem 0 0; }
     .band-list { display: flex; flex-direction: column; gap: .55rem; }
     .band { display: grid; grid-template-columns: 1fr auto; gap: .35rem; font-size: .8rem; }
     .band .meta { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -141,7 +119,6 @@
     .title-bar .meta { color: var(--muted); font-size: .75rem; }
     .title-track { grid-column: 1 / -1; height: 10px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
     .title-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), #0ea5e9); }
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
     .run-list, .match-list { display: flex; flex-direction: column; gap: .65rem; }
     .run, .match {
       display: grid; gap: .15rem .8rem; padding: .75rem .85rem; border-radius: 14px;
@@ -158,19 +135,27 @@
     .score-pill.mid { background: #2563EB; color: #fff; }
     .score-pill.low { background: #EF4444; }
     .run strong, .match strong { font-size: .92rem; }
-    .run small, .match small { color: var(--muted); font-size: .75rem; }
+    .run small, .match small { display: block; color: var(--muted); font-size: .75rem; }
     .run .facts, .match .facts { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .28rem; }
     .chip { display: inline-flex; align-items: center; border-radius: 6px; padding: .12rem .5rem; font-size: .7rem; font-weight: 700; background: #F3F4F6; color: #1E3A8A; }
-    .empty-insight { color: var(--muted); text-align: center; padding: 1.6rem .8rem; }
-    .empty-insight strong { display: block; color: var(--ink); margin-bottom: .25rem; }
-    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; }
+    .event-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    .event-table th, .event-table td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid #f1f5f9; font-size: .86rem; vertical-align: top; }
+    .event-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+    details { margin-top: .8rem; }
+    #stats { margin-top: 1rem; }
+    #stats > summary { font-weight: 700; font-size: 1rem; color: var(--ink); margin: 0; }
+    #stats h2 { font-size: .95rem; margin: 0 0 .7rem; }
+    .stats-kpis { grid-template-columns: repeat(4, 1fr); }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 1.4rem; margin-bottom: 1.6rem; }
+    .stats-grid > * { min-width: 0; }
+    .activity-wrap { max-height: 420px; }
+    .run-list, .match-list { max-height: 330px; overflow: auto; }
+    summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-bottom: .55rem; }
     .card {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 1.1rem 1.2rem 1.3rem; box-shadow: var(--shadow); animation: rise .6s ease both;
     }
     .card h2 { margin: 0 0 .85rem; font-size: 1rem; }
-    canvas { width: 100% !important; height: 260px !important; }
-    #chart-score-bands { height: 150px !important; }
     .table-wrap { overflow: auto; margin-top: .4rem; }
     table { width: 100%; border-collapse: collapse; min-width: 760px; }
     th, td { text-align: left; padding: .78rem .6rem; border-bottom: 1px solid #f1f5f9; font-size: .9rem; }
@@ -256,11 +241,12 @@
       to { opacity: 1; transform: none; }
     }
     @media (max-width: 980px) {
-      .kpis, .grid, .insight-kpis, .bento, .split, .quality-layout, .ops { grid-template-columns: 1fr 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .stats-kpis { grid-template-columns: 1fr 1fr; }
       header.top { flex-direction: column; align-items: stretch; }
     }
     @media (max-width: 640px) {
-      .kpis, .grid, .insight-kpis, .bento, .split, .quality-layout, .ops { grid-template-columns: 1fr; }
+      .kpis, .stats-grid { grid-template-columns: 1fr; }
       .shell { padding: .85rem .75rem 1.5rem; }
     }
   </style>
@@ -291,15 +277,12 @@
         <div class="logo">DB</div>
         <div>
           <h1>Dowson<span>Bost</span> · Admin</h1>
-          <p id="viewer-label">Pilotage de la plateforme</p>
+          <p id="viewer-label">Administrateur</p>
         </div>
       </div>
       <div class="top-actions">
         <nav class="tabs">
-          <button type="button" class="active" data-tab="overview">Vue d’ensemble</button>
-          <button type="button" data-tab="alerts" id="tab-alerts-btn">Alertes</button>
-          <button type="button" data-tab="activity" id="tab-activity-btn">Activité</button>
-          <button type="button" data-tab="users">Utilisateurs</button>
+          <button type="button" class="active" data-tab="overview">Tableau de bord</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
         <a class="ghost" href="/" id="back-link">Retour à l’app</a>
@@ -308,131 +291,35 @@
     </header>
 
     <section id="tab-overview">
-      <div id="alert-banner" class="alert-banner hidden"></div>
       <div class="kpis">
-        <article class="kpi"><div class="label">Utilisateurs</div><div class="value" id="kpi-users">0</div><div class="hint" id="kpi-active">actifs</div></article>
-        <article class="kpi"><div class="label">Tokens consommés</div><div class="value" id="kpi-tokens">0</div><div class="hint" id="kpi-calls">appels IA</div></article>
-        <article class="kpi"><div class="label">Analyses</div><div class="value" id="kpi-analyses">0</div><div class="hint" id="kpi-analyses-hint">matching CV / offres</div></article>
-        <article class="kpi warn-kpi"><div class="label">Incidents ouverts</div><div class="value" id="kpi-alerts">0</div><div class="hint" id="kpi-queue-hint">file d’analyse</div></article>
+        <article class="kpi" id="kpi-alerts-card"><div class="label">Pannes à traiter</div><div class="value" id="kpi-alerts">0</div><div class="hint" id="kpi-queue-hint"></div></article>
+        <article class="kpi"><div class="label">Candidats</div><div class="value" id="kpi-users">0</div><div class="hint" id="kpi-active"></div></article>
+        <article class="kpi"><div class="label">Tokens consommés</div><div class="value" id="kpi-tokens">0</div><div class="hint" id="kpi-calls"></div></article>
       </div>
-      <div class="insight-kpis">
-        <article class="kpi hero">
-          <div class="score-ring" id="kpi-score-ring" style="--p:0;--ring:var(--violet)"><span id="kpi-avg-score">0</span></div>
-          <div>
-            <div class="label">Qualité du matching</div>
-            <div class="value" style="font-size:1.15rem;margin:.1rem 0 .2rem">Score moyen ATS</div>
-            <div class="hint" id="kpi-high-hint">Aucun résultat pour le moment</div>
-          </div>
-        </article>
-        <article class="kpi"><div class="label">Offres scorées</div><div class="value" id="kpi-matches">0</div><div class="hint">résultats d’analyse</div></article>
-        <article class="kpi"><div class="label">Matches forts</div><div class="value" id="kpi-high">0</div><div class="hint">score ≥ 75</div></article>
-        <article class="kpi"><div class="label">Candidatures</div><div class="value" id="kpi-applied">0</div><div class="hint" id="kpi-applied-hint">lancées depuis le matching</div></article>
-      </div>
-      <div class="ops">
-        <article class="card">
-          <div class="board-head">
-            <h2>File d’analyse</h2>
-            <p>Tickets en cours et derniers échecs</p>
-          </div>
-          <div id="queue-board"></div>
-        </article>
-        <article class="card">
-          <div class="board-head">
-            <h2>Derniers incidents</h2>
-            <p>Blocages, limites IA, analyses en échec</p>
-          </div>
-          <div id="overview-alerts" class="event-feed"></div>
-        </article>
-      </div>
-      <div class="bento">
-        <article class="card">
-          <div class="board-head">
-            <h2>Répartition des scores</h2>
-            <p>Lecture ATS des offres analysées</p>
-          </div>
-          <div class="quality-layout">
-            <canvas id="chart-score-bands" style="height:150px !important"></canvas>
-            <div class="band-list" id="score-bands"></div>
-          </div>
-        </article>
-        <article class="card">
-          <div class="board-head">
-            <h2>Qualité dans le temps</h2>
-            <p>Score moyen des résultats, 30 jours</p>
-          </div>
-          <canvas id="chart-quality"></canvas>
-        </article>
-      </div>
-      <div class="split">
-        <article class="card">
-          <div class="board-head">
-            <h2>Analyses récentes</h2>
-            <p>Derniers matching lancés</p>
-          </div>
-          <div class="run-list" id="recent-runs"></div>
-        </article>
-        <article class="card">
-          <div class="board-head">
-            <h2>Meilleurs résultats</h2>
-            <p>Offres les plus alignées avec les CV</p>
-          </div>
-          <div class="match-list" id="top-matches"></div>
-        </article>
-      </div>
-      <article class="card" style="margin-bottom:1rem">
-        <div class="board-head">
-          <h2>Métiers ciblés</h2>
-          <p>Volume d’analyses et score moyen</p>
-        </div>
-        <div class="title-bars" id="title-bars"></div>
-      </article>
       <div class="grid">
-        <article class="card"><h2>Volume d’analyses</h2><canvas id="chart-analyses"></canvas></article>
-        <article class="card"><h2>Utilisateurs inscrits</h2><canvas id="chart-signups"></canvas></article>
-        <article class="card"><h2>Consommation de tokens</h2><canvas id="chart-tokens"></canvas></article>
-        <article class="card"><h2>Tokens par utilisateur</h2><canvas id="chart-users"></canvas></article>
+        <article class="card">
+          <div class="board-head">
+            <h2>Pannes</h2>
+            <button type="button" class="mark-read" id="alerts-read-all">Tout marquer comme lu</button>
+          </div>
+          <div id="alerts-feed" class="event-feed"></div>
+          <details id="alerts-read" class="hidden">
+            <summary>Pannes déjà lues</summary>
+            <div id="alerts-read-feed" class="event-feed"></div>
+          </details>
+        </article>
+        <article class="card">
+          <div class="board-head">
+            <h2>Tokens par jour</h2>
+            <p>30 derniers jours</p>
+          </div>
+          <div id="token-bars" class="token-bars"></div>
+          <p id="token-range" class="token-range"></p>
+          <p id="token-providers" class="muted"></p>
+        </article>
       </div>
-    </section>
-
-    <section id="tab-alerts" class="hidden">
-      <article class="card" style="margin-top:1.2rem">
-        <div class="board-head">
-          <h2>Alertes incidents</h2>
-          <p>Notification directe : échec d’analyse, blocage, limite IA / SerpAPI, candidature.</p>
-          <button type="button" class="ghost" id="alerts-read-all">Tout marquer comme lu</button>
-        </div>
-        <div id="alerts-feed" class="event-feed"></div>
-      </article>
-    </section>
-
-    <section id="tab-activity" class="hidden">
-      <article class="card" style="margin-top:1.2rem">
-        <div class="board-head">
-          <h2>Journal d’activité</h2>
-          <p>Chaque action candidate est horodatée et classée.</p>
-        </div>
-        <div class="toolbar">
-          <input id="activity-search" placeholder="Rechercher un nom, un e-mail, un type d’action…" />
-        </div>
-        <div class="table-wrap">
-          <table class="event-table">
-            <thead>
-              <tr>
-                <th>Quand</th>
-                <th>Type</th>
-                <th>Candidat</th>
-                <th>Détail</th>
-              </tr>
-            </thead>
-            <tbody id="activity-body"></tbody>
-          </table>
-        </div>
-        <div id="activity-empty" class="empty hidden">Aucune activité enregistrée.</div>
-      </article>
-    </section>
-
-    <section id="tab-users" class="hidden">
-      <article class="card" style="margin-top:1.2rem">
+      <article class="card">
+        <div class="board-head"><h2>Candidats</h2></div>
         <div class="toolbar">
           <input id="user-search" placeholder="Rechercher un nom, un e-mail, un métier…" />
           <button type="button" class="ghost" id="refresh-btn">Actualiser</button>
@@ -441,9 +328,8 @@
           <table>
             <thead>
               <tr>
-                <th>Compte</th>
-                <th>Profil</th>
-                <th>Inscription</th>
+                <th>Candidat</th>
+                <th>Métier</th>
                 <th>Dernière connexion</th>
                 <th>Analyses</th>
                 <th>Tokens</th>
@@ -453,8 +339,42 @@
             <tbody id="users-body"></tbody>
           </table>
         </div>
-        <div id="users-empty" class="empty hidden">Aucun utilisateur inscrit.</div>
+        <div id="users-empty" class="empty hidden">Aucun candidat.</div>
       </article>
+      <details id="stats" class="card">
+        <summary>Statistiques</summary>
+        <p id="stats-status" class="muted"></p>
+        <div id="stats-body" class="hidden">
+          <div class="kpis stats-kpis">
+            <article class="kpi"><div class="label">Score moyen</div><div class="value" id="kpi-avg-score">0</div><div class="hint">sur 100</div></article>
+            <article class="kpi"><div class="label">Offres notées</div><div class="value" id="kpi-matches">0</div><div class="hint">toutes analyses</div></article>
+            <article class="kpi"><div class="label">Offres très adaptées</div><div class="value" id="kpi-high">0</div><div class="hint">score de 75 ou plus</div></article>
+            <article class="kpi"><div class="label">Candidatures</div><div class="value" id="kpi-applied">0</div><div class="hint">envoyées ou suivies</div></article>
+          </div>
+          <div class="stats-grid">
+            <article><h2>File d’analyse</h2><div id="queue-board"></div></article>
+            <article><h2>Analyses récentes</h2><div class="run-list" id="recent-runs"></div></article>
+            <article><h2>Meilleures offres</h2><div class="match-list" id="top-matches"></div></article>
+            <article><h2>Métiers ciblés</h2><div class="title-bars" id="title-bars"></div></article>
+            <article><h2>Répartition des scores</h2><div class="band-list" id="score-bands"></div></article>
+            <article><h2>Tokens par candidat</h2><div class="title-bars" id="user-tokens"></div></article>
+            <article><h2>Score moyen par jour</h2><div id="quality-bars" class="token-bars"></div><p id="quality-range" class="token-range"></p></article>
+            <article><h2>Analyses par jour</h2><div id="analyses-bars" class="token-bars"></div><p id="analyses-range" class="token-range"></p></article>
+            <article><h2>Inscriptions par jour</h2><div id="signups-bars" class="token-bars"></div><p id="signups-range" class="token-range"></p></article>
+          </div>
+          <h2>Activité des candidats</h2>
+          <div class="toolbar">
+            <input id="activity-search" placeholder="Rechercher un nom, un e-mail, un type d’action…" />
+          </div>
+          <div class="table-wrap activity-wrap">
+            <table class="event-table">
+              <thead><tr><th>Quand</th><th>Type</th><th>Candidat</th><th>Détail</th></tr></thead>
+              <tbody id="activity-body"></tbody>
+            </table>
+          </div>
+          <div id="activity-empty" class="empty hidden">Aucune activité enregistrée.</div>
+        </div>
+      </details>
     </section>
 
     <section id="tab-support" class="hidden">
@@ -495,12 +415,12 @@
     const fmt = new Intl.NumberFormat("fr-FR");
     const state = {
       data: null,
+      stats: null,
       token: localStorage.getItem("dowsonbost_admin_token") || "",
       deleteId: null,
       supportUserId: null,
       supportConversationId: null,
     };
-    const charts = {};
 
     function $(id) { return document.getElementById(id); }
     function show(el, on) { el.classList.toggle("hidden", !on); }
@@ -514,185 +434,37 @@
       return d.toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
-    function chartColors() {
-      return {
-        violet: "#2563EB",
-        indigo: "#1E3A8A",
-        fill: "rgba(14,116,144,.18)",
-        fill2: "rgba(232,185,35,.16)",
-      };
-    }
-
-    function makeChart(id, config) {
-      if (charts[id]) charts[id].destroy();
-      const ctx = $(id);
-      if (!ctx || typeof Chart === "undefined") return;
-      charts[id] = new Chart(ctx, config);
-    }
-
-    function lineConfig(labels, values, color) {
-      return {
-        type: "line",
-        data: {
-          labels,
-          datasets: [{
-            data: values,
-            borderColor: color,
-            backgroundColor: "rgba(14,116,144,.12)",
-            fill: true,
-            tension: 0.35,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            borderWidth: 3,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, ticks: { precision: 0 } },
-          },
-        },
-      };
-    }
-
-    function doughnutConfig(labels, values, colors) {
-      return {
-        type: "doughnut",
-        data: {
-          labels,
-          datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "72%",
-          plugins: { legend: { display: false } },
-        },
-      };
-    }
-
-    function scoreTone(score) {
-      const n = Number(score || 0);
-      if (n >= 75) return "high";
-      if (n >= 50) return "mid";
-      return "low";
-    }
-
-    function scoreRingColor(score) {
-      const tone = scoreTone(score);
-      return tone === "high" ? "#10B981" : tone === "mid" ? "#2563EB" : "#EF4444";
-    }
-
-    function renderCharts(data) {
-      const c = chartColors();
-      const s = data.series || {};
-      const analyses = s.analyses || [];
-      const signups = s.signups || [];
-      const tokens = s.tokens || [];
-      const byUser = data.tokens_by_user || [];
-      makeChart("chart-analyses", lineConfig(analyses.map((x) => x.label), analyses.map((x) => x.value), c.violet));
-      makeChart("chart-signups", lineConfig(signups.map((x) => x.label), signups.map((x) => x.value), c.indigo));
-      makeChart("chart-tokens", lineConfig(tokens.map((x) => x.label), tokens.map((x) => x.value), "#0ea5e9"));
-      makeChart("chart-users", {
-        type: "bar",
-        data: {
-          labels: byUser.map((x) => x.name),
-          datasets: [{
-            data: byUser.map((x) => x.tokens),
-            backgroundColor: byUser.map((_, i) => i % 2 ? c.indigo : c.violet),
-            borderRadius: 8,
-          }],
-        },
-        options: {
-          indexAxis: "y",
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { x: { beginAtZero: true }, y: { grid: { display: false } } },
-        },
-      });
-      const quality = s.quality || (data.analysis && data.analysis.quality) || [];
-      makeChart("chart-quality", {
-        type: "line",
-        data: {
-          labels: quality.map((x) => x.label),
-          datasets: [{
-            data: quality.map((x) => x.value),
-            borderColor: c.violet,
-            backgroundColor: "rgba(14,116,144,.12)",
-            fill: true,
-            tension: 0.35,
-            pointRadius: 2,
-            borderWidth: 3,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false } },
-            y: { min: 0, max: 100, ticks: { precision: 0 } },
-          },
-        },
-      });
-      const bands = (data.analysis && data.analysis.score_bands) || [];
-      makeChart("chart-score-bands", doughnutConfig(
-        bands.map((b) => b.label),
-        bands.map((b) => Number(b.count || 0)),
-        ["#10B981", "#2563EB", "#EF4444"]
-      ));
-    }
-
     function renderKpis(data) {
       const k = data.kpis || {};
-      $("kpi-users").textContent = fmt.format(k.users_total || 0);
-      $("kpi-active").textContent = `${fmt.format(k.users_active || 0)} actifs (30 jours)`;
-      $("kpi-tokens").textContent = fmt.format(k.tokens_total || 0);
-      $("kpi-calls").textContent = `${fmt.format(k.llm_calls || 0)} appels IA`;
-      $("kpi-analyses").textContent = fmt.format(k.analyses_total || 0);
-      if ($("kpi-alerts")) $("kpi-alerts").textContent = fmt.format(k.alerts_unread || (data.activity && data.activity.unread_alerts) || 0);
-      if ($("kpi-admins")) $("kpi-admins").textContent = fmt.format(k.admins || 0);
       const queue = data.queue || {};
-      const queueHint = $("kpi-queue-hint");
-      if (queueHint) {
-        queueHint.textContent = (Number(queue.running || 0) + Number(queue.queued || 0))
-          ? (fmt.format(queue.running || 0) + " en cours · " + fmt.format(queue.queued || 0) + " en file · " + fmt.format(queue.failed || 0) + " échecs")
-          : (fmt.format(k.admins || 0) + " admin · file d’analyse");
-      }
-      const insight = (data.analysis && data.analysis.kpis) || {};
-      const avg = Number(k.avg_score || insight.avg_score || 0);
-      const matches = Number(k.matches_total || insight.matches_total || 0);
-      const high = Number(k.high_matches || insight.high_matches || 0);
-      const applied = Number(k.applied_total || insight.applied_total || 0);
-      $("kpi-avg-score").textContent = avg.toFixed(avg % 1 ? 1 : 0);
-      $("kpi-matches").textContent = fmt.format(matches);
-      $("kpi-high").textContent = fmt.format(high);
-      $("kpi-applied").textContent = fmt.format(applied);
-      const ring = $("kpi-score-ring");
-      if (ring) {
-        ring.style.setProperty("--p", String(Math.max(0, Math.min(100, avg))));
-        ring.style.setProperty("--ring", scoreRingColor(avg));
-      }
-      const analysesHint = $("kpi-analyses-hint");
-      if (analysesHint) analysesHint.textContent = matches ? (fmt.format(matches) + " offres scorées") : "matching CV / offres";
-      const highHint = $("kpi-high-hint");
-      if (highHint) {
-        highHint.textContent = matches
-          ? (fmt.format(high) + " matches forts · " + Number(insight.high_rate || 0).toFixed(0) + " %")
-          : "Les scores ATS apparaîtront après la première analyse";
-      }
-      const appliedHint = $("kpi-applied-hint");
-      if (appliedHint) {
-        appliedHint.textContent = matches
-          ? (Number(insight.applied_rate || 0).toFixed(0) + " % des offres scorées")
-          : "lancées depuis le matching";
-      }
+      $("kpi-users").textContent = fmt.format(k.users_total || 0);
+      $("kpi-active").textContent = `${fmt.format(k.users_active || 0)} actifs sur 30 jours`;
+      $("kpi-tokens").textContent = fmt.format(k.tokens_total || 0);
+      $("kpi-calls").textContent = `${fmt.format(k.llm_calls || 0)} appels à l’IA`;
+      $("kpi-alerts").textContent = fmt.format(k.alerts_unread || 0);
+      $("kpi-alerts-card").classList.toggle("warn-kpi", Number(k.alerts_unread || 0) > 0);
+      $("kpi-queue-hint").textContent =
+        `Analyses : ${fmt.format(queue.running || 0)} en cours, ${fmt.format(queue.queued || 0)} en attente`;
       const viewer = data.viewer;
       if (viewer && viewer.email) $("viewer-label").textContent = viewer.full_name || viewer.email;
+    }
+
+    /* One bar per day, in the elements "<name>-bars" and "<name>-range". */
+    function renderDayBars(name, days, unit) {
+      const max = Math.max(1, ...days.map((day) => Number(day.value || 0)));
+      $(name + "-bars").innerHTML = days.map((day) => {
+        const label = escapeHtml(day.label + " : " + fmt.format(day.value || 0) + " " + unit);
+        return '<i style="height:' + (Number(day.value || 0) / max) * 100 + '%" title="' + label + '"></i>';
+      }).join("");
+      $(name + "-range").innerHTML = days.length
+        ? "<span>" + escapeHtml(days[0].label) + "</span><span>" + escapeHtml(days[days.length - 1].label) + "</span>"
+        : "";
+    }
+
+    function renderTokens(data) {
+      renderDayBars("token", (data.series && data.series.tokens) || [], "tokens");
+      $("token-providers").textContent = (data.tokens_by_provider || [])
+        .map((item) => item.provider + " : " + fmt.format(item.tokens || 0)).join(" · ");
     }
 
     function userRows(users, query) {
@@ -725,8 +497,7 @@
             </div>
           </td>
           <td>${escapeHtml(u.target_job_title || "—")}<small style="display:block;color:var(--muted)">${escapeHtml(loc)}</small></td>
-          <td>${escapeHtml(formatDate(u.created_at))}</td>
-          <td>${escapeHtml(formatDate(u.last_login_at))}<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div></td>
+          <td>${escapeHtml(formatDate(u.last_login_at))}<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div><small class="muted">Inscription : ${escapeHtml(formatDate(u.created_at))}</small></td>
           <td>${fmt.format(u.analyses_count || 0)}</td>
           <td><strong>${fmt.format(u.tokens_consumed || 0)}</strong></td>
           <td></td>`;
@@ -743,6 +514,13 @@
 
     function emptyInsight(title, text) {
       return '<div class="empty-insight"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(text) + '</div>';
+    }
+
+    function scoreTone(score) {
+      const n = Number(score || 0);
+      if (n >= 75) return "high";
+      if (n >= 50) return "mid";
+      return "low";
     }
 
     function renderAnalysisBoard(data) {
@@ -814,7 +592,7 @@
       const name = (item && item.user_name) || "";
       const email = (item && item.user_email) || "";
       if (name && email) return name + " · " + email;
-      return name || email || "Compte inconnu";
+      return name || email;
     }
 
     function renderEventCard(item) {
@@ -822,11 +600,23 @@
       return '<article class="event-card ' + severity + '">'
         + '<strong>' + escapeHtml(item.title || item.kind_label || "Incident") + '</strong>'
         + '<div class="meta">' + escapeHtml(formatDate(item.created_at)) + ' · '
-        + escapeHtml(eventWho(item)) + ' · ' + escapeHtml(item.kind_label || item.kind || "")
-        + (item.unread ? " · non lu" : "") + '</div>'
+        + escapeHtml([eventWho(item), item.kind_label || item.kind].filter(Boolean).join(" · "))
+        + '</div>'
         + '<div style="margin-top:.35rem">' + escapeHtml(item.message || "") + '</div>'
         + (item.unread ? '<button type="button" class="mark-read" data-event-id="' + Number(item.id) + '">Marquer comme lu</button>' : "")
         + '</article>';
+    }
+
+    function renderAlerts(data) {
+      const alerts = (data.activity && data.activity.alerts) || [];
+      const unread = alerts.filter((item) => item.unread);
+      const read = alerts.filter((item) => !item.unread);
+      show($("alerts-read-all"), unread.length > 0);
+      $("alerts-feed").innerHTML = unread.length
+        ? unread.map(renderEventCard).join("")
+        : emptyInsight("Aucune panne à traiter", "Les analyses en échec et les limites de l’IA apparaîtront ici.");
+      show($("alerts-read"), read.length > 0);
+      $("alerts-read-feed").innerHTML = read.map(renderEventCard).join("");
     }
 
     function renderQueueBoard(data) {
@@ -855,44 +645,11 @@
       box.innerHTML = summary + activeHtml + failedHtml;
     }
 
-    function renderAlerts(data) {
-      const activity = (data && data.activity) || {};
-      const alerts = activity.alerts || [];
-      const unread = Number(activity.unread_alerts || 0);
-      const banner = $("alert-banner");
-      if (banner) {
-        if (unread > 0) {
-          banner.classList.remove("hidden");
-          banner.innerHTML = "<div><strong>" + fmt.format(unread) + " incident(s) à traiter</strong>"
-            + "<span>Un candidat a rencontré un problème (analyse, blocage ou limite IA).</span></div>";
-        } else {
-          banner.classList.add("hidden");
-          banner.innerHTML = "";
-        }
-      }
-      const btn = $("tab-alerts-btn");
-      if (btn) btn.textContent = unread > 0 ? ("Alertes (" + unread + ")") : "Alertes";
-      show($("alerts-read-all"), unread > 0);
-      const overviewBox = $("overview-alerts");
-      if (overviewBox) {
-        const preview = alerts.slice(0, 4);
-        overviewBox.innerHTML = preview.length
-          ? preview.map(renderEventCard).join("")
-          : emptyInsight("Aucun incident", "Les erreurs d’analyse et quotas IA apparaîtront ici.");
-      }
-      const feed = $("alerts-feed");
-      if (feed) {
-        feed.innerHTML = alerts.length
-          ? alerts.map(renderEventCard).join("")
-          : emptyInsight("Aucun incident", "Les erreurs d’analyse, blocages et limites IA seront notifiés ici.");
-      }
-    }
-
     function renderActivity() {
       const body = $("activity-body");
       if (!body) return;
       const query = (($("activity-search") && $("activity-search").value) || "").trim().toLowerCase();
-      const events = (((state.data && state.data.activity) || {}).events) || [];
+      const events = (state.stats && state.stats.events) || [];
       const rows = events.filter((item) => {
         if (!query) return true;
         return [item.user_name, item.user_email, item.title, item.message, item.kind, item.kind_label]
@@ -910,6 +667,41 @@
       }).join("");
     }
 
+    function renderStats(stats) {
+      const k = (stats.analysis && stats.analysis.kpis) || {};
+      $("kpi-avg-score").textContent = fmt.format(k.avg_score || 0);
+      $("kpi-matches").textContent = fmt.format(k.matches_total || 0);
+      $("kpi-high").textContent = fmt.format(k.high_matches || 0);
+      $("kpi-applied").textContent = fmt.format(k.applied_total || 0);
+      renderQueueBoard(stats);
+      renderAnalysisBoard(stats);
+      renderDayBars("quality", (stats.analysis && stats.analysis.quality) || [], "sur 100");
+      renderDayBars("analyses", stats.series.analyses, "analyses");
+      renderDayBars("signups", stats.series.signups, "inscriptions");
+      const users = stats.tokens_by_user || [];
+      const max = Math.max(1, ...users.map((user) => user.tokens));
+      $("user-tokens").innerHTML = users.length ? users.map((user) =>
+        '<div class="title-bar"><strong>' + escapeHtml(user.name) + '</strong><span class="meta">'
+        + fmt.format(user.tokens) + '</span><div class="title-track"><i style="width:'
+        + (user.tokens / max) * 100 + '%"></i></div></div>'
+      ).join("") : emptyInsight("Aucun token consommé", "La consommation de chaque candidat apparaîtra ici.");
+      renderActivity();
+    }
+
+    // Computed by the server only while the section is open.
+    async function loadStats() {
+      if (!$("stats").open) return;
+      if (!state.stats) $("stats-status").textContent = "Chargement…";
+      try {
+        state.stats = await api("/api/admin/statistics");
+        renderStats(state.stats);
+        show($("stats-body"), true);
+        $("stats-status").textContent = "";
+      } catch (err) {
+        $("stats-status").textContent = err.message;
+      }
+    }
+
     function renderApp(data) {
       state.data = data;
       show($("login-view"), false);
@@ -920,12 +712,9 @@
       if (supportBtn) supportBtn.style.display = embedded ? "none" : "";
       if (supportPanel && embedded) supportPanel.classList.add("hidden");
       renderKpis(data);
-      renderCharts(data);
-      renderAnalysisBoard(data);
-      renderQueueBoard(data);
+      renderTokens(data);
       renderAlerts(data);
       renderUsers();
-      renderActivity();
       renderSupportBadge();
       renderSupportInbox();
     }
@@ -936,12 +725,8 @@
         btn.classList.toggle("active", btn.dataset.tab === name);
       });
       show($("tab-overview"), name === "overview");
-      show($("tab-users"), name === "users");
       show($("tab-support"), name === "support");
-      if ($("tab-alerts")) show($("tab-alerts"), name === "alerts");
-      if ($("tab-activity")) show($("tab-activity"), name === "activity");
       if (name === "support") renderSupportInbox();
-      if (name === "activity") renderActivity();
     }
 
     function renderSupportBadge() {
@@ -1126,6 +911,7 @@
     async function loadFromApi() {
       const data = await api("/api/admin/overview");
       renderApp(data);
+      await loadStats();
     }
 
     async function boot() {
@@ -1167,10 +953,9 @@
     document.querySelectorAll(".tabs button").forEach((btn) => {
       btn.addEventListener("click", () => setTab(btn.dataset.tab));
     });
+    $("stats").addEventListener("toggle", loadStats);
+    $("activity-search").addEventListener("input", renderActivity);
     $("user-search").addEventListener("input", renderUsers);
-    if ($("activity-search")) {
-      $("activity-search").addEventListener("input", renderActivity);
-    }
     if ($("support-user-search")) {
       $("support-user-search").addEventListener("input", renderSupportInbox);
     }
@@ -1191,7 +976,7 @@
       markAlertsRead({ all_unread: true }).catch((err) => alert(err.message));
     });
     document.addEventListener("click", (event) => {
-      const btn = event.target.closest(".mark-read");
+      const btn = event.target.closest(".mark-read[data-event-id]");
       if (btn) markAlertsRead({ event_ids: [Number(btn.dataset.eventId)] }).catch((err) => alert(err.message));
     });
     $("modal-cancel").addEventListener("click", () => show($("modal"), false));

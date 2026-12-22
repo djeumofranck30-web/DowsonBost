@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from auth import authenticate_admin, authenticate_user, register_user, user_is_admin
 from persistence import save_analysis
-from services.admin import admin_delete_user, dashboard_html, list_registered_users, platform_overview
+from services.admin import (
+    admin_delete_user,
+    dashboard_html,
+    list_registered_users,
+    platform_overview,
+    platform_statistics,
+)
 from services.llm_usage import estimate_tokens, record_llm_usage
 
 
@@ -108,21 +114,18 @@ def test_overview_includes_users_and_tokens(sqlite_db, monkeypatch):
     assert jane["tokens_consumed"] == 150
     assert overview["support"]["unread"] == 0
     assert overview["activity"]["unread_alerts"] == 0
-    kinds = {item["kind"] for item in overview["activity"]["events"]}
-    assert "user.register" in kinds
-    assert "user.login" in kinds
     spaces = overview["support"]["conversations"]
     assert {item["email"] for item in spaces} == {"jane@example.com"}
     assert spaces[0]["has_messages"] is False
     listed = list_registered_users()
     assert {row["email"] for row in listed} == {"jane@example.com"}
-    assert overview["kpis"]["matches_total"] == 0
-    assert overview["analysis"]["kpis"]["matches_total"] == 0
-    assert overview["analysis"]["recent_runs"] == []
-    assert overview["analysis"]["top_matches"] == []
+    assert len(overview["series"]["tokens"]) == 30
+    assert overview["series"]["tokens"][-1]["value"] == 150
+    assert overview["tokens_by_provider"] == [{"provider": "groq", "tokens": 150}]
+    assert overview["queue"] == {"queued": 0, "running": 0}
 
 
-def test_overview_surfaces_analysis_results(sqlite_db, monkeypatch):
+def test_statistics_surface_analysis_results(sqlite_db, monkeypatch):
     monkeypatch.setenv("ADMIN_EMAIL", "boss@example.com")
     monkeypatch.setenv("ADMIN_PASSWORD", "AdminPass123!")
     member = _register("jane@example.com")
@@ -161,20 +164,19 @@ def test_overview_surfaces_analysis_results(sqlite_db, monkeypatch):
         },
         cv_fingerprint="dash-quality",
     )
-    overview = platform_overview()
-    assert overview["kpis"]["analyses_total"] == 1
-    assert overview["kpis"]["matches_total"] == 2
-    assert overview["kpis"]["high_matches"] == 1
-    assert overview["kpis"]["avg_score"] == 64.5
-    assert overview["kpis"]["alerts_unread"] == 0
-    assert "activity" in overview
-    assert "queue" in overview
-    bands = {item["key"]: item["count"] for item in overview["analysis"]["score_bands"]}
-    assert bands == {"high": 1, "mid": 0, "low": 1}
-    assert overview["analysis"]["recent_runs"][0]["target_job_title"] == "Développeuse Python"
-    assert overview["analysis"]["top_matches"][0]["job_title"] == "Backend engineer"
-    assert overview["analysis"]["top_matches"][0]["score"] == 88
-    assert overview["analysis"]["by_title"][0]["title"] == "Développeuse Python"
+    stats = platform_statistics()
+    analysis = stats["analysis"]
+    assert analysis["kpis"]["matches_total"] == 2
+    assert analysis["kpis"]["high_matches"] == 1
+    assert analysis["kpis"]["avg_score"] == 64.5
+    assert {item["key"]: item["count"] for item in analysis["score_bands"]} == {"high": 1, "mid": 0, "low": 1}
+    assert analysis["recent_runs"][0]["target_job_title"] == "Développeuse Python"
+    assert analysis["top_matches"][0]["job_title"] == "Backend engineer"
+    assert analysis["by_title"][0]["title"] == "Développeuse Python"
+    assert stats["series"]["analyses"][-1]["value"] == 1
+    assert stats["series"]["signups"][-1]["value"] == 1
+    assert stats["queue"]["recent_failures"] == []
+    assert {"user.register", "user.login"} <= {item["kind"] for item in stats["events"]}
 
 
 def test_admin_cannot_delete_linked_self(sqlite_db, monkeypatch):
@@ -211,25 +213,14 @@ def test_dashboard_html_injects_payload(sqlite_db, monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "AdminPass123!")
     _register("jane@example.com")
     html = dashboard_html(platform_overview(), embedded=True)
-    assert "Chart.js" in html or "chart.js" in html.lower()
     assert "window.__DOWSONBOST_ADMIN__" in html
     assert "users_total" in html
     assert '"embedded": true' in html
     assert "data-tab=\"support\"" in html
-    assert "id=\"recent-runs\"" in html
-    assert "id=\"top-matches\"" in html
-    assert "id=\"kpi-avg-score\"" in html
-    assert "chart-score-bands" in html
-    assert "chart-quality" in html
-    assert "renderAnalysisBoard" in html
-    assert "data-tab=\"alerts\"" in html
-    assert "data-tab=\"activity\"" in html
-    assert "id=\"alerts-feed\"" in html
-    assert "id=\"activity-body\"" in html
-    assert "id=\"kpi-alerts\"" in html
-    assert "renderAlerts" in html
-    assert "renderActivity" in html
-    assert "renderQueueBoard" in html
+    for element in ("kpi-alerts", "alerts-feed", "token-bars", "users-body", "stats", "activity-body"):
+        assert f'id="{element}"' in html
+    # The page loads nothing from another site.
+    assert "<script src=" not in html
 
 
 def test_estimate_tokens_minimum():

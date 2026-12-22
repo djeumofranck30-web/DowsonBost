@@ -18,7 +18,7 @@ from auth import (
 from config import get_admin_accounts
 from database import adapt_sql, connect
 from persistence import _sql_json_text, init_persistence_tables
-from services.admin_events import admin_activity_payload
+from services.admin_events import admin_activity_payload, list_admin_events
 from services.llm_usage import ensure_llm_usage_table
 from services.support import admin_support_conversations, admin_support_unread
 
@@ -487,30 +487,34 @@ def analysis_queue_snapshot() -> dict[str, Any]:
     }
 
 
+def analysis_queue_counts() -> dict[str, int]:
+    """Analyses waiting and running right now."""
+    init_persistence_tables()
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT status, COUNT(*) AS n
+            FROM analysis_jobs
+            WHERE status IN ('queued', 'running')
+            GROUP BY status
+            """
+        ).fetchall()
+    counts = {str(row["status"]): _scalar(row, "n") for row in rows}
+    return {"queued": counts.get("queued", 0), "running": counts.get("running", 0)}
+
+
 def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
-    """KPI + chart series for the administration dashboard."""
+    """Failures, candidates and AI tokens for the administration dashboard."""
     init_db()
     init_persistence_tables()
     ensure_llm_usage_table()
     users = list_registered_users()
     active_users = sum(1 for user in users if user.get("is_active"))
     total_tokens = sum(int(user.get("tokens_consumed") or 0) for user in users)
-    total_analyses = sum(int(user.get("analyses_count") or 0) for user in users)
-    insights = analysis_insights()
     activity = admin_activity_payload()
-    queue = analysis_queue_snapshot()
+    queue = analysis_queue_counts()
     unread_alerts = int(activity.get("unread_alerts") or 0)
 
-    signups = _fill_series(
-        _day_counts(
-            "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users GROUP BY 1"
-        )
-    )
-    analyses = _fill_series(
-        _day_counts(
-            "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM analyses GROUP BY 1"
-        )
-    )
     tokens = _fill_series(
         _day_counts(
             """
@@ -537,51 +541,18 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
             adapt_sql("SELECT COUNT(*) AS n FROM llm_usage")
         ).fetchone()
 
-    tokens_by_user = sorted(
-        (
-            {
-                "id": int(user["id"]),
-                "name": user.get("full_name") or user.get("email") or "Utilisateur",
-                "email": user.get("email") or "",
-                "tokens": int(user.get("tokens_consumed") or 0),
-            }
-            for user in users
-        ),
-        key=lambda item: item["tokens"],
-        reverse=True,
-    )
-    top_tokens = [item for item in tokens_by_user if item["tokens"] > 0][:12]
-    if not top_tokens:
-        top_tokens = tokens_by_user[:8]
-
     return {
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "kpis": {
             "users_total": len(users),
             "users_active": active_users,
             "tokens_total": total_tokens,
-            "analyses_total": total_analyses,
             "llm_calls": _scalar(call_row, "n"),
-            "admins": len(get_admin_accounts()),
-            "matches_total": insights["kpis"]["matches_total"],
-            "avg_score": insights["kpis"]["avg_score"],
-            "high_matches": insights["kpis"]["high_matches"],
-            "applied_total": insights["kpis"]["applied_total"],
             "alerts_unread": unread_alerts,
-            "jobs_queued": queue["queued"],
-            "jobs_running": queue["running"],
-            "jobs_failed": queue["failed"],
         },
-        "series": {
-            "signups": signups,
-            "analyses": analyses,
-            "tokens": tokens,
-            "quality": insights["quality"],
-        },
-        "analysis": insights,
+        "series": {"tokens": tokens},
         "queue": queue,
         "activity": activity,
-        "tokens_by_user": top_tokens,
         "tokens_by_provider": [
             {"provider": str(row["provider"] or "unknown"), "tokens": _scalar(row, "n")}
             for row in provider_rows
@@ -591,6 +562,35 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
             "unread": admin_support_unread() if include_support else 0,
             "conversations": admin_support_conversations() if include_support else [],
         },
+    }
+
+
+def platform_statistics() -> dict[str, Any]:
+    """Detailed figures of the dashboard, computed only when the admin opens them."""
+    init_db()
+    users = [public_user_record(user) for user in list_registered_users()]
+    top_users = sorted(users, key=lambda user: user["tokens_consumed"], reverse=True)[:12]
+    return {
+        "analysis": analysis_insights(),
+        "queue": analysis_queue_snapshot(),
+        "series": {
+            "signups": _fill_series(
+                _day_counts(
+                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users GROUP BY 1"
+                )
+            ),
+            "analyses": _fill_series(
+                _day_counts(
+                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM analyses GROUP BY 1"
+                )
+            ),
+        },
+        "tokens_by_user": [
+            {"name": user["full_name"] or user["email"], "tokens": user["tokens_consumed"]}
+            for user in top_users
+            if user["tokens_consumed"]
+        ],
+        "events": list_admin_events(limit=80),
     }
 
 

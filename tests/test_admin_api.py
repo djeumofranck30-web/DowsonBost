@@ -68,11 +68,12 @@ def test_admin_overview_and_delete(sqlite_db, monkeypatch):
     assert body["kpis"]["users_total"] == 1
     assert body["kpis"]["tokens_total"] == 80
     assert "support" in body
-    assert "analysis" in body
     assert "activity" in body
     assert "queue" in body
-    assert "matches_total" in body["kpis"]
     assert "alerts_unread" in body["kpis"]
+    assert client.get("/api/admin/statistics").status_code in (401, 403)
+    statistics = client.get("/api/admin/statistics", headers=headers)
+    assert statistics.json()["tokens_by_user"] == [{"name": "Jane Doe", "tokens": 80}]
     events = client.get("/api/admin/events", headers=headers)
     assert events.status_code == 200
     assert any(item["kind"] == "user.register" for item in events.json()["events"])

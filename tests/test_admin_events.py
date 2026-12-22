@@ -77,7 +77,7 @@ def test_analysis_failure_notifies_admin(sqlite_db):
     overview = platform_overview()
     assert overview["kpis"]["alerts_unread"] >= 1
     assert any(item["kind"] == "llm.quota" for item in overview["activity"]["alerts"])
-    assert any(item["kind"] == "analysis.started" for item in overview["activity"]["events"])
+    assert any(item["kind"] == "analysis.started" for item in list_admin_events())
 
 
 def test_analysis_block_when_already_running(sqlite_db):
@@ -160,5 +160,3 @@ def test_overview_html_includes_alert_board(sqlite_db):
     html = dashboard_html(platform_overview(), embedded=True)
     assert "Analyse en échec" in html
     assert "alerts_unread" in html
-    assert "id=\"overview-alerts\"" in html
-    assert "id=\"queue-board\"" in html
