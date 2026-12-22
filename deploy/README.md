@@ -239,8 +239,10 @@ Limites du gratuit, à connaître :
 
 Étapes :
 
-1. Créer la base Neon (section « Base Neon », N1) et, si besoin, y copier les
-   anciennes données (N3, depuis un PC avec Docker ou plus tard depuis le VPS).
+1. Créer la base Neon (section « Base Neon », N1). Pour y copier les anciennes
+   données sans rien installer : secrets GitHub `OLD_DATABASE_URL` et
+   `NEON_DATABASE_URL`, puis **Actions → Copy the old data to Neon (once) → Run
+   workflow** (`.github/workflows/migrate-to-neon.yml`, qui lance N3).
 2. Sur Render : **New → Blueprint**, choisir ce dépôt. Render lit `render.yaml`
    et demande les valeurs marquées `sync: false`. Collez-les **sans**
    apostrophes : contrairement au fichier `.env`, Render garde les `$` tels quels

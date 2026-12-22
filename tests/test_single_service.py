@@ -97,3 +97,11 @@ def test_frontend_sources_reach_the_render_build():
     ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
     assert "frontend" not in ignored
     assert "frontend/node_modules" in ignored
+
+
+def test_migration_workflow_never_publishes_the_export():
+    workflow = (ROOT / ".github" / "workflows" / "migrate-to-neon.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch" in workflow
+    assert "deploy/migrate_to_neon.sh" in workflow
+    assert "upload-artifact" not in workflow
+    assert "secrets.OLD_DATABASE_URL" in workflow and "secrets.NEON_DATABASE_URL" in workflow
