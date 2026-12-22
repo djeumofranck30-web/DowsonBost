@@ -1620,6 +1620,7 @@ def update_application_status(
     *,
     notes: str | None = None,
 ) -> bool:
+    """Save status and notes. The date moves only when the status does: follow-ups count from it."""
     if status not in APPLICATION_STATUSES:
         return False
     init_persistence_tables()
@@ -1630,22 +1631,26 @@ def update_application_status(
                 adapt_sql(
                     """
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?
+                    SET status_updated_at = CASE WHEN application_status = ?
+                            THEN status_updated_at ELSE ? END,
+                        application_status = ?
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, result_id, user_id),
+                (status, updated_at, status, result_id, user_id),
             )
         else:
             cur = conn.execute(
                 adapt_sql(
                     """
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, notes = ?
+                    SET status_updated_at = CASE WHEN application_status = ?
+                            THEN status_updated_at ELSE ? END,
+                        application_status = ?, notes = ?
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, notes, result_id, user_id),
+                (status, updated_at, status, notes, result_id, user_id),
             )
         return bool(getattr(cur, "rowcount", 0))
 
@@ -1867,6 +1872,20 @@ def mark_followups_sent(user_id: int, result_ids: list[int]) -> None:
                 f"WHERE user_id = ? AND id IN ({marks})"
             ),
             (utc_now_iso(), user_id, *result_ids),
+        )
+
+
+def record_followup(user_id: int, result_id: int, notes: str) -> None:
+    """The candidate wrote to the recruiter again: wait another week from today."""
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                """
+                UPDATE analysis_results SET status_updated_at = ?, notes = ?
+                WHERE id = ? AND user_id = ?
+                """
+            ),
+            (utc_now_iso(), notes, result_id, user_id),
         )
 
 

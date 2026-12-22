@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { get } from "../api/client";
 import type { FormOptions } from "../api/types";
 import { Field, Select, TextInput } from "./ui";
@@ -15,8 +16,15 @@ export function useFormOptions() {
   return useQuery({ queryKey: ["meta", "options"], queryFn: () => get<FormOptions>("/meta/options"), staleTime: Infinity });
 }
 
+interface Props {
+  value: SearchValues;
+  onChange: (value: SearchValues) => void;
+  /** More fields, placed next to the offer age. */
+  children?: ReactNode;
+}
+
 /** Job title, contract, experience, sectors and offer age — shared by sign-up and profile. */
-export function SearchFields({ value, onChange }: { value: SearchValues; onChange: (value: SearchValues) => void }) {
+export function SearchFields({ value, onChange, children }: Props) {
   const options = useFormOptions().data;
   const set = <K extends keyof SearchValues>(key: K, v: SearchValues[K]) => onChange({ ...value, [key]: v });
 
@@ -58,15 +66,18 @@ export function SearchFields({ value, onChange }: { value: SearchValues; onChang
           </Select>
         </Field>
       </div>
-      <Field label="Offres publiées depuis">
-        <Select value={value.job_max_age_days} onChange={(e) => set("job_max_age_days", Number(e.target.value))}>
-          {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: `${value.job_max_age_days} j` }]).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <div className="grid-2">
+        <Field label="Offres publiées depuis">
+          <Select value={value.job_max_age_days} onChange={(e) => set("job_max_age_days", Number(e.target.value))}>
+            {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: `${value.job_max_age_days} j` }]).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {children}
+      </div>
       <Field label="Secteurs (facultatif)" group>
         <div className="chips">
           {(options?.sectors ?? []).map((s) => (

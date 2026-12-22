@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { get, post } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult } from "../api/types";
-import { Alert, Button, Field, TextArea } from "./ui";
+import { Alert, Button, TextArea } from "./ui";
 
 /** Cover letter, adapted CV and the automatic e-mail application for one offer. */
 export function ApplyPanel({ result }: { result: FullResult }) {
@@ -82,12 +82,14 @@ export function ApplyPanel({ result }: { result: FullResult }) {
         </div>
       ) : (
         <>
-          <Field label="Lettre de motivation">
-            <TextArea rows={10} value={letter} onChange={(e) => setLetter(e.target.value)} />
-          </Field>
-          <Field label="CV adapté à l'offre">
-            <TextArea rows={10} value={adapted} onChange={(e) => setAdapted(e.target.value)} />
-          </Field>
+          <details open>
+            <summary>Lettre de motivation</summary>
+            <TextArea aria-label="Lettre de motivation" rows={10} value={letter} onChange={(e) => setLetter(e.target.value)} />
+          </details>
+          <details>
+            <summary>CV adapté à l'offre</summary>
+            <TextArea aria-label="CV adapté à l'offre" rows={10} value={adapted} onChange={(e) => setAdapted(e.target.value)} />
+          </details>
           <div className="row">
             <Button type="button" variant="secondary" busy={saveDocs.isPending} onClick={() => saveDocs.mutate()}>
               Enregistrer mes modifications

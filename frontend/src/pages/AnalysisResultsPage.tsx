@@ -8,6 +8,8 @@ import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Field, Select, TextInput } from "../components/ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 
+const PAGE_SIZE = 20;
+
 type Sort = "score" | "date" | "company";
 
 function ScoreBadge({ score }: { score: number }) {
@@ -65,6 +67,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
   const description = typeof data.job.description === "string" ? data.job.description : "";
   return (
     <div className="detail stack">
+      <SubScores result={data} />
       {m.synthese_ats ? <p>{m.synthese_ats}</p> : null}
       {m.titre_cv_recommande ? (
         <p>
@@ -98,6 +101,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
           <p className="pre">{description}</p>
         </details>
       ) : null}
+      {data.job.recruiter_email ? <p className="muted small">Recruteur : {data.job.recruiter_email}</p> : null}
       <ApplyPanel result={data} />
     </div>
   );
@@ -120,7 +124,17 @@ function JobCard({ result }: { result: DashboardResult }) {
             {job.published_at ? ` · publiée le ${formatDate(job.published_at, false)}` : ""}
           </p>
         </div>
-        <div className="job-actions">
+      </div>
+      <div className="row links">
+        <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? "Masquer l'analyse" : "Voir l'analyse"}
+        </button>
+        {link ? (
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            Voir l'offre
+          </a>
+        ) : null}
+        <div className="job-status">
           <StatusSelect
             resultId={result.result_id}
             status={result.application_status}
@@ -128,18 +142,6 @@ function JobCard({ result }: { result: DashboardResult }) {
             invalidate={[["analysis-results", result.analysis_id]]}
           />
         </div>
-      </div>
-      <SubScores result={result} />
-      <div className="row">
-        {link ? (
-          <a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">
-            Voir l'offre
-          </a>
-        ) : null}
-        <Button type="button" variant="secondary" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          {open ? "Masquer l'analyse" : "Voir l'analyse"}
-        </Button>
-        {job.recruiter_email ? <span className="muted small">Recruteur : {job.recruiter_email}</span> : null}
       </div>
       {open ? <ResultDetail resultId={result.result_id} /> : null}
     </article>
@@ -157,6 +159,7 @@ export function AnalysisResultsPage() {
   const [minScore, setMinScore] = useState(0);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("score");
+  const [shown, setShown] = useState(PAGE_SIZE);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("fr");
@@ -207,9 +210,14 @@ export function AnalysisResultsPage() {
         <p className="muted">Aucune offre ne correspond à ces filtres.</p>
       ) : (
         <div className="jobs">
-          {visible.map((r) => (
+          {visible.slice(0, shown).map((r) => (
             <JobCard key={r.result_id} result={r} />
           ))}
+          {visible.length > shown ? (
+            <Button type="button" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+              {`Afficher plus d'offres (${visible.length - shown} restantes)`}
+            </Button>
+          ) : null}
         </div>
       )}
     </div>

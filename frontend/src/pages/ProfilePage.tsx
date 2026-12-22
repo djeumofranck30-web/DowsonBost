@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type SyntheticEvent } from "react";
 import { del, get, patch, post } from "../api/client";
 import { asList, profilePayload, searchAreaFromUser, validateSearchArea } from "../api/profile";
 import type { SearchArea, User } from "../api/types";
@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
-import { Alert, Button, Card, Field, Select, TextArea, TextInput } from "../components/ui";
+import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
 
 function searchValuesFrom(user: User): SearchValues {
@@ -18,6 +18,36 @@ function searchValuesFrom(user: User): SearchValues {
     target_sectors: asList<string>(user.target_sectors),
     job_max_age_days: user.job_max_age_days ?? 7,
   };
+}
+
+const WORK_MODES: Array<[string, string]> = [
+  ["tous", "Peu importe"],
+  ["remote", "Télétravail"],
+  ["hybrid", "Hybride"],
+  ["onsite", "Présentiel"],
+];
+
+const shorten = (parts: Array<string | null | undefined>) => parts.filter(Boolean).join(" · ");
+
+function areaSummary(area: SearchArea): string {
+  return shorten(
+    area.countries.map((country) => {
+      const geo = country === "France" ? area.france : area.intl[country];
+      if (!geo) return country;
+      const zones =
+        "selected_departments" in geo ? geo.selected_departments.map((d) => d.name) : [...geo.level2, ...geo.level1];
+      const places = geo.all_cities ? zones : "selected_cities" in geo ? geo.selected_cities : geo.cities;
+      const names = places.length ? places : zones;
+      const more = names.length > 2 ? ` +${names.length - 2}` : "";
+      return names.length ? `${country} (${names.slice(0, 2).join(", ")}${more})` : country;
+    }),
+  );
+}
+
+/** The browser cannot point at a wrong field inside a folded card: unfold it first. */
+function unfoldInvalid(event: SyntheticEvent) {
+  const card = (event.target as HTMLElement).closest("details");
+  if (card) card.open = true;
 }
 
 function ProfileForm({ user }: { user: User }) {
@@ -36,13 +66,27 @@ function ProfileForm({ user }: { user: User }) {
     diplomas_text: user.diplomas_text ?? "",
     experiences_text: user.experiences_text ?? "",
   });
+  // Kept as text so that an empty box means "no minimum".
+  const [filters, setFilters] = useState({
+    work_mode: user.work_mode || "tous",
+    salary_min: user.salary_min ? String(user.salary_min) : "",
+    daily_rate: user.daily_rate ? String(user.daily_rate) : "",
+  });
   const [error, setError] = useState("");
 
   const save = useMutation({
     mutationFn: () =>
       patch<{ message: string; user: User }>(
         "/users/me",
-        profilePayload(user, { ...identity, ...search, ...details, area }),
+        profilePayload(user, {
+          ...identity,
+          ...search,
+          ...details,
+          work_mode: filters.work_mode,
+          salary_min: Number(filters.salary_min) || 0,
+          daily_rate: Number(filters.daily_rate) || 0,
+          area,
+        }),
       ),
     onSuccess: (res) => {
       setUser(res.user);
@@ -58,8 +102,8 @@ function ProfileForm({ user }: { user: User }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="stack">
-      <Card title="Identité">
+    <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="stack">
+      <FoldCard title="Identité" summary={shorten([identity.full_name, user.email, identity.phone])}>
         <div className="grid-2">
           <Field label="Nom complet">
             <TextInput
@@ -83,33 +127,66 @@ function ProfileForm({ user }: { user: User }) {
             />
           </Field>
         </div>
-      </Card>
+      </FoldCard>
 
-      <Card title="Recherche">
-        <SearchFields value={search} onChange={setSearch} />
-      </Card>
+      <FoldCard title="Recherche" open>
+        <SearchFields value={search} onChange={setSearch}>
+          <Field label="Télétravail">
+            <Select value={filters.work_mode} onChange={(e) => setFilters({ ...filters, work_mode: e.target.value })}>
+              {WORK_MODES.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {search.contract_type === "Freelance" ? (
+            <Field label="Tarif journalier (€)" hint="Facultatif">
+              <TextInput
+                type="number"
+                min={0}
+                max={5000}
+                value={filters.daily_rate}
+                onChange={(e) => setFilters({ ...filters, daily_rate: e.target.value })}
+              />
+            </Field>
+          ) : (
+            <Field label="Salaire minimum (€ brut par an)" hint="Facultatif. Les offres sans salaire affiché restent visibles.">
+              <TextInput
+                type="number"
+                min={0}
+                max={500000}
+                value={filters.salary_min}
+                onChange={(e) => setFilters({ ...filters, salary_min: e.target.value })}
+              />
+            </Field>
+          )}
+        </SearchFields>
+      </FoldCard>
 
-      <Card title="Zone de recherche">
+      <FoldCard title="Zone de recherche" summary={areaSummary(area)}>
         <AreaPicker value={area} onChange={setArea} />
-      </Card>
+      </FoldCard>
 
-      <Card title="Parcours (utilisé pour vos lettres et le CV adapté)">
-        <Field label="Compétences">
-          <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
-        </Field>
-        <Field label="Diplômes">
-          <TextArea
-            value={details.diplomas_text}
-            onChange={(e) => setDetails({ ...details, diplomas_text: e.target.value })}
-          />
-        </Field>
-        <Field label="Expériences">
-          <TextArea
-            value={details.experiences_text}
-            onChange={(e) => setDetails({ ...details, experiences_text: e.target.value })}
-          />
-        </Field>
-      </Card>
+      <FoldCard title="Parcours" summary="Compétences, diplômes et expériences pour vos lettres et le CV adapté">
+        <div className="stack">
+          <Field label="Compétences">
+            <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
+          </Field>
+          <Field label="Diplômes">
+            <TextArea
+              value={details.diplomas_text}
+              onChange={(e) => setDetails({ ...details, diplomas_text: e.target.value })}
+            />
+          </Field>
+          <Field label="Expériences">
+            <TextArea
+              value={details.experiences_text}
+              onChange={(e) => setDetails({ ...details, experiences_text: e.target.value })}
+            />
+          </Field>
+        </div>
+      </FoldCard>
 
       <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
       <Alert kind="success">{save.isSuccess ? save.data.message || "Profil enregistré." : ""}</Alert>
@@ -133,7 +210,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
     onSuccess: (res) => setUser(res.user),
   });
   return (
-    <Card title="Photo et langue">
+    <FoldCard title="Photo et langue">
       <div className="stack">
         <ProfilePhotoEditor userId={user.id} name={user.full_name} />
         <Field
@@ -161,7 +238,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
         <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
         <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
       </div>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -176,7 +253,7 @@ function PasswordCard() {
     },
   });
   return (
-    <Card title="Mot de passe">
+    <FoldCard title="Mot de passe">
       <form
         className="stack"
         onSubmit={(e) => {
@@ -213,7 +290,7 @@ function PasswordCard() {
           </Button>
         </div>
       </form>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -235,7 +312,7 @@ function DataCard() {
   const remove = useMutation({ mutationFn: () => del("/users/me"), onSuccess: logout });
 
   return (
-    <Card title="Mes données">
+    <FoldCard title="Mes données" summary="Télécharger mes données, supprimer mon compte">
       <div className="stack">
         <div>
           <Button type="button" variant="secondary" onClick={exportData}>
@@ -258,7 +335,7 @@ function DataCard() {
           </Button>
         </div>
       </div>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -268,8 +345,8 @@ export function ProfilePage() {
   return (
     <div className="page">
       <h1>Profil</h1>
-      <PhotoAndLanguageCard user={user} />
       <ProfileForm key={user.id} user={user} />
+      <PhotoAndLanguageCard user={user} />
       <PasswordCard />
       <DataCard />
     </div>

@@ -961,21 +961,33 @@ def generate_adapted_cv(
 def generate_followup_message(
     job: dict[str, Any],
     user_profile: dict[str, Any],
+    *,
+    locale: str = "fr",
 ) -> str:
-    """Plain-text follow-up the candidate can paste to the recruiter."""
-    name = str(user_profile.get("full_name") or "Candidat").strip()
-    title = str(job.get("title") or "le poste").strip()
-    company = str(job.get("company") or "votre équipe").strip()
-    return (
-        f"Bonjour,\n\n"
-        f"Je me permets de revenir vers vous au sujet de ma candidature pour {title} "
-        f"chez {company}. Je reste très motivé(e) par cette opportunité et disponible "
-        f"pour un échange.\n\n"
-        f"Vous pouvez me joindre sur {user_profile.get('email') or 'mon e-mail'} "
-        f"{('ou au ' + str(user_profile.get('phone'))) if user_profile.get('phone') else ''}"
-        f".\n\n"
-        f"Cordialement,\n{name}\n"
-    ).replace("  ", " ")
+    """Plain-text follow-up the candidate rereads before it goes to the recruiter."""
+    company = str(job.get("company") or "").strip()
+    title = str(job.get("title") or "").strip() or t("job.followup_default_title", locale=locale)
+    signature = [str(user_profile.get("full_name") or "").strip()]
+    signature.append(
+        " · ".join(
+            value
+            for field in ("phone", "email")
+            if (value := str(user_profile.get(field) or "").strip())
+        )
+    )
+    return "\n\n".join(
+        (
+            t("job.followup_greeting", locale=locale),
+            t(
+                "job.followup_body",
+                locale=locale,
+                title=title,
+                company=t("job.apply_email_company", locale=locale, company=company) if company else "",
+            ),
+            t("job.followup_close", locale=locale),
+            "\n".join([t("job.apply_email_signoff", locale=locale), *filter(None, signature)]),
+        )
+    )
 
 
 def _freelance_skill_lines(user_profile: dict[str, Any], cv_text: str, *, limit: int = 3) -> list[str]:

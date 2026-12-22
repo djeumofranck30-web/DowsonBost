@@ -26,7 +26,8 @@ a { color: var(--primary); }
 
 .stack { display: flex; flex-direction: column; gap: 1rem; }
 .row { display: flex; gap: .75rem; flex-wrap: wrap; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 40%), 1fr)); gap: 1rem; }
+.page > p, .stack > p { margin: 0; }
 
 .field { display: flex; flex-direction: column; gap: .35rem; }
 .field-label { font-weight: 600; font-size: .9rem; padding: 0; }
@@ -80,7 +81,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .table th { font-size: .8rem; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
 
 .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
-.sidebar { background: #161a2e; color: #d8dbea; padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; }
+.sidebar { background: #161a2e; color: #d8dbea; padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar .menu-toggle { display: none; gap: .4rem; }
 .brand { font-weight: 800; font-size: 1.2rem; color: #fff; padding: 0 .75rem; }
 .brand-lg { color: var(--primary); padding: 0; font-size: 1.4rem; margin-bottom: 1rem; }
 .sidebar-user { font-size: .85rem; color: #9aa0bb; padding: 0 .75rem .75rem; display: flex; align-items: center; gap: .5rem; }
@@ -92,7 +94,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .nav-link:hover { background: #23284a; }
 .nav-link.active { background: var(--primary); color: #fff; }
 .badge { background: var(--danger); color: #fff; border-radius: 999px; font-size: .75rem; padding: 0 .45rem; }
-.content { padding: 2rem; }
+.content { padding: 2rem; min-width: 0; }
 
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
 .auth-card { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 2rem; display: flex; flex-direction: column; gap: 1rem; }
@@ -100,10 +102,16 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
-  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+  .shell { grid-template-rows: auto 1fr; }
+  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; height: auto; max-height: 100vh; padding: .6rem .75rem; z-index: 1; }
+  .sidebar .menu-toggle { display: flex; }
+  .table { font-size: .85rem; }
+  .table th { font-size: .68rem; }
+  .sidebar nav, .sidebar .nav-logout { display: none; width: 100%; flex: none; }
+  .sidebar.menu-open nav { display: flex; }
+  .sidebar.menu-open .nav-logout { display: block; }
   .sidebar-user { display: none; }
-  .content { padding: 1.25rem; }
+  .content { padding: 1.25rem 1rem; min-width: 0; }
 }
 
 .small { font-size: .85rem; }
@@ -118,7 +126,6 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .job-main { flex: 1; min-width: 0; }
 .job-main h3 { margin: 0; font-size: 1.05rem; }
 .job-main p { margin: .15rem 0 0; }
-.job-actions { width: 160px; }
 .score { display: grid; place-items: center; min-width: 52px; height: 52px; border-radius: 12px; font-weight: 800; font-size: 1.2rem; }
 .score-high { background: #e6f6ee; color: var(--success); }
 .score-mid { background: #fff4e0; color: #a86400; }
@@ -138,9 +145,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 a.btn { text-decoration: none; display: inline-block; }
 
 @media (max-width: 760px) {
-  .filters { grid-template-columns: 1fr; }
-  .job-head { flex-wrap: wrap; }
-  .job-actions { width: 100%; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters > :first-child { grid-column: 1 / -1; }
 }
 
 .link-button { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; font-size: .9rem; text-align: left; }
@@ -173,7 +179,8 @@ a.btn { text-decoration: none; display: inline-block; }
   .app-row { flex-direction: column; }
   .app-side { width: 100%; }
 }
-.card-head .row { flex-wrap: nowrap; align-items: center; }
+.card-head { flex-wrap: wrap; gap: .5rem; }
+.card-head .row { align-items: center; }
 .card-head .input { width: auto; }
 .apply-panel { border-top: 1px solid var(--border); padding-top: .8rem; }
 .confirm { background: #fff8ec; border: 1px solid #f3d9a4; border-radius: 8px; padding: .8rem 1rem; }
@@ -189,3 +196,27 @@ a.btn { text-decoration: none; display: inline-block; }
 .avatar-empty { display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-weight: 600; font-size: .8rem; }
 .photo-editor { display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap; }
 .photo-editor .avatar-empty { font-size: 1.6rem; }
+
+/* Folded card: title and one-line summary, content on click. */
+.fold { padding: 0; }
+.fold > summary { cursor: pointer; padding: 1rem 1.25rem; display: flex; align-items: baseline; gap: .75rem; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.fold[open] > summary::after { content: "▴"; }
+.fold > summary h2 { flex: none; }
+.fold-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fold[open] .fold-summary { display: none; }
+.fold-body { padding: .25rem 1.25rem 1.25rem; }
+
+.links { align-items: center; font-size: .9rem; gap: .25rem 1.25rem; }
+.links a { text-decoration: none; }
+.links a:hover, .links .link-button:hover { text-decoration: underline; }
+.links .job-status { width: 150px; margin-left: auto; }
+.links .job-status .input, .btn-small { padding: .3rem .7rem; font-size: .9rem; }
+.notes-editor { flex: 1 1 100%; }
+.followup { margin-top: .75rem; }
+.apply-panel summary { cursor: pointer; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
+
+@media (max-width: 760px) {
+  .links .job-status { width: 116px; }
+}
