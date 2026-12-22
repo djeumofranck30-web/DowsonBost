@@ -11,26 +11,7 @@ from email_service import (
     send_alert_email,
     send_application_email,
     send_password_reset_code_email,
-    send_welcome_email,
 )
-
-
-@patch("email_service.send_alert_email", return_value=(True, "ok"))
-@patch("email_service.email_configured", return_value=True)
-def test_send_welcome_email_builds_message(_configured: object, send: object):
-    ok, _ = send_welcome_email(
-        "alice@example.com",
-        "Alice Doe",
-        "http://localhost:8501/",
-        locale="fr",
-    )
-    assert ok
-    send.assert_called_once()
-    to_email, subject, html = send.call_args.args[:3]
-    assert to_email == "alice@example.com"
-    assert "Bienvenue" in subject
-    assert "Alice Doe" in html
-    assert "http://localhost:8501/" in html
 
 
 @patch("email_service.send_alert_email", return_value=(True, "ok"))
@@ -70,13 +51,6 @@ def test_send_password_reset_code_email_shows_code(_configured: object, send: ob
     assert "AB23K7NP" in html
     assert "2 minutes" in html
     assert "réinitialisation" in subject.lower() or "code" in subject.lower()
-
-
-@patch("email_service.email_configured", return_value=False)
-def test_send_welcome_email_requires_configuration(_configured: object):
-    ok, message = send_welcome_email("a@b.com", "A", "http://x/", locale="fr")
-    assert ok is False
-    assert message
 
 
 def test_email_configured_accepts_gmail_smtp(monkeypatch):

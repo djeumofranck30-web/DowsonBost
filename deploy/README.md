@@ -64,6 +64,10 @@ Remplissez au minimum `APP_DOMAIN`, `API_DOMAIN`, `APP_BASE_URL`,
 IA / moteurs d'emploi (reprenez les valeurs de vos anciens secrets Streamlit).
 Inutile de définir `DATABASE_URL` : docker-compose la construit tout seul.
 
+Renseignez aussi les réglages e-mail : chaque nouveau candidat reçoit un code pour
+confirmer son adresse. Si l'envoi échoue, personne ne peut s'inscrire. Sans aucun
+réglage e-mail, les comptes s'ouvrent sans confirmation.
+
 ## 4. Copier les données depuis Supabase (une seule fois)
 
 ```bash
@@ -135,6 +139,10 @@ nano .env
 Collez l'adresse Neon dans `DATABASE_URL`, puis remplissez `APP_DOMAIN`,
 `API_DOMAIN`, `APP_BASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` et
 vos clés IA / moteurs d'emploi.
+
+Renseignez aussi les réglages e-mail : chaque nouveau candidat reçoit un code pour
+confirmer son adresse. Si l'envoi échoue, personne ne peut s'inscrire. Sans aucun
+réglage e-mail, les comptes s'ouvrent sans confirmation.
 
 ### N3. Copier les anciennes données (une seule fois)
 

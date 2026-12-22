@@ -1,0 +1,77 @@
+"""Limit on refused logins.
+
+Kept in memory: the API runs as a single process, and an attack must not wake
+or fill the database.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import math
+import threading
+import time
+
+from fastapi import HTTPException, Request, status
+
+from constants import (
+    LOGIN_MAX_FAILURES_PER_ACCOUNT,
+    LOGIN_MAX_FAILURES_PER_IP,
+    LOGIN_WINDOW_SECONDS,
+)
+from i18n import t
+
+_lock = threading.Lock()
+_failures: dict[str, list[float]] = {}
+
+
+def client_ip(request: Request) -> str:
+    """Address of the visitor. Behind Caddy, the last X-Forwarded-For entry is the one it wrote."""
+    peer = request.client.host if request.client else ""
+    try:
+        behind_proxy = ipaddress.ip_address(peer).is_private
+    except ValueError:
+        behind_proxy = False
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    return forwarded if behind_proxy and forwarded else peer
+
+
+class LoginAttempt:
+    """Counted as refused from the start, so parallel guesses cannot slip through."""
+
+    def __init__(self, request: Request, email: str, area: str = "user") -> None:
+        ip = client_ip(request)
+        account = f"{area}:{ip}:{email.strip().lower()}"
+        limits = {account: LOGIN_MAX_FAILURES_PER_ACCOUNT, ip: LOGIN_MAX_FAILURES_PER_IP}
+        self._account, self._ip, self._at = account, ip, time.monotonic()
+        with _lock:
+            for key in [k for k, times in _failures.items() if self._expired(times[-1])]:
+                del _failures[key]
+            for key, limit in limits.items():
+                recent = [at for at in _failures.get(key, []) if not self._expired(at)]
+                if len(recent) >= limit:
+                    wait = LOGIN_WINDOW_SECONDS - (self._at - recent[0])
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
+                    )
+            for key in limits:
+                recent = [at for at in _failures.get(key, []) if not self._expired(at)]
+                _failures[key] = [*recent, self._at]
+
+    def _expired(self, at: float) -> bool:
+        return self._at - at >= LOGIN_WINDOW_SECONDS
+
+    def accepted(self) -> None:
+        """Logged in: forget this account's failures and this attempt."""
+        with _lock:
+            _failures.pop(self._account, None)
+            left = [at for at in _failures.get(self._ip, []) if at != self._at]
+            if left:
+                _failures[self._ip] = left
+            else:
+                _failures.pop(self._ip, None)
+
+
+def reset_login_attempts() -> None:
+    with _lock:
+        _failures.clear()

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
+import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 
 export function LoginPage() {
@@ -11,6 +12,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const notice = (location.state as { notice?: string } | null)?.notice;
 
@@ -24,10 +26,19 @@ export function LoginPage() {
       await login(email.trim(), password);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Connexion impossible.");
+      if (needsEmailCode(err)) setCodeNotice(err.message);
+      else setError(err instanceof Error ? err.message : "Connexion impossible.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (codeNotice) {
+    return (
+      <AuthLayout title="Confirmez votre e-mail">
+        <ConfirmEmail email={email.trim()} password={password} notice={codeNotice} />
+      </AuthLayout>
+    );
   }
 
   return (

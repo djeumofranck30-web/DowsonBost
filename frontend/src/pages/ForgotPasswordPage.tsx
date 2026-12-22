@@ -13,12 +13,11 @@ type Step = "identity" | "code" | "password";
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const resetToken = params.get("reset_token") ?? "";
+  const [resetToken, setResetToken] = useState(params.get("reset_token") ?? "");
   const [step, setStep] = useState<Step>(resetToken ? "password" : "identity");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [code, setCode] = useState("");
-  const [userId, setUserId] = useState<number | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -52,11 +51,11 @@ export function ForgotPasswordPage() {
   const verifyCode = (event: FormEvent) => {
     event.preventDefault();
     run(async () => {
-      const res = await post<{ message: string; user_id: number }>("/auth/password-reset/verify", {
+      const res = await post<{ message: string; reset_token: string }>("/auth/password-reset/verify", {
         email: email.trim(),
         code: code.trim(),
       });
-      setUserId(res.user_id);
+      setResetToken(res.reset_token);
       setInfo(res.message);
       setStep("password");
     });
@@ -69,15 +68,10 @@ export function ForgotPasswordPage() {
       return;
     }
     run(async () => {
-      const res = resetToken
-        ? await post<{ message: string }>("/auth/password-reset/confirm", {
-            token: resetToken,
-            new_password: password,
-          })
-        : await post<{ message: string }>("/auth/password-reset/complete", {
-            user_id: userId,
-            new_password: password,
-          });
+      const res = await post<{ message: string }>("/auth/password-reset/confirm", {
+        token: resetToken,
+        new_password: password,
+      });
       navigate("/connexion", { replace: true, state: { notice: res.message } });
     });
   };
