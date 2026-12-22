@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { get, patch } from "../api/client";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
 import { FollowupPanel } from "../components/FollowupPanel";
+import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
@@ -52,6 +53,7 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
 
 function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
   const [following, setFollowing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const link = entry.job.apply_url || entry.job.url;
   return (
     <article className="app-row">
@@ -82,9 +84,13 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
               Voir l'offre
             </a>
           ) : null}
+          <button type="button" className="link-button" aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
+            {preparing ? "Masquer l'entretien" : "Préparer l'entretien"}
+          </button>
           <NotesEditor entry={entry} />
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
+        {preparing ? <InterviewPanel resultId={entry.result_id} /> : null}
       </div>
       <div className="app-side">
         <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />

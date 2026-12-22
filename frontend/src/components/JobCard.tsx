@@ -3,6 +3,7 @@ import { useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { ApplyPanel } from "./ApplyPanel";
+import { InterviewPanel } from "./InterviewPanel";
 import { StatusSelect } from "./StatusSelect";
 import { Alert, Button } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
@@ -98,6 +99,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
       ) : null}
       {data.job.recruiter_email ? <p className="muted small">Recruteur : {data.job.recruiter_email}</p> : null}
       <ApplyPanel result={data} />
+      <InterviewPanel resultId={resultId} />
     </div>
   );
 }

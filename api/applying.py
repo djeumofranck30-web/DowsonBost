@@ -29,6 +29,7 @@ from persistence import (
     record_application,
     record_followup,
     save_generated_documents,
+    save_interview_prep,
     save_result_recruiter_email,
 )
 from services.application import (
@@ -38,7 +39,9 @@ from services.application import (
     stored_recruiter_email,
     submit_application_automatically,
 )
+from services.interview_prep import write_interview_prep
 from services.llm import call_llm
+from services.llm_usage import bind_usage_user_id
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 
 router = APIRouter(tags=["applying"])
@@ -62,6 +65,7 @@ def _with_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
 def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, dict[str, Any]]:
     """Stored offer, CV text used for its analysis, and the candidate profile."""
     user_id = int(user["id"])
+    bind_usage_user_id(user_id)  # tokens are counted for this candidate
     result = get_analysis_result(user_id, int(result_id))
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
@@ -117,6 +121,36 @@ def generate_documents(
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Génération impossible : {exc}") from exc
     save_generated_documents(int(user["id"]), int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
     return {"cover_letter_text": letter, "adapted_cv_text": adapted}
+
+
+class InterviewRequest(BaseModel):
+    regenerate: bool = False
+
+
+@router.post("/results/{result_id}/interview")
+def prepare_interview(
+    result_id: int,
+    body: InterviewRequest,
+    user: dict[str, Any] = Depends(current_user),
+) -> dict[str, Any]:
+    """Likely interview questions with answers from the CV; the AI writes them once."""
+    result, cv_text, profile = _load(user, result_id)
+    if result.get("interview_prep") and not body.regenerate:
+        return result["interview_prep"]
+    try:
+        prep = write_interview_prep(
+            cv_text,
+            dict(result.get("job") or {}),
+            dict(result.get("match") or {}),
+            profile,
+            llm_call=call_llm,
+            previous=result.get("interview_prep"),
+        )
+    except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
+        logger.warning("Interview preparation failed for result %s: %s", result_id, exc)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Préparation impossible : {exc}") from exc
+    save_interview_prep(int(user["id"]), int(result_id), prep)
+    return prep
 
 
 class DocumentPdfRequest(BaseModel):
