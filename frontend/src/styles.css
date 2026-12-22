@@ -80,7 +80,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .table th, .table td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid var(--border); }
 .table th { font-size: .8rem; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
 
-.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+/* The dark column is painted on the whole page height, below the menu itself. */
+.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; background: linear-gradient(#161a2e, #161a2e) left / 240px 100% no-repeat; }
 .sidebar { background: #161a2e; color: #d8dbea; padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .sidebar .menu-toggle { display: none; gap: .4rem; }
 .brand { font-weight: 800; font-size: 1.2rem; color: #fff; padding: 0 .75rem; }
@@ -107,7 +108,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .privacy ul { margin: 0 0 .5rem; padding-left: 1.2rem; }
 
 @media (max-width: 760px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; background: none; }
   .shell { grid-template-rows: auto 1fr; }
   .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; height: auto; max-height: 100vh; padding: .6rem .75rem; z-index: 1; }
   .sidebar .menu-toggle { display: flex; }

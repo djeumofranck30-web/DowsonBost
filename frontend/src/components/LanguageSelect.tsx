@@ -7,14 +7,14 @@ export function LanguageSelect() {
   const queryClient = useQueryClient();
   const language = useLanguage();
 
-  function change(next: Language) {
-    setLanguage(next);
+  async function change(next: Language) {
+    await setLanguage(next);
     // Lists whose labels come translated from the server.
     queryClient.invalidateQueries({ queryKey: ["meta"] });
   }
 
   return (
-    <Select aria-label="Langue / Language" value={language} onChange={(e) => change(e.target.value as Language)}>
+    <Select aria-label="Langue / Language" value={language} onChange={(e) => void change(e.target.value as Language)}>
       {LANGUAGES.map(({ value, label }) => (
         <option key={value} value={value}>
           {label}

@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
-import { rich, setLanguage, t } from "./i18n";
+import { getLanguage, LANGUAGES, rich, setLanguage, t } from "./i18n";
 import en from "./locales/en.json";
 import { mockApi } from "./test/utils";
 
@@ -23,8 +23,8 @@ const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
   .map((file) => ({ file, code: readFileSync(join("src", file), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "") }));
 const literals = new Set(sources.flatMap(({ code }) => [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1])));
 
-afterEach(() => {
-  setLanguage("fr");
+afterEach(async () => {
+  await setLanguage("fr");
   vi.unstubAllGlobals();
 });
 
@@ -37,9 +37,13 @@ it("has an English text for every interface text, and no leftover", () => {
   expect(Object.keys(en).filter((text) => !literals.has(text) && !FROM_SERVER.includes(text))).toEqual([]);
 });
 
-it("keeps the same {parts} in both languages", () => {
-  const parts = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
-  expect(Object.entries(en).filter(([fr, english]) => String(parts(fr)) !== String(parts(english)))).toEqual([]);
+it.each(LANGUAGES.map(({ value }) => value).filter((value) => value !== "fr"))("is complete in %s", (language) => {
+  const read = (path: string): Record<string, string> => JSON.parse(readFileSync(`src/locales/${path}.json`, "utf8"));
+  const translated = read(language);
+  const parts = (text: string) => String([...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort());
+  expect(Object.keys(translated).sort()).toEqual(Object.keys(en).sort());
+  expect(Object.entries(translated).filter(([fr, text]) => !text.trim() || parts(fr) !== parts(text))).toEqual([]);
+  expect(read(`countries/${language}`)["Suede"]).toBeTruthy();
 });
 
 it("leaves no French text outside t()", () => {
@@ -54,13 +58,22 @@ it("leaves no French text outside t()", () => {
   expect(untranslated).toEqual([]);
 });
 
-it("fills in the parts of a sentence", () => {
+it("fills in the parts of a sentence", async () => {
   expect(t("{count} offres", { count: 3 })).toBe("3 offres");
-  setLanguage("en");
+  await setLanguage("en");
   expect(t("{count} offres", { count: 3 })).toBe("3 jobs");
+  await setLanguage("de");
+  expect(t("{count} offres", { count: 3 })).toBe("3 Stellen");
+  expect(t("Allemagne")).toBe("Deutschland");
+  await setLanguage("en");
   expect(t("Texte du serveur")).toBe("Texte du serveur");
   render(<p>{rich("Adresse : {address}", { address: <b>Paris</b> })}</p>);
   expect(screen.getByText("Paris").parentElement).toHaveTextContent("Address: Paris");
+});
+
+it("falls back to French when the saved language is unknown", () => {
+  localStorage.setItem("dowsonbost.lang", "xx");
+  expect(getLanguage()).toBe("fr");
 });
 
 it("switches the page to English without losing what was typed, and remembers it", async () => {
@@ -77,7 +90,7 @@ it("switches the page to English without losing what was typed, and remembers it
   await userEvent.type(screen.getByLabelText("E-mail"), "jane@example.com");
   await userEvent.selectOptions(screen.getByLabelText("Langue / Language"), "en");
 
-  expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   expect(screen.getByLabelText("E-mail")).toHaveValue("jane@example.com");
   expect(document.documentElement.lang).toBe("en");
   expect(localStorage.getItem("dowsonbost.lang")).toBe("en");

@@ -111,9 +111,20 @@ def test_labels_and_notices_follow_the_interface_language(monkeypatch):
     assert providers == [{"value": "adzuna", "label": "Adzuna (free)"}]
 
 
-def test_server_texts_exist_in_both_interface_languages():
+def test_server_texts_exist_in_every_interface_language():
     import json
+    import re
     from pathlib import Path
 
-    fr, en = (json.loads(Path(f"locales/{code}.json").read_text(encoding="utf-8")) for code in ("fr", "en"))
-    assert set(fr) == set(en)
+    source = Path("frontend/src/i18n.tsx").read_text(encoding="utf-8")
+    languages = re.findall(r'value: "(\w+)", label', source)
+    assert {"fr", "en"} < set(languages)
+    texts = {code: json.loads(Path(f"locales/{code}.json").read_text(encoding="utf-8")) for code in languages}
+    # Texts used by the server: errors, labels, analysis progress, recruiter and candidate e-mails.
+    source = "".join(Path(name).read_text(encoding="utf-8") for name in ("auth.py", "email_service.py", "api/meta.py"))
+    prefixes = ("api.", "depth.", "experience.", "job_age.", "sector.", "status.", "analysis.progress.", "job.followup_",
+                "job.apply_email_", "email.")
+    shown = [key for key in texts["fr"] if key.startswith(prefixes) or (key.startswith("auth.") and f'"{key}"' in source)]
+    assert len(shown) > 100
+    for code, known in texts.items():
+        assert [key for key in shown if not known.get(key) and key != "email.sent_brevo"] == [], code

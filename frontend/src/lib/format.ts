@@ -4,7 +4,7 @@ export function formatDate(value: string | null | undefined, withTime = true): s
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(getLanguage() === "en" ? "en-GB" : "fr-FR", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+  return date.toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 
 export function scoreTone(score: number): "high" | "mid" | "low" {

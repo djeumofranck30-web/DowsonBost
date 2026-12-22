@@ -1,28 +1,50 @@
 import { Fragment, useSyncExternalStore, type ReactNode } from "react";
-import countries from "./locales/countries.en.json";
-import en from "./locales/en.json";
 
 /**
- * Interface texts are written in French in the code; `locales/en.json` maps each one to English.
+ * Interface texts are written in French in the code; `locales/<language>.json` translates each one.
+ * To add a language: its two files in `locales/` and a line in `LANGUAGES`.
  * The choice is kept in the browser, so that it also applies before signing in.
  * It is separate from `preferred_language`, the language of the letters and e-mails.
  */
-export type Language = "fr" | "en";
-
-export const LANGUAGES: Array<{ value: Language; label: string }> = [
+export const LANGUAGES = [
   { value: "fr", label: "Français" },
   { value: "en", label: "English" },
-];
+  { value: "es", label: "Español" },
+  { value: "de", label: "Deutsch" },
+  { value: "it", label: "Italiano" },
+  { value: "pt", label: "Português" },
+] as const;
+
+export type Language = (typeof LANGUAGES)[number]["value"];
 
 const STORAGE_KEY = "dowsonbost.lang";
-const ENGLISH: Record<string, string> = { ...countries, ...en };
 const listeners = new Set<() => void>();
+let texts: Record<string, string> = {};
 
 export function getLanguage(): Language {
-  return localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "fr";
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return LANGUAGES.find(({ value }) => value === saved)?.value ?? "fr";
 }
 
-export function setLanguage(language: Language): void {
+/** Downloads the texts of one language only. */
+async function fetchTexts(language: Language): Promise<Record<string, string>> {
+  if (language === "fr") return {};
+  const [countries, interfaceTexts] = await Promise.all([
+    import(`./locales/countries/${language}.json`),
+    import(`./locales/${language}.json`),
+  ]);
+  return { ...countries.default, ...interfaceTexts.default };
+}
+
+/** To call before the first drawing. */
+export async function loadLanguage(): Promise<void> {
+  const language = getLanguage();
+  document.documentElement.lang = language;
+  texts = await fetchTexts(language);
+}
+
+export async function setLanguage(language: Language): Promise<void> {
+  texts = await fetchTexts(language);
   localStorage.setItem(STORAGE_KEY, language);
   document.documentElement.lang = language;
   listeners.forEach((listener) => listener());
@@ -43,7 +65,7 @@ export function useLanguage(): Language {
 /** Marks a French text defined outside a component; it is translated later with `t`. */
 export const msg = (text: string) => text;
 
-const translate = (text: string) => (getLanguage() === "en" ? (ENGLISH[text] ?? text) : text);
+const translate = (text: string) => (getLanguage() === "fr" ? text : (texts[text] ?? text));
 
 /** French text in the current language, with its `{name}` parts filled in. */
 export function t(text: string, values: Record<string, string | number> = {}): string {
