@@ -623,9 +623,10 @@ def search_jobs_for_profile(
                 limit=career_limit,
             )
 
+        matching = 0
         if board_provider:
             for phase_name, queries in phases:
-                if _profile_match_count(merged, profile) >= enough:
+                if matching >= enough:
                     break
                 phase_pct = {
                     SEARCH_PHASE_TITLE: 28,
@@ -642,10 +643,10 @@ def search_jobs_for_profile(
                     ),
                 )
                 for q_try in queries:
-                    if _profile_match_count(merged, profile) >= enough:
+                    if matching >= enough:
                         break
                     for search_country in countries:
-                        if _profile_match_count(merged, profile) >= enough:
+                        if matching >= enough:
                             break
                         country_locations = country_locations_map.get(search_country) or [""]
                         result = _search_jobs_at_country_locations(
@@ -667,6 +668,7 @@ def search_jobs_for_profile(
                         )
                         if batch:
                             merged = merge_job_lists([merged, batch])
+                            matching = _profile_match_count(merged, profile)
                             query_used = result.get("query_used") or q_try or query_used
                             providers_used.extend(result.get("providers_used") or [])
                             strategies.append(f"{phase_name}:{q_try}")

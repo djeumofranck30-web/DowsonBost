@@ -206,7 +206,7 @@ def test_pipeline_passes_min_keep_and_refresh_key() -> None:
     assert "min_keep=0" in app_src
     assert "def _profile_match_count(" in app_src
     assert "def _keep_jobs_within_profile_age(" in app_src
-    assert "_profile_match_count(merged, profile) >= enough" in app_src
+    assert "matching = _profile_match_count(merged, profile)" in app_src
     assert "pipeline.filter_backfill" in app_src
     worker = (ROOT / "services/analysis_worker.py").read_text(encoding="utf-8")
     assert "search_refresh_key=str(job_id)" in worker

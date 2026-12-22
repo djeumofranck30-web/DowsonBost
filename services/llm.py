@@ -8,12 +8,14 @@ from __future__ import annotations
 from services.runtime import cache_data, cache_resource, session_state
 import base64
 import contextlib
+import contextvars
+import functools
 import hashlib
 import json
 import os
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Any
 import requests
 from config import (
@@ -25,6 +27,7 @@ from config import (
 from constants import (
     ATS_MATCH_MAX_TOKENS,
     GROQ_RATE_LIMIT_RETRY_SEC,
+    LLM_HEDGE_DELAY_SEC,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
     PARALLEL_MATCH_NUMBERED_KEY_MAX,
@@ -177,18 +180,6 @@ def collect_parallel_llm_slots(
             slots.append(pair)
 
     return slots
-
-
-def _first_llm_slot_per_provider() -> list[tuple[str, str]]:
-    """One live key per backend — used to race analysis calls (CV, plan)."""
-    seen: set[str] = set()
-    unique: list[tuple[str, str]] = []
-    for provider, key in collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER):
-        if provider in seen:
-            continue
-        seen.add(provider)
-        unique.append((provider, key))
-    return unique
 
 
 def _remember_llm_provider(provider: str) -> None:
@@ -352,17 +343,6 @@ def configured_llm_backends() -> dict[str, bool]:
         "gemini": bool(get_provider_api_keys("gemini")),
         "openai": bool(get_provider_api_keys("openai")),
     }
-
-
-def prefers_groq_batching() -> bool:
-    """Whether to use Groq-optimized batch matching."""
-    if session_state().get("groq_quota_exhausted"):
-        return False
-    active = session_state().get("llm_backend_active")
-    if active:
-        return active == "groq"
-    chain = get_llm_provider_chain()
-    return bool(chain and chain[0] == "groq")
 
 
 def get_llm_provider_chain() -> list[str]:
@@ -1362,68 +1342,107 @@ def _append_llm_switch_notice(from_provider: str, to_provider: str, reason: str)
         pass
 
 
+def _slots_one_provider_after_another(slots: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """First key of each provider, then second keys: a provider out of quota is skipped fast."""
+    rank: dict[str, int] = {}
+    keyed: list[tuple[int, int, tuple[str, str]]] = []
+    for position, slot in enumerate(slots):
+        nth = rank.get(slot[0], 0)
+        rank[slot[0]] = nth + 1
+        keyed.append((nth, position, slot))
+    return [slot for _nth, _position, slot in sorted(keyed)]
+
+
 def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) -> str:
-    """Race every configured key (all Gemini + Groq + OpenAI) and keep the first reply."""
+    """Ask one configured key; use the next one only on failure or when it is slow.
+
+    Every key asked is billed for the whole prompt, so the same question is not
+    sent to all of them at once. A key that has not answered after
+    ``LLM_HEDGE_DELAY_SEC`` gets a backup, and the first reply wins.
+    """
     from services.llm_errors import public_llm_error
 
-    race_slots = collect_parallel_llm_slots()
-    if not race_slots:
+    all_slots = _slots_one_provider_after_another(collect_parallel_llm_slots())
+    if not all_slots:
         raise RuntimeError(
             "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY, GEMINI_API_KEY ou OPENAI_API_KEY."
         )
 
     errors: list[str] = []
 
-    def _race(slots: list[tuple[str, str]]) -> str | None:
-        with ThreadPoolExecutor(max_workers=max(1, len(slots))) as executor:
-            futures = {
-                executor.submit(
+    def _first_reply(slots: list[tuple[str, str]]) -> str | None:
+        waiting = list(slots)
+        running: dict[Any, str] = {}
+        executor = ThreadPoolExecutor(max_workers=max(1, len(slots)))
+
+        def _start_next() -> None:
+            if not waiting:
+                return
+            provider, key = waiting.pop(0)
+            # copy_context: token usage stays attached to the candidate.
+            future = executor.submit(
+                contextvars.copy_context().run,
+                functools.partial(
                     call_llm_direct,
                     provider,
                     system_prompt,
                     user_prompt,
                     api_key=key,
                     max_tokens=max_tokens,
-                ): provider
-                for provider, key in slots
-            }
-            for future in as_completed(futures):
-                provider = futures[future]
-                try:
-                    result = future.result()
-                except GroqRateLimitError:
-                    try:
-                        session_state().groq_quota_exhausted = True
-                    except Exception:  # noqa: BLE001
-                        pass
-                    errors.append("Groq : quota / rate limit")
-                    try:
-                        from services.admin_events import record_llm_quota
+                ),
+            )
+            running[future] = provider
 
-                        record_llm_quota(provider="groq", reason="quota / rate limit")
-                    except Exception:  # noqa: BLE001
-                        pass
+        try:
+            _start_next()
+            while running:
+                done, _pending = wait(
+                    running,
+                    timeout=LLM_HEDGE_DELAY_SEC if waiting else None,
+                    return_when=FIRST_COMPLETED,
+                )
+                if not done:
+                    _start_next()
                     continue
-                except Exception as exc:  # noqa: BLE001
-                    errors.append(f"{provider} : {str(exc)[:120]}")
-                    continue
-                if result:
-                    _remember_llm_provider(provider)
-                    return result
-        return None
+                for future in done:
+                    provider = running.pop(future)
+                    try:
+                        result = future.result()
+                    except GroqRateLimitError:
+                        try:
+                            session_state().groq_quota_exhausted = True
+                        except Exception:  # noqa: BLE001
+                            pass
+                        errors.append("Groq : quota / rate limit")
+                        try:
+                            from services.admin_events import record_llm_quota
 
-    result = _race(race_slots)
+                            record_llm_quota(provider="groq", reason="quota / rate limit")
+                        except Exception:  # noqa: BLE001
+                            pass
+                    except Exception as exc:  # noqa: BLE001
+                        errors.append(f"{provider} : {str(exc)[:120]}")
+                    else:
+                        if result:
+                            _remember_llm_provider(provider)
+                            return result
+                    _start_next()
+            return None
+        finally:
+            # Do not wait for a slower key once a reply is in.
+            executor.shutdown(wait=False, cancel_futures=True)
+
+    result = _first_reply(all_slots)
     if result:
         return result
 
     joined = " ".join(errors).lower()
     if any(marker in joined for marker in ("429", "resource_exhausted", "quota", "rate limit")):
-        gemini_slots = [(provider, key) for provider, key in race_slots if provider == "gemini"]
+        gemini_slots = [(provider, key) for provider, key in all_slots if provider == "gemini"]
         if gemini_slots:
             time.sleep(1.2)
-            result = _race(gemini_slots)
+            result = _first_reply(gemini_slots)
             if result:
                 return result
 
     raise RuntimeError(public_llm_error("\n".join(errors[:4]) or "Aucun moteur IA disponible"))
-

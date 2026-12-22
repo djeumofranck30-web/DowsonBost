@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import select
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any, Iterator
@@ -19,6 +21,14 @@ _configured = False
 _config_key: tuple[str, ...] | None = None
 _pg_local = threading.local()
 _sqlite_local = threading.local()
+
+# DATABASE_POOL_MODE=pool: open connections shared by all threads. They are
+# closed after a short idle time so a serverless database (Neon) can sleep.
+_POOL_MAX_IDLE_CONNECTIONS = 10
+_POOL_IDLE_SECONDS = 60.0
+_pool_lock = threading.Lock()
+_pool_idle: list[tuple[Any, float]] = []
+_pool_reaper: threading.Thread | None = None
 
 
 class DatabaseConfigError(ValueError):
@@ -112,7 +122,11 @@ def normalize_database_url(url: str, password_override: str = "") -> str:
 
 
 def database_pool_mode() -> str:
-    """``session`` keeps TCP connections (persistent EU host); ``transaction`` closes them."""
+    """How PostgreSQL connections are reused.
+
+    ``session`` keeps one per thread (database on the same server), ``pool`` shares
+    them and closes the idle ones (Neon), ``transaction`` closes after each use.
+    """
     return os.getenv("DATABASE_POOL_MODE", "").strip().lower()
 
 
@@ -140,6 +154,7 @@ def configure_database(url: str = "", password: str = "") -> str:
     config_key = (raw_url, raw_password, pool_mode)
     if _configured and _config_key == config_key:
         return _backend
+    _close_idle_pool()
 
     if raw_url.startswith(("postgres://", "postgresql://")):
         _database_url = apply_database_pool_mode(normalize_database_url(raw_url, raw_password))
@@ -169,6 +184,72 @@ def _close_postgres_connection() -> None:
     with suppress(Exception):
         conn.close()
     _pg_local.conn = None
+
+
+def _close_idle_pool(older_than: float | None = None) -> None:
+    """Close pooled connections released before ``older_than`` (all when None)."""
+    with _pool_lock:
+        expired = [item for item in _pool_idle if older_than is None or item[1] <= older_than]
+        _pool_idle[:] = [item for item in _pool_idle if item not in expired]
+    for conn, _released_at in expired:
+        with suppress(Exception):
+            conn.close()
+
+
+def _reap_idle_connections() -> None:
+    global _pool_reaper
+    while True:
+        with _pool_lock:
+            if not _pool_idle:
+                _pool_reaper = None
+                return
+            oldest = min(released_at for _conn, released_at in _pool_idle)
+        time.sleep(max(0.05, oldest + _POOL_IDLE_SECONDS - time.monotonic()))
+        _close_idle_pool(time.monotonic() - _POOL_IDLE_SECONDS)
+
+
+def _server_hung_up(conn: Any) -> bool:
+    """True when the server closed or wrote to an idle connection (no round trip)."""
+    if getattr(conn, "closed", True):
+        return True
+    try:
+        poller = select.poll()
+        poller.register(conn.fileno(), select.POLLIN)
+        return bool(poller.poll(0))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _take_pooled_connection() -> Any | None:
+    while True:
+        with _pool_lock:
+            if not _pool_idle:
+                return None
+            conn, released_at = _pool_idle.pop()
+        if time.monotonic() - released_at < _POOL_IDLE_SECONDS and not _server_hung_up(conn):
+            return conn
+        with suppress(Exception):
+            conn.close()
+
+
+def _release_pooled_connection() -> None:
+    """Hand this thread's connection back once its transaction is committed."""
+    global _pool_reaper
+    conn = getattr(_pg_local, "conn", None)
+    _pg_local.conn = None
+    if conn is None or getattr(conn, "closed", True):
+        return
+    with _pool_lock:
+        if len(_pool_idle) < _POOL_MAX_IDLE_CONNECTIONS:
+            _pool_idle.append((conn, time.monotonic()))
+            if _pool_reaper is None:
+                _pool_reaper = threading.Thread(
+                    target=_reap_idle_connections, name="pg-pool-reaper", daemon=True
+                )
+                _pool_reaper.start()
+            return
+    with suppress(Exception):
+        conn.close()
 
 
 def _close_sqlite_connection() -> None:
@@ -272,14 +353,17 @@ _PG_CONNECTION_ERROR_MARKERS = (
 def uses_transaction_pooler(url: str = "") -> bool:
     """True when each connection must be closed after use.
 
-    That is PgBouncer transaction mode on port 6543, or ``DATABASE_POOL_MODE=transaction``
-    (Neon: closing idle connections lets the database scale to zero). Session
-    pooler and direct connections on 5432 otherwise reuse the TCP connection.
+    That is PgBouncer transaction mode on port 6543, or ``DATABASE_POOL_MODE=transaction``.
+    Session pooler and direct connections on 5432 otherwise reuse the TCP connection.
     """
     if database_pool_mode() == "transaction":
         return True
     parsed = urlparse(url or _database_url)
     return int(parsed.port or 5432) == 6543
+
+
+def uses_connection_pool() -> bool:
+    return database_pool_mode() == "pool" and not uses_transaction_pooler(_database_url)
 
 
 def is_postgres_connection_error(exc: BaseException) -> bool:
@@ -416,6 +500,11 @@ def _acquire_postgres_connection(row_factory: Any) -> Any:
         return existing
     if existing is not None:
         _close_postgres_connection()
+    if uses_connection_pool():
+        pooled = _take_pooled_connection()
+        if pooled is not None:
+            _pg_local.conn = pooled
+            return pooled
 
     conninfo = postgres_conninfo(_database_url)
     client_kwargs = postgres_client_connect_kwargs()
@@ -496,10 +585,11 @@ def connect() -> Iterator[Any]:
             raise
         finally:
             _pg_local.depth = max(0, int(getattr(_pg_local, "depth", 0) or 0) - 1)
-            if int(getattr(_pg_local, "depth", 0) or 0) == 0 and uses_transaction_pooler(
-                _database_url
-            ):
-                _close_postgres_connection()
+            if int(getattr(_pg_local, "depth", 0) or 0) == 0:
+                if uses_transaction_pooler(_database_url):
+                    _close_postgres_connection()
+                elif uses_connection_pool():
+                    _release_pooled_connection()
     else:
         SQLITE_PATH.parent.mkdir(parents=True, exist_ok=True)
         path = str(SQLITE_PATH)

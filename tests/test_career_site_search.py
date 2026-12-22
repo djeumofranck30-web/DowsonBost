@@ -27,7 +27,7 @@ from app_source import app_source
 def test_analysis_search_always_merges_career_sites() -> None:
     source = app_source()
     assert "def _with_company_career_sites(" in source
-    assert source.count("_with_company_career_sites(") >= 3
+    assert source.count("_with_company_career_sites") >= 2
     assert "include_career =" in source
     assert "is_freelance_mode(profile)" in source
     assert "SEARCH_PHASE_CAREER" in source

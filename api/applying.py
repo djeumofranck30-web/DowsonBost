@@ -32,6 +32,7 @@ from services.application import (
     submit_application_automatically,
 )
 from services.llm import call_llm
+from services.match_details import MatchDetailsUnavailable, ensure_match_details
 
 router = APIRouter(tags=["applying"])
 logger = get_logger(__name__)
@@ -41,6 +42,14 @@ class DocumentsRequest(BaseModel):
     cover_letter_text: str | None = None
     adapted_cv_text: str | None = None
     regenerate: bool = False
+
+
+def _with_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
+    """Letter and CV follow the full ATS report; write it now if nobody opened the offer."""
+    try:
+        return ensure_match_details(user_id, result)
+    except MatchDetailsUnavailable:
+        return result  # the documents can still be written from the scores
 
 
 def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, dict[str, Any]]:
@@ -78,10 +87,12 @@ def generate_documents(
 ) -> dict[str, str]:
     """Cover letter (or freelance proposal) and adapted CV for one offer, saved on the offer."""
     result, cv_text, profile = _load(user, result_id)
-    job = dict(result.get("job") or {})
-    match = dict(result.get("match") or {})
     letter = None if body.regenerate else (body.cover_letter_text or result.get("cover_letter_text"))
     adapted = None if body.regenerate else (body.adapted_cv_text or result.get("adapted_cv_text"))
+    if not letter or not adapted:
+        result = _with_details(int(user["id"]), result)
+    job = dict(result.get("job") or {})
+    match = dict(result.get("match") or {})
     try:
         if is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission":
             letter = letter or generate_freelance_proposal(cv_text, job, profile)
@@ -110,10 +121,12 @@ def apply_automatically(
     """Send the application by e-mail to the recruiter, then record it."""
     user_id = int(user["id"])
     result, cv_text, profile = _load(user, result_id)
-    job = dict(result.get("job") or {})
-    match = dict(result.get("match") or {})
     letter = body.cover_letter_text or result.get("cover_letter_text")
     adapted = body.adapted_cv_text or result.get("adapted_cv_text")
+    if not letter or not adapted:
+        result = _with_details(user_id, result)
+    job = dict(result.get("job") or {})
+    match = dict(result.get("match") or {})
     try:
         if not letter and (is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission"):
             letter = generate_freelance_proposal(cv_text, job, profile)

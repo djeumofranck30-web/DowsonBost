@@ -10,8 +10,6 @@ MAX_OCR_PAGES = 5
 CACHE_TTL_SECONDS = 86_400  # 24 h
 TOP_MATCHING_JOBS = 60
 MATCHING_CANDIDATE_POOL = 60
-GROQ_MATCH_BATCH_SIZE = 1
-GROQ_INTER_CALL_DELAY_SEC = 0.25
 GROQ_RATE_LIMIT_RETRY_SEC = 3.0
 PARALLEL_MATCH_MAX_WORKERS = 12
 PARALLEL_MATCH_KEYS_PER_PROVIDER = 8
@@ -21,6 +19,18 @@ SEARCH_PROVIDER_MAX_WORKERS = 10
 GEMINI_MODELS_CACHE_TTL_SEC = 3600
 CV_MATCH_TEXT_LIMIT_WITH_PROFILE = 4500
 ATS_MATCH_MAX_TOKENS = 3500
+# Scoring sends several offers per AI call: the instructions and the CV, the
+# longest part of the prompt, are then paid once for the group.
+MATCH_BATCH_MAX_OFFERS = 6
+MATCH_BATCH_MAX_CHARS = 14_000
+MATCH_BATCH_ATTEMPTS = 3
+MATCH_JOB_DESCRIPTION_LIMIT = 5000
+# Output cap, not a cost. The margin covers models that think before answering.
+MATCH_SCORE_BASE_TOKENS = 2000
+MATCH_SCORE_TOKENS_PER_OFFER = 260
+# A second AI key is only asked when the first one is this slow.
+LLM_HEDGE_DELAY_SEC = 15.0
+AI_CACHE_DAYS = 30
 
 ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "complet", "etendu")
 ANALYSIS_DEPTH_POOL = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}

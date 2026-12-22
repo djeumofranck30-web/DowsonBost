@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -542,7 +543,9 @@ def _job_matches_international_geo(
     return any(token and token in blob for token in tokens)
 
 
+@lru_cache(maxsize=2048)
 def normalize_text(value: str) -> str:
+    """Lowercase, accent-free text. Cached: each offer is normalized by every filter."""
     text = unicodedata.normalize("NFKD", value or "")
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     return re.sub(r"\s+", " ", text.strip().lower())

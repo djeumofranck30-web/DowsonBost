@@ -158,6 +158,8 @@ export interface MatchPreview {
   analyse_competences?: unknown;
   analyse_experiences?: unknown;
   mots_cles_manquants?: unknown;
+  /** Scores only: the full report is written on demand. */
+  details_pending?: boolean;
   [key: string]: unknown;
 }
 

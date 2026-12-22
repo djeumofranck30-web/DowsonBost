@@ -175,7 +175,8 @@ laisser la base dormir :
 - l'API **réveille le worker** dès qu'une analyse est demandée, au lieu que le
   worker interroge la base toutes les 2 secondes (vérification de secours
   toutes les 15 minutes) ;
-- les connexions sont **fermées après usage** (`DATABASE_POOL_MODE=transaction`) ;
+- les connexions sont réutilisées puis **fermées après 1 minute sans activité**
+  (`DATABASE_POOL_MODE=pool`) ;
 - la recherche planifiée passe **toutes les heures**
   (`SCHEDULED_SEARCH_INTERVAL_MINUTES`) ;
 - la sauvegarde locale a lieu une fois par jour.

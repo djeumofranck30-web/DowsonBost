@@ -608,7 +608,8 @@ def smartrecruiters_companies(
 
 
 def _alias_in_text(folded_text: str, alias: str) -> bool:
-    if not alias:
+    # Substring test first: the regex runs for thousands of aliases per offer.
+    if not alias or alias not in folded_text:
         return False
     if alias == folded_text:
         return True

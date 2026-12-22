@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from auth import authenticate_user, register_user
 from persistence import get_analysis, init_persistence_tables
+from database import connect
 from services.analysis_queue import (
     claim_next_analysis_job,
     enqueue_analysis_job,
@@ -68,9 +69,10 @@ def test_enqueue_then_claim_oldest_ticket(sqlite_db):
     assert job_id
     stored = get_analysis_job(job_id, 1)
     assert stored["status"] == "queued"
-    assert stored["pdf_blob"] == b"%PDF-fake"
+    assert "pdf_blob" not in stored  # polled every 2 s: the file stays in the database
     claimed = claim_next_analysis_job()
     assert claimed is not None
+    assert claimed["pdf_blob"] == b"%PDF-fake"
     assert int(claimed["id"]) == job_id
     assert claimed["status"] == "running"
     assert claim_next_analysis_job() is None
@@ -159,7 +161,9 @@ def test_worker_saves_completed_analysis(sqlite_db):
     job = get_latest_analysis_job(1)
     assert job["status"] == "completed"
     assert job["analysis_id"]
-    assert job.get("pdf_blob") in (None, b"")
+    with connect() as conn:
+        row = conn.execute("SELECT pdf_blob FROM analysis_jobs WHERE id = ?", (job["id"],)).fetchone()
+    assert row["pdf_blob"] is None
     stored = get_analysis(1, int(job["analysis_id"]))
     assert stored is not None
     assert stored["results"][0]["match"]["score_correspondance"] == 88

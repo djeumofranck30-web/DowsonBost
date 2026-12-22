@@ -96,30 +96,64 @@ def test_slots_use_all_gemini_groq_and_openai_together(monkeypatch) -> None:
     assert len(slots) == 8
 
 
-def test_call_llm_races_configured_providers(monkeypatch) -> None:
+def test_call_llm_asks_a_single_key_when_it_answers(monkeypatch) -> None:
+    """Each key asked is billed for the full prompt: no race between keys."""
     import services.llm as app_mod
 
-    monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))
-    monkeypatch.setenv("GROQ_API_KEY", _gsk("1"))
-    monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
-    monkeypatch.delenv("GROQ_API_KEYS", raising=False)
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("OPENAI_API_KEYS", raising=False)
-    for index in range(2, 9):
-        monkeypatch.delenv(f"GEMINI_API_KEY_{index}", raising=False)
-        monkeypatch.delenv(f"GROQ_API_KEY_{index}", raising=False)
-        monkeypatch.delenv(f"OPENAI_API_KEY_{index}", raising=False)
-
+    slots = [("gemini", "g1"), ("gemini", "g2"), ("groq", "q1"), ("openai", "o1")]
+    monkeypatch.setattr(app_mod, "collect_parallel_llm_slots", lambda: slots)
     seen: list[str] = []
 
-    def fake_direct(provider, *_args, **_kwargs):
-        seen.append(provider)
-        return f"ok-{provider}"
+    def fake_direct(_provider, *_args, api_key, **_kwargs):
+        seen.append(api_key)
+        return "ok"
 
     monkeypatch.setattr(app_mod, "call_llm_direct", fake_direct)
-    result = app_mod.call_llm("sys", "user")
-    assert set(seen) == {"gemini", "groq"}
-    assert result.startswith("ok-")
+    assert app_mod.call_llm("sys", "user") == "ok"
+    assert seen == ["g1"]
+
+
+def test_call_llm_moves_to_another_provider_after_a_failure(monkeypatch) -> None:
+    import services.llm as app_mod
+
+    slots = [("gemini", "g1"), ("gemini", "g2"), ("groq", "q1"), ("openai", "o1")]
+    monkeypatch.setattr(app_mod, "collect_parallel_llm_slots", lambda: slots)
+    seen: list[str] = []
+
+    def fake_direct(_provider, *_args, api_key, **_kwargs):
+        seen.append(api_key)
+        if api_key != "o1":
+            raise RuntimeError("HTTP 500")
+        return "ok"
+
+    monkeypatch.setattr(app_mod, "call_llm_direct", fake_direct)
+    assert app_mod.call_llm("sys", "user") == "ok"
+    assert seen == ["g1", "q1", "o1"]
+
+
+def test_call_llm_does_not_wait_for_a_stuck_key(monkeypatch) -> None:
+    import threading
+    import time
+
+    import services.llm as app_mod
+
+    release = threading.Event()
+    monkeypatch.setattr(app_mod, "collect_parallel_llm_slots", lambda: [("gemini", "slow"), ("groq", "fast")])
+    monkeypatch.setattr(app_mod, "LLM_HEDGE_DELAY_SEC", 0.05)
+
+    def fake_direct(_provider, *_args, api_key, **_kwargs):
+        if api_key == "slow":
+            release.wait(10)
+            return "slow"
+        return "fast"
+
+    monkeypatch.setattr(app_mod, "call_llm_direct", fake_direct)
+    started = time.monotonic()
+    try:
+        assert app_mod.call_llm("sys", "user") == "fast"
+        assert time.monotonic() - started < 5
+    finally:
+        release.set()
 
 
 def test_gemini_reuses_cached_working_model(monkeypatch) -> None:
@@ -158,17 +192,6 @@ def test_locale_keys_for_parallel_matching_exist() -> None:
         assert "analysis.parallel_keys" in data
         assert "analysis.parallel_keys_hint" in data
         assert "job.document_fallback" in data
-
-
-def test_call_llm_races_every_key_not_sequential_chain() -> None:
-    import inspect
-
-    import services.llm as app_mod
-
-    src = inspect.getsource(app_mod.call_llm)
-    assert "collect_parallel_llm_slots()" in src
-    assert "_first_llm_slot_per_provider" not in src
-    assert "get_llm_provider_chain()" not in src
 
 
 def test_call_llm_backend_uses_numbered_groq_key(monkeypatch) -> None:
