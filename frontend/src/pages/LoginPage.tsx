@@ -66,6 +66,7 @@ export function LoginPage() {
         <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
         <Link to="/inscription">Créer un compte</Link>
         <Link to="/confidentialite">Vos données</Link>
+        <Link to="/mentions-legales">Mentions légales</Link>
       </div>
     </AuthLayout>
   );

@@ -69,7 +69,8 @@ confirmer son adresse. Si l'envoi échoue, personne ne peut s'inscrire. Sans auc
 réglage e-mail, les comptes s'ouvrent sans confirmation.
 
 Remplissez enfin `PRIVACY_OPERATOR_NAME` et `PRIVACY_CONTACT_EMAIL` : ils sont affichés
-aux candidats sur la page `/confidentialite`.
+aux candidats sur la page `/confidentialite`. `LEGAL_ADDRESS`, `LEGAL_PHONE` et `LEGAL_HOST`
+complètent la page `/mentions-legales`, obligatoire : une ligne vide n'y apparaît pas.
 
 ## 4. Copier les données depuis Supabase (une seule fois)
 

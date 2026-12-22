@@ -19,6 +19,7 @@ export function PrivacyPage() {
       {data ? <PrivacyText facts={data} /> : null}
       <div className="auth-links">
         <Link to={user ? "/profil" : "/connexion"}>{user ? "Retour à mon profil" : "Retour à la connexion"}</Link>
+        <Link to="/mentions-legales">Mentions légales</Link>
       </div>
     </AuthLayout>
   );

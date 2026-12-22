@@ -111,6 +111,18 @@ def privacy_facts() -> dict[str, Any]:
     }
 
 
+@router.get("/meta/legal")
+def legal_notice() -> dict[str, str]:
+    """Publisher and host shown on the legal notice page. Empty values are not displayed."""
+    return {
+        "operator_name": get_secret("PRIVACY_OPERATOR_NAME"),
+        "contact_email": get_secret("PRIVACY_CONTACT_EMAIL"),
+        "address": get_secret("LEGAL_ADDRESS"),
+        "phone": get_secret("LEGAL_PHONE"),
+        "host": get_secret("LEGAL_HOST"),
+    }
+
+
 @router.get("/geo/fr/regions")
 def france_regions() -> list[dict[str, Any]]:
     return [

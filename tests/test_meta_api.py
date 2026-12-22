@@ -86,3 +86,11 @@ def test_options_list_languages_and_requests_follow_the_language_header(sqlite_d
     )
     assert fr.status_code == en.status_code == 401
     assert fr.json()["detail"] != en.json()["detail"]
+
+
+def test_legal_notice_comes_from_the_server_settings(monkeypatch):
+    monkeypatch.setenv("LEGAL_PHONE", "01 02 03 04 05")
+    monkeypatch.delenv("LEGAL_ADDRESS", raising=False)
+    body = _client().get("/meta/legal").json()
+    assert body["phone"] == "01 02 03 04 05"
+    assert body["address"] == ""
