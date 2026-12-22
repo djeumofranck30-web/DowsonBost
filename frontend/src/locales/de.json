@@ -378,5 +378,16 @@
   "Comtés": "Countys",
   "En file d'attente": "In der Warteschlange",
   "Démarrage…": "Wird gestartet…",
-  "Relancé après interruption": "Nach einer Unterbrechung neu gestartet"
+  "Relancé après interruption": "Nach einer Unterbrechung neu gestartet",
+  "Choisissez…": "Bitte wählen…",
+  "Changer": "Ändern",
+  "Options avancées": "Erweiterte Optionen",
+  "Compétences (facultatif)": "Kenntnisse (optional)",
+  "Séparées par des virgules.": "Durch Kommas getrennt.",
+  "Votre CV, pour préremplir la suite (facultatif)": "Ihr Lebenslauf, um die nächsten Schritte vorab auszufüllen (optional)",
+  "PDF ou Word. Il est lu par une intelligence artificielle et n'est pas enregistré à cette étape.": "PDF oder Word. Er wird von einer künstlichen Intelligenz gelesen und in diesem Schritt nicht gespeichert.",
+  "Lecture de votre CV… Vous pouvez continuer.": "Ihr Lebenslauf wird gelesen… Sie können weitermachen.",
+  "Votre CV est lu : vérifiez le poste, l'expérience et les compétences.": "Ihr Lebenslauf wurde gelesen: Prüfen Sie Stelle, Erfahrung und Kenntnisse.",
+  "Votre CV n'a pas pu être lu automatiquement. Remplissez les champs, il servira quand même à l'analyse.": "Ihr Lebenslauf konnte nicht automatisch gelesen werden. Füllen Sie die Felder aus; für die Analyse wird er trotzdem verwendet.",
+  "Fichier refusé : choisissez un PDF ou un fichier Word .docx de 10 Mo maximum.": "Datei abgelehnt: Wählen Sie eine PDF- oder Word-Datei (.docx) mit höchstens 10 MB."
 }
