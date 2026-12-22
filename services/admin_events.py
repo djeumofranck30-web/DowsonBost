@@ -36,6 +36,7 @@ KIND_LABELS: dict[str, str] = {
     "llm.quota": "Limite IA",
     "llm.switch": "Bascule IA",
     "search.quota": "Limite recherche",
+    "search.board_down": "Site carrière injoignable",
     "apply.sent": "Candidature envoyée",
     "apply.failed": "Candidature en échec",
     "support.message": "Message support",
@@ -59,6 +60,7 @@ KIND_GROUPS: dict[str, tuple[str, ...]] = {
         "llm.quota",
         "llm.switch",
         "search.quota",
+        "search.board_down",
     ),
     "candidatures": ("apply.sent", "apply.failed"),
     "support": ("support.message",),
@@ -743,6 +745,19 @@ def record_search_quota(*, detail: str = "") -> None:
         "search.quota",
         title="Limite SerpAPI",
         message=detail or "Quota SerpAPI atteint — la recherche continue sur les moteurs gratuits.",
+        severity=SEVERITY_WARNING,
+        source="search",
+    )
+
+
+def record_board_down(*, company: str, address: str, status: int) -> None:
+    record_admin_event(
+        "search.board_down",
+        title=f"Site carrière injoignable · {company}",
+        message=(
+            f"L'adresse des offres de {company} n'existe plus (erreur {status}). "
+            f"Corrigez ou retirez cette entreprise dans company_boards.py. {address}"
+        ),
         severity=SEVERITY_WARNING,
         source="search",
     )

@@ -12,7 +12,7 @@ def _rows(*items: tuple[object, ...]) -> CountryRows:
 
 COUNTRY_EMPLOYER_ROWS: dict[str, CountryRows] = {
     "Canada": _rows(
-        ("Shopify", "", "shopify.com", "careers.shopify.com", "shopify", "", ""),
+        ("Shopify", "", "shopify.com", "careers.shopify.com", "", "", ""),
         ("Royal Bank of Canada", "rbc|rbc royal bank", "rbc.com", "jobs.rbc.com", "", "", ""),
         ("TD Bank", "td canada trust|toronto dominion", "td.com", "jobs.td.com", "", "", ""),
         ("Scotiabank", "bank of nova scotia|scotia bank", "scotiabank.com", "jobs.scotiabank.com", "", "", ""),
@@ -63,7 +63,7 @@ COUNTRY_EMPLOYER_ROWS: dict[str, CountryRows] = {
         ("Kruger", "kruger inc", "kruger.com", "kruger.com", "", "", ""),
         ("Dollarama", "", "dollarama.com", "dollarama.com", "", "", ""),
         ("Aritzia", "", "aritzia.com", "aritzia.com", "", "", ""),
-        ("Lululemon", "lululemon athletica", "lululemon.com", "careers.lululemon.com", "lululemon", "", ""),
+        ("Lululemon", "lululemon athletica", "lululemon.com", "careers.lululemon.com", "", "", ""),
         ("Canada Goose", "", "canadagoose.com", "canadagoose.com", "", "", ""),
         ("Roots", "roots canada", "roots.com", "roots.com", "", "", ""),
         ("Tim Hortons", "timhortons", "timhortons.com", "timhortons.com", "", "", ""),
@@ -219,14 +219,14 @@ COUNTRY_EMPLOYER_ROWS: dict[str, CountryRows] = {
         ("Unilever", "", "unilever.com", "careers.unilever.com", "", "", ""),
         ("Shell Netherlands", "shell nederland|shell", "shell.com", "jobs.shell.com", "", "", ""),
         ("KLM", "klm royal dutch airlines", "klm.com", "careers.klm.com", "", "", ""),
-        ("Booking.com", "booking", "booking.com", "careers.booking.com", "bookingcom", "", ""),
+        ("Booking.com", "booking", "booking.com", "careers.booking.com", "", "", ""),
     ),
     "Suede": _rows(
         ("Volvo Group", "volvo", "volvogroup.com", "www.volvogroup.com", "", "", ""),
         ("Ericsson", "", "ericsson.com", "www.ericsson.com", "", "", ""),
         ("IKEA", "", "ikea.com", "www.ikea.com", "", "", ""),
         ("H&M", "hennes and mauritz|hm", "hm.com", "career.hm.com", "", "", ""),
-        ("Spotify", "", "spotify.com", "www.lifeatspotify.com", "spotify", "", ""),
+        ("Spotify", "", "spotify.com", "www.lifeatspotify.com", "", "", ""),
         ("Atlas Copco", "", "atlascopco.com", "www.atlascopco.com", "", "", ""),
         ("Electrolux", "", "electroluxgroup.com", "www.electroluxgroup.com", "", "", ""),
         ("Skanska", "", "skanska.com", "www.skanska.com", "", "", ""),
