@@ -143,6 +143,13 @@ export interface FranceGeo {
   all_cities: boolean;
 }
 
+/** What the server read in a CV during sign-up; empty when unknown. */
+export interface CvPrefill {
+  target_job_title: string;
+  experience_level: string;
+  skills_text: string;
+}
+
 export interface AnalysisOptions {
   providers: Option[];
   default_provider: string;

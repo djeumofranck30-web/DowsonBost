@@ -60,8 +60,11 @@ export function SearchFields({ value, onChange, children }: Props) {
           </Select>
         </Field>
         <Field label={t("Expérience")}>
-          <Select value={value.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
-            {(options?.experience_levels ?? [{ value: value.experience_level, label: value.experience_level }]).map((o) => (
+          <Select required value={value.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
+            {value.experience_level ? null : <option value="">{t("Choisissez…")}</option>}
+            {(options?.experience_levels ?? [{ value: value.experience_level, label: value.experience_level }])
+              .filter((o) => o.value)
+              .map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>

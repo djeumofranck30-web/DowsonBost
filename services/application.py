@@ -5,7 +5,8 @@ from __future__ import annotations
 import html
 import json
 import re
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import threading
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Any, Callable, TypedDict
 from urllib.parse import urlparse
 
@@ -301,13 +302,38 @@ def resolve_apply_email(
     )
 
 
+def _run_until_stopped(
+    task: Callable[[Any], None],
+    items: list[Any],
+    max_workers: int,
+    stop: threading.Event | None,
+) -> None:
+    """Run ``task`` on every item in parallel; return early once ``stop`` is set."""
+    if not items:
+        return
+    executor = ThreadPoolExecutor(max_workers=min(max(1, int(max_workers)), len(items)))
+    try:
+        running = {executor.submit(task, item) for item in items}
+        while running and not (stop and stop.is_set()):
+            running = wait(
+                running, timeout=0.2 if stop else None, return_when=FIRST_COMPLETED
+            ).not_done
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 def prefetch_recruiter_emails(
     jobs: list[dict[str, Any]],
     *,
     max_workers: int = RECRUITER_PREFETCH_MAX_WORKERS,
+    stop: threading.Event | None = None,
 ) -> list[dict[str, Any]]:
-    """Resolve recruiter addresses during analysis and stamp them on each offer."""
-    from services.hunter import attach_inferred_company_url
+    """Resolve recruiter addresses during analysis and stamp them on each offer.
+
+    Once ``stop`` is set, the offers left are returned without address: it is
+    looked up again when the candidate applies.
+    """
+    from services.hunter import attach_inferred_company_url, find_recruiter_email
 
     stamped = [dict(job or {}) for job in jobs]
     if not stamped:
@@ -323,78 +349,45 @@ def prefetch_recruiter_emails(
         else:
             remaining.append(index)
 
-    def _fetch_page(index: int) -> tuple[int, str | None]:
-        job = stamped[index]
+    # Addresses found, kept apart: a task still running after ``stop`` must not
+    # change offers that were already handed over.
+    from_pages: dict[int, str] = {}
+    from_hunter: dict[int, str | None] = {}
+
+    def _fetch_page(index: int) -> None:
         try:
             email = extract_apply_email_from_pages(
-                job,
+                dict(stamped[index]),
                 timeout=RECRUITER_PREFETCH_PAGE_TIMEOUT_SEC,
                 skip_job_boards=True,
             )
         except Exception:  # noqa: BLE001 — one listing must not fail the analysis
-            email = None
-        return index, email
+            return
+        if email:
+            from_pages[index] = email
 
-    if remaining:
-        workers = min(max(1, int(max_workers)), len(remaining))
-        page_hits: dict[int, str] = {}
-        if workers == 1:
-            for index in remaining:
-                idx, email = _fetch_page(index)
-                if email:
-                    page_hits[idx] = email
-        else:
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                futures = [executor.submit(_fetch_page, index) for index in remaining]
-                for future in as_completed(futures):
-                    try:
-                        idx, email = future.result()
-                    except Exception:  # noqa: BLE001
-                        continue
-                    if email:
-                        page_hits[idx] = email
-        still_need: list[int] = []
-        for index in remaining:
-            email = page_hits.get(index)
-            if email:
-                _stamp_recruiter_email(stamped[index], email, "page")
-            else:
-                still_need.append(index)
-        remaining = still_need
+    _run_until_stopped(_fetch_page, remaining, max_workers, stop)
+    for index, email in list(from_pages.items()):
+        _stamp_recruiter_email(stamped[index], email, "page")
+    if stop and stop.is_set():
+        return stamped
 
     groups: dict[str, list[int]] = {}
     for index in remaining:
-        groups.setdefault(recruiter_lookup_key(stamped[index]), []).append(index)
+        if not stored_recruiter_email(stamped[index]):
+            groups.setdefault(recruiter_lookup_key(stamped[index]), []).append(index)
 
-    def _fetch_hunter(indices: list[int]) -> tuple[list[int], str | None]:
-        from services.hunter import find_recruiter_email
-
+    def _fetch_hunter(indices: list[int]) -> None:
         try:
-            email = find_recruiter_email(stamped[indices[0]])
+            email = find_recruiter_email(dict(stamped[indices[0]]))
         except Exception:  # noqa: BLE001
             email = None
-        return indices, email
+        for index in indices:
+            from_hunter[index] = email
 
-    if groups:
-        group_items = list(groups.values())
-        workers = min(max(1, int(max_workers)), len(group_items))
-        if workers == 1:
-            hunter_rows = [_fetch_hunter(indices) for indices in group_items]
-        else:
-            hunter_rows = []
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                futures = [
-                    executor.submit(_fetch_hunter, indices) for indices in group_items
-                ]
-                for future in as_completed(futures):
-                    try:
-                        hunter_rows.append(future.result())
-                    except Exception:  # noqa: BLE001
-                        continue
-        for indices, email in hunter_rows:
-            source = "hunter" if email else "hunter"
-            for index in indices:
-                _stamp_recruiter_email(stamped[index], email, source)
+    _run_until_stopped(_fetch_hunter, list(groups.values()), max_workers, stop)
+    for index, email in list(from_hunter.items()):
+        _stamp_recruiter_email(stamped[index], email, "hunter")
     return stamped
 
 
@@ -402,10 +395,11 @@ def prefetch_recruiter_emails_for_results(
     results: list[dict[str, Any]],
     *,
     max_workers: int = RECRUITER_PREFETCH_MAX_WORKERS,
+    stop: threading.Event | None = None,
 ) -> list[dict[str, Any]]:
     """Stamp recruiter e-mails onto analysis result job payloads."""
     jobs = [dict(entry.get("job") or {}) for entry in results]
-    stamped = prefetch_recruiter_emails(jobs, max_workers=max_workers)
+    stamped = prefetch_recruiter_emails(jobs, max_workers=max_workers, stop=stop)
     prepared: list[dict[str, Any]] = []
     for entry, job in zip(results, stamped, strict=False):
         item = dict(entry)

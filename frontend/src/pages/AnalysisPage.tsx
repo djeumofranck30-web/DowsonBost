@@ -4,7 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError, get, post } from "../api/client";
 import type { ActiveCv, AnalysisJob, AnalysisOptions } from "../api/types";
 import { Alert, Button, Card, Field, Select } from "../components/ui";
+import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
+import { keepPendingCv, pendingCvFor } from "../lib/pendingCv";
 import { t } from "../i18n";
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -46,7 +48,9 @@ export function AnalysisPage() {
   const maxPdfMb = options.data?.max_pdf_mb ?? 10;
 
   const [source, setSource] = useState<"upload" | "current">("upload");
-  const [file, setFile] = useState<File | null>(null);
+  const { user } = useAuth();
+  // Chosen during sign-up: no need to look for the file again.
+  const [file, setFile] = useState<File | null>(() => pendingCvFor(user?.email ?? ""));
   const [provider, setProvider] = useState("");
   const [depth, setDepth] = useState("standard");
   const [formError, setFormError] = useState("");
@@ -84,6 +88,7 @@ export function AnalysisPage() {
       });
     },
     onSuccess: (res) => {
+      keepPendingCv("", null);
       if (res.job_id) setLaunchedId(res.job_id);
       queryClient.invalidateQueries({ queryKey: ["analysis-job", "latest"] });
     },
@@ -156,35 +161,47 @@ export function AnalysisPage() {
 
             {source === "upload" ? (
               <Field label={t("CV (PDF ou Word)")} hint={t("Fichier .pdf ou .docx, {size} Mo maximum", { size: maxPdfMb })}>
-                <input
-                  className="input"
-                  type="file"
-                  accept=".pdf,.docx"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                />
+                {file ? (
+                  <span className="row">
+                    <span>{file.name}</span>
+                    <button type="button" className="link-button" onClick={() => setFile(null)}>
+                      {t("Changer")}
+                    </button>
+                  </span>
+                ) : (
+                  <input
+                    className="input"
+                    type="file"
+                    accept=".pdf,.docx"
+                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  />
+                )}
               </Field>
             ) : null}
 
-            <div className="grid-2">
-              <Field label={t("Moteurs de recherche")}>
-                <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
-                  {(options.data?.providers ?? []).map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t("Profondeur")}>
-                <Select value={depth} onChange={(e) => setDepth(e.target.value)}>
-                  {(options.data?.depths ?? []).map((d) => (
-                    <option key={d.value} value={d.value}>
-                      {d.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
+            <details className="advanced">
+              <summary>{t("Options avancées")}</summary>
+              <div className="grid-2">
+                <Field label={t("Moteurs de recherche")}>
+                  <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
+                    {(options.data?.providers ?? []).map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label={t("Profondeur")}>
+                  <Select value={depth} onChange={(e) => setDepth(e.target.value)}>
+                    {(options.data?.depths ?? []).map((d) => (
+                      <option key={d.value} value={d.value}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+            </details>
 
             <Alert>{formError || launchError}</Alert>
             <div>

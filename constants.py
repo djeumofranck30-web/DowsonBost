@@ -16,6 +16,13 @@ PARALLEL_MATCH_KEYS_PER_PROVIDER = 8
 PARALLEL_MATCH_NUMBERED_KEY_MAX = 8
 SEARCH_LOCATION_MAX_WORKERS = 4
 SEARCH_PROVIDER_MAX_WORKERS = 10
+# Once a query has offers, how long it waits for the engines still running. Their
+# offers are picked up later in the search.
+SEARCH_ENGINE_PATIENCE_SEC = 6.0
+# Wait for these slow engines at the end, only when offers are still missing.
+SEARCH_LATE_ENGINES_WAIT_SEC = 45.0
+# Recruiter addresses are looked up while the AI scores; extra wait after the last score.
+RECRUITER_EMAILS_EXTRA_WAIT_SEC = 5.0
 GEMINI_MODELS_CACHE_TTL_SEC = 3600
 CV_MATCH_TEXT_LIMIT_WITH_PROFILE = 4500
 ATS_MATCH_MAX_TOKENS = 3500
@@ -74,6 +81,12 @@ EMAIL_CONFIRM_CODE_TTL_SECONDS = 1800
 LOGIN_WINDOW_SECONDS = 900
 LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
+# CV read during sign-up, before any account exists: each reading is a paid AI call.
+CV_PREFILL_WINDOW_SECONDS = 3600
+CV_PREFILL_MAX_PER_IP = 5
+CV_PREFILL_MAX_TOTAL = 60
+CV_PREFILL_MAX_PAGES = 5
+CV_PREFILL_MAX_SKILLS = 15
 ANALYSIS_JOB_POLL_SECONDS = 1
 ANALYSIS_JOB_STALE_SECONDS = 45 * 60
 ANALYSIS_JOB_MAX_PDF_BYTES = 10 * 1024 * 1024

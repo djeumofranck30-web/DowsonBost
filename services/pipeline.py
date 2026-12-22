@@ -8,8 +8,9 @@ from __future__ import annotations
 import contextvars
 import json
 import re
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
+from typing import Any, Callable
 from job_filters import (
     SEARCH_PHASE_BONUS,
     apply_strict_job_filters,
@@ -38,6 +39,7 @@ from constants import (
     MATCHING_CANDIDATE_POOL,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
+    RECRUITER_EMAILS_EXTRA_WAIT_SEC,
     TOP_MATCHING_JOBS,
 )
 from persistence import HANDLED_STATUSES, SeenOffers
@@ -144,8 +146,12 @@ def build_matching_results(
     target_job_title: str = "",
     user_profile: dict[str, Any] | None = None,
     progress: ProgressReporter | None = None,
+    on_candidates: Callable[[list[dict[str, Any]]], None] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """AI-match candidates from a wide online search and keep only the requested best offers."""
+    """AI-match candidates from a wide online search and keep only the requested best offers.
+
+    ``on_candidates`` receives the offers about to be scored.
+    """
     try:
         from services.llm_usage import bind_usage_user_id
 
@@ -164,6 +170,9 @@ def build_matching_results(
         cv_profile=cv_profile,
         user_profile=user_profile,
     )
+
+    if on_candidates:
+        on_candidates(candidates)
 
     user_id = (user_profile or {}).get("id")
     keys = [match_cache_key(cv_text, job, target_job_title, user_profile) for job in candidates]
@@ -278,6 +287,47 @@ def matching_display_limit(analysis: dict[str, Any] | None) -> int:
     if top > 0:
         return top
     return int(TOP_MATCHING_JOBS)
+
+
+class RecruiterEmailLookup:
+    """Recruiter addresses, looked up while the AI scores the same offers."""
+
+    def __init__(self, displayed: int) -> None:
+        self._displayed = displayed
+        self._stop = threading.Event()
+        self._executor = ThreadPoolExecutor(max_workers=1)
+        self._offers: list[dict[str, Any]] = []
+        self._future: Any = None
+
+    def start(self, candidates: list[dict[str, Any]]) -> None:
+        # Each lookup costs Hunter credits: start early only when every offer
+        # being scored will be displayed.
+        if len(candidates) <= self._displayed:
+            self._offers = list(candidates)
+            self._submit([{"job": job} for job in candidates])
+
+    def _submit(self, entries: list[dict[str, Any]]) -> None:
+        self._future = self._executor.submit(
+            contextvars.copy_context().run,
+            lambda: prefetch_recruiter_emails_for_results(entries, stop=self._stop),
+        )
+
+    def finish(self, results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The results with the addresses found; the rest are looked up when applying."""
+        if self._future is None:
+            self._offers = [entry["job"] for entry in results]
+            self._submit(results)
+        wait([self._future], timeout=RECRUITER_EMAILS_EXTRA_WAIT_SEC)
+        self._stop.set()
+        found = {
+            id(offer): entry["job"]
+            for offer, entry in zip(self._offers, self._future.result(), strict=True)
+        }
+        return [{**entry, "job": found.get(id(entry["job"]), entry["job"])} for entry in results]
+
+    def close(self) -> None:
+        self._stop.set()
+        self._executor.shutdown(wait=False, cancel_futures=True)
 
 
 def cap_results_to_requested_best(
@@ -593,21 +643,26 @@ def run_cv_analysis_pipeline(
             }
         )
 
-    results, partial_matches = build_matching_results(
-        jobs,
-        cv_text,
-        keywords,
-        top_n=top_n,
-        pool_size=pool_size,
-        cv_profile=criteria,
-        target_job_title=target_title,
-        user_profile=user_profile,
-        progress=progress,
-    )
-    results = cap_results_to_requested_best(results, top_n=top_n)
+    emails = RecruiterEmailLookup(displayed=top_n)
+    try:
+        results, partial_matches = build_matching_results(
+            jobs,
+            cv_text,
+            keywords,
+            top_n=top_n,
+            pool_size=pool_size,
+            cv_profile=criteria,
+            target_job_title=target_title,
+            user_profile=user_profile,
+            progress=progress,
+            on_candidates=emails.start,
+        )
+        results = cap_results_to_requested_best(results, top_n=top_n)
 
-    _report_progress(progress, 96, t("analysis.progress.recruiter_emails"))
-    results = prefetch_recruiter_emails_for_results(results)
+        _report_progress(progress, 96, t("analysis.progress.recruiter_emails"))
+        results = emails.finish(results)
+    finally:
+        emails.close()
     prepared_emails = sum(
         1 for entry in results if stored_recruiter_email(entry.get("job") or {})
     )
