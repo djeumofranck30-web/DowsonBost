@@ -81,7 +81,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         </li>
         <li>Réponses de l'intelligence artificielle gardées pour éviter de refaire un calcul : {facts.ai_cache_days} jours.</li>
         <li>Compte, CV actuel et messages : jusqu'à la suppression du compte.</li>
-        <li>Journal technique : il n'est pas effacé automatiquement, même après la suppression du compte. Vous pouvez demander son effacement.</li>
+        <li>Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.</li>
         <li>Copies de sauvegarde : {facts.backup_days} jours de plus.</li>
       </ul>
 

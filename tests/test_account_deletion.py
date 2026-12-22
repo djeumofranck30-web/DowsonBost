@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from auth import (
     authenticate_user,
     create_password_reset_token,
@@ -149,8 +151,18 @@ def test_delete_user_account_removes_all_personal_data(sqlite_db):
     assert list_analyses(user_id)
     assert list_user_applications(user_id)
 
+    # A refused login is only linked to the account by its e-mail.
+    assert not authenticate_user("Jane@example.com", "mauvais-mot-de-passe")[0]
+    before = list_admin_events(limit=200)
+    assert any(item["user_email"] == "jane@example.com" for item in before)
+
     ok, msg = delete_user_account(user_id)
     assert ok, msg
+
+    log = list_admin_events(limit=200)
+    assert len(log) == len(before)
+    assert "jane" not in json.dumps(log, ensure_ascii=False).lower()
+    assert any(item["user_name"] == "Compte supprimé" for item in log)
 
     assert get_user_by_id(user_id) is None
     ok_login, login_msg, logged_in = authenticate_user("jane@example.com", "Secret123!")
@@ -172,12 +184,6 @@ def test_delete_user_account_removes_all_personal_data(sqlite_db):
     assert _count_for_user("analysis_jobs", user_id) == 0
     assert list_analyses(user_id) == []
     assert list_user_applications(user_id) == []
-    leftover = [
-        item for item in list_admin_events(limit=200)
-        if item.get("user_email") == "jane@example.com"
-    ]
-    assert leftover
-    assert all(item.get("user_id") is None for item in leftover)
 
     ok_again, msg_again = register_user(
         "Jane Doe",
