@@ -18,8 +18,9 @@ os.environ.setdefault("DATABASE_URL", "")
 @pytest.fixture(autouse=True)
 def _reset_serpapi_quota_breaker():
     """Keep the SerpAPI circuit breaker from leaking between tests."""
-    from job_providers import reset_serpapi_quota_state
+    from job_providers import clear_board_cache, reset_serpapi_quota_state
 
+    clear_board_cache()
     reset_serpapi_quota_state()
     yield
     reset_serpapi_quota_state()

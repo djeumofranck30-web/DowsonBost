@@ -8,7 +8,9 @@ from __future__ import annotations
 from services.runtime import cache_data
 
 import json
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import threading
+import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, as_completed, wait
 from typing import Any, Callable
 import requests
 from job_filters import (
@@ -43,6 +45,8 @@ from config import (
 )
 from constants import (
     CACHE_TTL_SECONDS,
+    SEARCH_ENGINE_PATIENCE_SEC,
+    SEARCH_LATE_ENGINES_WAIT_SEC,
     SEARCH_LOCATION_MAX_WORKERS,
     SEARCH_PROVIDER_MAX_WORKERS,
 )
@@ -339,6 +343,48 @@ def search_jobs_with_fallback(
     }
 
 
+class LateEngines:
+    """Engines a query stopped waiting for. The search collects their offers when they come.
+
+    Without it, every query lasts as long as the slowest engine.
+    """
+
+    def __init__(self) -> None:
+        self.phase = ""
+        self._lock = threading.Lock()
+        self._running: dict[Future[Any], tuple[str, str]] = {}
+
+    def add(self, futures: dict[Future[Any], str]) -> None:
+        with self._lock:
+            for future, engine in futures.items():
+                self._running[future] = (engine, self.phase)
+
+    def busy(self) -> set[str]:
+        """Engines with so many late requests that one more would only wait behind them."""
+        with self._lock:
+            names = [engine for future, (engine, _p) in self._running.items() if not future.done()]
+        return {name for name in names if names.count(name) >= SEARCH_LOCATION_MAX_WORKERS}
+
+    def collect(self, timeout: float) -> list[tuple[str, str, list[dict[str, Any]]]] | None:
+        """(engine, phase, offers) that arrived, or None once nothing more can be expected."""
+        with self._lock:
+            futures = list(self._running)
+        done = wait(futures, timeout=max(0.0, timeout), return_when=FIRST_COMPLETED).done
+        if not done:
+            return None
+        batches = []
+        for future in done:
+            with self._lock:
+                engine, phase = self._running.pop(future)
+            try:
+                _engine, jobs = future.result()
+            except Exception:  # noqa: BLE001 — one engine must not fail the search
+                continue
+            if jobs:
+                batches.append((engine, phase, jobs))
+        return batches
+
+
 def _search_jobs_at_profile_location(
     provider: str,
     query: str,
@@ -348,6 +394,7 @@ def _search_jobs_at_profile_location(
     contract_type: str,
     alternate_queries: list[str] | None,
     max_age_days: int,
+    late: LateEngines | None = None,
 ) -> dict[str, Any]:
     """Run one provider search for a single profile zone."""
     if uses_provider_fusion(provider):
@@ -360,6 +407,7 @@ def _search_jobs_at_profile_location(
             alternate_queries,
             max_age_days=max_age_days,
             providers=selected_job_providers(provider),
+            late=late,
         )
     return search_jobs_with_fallback(
         provider,
@@ -382,6 +430,7 @@ def _search_jobs_at_country_locations(
     contract_type: str,
     alternate_queries: list[str] | None,
     max_age_days: int,
+    late: LateEngines | None = None,
 ) -> dict[str, Any]:
     """Run provider search for one country across its profile location hints."""
     merged: list[dict[str, Any]] = []
@@ -407,6 +456,7 @@ def _search_jobs_at_country_locations(
                     contract_type,
                     alternate_queries,
                     max_age_days,
+                    late,
                 )
                 for loc in location_iter
             ]
@@ -432,6 +482,7 @@ def _search_jobs_at_country_locations(
                 contract_type,
                 alternate_queries,
                 max_age_days,
+                late,
             )
             if result.get("jobs"):
                 merged = merge_job_lists([merged, result["jobs"]])
@@ -629,6 +680,23 @@ def search_jobs_for_profile(
             )
 
         matching = 0
+        late = LateEngines()
+
+        def _add_late_offers(max_wait: float) -> None:
+            """Offers of the engines that answered since; waits only while some are missing."""
+            nonlocal merged, matching
+            deadline = time.monotonic() + max_wait
+            while True:
+                remaining = deadline - time.monotonic() if matching < enough else 0.0
+                batches = late.collect(remaining)
+                if batches is None:
+                    return
+                for engine, phase, jobs in batches:
+                    kept = _keep_jobs_within_profile_age(jobs, max_age_days)
+                    merged = merge_job_lists([merged, tag_jobs_search_phase(kept, phase)])
+                    providers_used.append(engine)
+                matching = _profile_match_count(merged, profile)
+
         if board_provider:
             for phase_name, queries in phases:
                 if matching >= enough:
@@ -638,6 +706,7 @@ def search_jobs_for_profile(
                     SEARCH_PHASE_SIMILAR: 36,
                     SEARCH_PHASE_SKILLS: 42,
                 }.get(phase_name, 32)
+                late.phase = phase_name
                 _report_progress(
                     progress,
                     phase_pct,
@@ -663,6 +732,7 @@ def search_jobs_for_profile(
                             contract_type,
                             None,
                             max_age_days,
+                            late=late,
                         )
                         batch = tag_jobs_search_phase(
                             _keep_jobs_within_profile_age(
@@ -677,6 +747,8 @@ def search_jobs_for_profile(
                             query_used = result.get("query_used") or q_try or query_used
                             providers_used.extend(result.get("providers_used") or [])
                             strategies.append(f"{phase_name}:{q_try}")
+                        _add_late_offers(0)
+            _add_late_offers(SEARCH_LATE_ENGINES_WAIT_SEC)
     finally:
         site_executor.shutdown(wait=True)
 
@@ -772,8 +844,13 @@ def _search_all_providers_with_fallback(
     alternate_queries: list[str] | None = None,
     max_age_days: int = 0,
     providers: list[str] | None = None,
+    late: LateEngines | None = None,
 ) -> dict[str, Any]:
-    """Query the selected providers and merge unique results."""
+    """Query the selected providers and merge unique results.
+
+    With ``late``, engines still running shortly after the first offers are handed
+    over to it instead of being waited for.
+    """
     secrets = provider_secrets_from_getter(get_secret)
     available = configured_providers(secrets=secrets)
     allowed = set(available) | {JOB_PROVIDER_CAREER_SITES, JOB_PROVIDER_WTTJ}
@@ -820,18 +897,33 @@ def _search_all_providers_with_fallback(
                 return
             worker_count = min(SEARCH_PROVIDER_MAX_WORKERS, max(1, len(engines)))
             if worker_count > 1 and len(engines) > 1:
-                with ThreadPoolExecutor(max_workers=worker_count) as executor:
-                    futures = [
-                        executor.submit(_query_engine, engine) for engine in engines
-                    ]
-                    for future in as_completed(futures):
-                        try:
-                            engine, batch = future.result()
-                        except (RuntimeError, requests.RequestException):
-                            continue
-                        if batch:
-                            used.append(engine)
-                            merged = merge_job_lists([merged, batch])
+                executor = ThreadPoolExecutor(max_workers=worker_count)
+                try:
+                    running = {
+                        executor.submit(_query_engine, engine): engine for engine in engines
+                    }
+                    deadline = time.monotonic() + SEARCH_ENGINE_PATIENCE_SEC
+                    while running:
+                        timeout = (
+                            max(0.0, deadline - time.monotonic())
+                            if late is not None and merged
+                            else None
+                        )
+                        done = wait(running, timeout=timeout, return_when=FIRST_COMPLETED).done
+                        if not done:
+                            late.add(running)
+                            break
+                        for future in done:
+                            del running[future]
+                            try:
+                                engine, batch = future.result()
+                            except (RuntimeError, requests.RequestException):
+                                continue
+                            if batch:
+                                used.append(engine)
+                                merged = merge_job_lists([merged, batch])
+                finally:
+                    executor.shutdown(wait=late is None)
             else:
                 for engine in engines:
                     try:
@@ -846,6 +938,9 @@ def _search_all_providers_with_fallback(
         if serpapi_quota_exhausted():
             free = {JOB_PROVIDER_FRANCE_TRAVAIL} if has_official_france_travail(secrets) else set()
             engines = [key for key in engines if key in free or not provider_uses_serpapi(key)]
+        if late is not None:
+            busy = late.busy()
+            engines = [key for key in engines if key not in busy]
         _collect(engines)
         if merged:
             return {

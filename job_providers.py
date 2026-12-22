@@ -6,8 +6,9 @@ import html
 import ipaddress
 import re
 import threading
+import time
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from datetime import date
 from functools import lru_cache, partial
 from typing import Any, Callable
@@ -1256,6 +1257,11 @@ DIRECT_ATS_PER_BOARD = 8
 # Greenhouse and SmartRecruiters lists have no job text: one more request per offer.
 DIRECT_ATS_DETAILS_CAP = 60
 CAREER_GOOGLE_QUERY_CAP = 3
+CAREER_GOOGLE_RESULTS_PER_QUERY = 20
+# A board slower than this is left out of the search; its offers are kept for the next one.
+DIRECT_ATS_WAIT_SEC = 6.0
+DIRECT_ATS_DETAILS_WAIT_SEC = 5.0
+BOARD_CACHE_SEC = 30 * 60
 # Google ignores the words of a query after the 32nd.
 GOOGLE_QUERY_MAX_WORDS = 32
 
@@ -1510,7 +1516,7 @@ def _search_google_organic(
     country: str,
     api_key: str,
     *,
-    num: int = 20,
+    num: int = CAREER_GOOGLE_RESULTS_PER_QUERY,
 ) -> list[dict[str, Any]] | None:
     params = {
         "engine": "google",
@@ -1639,6 +1645,31 @@ def _report_board_down(company: str, url: str, status: int) -> None:
         record_board_down(company=company, address=url, status=status)
     except Exception:  # noqa: BLE001 — an alert must not break the search
         _logger.warning("Could not record the unreachable board of %s", company)
+
+
+_board_cache: dict[Any, tuple[float, Any]] = {}
+_board_cache_lock = threading.Lock()
+
+
+def clear_board_cache() -> None:
+    with _board_cache_lock:
+        _board_cache.clear()
+
+
+def _board_cached(key: Any, load: Callable[[], Any]) -> Any:
+    """``load()``, remembered for a while. Empty answers are not: the board may have failed."""
+    now = time.monotonic()
+    with _board_cache_lock:
+        hit = _board_cache.get(key)
+    if hit and now - hit[0] < BOARD_CACHE_SEC:
+        return hit[1]
+    value = load()
+    if value:
+        with _board_cache_lock:
+            for old in [k for k, (at, _v) in _board_cache.items() if now - at >= BOARD_CACHE_SEC]:
+                del _board_cache[old]
+            _board_cache[key] = (now, value)
+    return value
 
 
 def _board_json(url: str, company: str, params: dict[str, Any] | None = None) -> Any:
@@ -1822,16 +1853,37 @@ def _select_board_jobs(
     return kept
 
 
-def _add_board_details(job: dict[str, Any], url: str) -> None:
+def _board_offer_text(url: str, company: str) -> str:
     """Full text of an offer. The list only gives its title, too little for a fair score."""
-    payload = _board_json(url, job["company"])
+    payload = _board_json(url, company)
     if not isinstance(payload, dict):
-        return
+        return ""
     sections = (payload.get("jobAd") or {}).get("sections") or {}
-    job["description"] = _board_text(
+    return _board_text(
         payload.get("content"),
         *((sections.get(name) or {}).get("text") for name in ("jobDescription", "qualifications")),
     )
+
+
+def _add_board_details(offers: list[tuple[dict[str, Any], str]]) -> None:
+    """Complete the offers with their text, as far as the boards answer in time."""
+    if not offers:
+        return
+    executor = ThreadPoolExecutor(max_workers=min(DIRECT_ATS_MAX_WORKERS, len(offers)))
+    try:
+        running = {
+            executor.submit(
+                _board_cached, ("text", url), partial(_board_offer_text, url, job["company"])
+            ): job
+            for job, url in offers
+        }
+        for future in wait(running, timeout=DIRECT_ATS_DETAILS_WAIT_SEC).done:
+            try:
+                running[future]["description"] = future.result()
+            except Exception:  # noqa: BLE001 — one offer must not fail the search
+                _logger.warning("Career offer text skipped", exc_info=True)
+    finally:
+        executor.shutdown(wait=False)
 
 
 def search_jobs_direct_ats_boards(
@@ -1859,33 +1911,54 @@ def search_jobs_direct_ats_boards(
         gh_tokens = GREENHOUSE_BOARD_TOKENS
         lever_tokens = LEVER_COMPANY_SLUGS
         sr_tokens = SMARTRECRUITERS_COMPANIES
-    fetches: list[Callable[[], list[dict[str, Any]]]] = [
-        *(partial(_fetch_greenhouse_board, token, company) for token, company in gh_tokens),
-        *(partial(_fetch_lever_board, slug, company) for slug, company in lever_tokens),
+    # Greenhouse and Lever give the whole board, whatever the title searched.
+    fetches: list[tuple[Any, Callable[[], list[dict[str, Any]]]]] = [
         *(
-            partial(_fetch_smartrecruiters_board, ident, company, query, countries or ())
+            (("greenhouse", token), partial(_fetch_greenhouse_board, token, company))
+            for token, company in gh_tokens
+        ),
+        *(
+            (("lever", slug), partial(_fetch_lever_board, slug, company))
+            for slug, company in lever_tokens
+        ),
+        *(
+            (
+                ("smartrecruiters", ident, query.strip().lower(), tuple(countries or ())),
+                partial(_fetch_smartrecruiters_board, ident, company, query, countries or ()),
+            )
             for ident, company in sr_tokens
         ),
     ]
     if not fetches:
         return []
 
-    def _run(fetch: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    def _run(key: Any, fetch: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
         try:
-            return _select_board_jobs(fetch(), query, location, countries, accept)
+            offers = _board_cached(key, fetch)
+            # Copies: the offers kept are completed below, the cached ones must not change.
+            return [
+                dict(job) for job in _select_board_jobs(offers, query, location, countries, accept)
+            ]
         except Exception:  # noqa: BLE001 — one board must not fail the search
             _logger.warning("Career board skipped", exc_info=True)
             return []
 
-    with ThreadPoolExecutor(max_workers=min(DIRECT_ATS_MAX_WORKERS, len(fetches))) as executor:
-        boards = list(executor.map(_run, fetches))
-        # Best offer of each company, then the second ones: no company fills the list.
-        collected = merge_job_lists(
-            [[board[rank] for board in boards if len(board) > rank] for rank in range(DIRECT_ATS_PER_BOARD)]
-        )[:limit]
-        details = [(job, job.pop("_details_url", "")) for job in collected]
-        pending = [(job, url) for job, url in details if url][:DIRECT_ATS_DETAILS_CAP]
-        list(executor.map(lambda pair: _add_board_details(*pair), pending))
+    executor = ThreadPoolExecutor(max_workers=min(DIRECT_ATS_MAX_WORKERS, len(fetches)))
+    try:
+        running = [executor.submit(_run, key, fetch) for key, fetch in fetches]
+        answered, late = wait(running, timeout=DIRECT_ATS_WAIT_SEC)
+        if late:
+            _logger.info("Career boards: %s of %s too slow for this search", len(late), len(running))
+        boards = [future.result() for future in running if future in answered]
+    finally:
+        # Late boards finish in the background and are ready for the next search.
+        executor.shutdown(wait=False)
+    # Best offer of each company, then the second ones: no company fills the list.
+    collected = merge_job_lists(
+        [[board[rank] for board in boards if len(board) > rank] for rank in range(DIRECT_ATS_PER_BOARD)]
+    )[:limit]
+    details = [(job, job.pop("_details_url", "")) for job in collected]
+    _add_board_details([(job, url) for job, url in details if url][:DIRECT_ATS_DETAILS_CAP])
     if accept is not None:
         # The text may state a contract or a level that the title did not.
         collected = [job for job in collected if accept(job)]
@@ -1907,37 +1980,41 @@ def _search_career_sites_via_google(
     countries: list[str] | tuple[str, ...] | None = None,
     query_cap: int | None = None,
 ) -> list[dict[str, Any]]:
-    jobs: list[dict[str, Any]] = []
     wanted = list(countries or [country or "France"])
     cap = CAREER_GOOGLE_QUERY_CAP if query_cap is None else max(1, int(query_cap))
-    for index, google_query in enumerate(
-        _career_site_google_queries(query, location, countries=wanted)
-    ):
-        if index >= cap:
-            break
+    queries = _career_site_google_queries(query, location, countries=wanted)[:cap]
+
+    def _run(google_query: str) -> list[dict[str, Any]] | None:
+        """Offers of one query, None when SerpApi is unreachable or out of quota."""
         try:
             organic = _search_google_organic(google_query, country, api_key)
         except requests.HTTPError as exc:
             status = exc.response.status_code if exc.response is not None else 0
             if status in {401, 403}:
                 raise
-            break
+            return None
         except requests.RequestException:
-            break
-        if serpapi_quota_exhausted():
-            break
-        if organic is None:
-            # SerpApi timed out, quota-tripped, or was unreachable — do not stack more waits.
-            break
-        batch: list[dict[str, Any]] = []
-        for item in organic:
-            if not isinstance(item, dict):
-                continue
-            job = _job_from_google_organic(item, location=location)
-            if job:
-                batch.append(job)
-        jobs = merge_job_lists([jobs, batch])
-        if len(jobs) >= limit:
+            return None
+        if organic is None or serpapi_quota_exhausted():
+            return None
+        found = [_job_from_google_organic(item, location=location) for item in organic if isinstance(item, dict)]
+        return [job for job in found if job]
+
+    if not queries:
+        return []
+    # The first query alone: if SerpApi does not answer, do not stack more waits.
+    jobs = _run(queries[0])
+    if jobs is None:
+        return []
+    following = queries[1:]
+    while following and len(jobs) < limit:
+        # Together, as many as needed even if each one brings only new offers.
+        needed = -(-(limit - len(jobs)) // CAREER_GOOGLE_RESULTS_PER_QUERY)
+        group, following = following[:needed], following[needed:]
+        with ThreadPoolExecutor(max_workers=len(group)) as executor:
+            batches = list(executor.map(_run, group))
+        jobs = merge_job_lists([jobs, *(batch for batch in batches if batch)])
+        if None in batches:
             break
     return jobs[:limit]
 

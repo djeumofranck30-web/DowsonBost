@@ -16,6 +16,13 @@ PARALLEL_MATCH_KEYS_PER_PROVIDER = 8
 PARALLEL_MATCH_NUMBERED_KEY_MAX = 8
 SEARCH_LOCATION_MAX_WORKERS = 4
 SEARCH_PROVIDER_MAX_WORKERS = 10
+# Once a query has offers, how long it waits for the engines still running. Their
+# offers are picked up later in the search.
+SEARCH_ENGINE_PATIENCE_SEC = 6.0
+# Wait for these slow engines at the end, only when offers are still missing.
+SEARCH_LATE_ENGINES_WAIT_SEC = 45.0
+# Recruiter addresses are looked up while the AI scores; extra wait after the last score.
+RECRUITER_EMAILS_EXTRA_WAIT_SEC = 5.0
 GEMINI_MODELS_CACHE_TTL_SEC = 3600
 CV_MATCH_TEXT_LIMIT_WITH_PROFILE = 4500
 ATS_MATCH_MAX_TOKENS = 3500
