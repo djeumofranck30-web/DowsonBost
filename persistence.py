@@ -636,14 +636,10 @@ def _create_user_profile_photos_table(conn: Any) -> None:
 
 def _migrate_analysis_results_columns(conn: Any) -> None:
     cols = existing_columns(conn, "analysis_results")
-    if "application_method" in cols:
-        return
-    if database_backend() == "postgres":
-        conn.execute(
-            "ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS application_method TEXT"
-        )
-    else:
-        conn.execute("ALTER TABLE analysis_results ADD COLUMN application_method TEXT")
+    guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+    for column in ("application_method", "followup_sent_at"):
+        if column not in cols:
+            conn.execute(f"ALTER TABLE analysis_results ADD COLUMN {guard}{column} TEXT")
 
 
 def _create_analysis_jobs_table(conn: Any) -> None:
@@ -1705,6 +1701,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 f"""
                 SELECT ar.id AS result_id, ar.analysis_id, ar.application_status,
                        ar.application_method, ar.status_updated_at, ar.notes,
+                       ar.followup_sent_at,
                        ar.score, a.target_job_title, a.created_at AS analysis_created_at,
                        {_analysis_result_select_preview_sql()}
                 FROM analysis_results ar
@@ -1738,6 +1735,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 "application_method": method,
                 "channel": channel,
                 "status_updated_at": row["status_updated_at"],
+                "followup_sent_at": row["followup_sent_at"],
                 "notes": row["notes"] or "",
                 "score": row["score"],
                 "job": _job_preview_from_row(row),
@@ -1836,6 +1834,40 @@ def applications_needing_followup(
         if str(entry.get("application_status") or "") == "applied"
         and _followup_is_due(entry, cutoff)
     ]
+
+
+def get_users_due_for_followup_email() -> list[int]:
+    """Candidates who want reminders and got none in the last day."""
+    init_persistence_tables()
+    day_ago = datetime.now(timezone.utc) - timedelta(days=1)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT s.user_id FROM user_notification_settings s
+                WHERE s.followup_emails_enabled = 1
+                  AND NOT EXISTS (
+                    SELECT 1 FROM analysis_results ar
+                    WHERE ar.user_id = s.user_id AND ar.followup_sent_at > ?
+                  )
+                ORDER BY s.user_id
+                """
+            ),
+            (day_ago.replace(microsecond=0).isoformat(),),
+        ).fetchall()
+    return [int(row["user_id"]) for row in rows]
+
+
+def mark_followups_sent(user_id: int, result_ids: list[int]) -> None:
+    marks = ", ".join("?" for _ in result_ids)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                f"UPDATE analysis_results SET followup_sent_at = ? "
+                f"WHERE user_id = ? AND id IN ({marks})"
+            ),
+            (utc_now_iso(), user_id, *result_ids),
+        )
 
 
 def _control_center_rows(conn: Any, user_id: int) -> tuple[Any, list[Any]]:

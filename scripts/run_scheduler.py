@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the scheduled job search and the new-offer alerts on the server, in a loop.
+"""Run the scheduled job search and the e-mail alerts on the server, in a loop.
 
 Replaces the old GitHub Actions cron: the database is no longer reachable from
 the internet, so the search must run next to it (the ``scheduler`` container).
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = (
     ROOT / "scripts" / "run_scheduled_search.py",
-    ROOT / "scripts" / "run_offer_watch.py",
+    ROOT / "scripts" / "run_alerts.py",
 )
 
 

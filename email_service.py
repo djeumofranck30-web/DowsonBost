@@ -308,6 +308,31 @@ def _deliver_email(
     return False, t("email.not_configured", locale=locale)
 
 
+def build_followup_html(
+    user_name: str,
+    applications: list[dict[str, Any]],
+    *,
+    locale: str,
+    app_url: str,
+) -> str:
+    """Reminder listing ``{"job", "days"}`` applications, ten at most."""
+    rows = []
+    for entry in applications[:10]:
+        job = entry["job"]
+        title = html.escape(str(job.get("title") or t("email.default_job", locale=locale)))
+        company = html.escape(str(job.get("company") or ""))
+        since = t("email.followup_since", locale=locale, days=entry["days"])
+        rows.append(f"<li><strong>{title}</strong> — {company} — {since}</li>")
+    return f"""
+    <html><body>
+    <p>{t("email.greeting", locale=locale, name=html.escape(user_name))}</p>
+    <p>{t("email.followup_intro", locale=locale, count=len(applications))}</p>
+    <ul>{"".join(rows)}</ul>
+    <p><a href="{html.escape(app_url)}">{t("email.followup_link", locale=locale)}</a></p>
+    </body></html>
+    """
+
+
 def build_alert_html(
     user_name: str,
     target_title: str,

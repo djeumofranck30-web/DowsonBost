@@ -29,6 +29,8 @@ const WATCH_INTERVALS: Array<[number, string]> = [
   [6, "Toutes les 6 heures"],
 ];
 
+const NO_EMAIL = "L'envoi d'e-mails n'est pas configuré sur le serveur : aucun e-mail ne partira.";
+
 export function AlertsPage() {
   const queryClient = useQueryClient();
   const settings = useQuery({
@@ -37,6 +39,7 @@ export function AlertsPage() {
   });
   const analysis = useQuery({ queryKey: ["meta", "analysis"], queryFn: () => get<AnalysisOptions>("/meta/analysis") });
   const readiness = useQuery({ queryKey: ["apply", "readiness"], queryFn: () => get<ApplyReadiness>("/apply/readiness") });
+  const noEmail = readiness.data?.email === false;
   const [form, setForm] = useState<NotificationSettings | null>(null);
 
   useEffect(() => {
@@ -105,9 +108,7 @@ export function AlertsPage() {
                     </Select>
                   </Field>
                 </div>
-                {readiness.data?.email === false ? (
-                  <Alert>L'envoi d'e-mails n'est pas configuré sur le serveur : aucune alerte ne partira.</Alert>
-                ) : null}
+                {noEmail ? <Alert>{NO_EMAIL}</Alert> : null}
                 {form.next_watch_at ? (
                   <p className="muted small">Prochaine vérification : à partir du {formatDate(form.next_watch_at)}</p>
                 ) : null}
@@ -224,10 +225,11 @@ export function AlertsPage() {
 
         <Card title="Relances">
           <Checkbox
-            label="Me rappeler les candidatures sans réponse depuis 7 jours"
+            label="Me rappeler par e-mail les candidatures sans réponse depuis 7 jours"
             checked={form.followup_emails_enabled}
             onChange={(e) => set("followup_emails_enabled", e.target.checked)}
           />
+          {form.followup_emails_enabled && noEmail ? <Alert>{NO_EMAIL}</Alert> : null}
         </Card>
 
         <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>

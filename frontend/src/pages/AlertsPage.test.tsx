@@ -61,7 +61,7 @@ it("turns on the new-offer alert and warns when the server cannot send e-mails",
   renderPage(<AlertsPage />);
 
   await userEvent.click(await screen.findByLabelText("M'alerter quand une nouvelle offre atteint mon score"));
-  expect(await screen.findByText(/aucune alerte ne partira/)).toBeInTheDocument();
+  expect(await screen.findByText(/aucun e-mail ne partira/)).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText("Vérifier"), "12");
   await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
