@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from api.deps import current_user
+from i18n import t
 from services.support import (
     get_support_conversation,
     mark_user_support_read,
@@ -35,7 +36,7 @@ def read_my_support_conversations(user: dict[str, Any] = Depends(current_user)) 
 def create_my_support_conversation(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     created = start_user_support_conversation(int(user["id"]))
     if not created:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Impossible de créer la conversation.")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.conversation_failed"))
     return {"conversation": created}
 
 
@@ -47,7 +48,7 @@ def read_my_support_thread(
     if conversation_id is not None:
         owned = get_support_conversation(int(conversation_id), user_id=int(user["id"]))
         if not owned:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation introuvable.")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.conversation_not_found"))
     mark_user_support_read(int(user["id"]), conversation_id=conversation_id)
     thread = user_support_thread(int(user["id"]), conversation_id=conversation_id)
     return {"messages": [public_support_message(item) for item in thread]}

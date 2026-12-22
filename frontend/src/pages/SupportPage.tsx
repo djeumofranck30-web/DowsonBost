@@ -4,6 +4,7 @@ import { get, post } from "../api/client";
 import type { SupportConversation, SupportMessage } from "../api/types";
 import { Alert, Button, Card, TextArea } from "../components/ui";
 import { formatDate } from "../lib/format";
+import { t } from "../i18n";
 
 const POLL_MS = 15000;
 
@@ -63,18 +64,18 @@ export function SupportPage() {
 
   return (
     <div className="page">
-      <h1>Support</h1>
-      <p className="muted">Une question, un blocage ? L'équipe vous répond ici.</p>
+      <h1>{t("Support")}</h1>
+      <p className="muted">{t("Une question, un blocage ? L'équipe vous répond ici.")}</p>
       <div className="support">
         <Card
-          title="Conversations"
+          title={t("Conversations")}
           actions={
             <Button type="button" variant="secondary" busy={create.isPending} onClick={() => create.mutate()}>
-              Nouvelle
+              {t("Nouvelle")}
             </Button>
           }
         >
-          {(conversations.data ?? []).length === 0 ? <p className="muted">Aucune conversation.</p> : null}
+          {(conversations.data ?? []).length === 0 ? <p className="muted">{t("Aucune conversation.")}</p> : null}
           <ul className="conv-list">
             {(conversations.data ?? []).map((c) => (
               <li key={c.id}>
@@ -87,21 +88,21 @@ export function SupportPage() {
                     {formatDate(c.last_at || c.created_at, false)}
                     {c.unread > 0 ? <span className="badge">{c.unread}</span> : null}
                   </span>
-                  <span className="muted small conv-preview">{c.last_body || "Nouvelle conversation"}</span>
+                  <span className="muted small conv-preview">{c.last_body || t("Nouvelle conversation")}</span>
                 </button>
               </li>
             ))}
           </ul>
         </Card>
 
-        <Card title="Messages">
+        <Card title={t("Messages")}>
           <div className="chat" aria-live="polite">
-            {(thread.data ?? []).length === 0 ? <p className="muted">Écrivez votre premier message.</p> : null}
+            {(thread.data ?? []).length === 0 ? <p className="muted">{t("Écrivez votre premier message.")}</p> : null}
             {(thread.data ?? []).map((m) => (
               <div key={m.id} className={`bubble ${m.sender_role === "user" ? "bubble-me" : "bubble-them"}`}>
                 <p className="pre">{m.body}</p>
                 <span className="small muted">
-                  {m.sender_role === "user" ? "Vous" : "Support"} · {formatDate(m.created_at)}
+                  {m.sender_role === "user" ? t("Vous") : t("Support")} · {formatDate(m.created_at)}
                 </span>
               </div>
             ))}
@@ -110,8 +111,8 @@ export function SupportPage() {
           <form className="stack composer" onSubmit={onSubmit}>
             <TextArea
               rows={3}
-              aria-label="Votre message"
-              placeholder="Votre message"
+              aria-label={t("Votre message")}
+              placeholder={t("Votre message")}
               maxLength={4000}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -119,7 +120,7 @@ export function SupportPage() {
             <Alert>{send.error instanceof Error ? send.error.message : ""}</Alert>
             <div>
               <Button type="submit" busy={send.isPending} disabled={!body.trim()}>
-                Envoyer
+                {t("Envoyer")}
               </Button>
             </div>
           </form>

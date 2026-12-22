@@ -4,6 +4,7 @@ import { get, post, postForFile } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult } from "../api/types";
 import { downloadBlob } from "../lib/download";
 import { Alert, Button, TextArea } from "./ui";
+import { t } from "../i18n";
 
 /** One generated document: folded text to reread, and its PDF. */
 function DocumentEditor(props: {
@@ -28,9 +29,9 @@ function DocumentEditor(props: {
         className="link-button"
         disabled={pdf.isPending || !value.trim()}
         onClick={() => pdf.mutate()}
-        aria-label={`Télécharger en PDF : ${title}`}
+        aria-label={t("Télécharger en PDF : {title}", { title })}
       >
-        {pdf.isPending ? "Préparation du PDF…" : "Télécharger en PDF"}
+        {pdf.isPending ? t("Préparation du PDF…") : t("Télécharger en PDF")}
       </button>
       <Alert>{pdf.error instanceof Error ? pdf.error.message : ""}</Alert>
     </details>
@@ -96,9 +97,9 @@ export function ApplyPanel({ result }: { result: FullResult }) {
 
   return (
     <div className="stack apply-panel">
-      <h3>Candidature</h3>
+      <h3>{t("Candidature")}</h3>
       {ready && !ready.llm ? (
-        <Alert kind="info">La génération de documents n'est pas configurée sur le serveur (clé IA manquante).</Alert>
+        <Alert kind="info">{t("La génération de documents n'est pas configurée sur le serveur (clé IA manquante).")}</Alert>
       ) : null}
 
       {!hasDocuments ? (
@@ -110,29 +111,31 @@ export function ApplyPanel({ result }: { result: FullResult }) {
             disabled={ready ? !ready.llm : false}
             onClick={() => generate.mutate(false)}
           >
-            Générer la lettre et le CV adapté
+            {t("Générer la lettre et le CV adapté")}
           </Button>
         </div>
       ) : (
         <>
-          <DocumentEditor title="Lettre de motivation" kind="letter" resultId={result.result_id} open value={letter} onChange={setLetter} />
-          <DocumentEditor title="CV adapté à l'offre" kind="cv" resultId={result.result_id} value={adapted} onChange={setAdapted} />
+          <DocumentEditor title={t("Lettre de motivation")} kind="letter" resultId={result.result_id} open value={letter} onChange={setLetter} />
+          <DocumentEditor title={t("CV adapté à l'offre")} kind="cv" resultId={result.result_id} value={adapted} onChange={setAdapted} />
           <div className="row">
             <Button type="button" variant="secondary" busy={saveDocs.isPending} onClick={() => saveDocs.mutate()}>
-              Enregistrer mes modifications
+              {t("Enregistrer mes modifications")}
             </Button>
             <Button type="button" variant="secondary" busy={generate.isPending} onClick={() => generate.mutate(true)}>
-              Régénérer
+              {t("Régénérer")}
             </Button>
           </div>
-          {saveDocs.isSuccess ? <Alert kind="success">Documents enregistrés.</Alert> : null}
+          {saveDocs.isSuccess ? <Alert kind="success">{t("Documents enregistrés.")}</Alert> : null}
         </>
       )}
       <Alert>{generate.error instanceof Error ? generate.error.message : ""}</Alert>
 
       {ready && !ready.ready ? (
         <Alert kind="info">
-          L'envoi automatique n'est pas encore configuré sur le serveur. Il manque : {ready.missing.join(", ")}.
+          {t("L'envoi automatique n'est pas encore configuré sur le serveur. Il manque : {missing}.", {
+            missing: ready.missing.join(", "),
+          })}
         </Alert>
       ) : null}
 
@@ -140,29 +143,32 @@ export function ApplyPanel({ result }: { result: FullResult }) {
         confirming ? (
           <div className="confirm">
             <p>
-              DowsonBost va chercher l'adresse du recruteur ({result.job.company || "l'entreprise"}) et lui envoyer votre
-              candidature par e-mail{hasDocuments ? " avec la lettre et le CV ci-dessus" : ""}. Cet envoi ne peut pas être
-              annulé.
+              {t(
+                hasDocuments
+                  ? "DowsonBost va chercher l'adresse du recruteur ({company}) et lui envoyer votre candidature par e-mail avec la lettre et le CV ci-dessus. Cet envoi ne peut pas être annulé."
+                  : "DowsonBost va chercher l'adresse du recruteur ({company}) et lui envoyer votre candidature par e-mail. Cet envoi ne peut pas être annulé.",
+                { company: result.job.company || t("l'entreprise") },
+              )}
             </p>
             <div className="row">
               <Button type="button" busy={apply.isPending} onClick={() => apply.mutate()}>
-                Confirmer l'envoi
+                {t("Confirmer l'envoi")}
               </Button>
               <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-                Annuler
+                {t("Annuler")}
               </Button>
             </div>
           </div>
         ) : (
           <div>
             <Button type="button" onClick={() => setConfirming(true)}>
-              {alreadyApplied ? "Renvoyer la candidature par e-mail" : "Postuler automatiquement par e-mail"}
+              {alreadyApplied ? t("Renvoyer la candidature par e-mail") : t("Postuler automatiquement par e-mail")}
             </Button>
           </div>
         )
       ) : null}
 
-      {outcome ? <Alert kind={outcome.success ? "success" : "error"}>{outcome.message || (outcome.success ? "Candidature envoyée." : "Envoi impossible.")}</Alert> : null}
+      {outcome ? <Alert kind={outcome.success ? "success" : "error"}>{outcome.message || (outcome.success ? t("Candidature envoyée.") : t("Envoi impossible."))}</Alert> : null}
       <Alert>{apply.error instanceof Error ? apply.error.message : ""}</Alert>
     </div>
   );

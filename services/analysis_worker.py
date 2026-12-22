@@ -120,10 +120,10 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
 
 
 def _bind_job_locale(job: dict[str, Any], profile: dict[str, Any]) -> None:
-    """Progress labels and notices in the candidate's language."""
+    """Progress labels and notices in the language of the interface that started the analysis."""
     from i18n import set_locale
 
-    lang = str(profile.get("preferred_language") or "")
+    lang = str(profile.get("interface_language") or profile.get("preferred_language") or "")
     if not lang:
         try:
             from auth import get_user_by_id

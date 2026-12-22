@@ -1,5 +1,7 @@
 // Small fetch wrapper around the FastAPI backend (same origin, under /api).
 
+import { getLanguage, t } from "../i18n";
+
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 const TOKEN_KEY = "dowsonbost.token";
 
@@ -10,13 +12,6 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
-}
-
-// Language of the server's messages (errors, notices, generated documents).
-let language = "fr";
-
-export function setLanguage(code: string | null | undefined): void {
-  language = code || "fr";
 }
 
 export function getToken(): string | null {
@@ -45,7 +40,7 @@ export function errorMessage(body: unknown, fallback: string): string {
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 async function request(method: Method, path: string, body?: unknown): Promise<Response> {
-  const headers: Record<string, string> = { "X-DowsonBost-Lang": language };
+  const headers: Record<string, string> = { "X-DowsonBost-Lang": getLanguage() };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload: BodyInit | undefined;
@@ -62,7 +57,7 @@ async function request(method: Method, path: string, body?: unknown): Promise<Re
       setToken(null);
       window.dispatchEvent(new Event("dowsonbost:logout"));
     }
-    throw new ApiError(response.status, errorMessage(await readBody(response), `Erreur ${response.status}`));
+    throw new ApiError(response.status, errorMessage(await readBody(response), t("Erreur {status}", { status: response.status })));
   }
   return response;
 }

@@ -10,6 +10,7 @@ import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
 import { downloadText } from "../lib/download";
 import { formatDate } from "../lib/format";
+import { rich, t } from "../i18n";
 
 function NotesEditor({ entry }: { entry: ApplicationEntry }) {
   const queryClient = useQueryClient();
@@ -32,19 +33,19 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
           setOpen(true);
         }}
       >
-        {entry.notes ? `Notes : ${entry.notes}` : "Ajouter une note"}
+        {entry.notes ? t("Notes : {notes}", { notes: entry.notes }) : t("Ajouter une note")}
       </button>
     );
   }
   return (
     <div className="stack notes-editor">
-      <TextArea rows={3} aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <TextArea rows={3} aria-label={t("Notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <div className="row">
         <Button type="button" busy={save.isPending} onClick={() => save.mutate()}>
-          Enregistrer
+          {t("Enregistrer")}
         </Button>
         <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-          Annuler
+          {t("Annuler")}
         </Button>
       </div>
     </div>
@@ -59,16 +60,16 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
     <article className="app-row">
       <div className="app-main">
         <h3>
-          {entry.job.title || "Offre"}
-          {due ? <span className="tag tag-warn">À relancer</span> : null}
+          {entry.job.title || t("Offre")}
+          {due ? <span className="tag tag-warn">{t("À relancer")}</span> : null}
         </h3>
         <p className="muted small">
           {[
             entry.job.company,
             entry.job.location,
             entry.status_updated_at ? formatDate(entry.status_updated_at, false) : "",
-            `score ${entry.score}`,
-            entry.channel === "automatic" ? "envoyée par DowsonBost" : "",
+            t("score {score}", { score: entry.score }),
+            entry.channel === "automatic" ? t("envoyée par DowsonBost") : "",
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -76,16 +77,16 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
         <div className="row links">
           {due && !following ? (
             <button type="button" className="btn btn-secondary btn-small" onClick={() => setFollowing(true)}>
-              Relancer
+              {t("Relancer")}
             </button>
           ) : null}
           {link ? (
             <a href={link} target="_blank" rel="noopener noreferrer">
-              Voir l'offre
+              {t("Voir l'offre")}
             </a>
           ) : null}
           <button type="button" className="link-button" aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
-            {preparing ? "Masquer l'entretien" : "Préparer l'entretien"}
+            {preparing ? t("Masquer l'entretien") : t("Préparer l'entretien")}
           </button>
           <NotesEditor entry={entry} />
         </div>
@@ -128,42 +129,42 @@ export function ApplicationsPage() {
       const { csv } = await get<{ csv: string }>("/applications/csv");
       downloadText("dowsonbost-candidatures.csv", csv, "text/csv;charset=utf-8");
     } catch (err) {
-      setCsvError(err instanceof Error ? err.message : "Export impossible.");
+      setCsvError(err instanceof Error ? err.message : t("Export impossible."));
     }
   }
 
   const c = center.data;
   return (
     <div className="page">
-      <h1>Candidatures</h1>
+      <h1>{t("Candidatures")}</h1>
 
       {c ? (
         <div className="stats">
           <div className="stat">
             <span className="stat-value">{c.applied}</span>
-            <span className="stat-label">candidatures envoyées</span>
+            <span className="stat-label">{t("candidatures envoyées")}</span>
           </div>
           <div className="stat">
             <span className="stat-value">{c.waiting}</span>
-            <span className="stat-label">en attente de réponse</span>
+            <span className="stat-label">{t("en attente de réponse")}</span>
           </div>
           <div className="stat">
-            <span className="stat-value">{c.response_rate} %</span>
-            <span className="stat-label">taux de réponse</span>
+            <span className="stat-value">{t("{rate} %", { rate: c.response_rate })}</span>
+            <span className="stat-label">{t("taux de réponse")}</span>
           </div>
           <div className="stat">
             <span className="stat-value">{c.followup}</span>
-            <span className="stat-label">à relancer</span>
+            <span className="stat-label">{t("à relancer")}</span>
           </div>
         </div>
       ) : null}
 
       <Card
-        title={`Mes candidatures (${applications.data?.length ?? 0})`}
+        title={t("Mes candidatures ({count})", { count: applications.data?.length ?? 0 })}
         actions={
           <div className="row">
-            <Select aria-label="Filtrer par statut" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="all">Tous les statuts</option>
+            <Select aria-label={t("Filtrer par statut")} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="all">{t("Tous les statuts")}</option>
               {statuses.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
@@ -171,17 +172,19 @@ export function ApplicationsPage() {
               ))}
             </Select>
             <Button type="button" variant="secondary" onClick={exportCsv}>
-              Exporter en CSV
+              {t("Exporter en CSV")}
             </Button>
           </div>
         }
       >
         <Alert>{csvError}</Alert>
-        {applications.isLoading ? <p className="muted">Chargement…</p> : null}
+        {applications.isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
         {applications.error ? <Alert>{(applications.error as Error).message}</Alert> : null}
         {applications.data && visible.length === 0 ? (
           <p className="muted">
-            Aucune candidature pour l'instant. Marquez une offre « Postulé » depuis <Link to="/analyse">vos analyses</Link>.
+            {rich("Aucune candidature pour l'instant. Marquez une offre « Postulé » depuis {link}.", {
+              link: <Link to="/analyse">{t("vos analyses")}</Link>,
+            })}
           </p>
         ) : null}
         <div className="app-list">

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { post } from "../api/client";
 import { AuthLayout } from "../components/AuthLayout";
 import { Alert, Button, Field, TextInput } from "../components/ui";
+import { t } from "../i18n";
 
 type Step = "identity" | "code" | "password";
 
@@ -30,7 +31,7 @@ export function ForgotPasswordPage() {
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : t("Une erreur est survenue."));
     } finally {
       setBusy(false);
     }
@@ -64,7 +65,7 @@ export function ForgotPasswordPage() {
   const savePassword = (event: FormEvent) => {
     event.preventDefault();
     if (password !== confirm) {
-      setError("Les deux mots de passe ne sont pas identiques.");
+      setError(t("Les deux mots de passe ne sont pas identiques."));
       return;
     }
     run(async () => {
@@ -77,40 +78,40 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthLayout title="Mot de passe oublié">
+    <AuthLayout title={t("Mot de passe oublié")}>
       <Alert kind="info">{info}</Alert>
       {step === "identity" ? (
         <form onSubmit={sendCode} className="stack">
-          <p className="muted">Indiquez l'e-mail et le nom de votre compte : nous vous envoyons un code.</p>
+          <p className="muted">{t("Indiquez l'e-mail et le nom de votre compte : nous vous envoyons un code.")}</p>
           <Field label="E-mail">
             <TextInput type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Field label="Nom complet">
+          <Field label={t("Nom complet")}>
             <TextInput required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} />
           </Field>
           <Alert>{error}</Alert>
           <Button type="submit" busy={busy}>
-            Recevoir un code
+            {t("Recevoir un code")}
           </Button>
         </form>
       ) : null}
       {step === "code" ? (
         <form onSubmit={verifyCode} className="stack">
-          <Field label="Code reçu par e-mail">
+          <Field label={t("Code reçu par e-mail")}>
             <TextInput required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
           </Field>
           <Alert>{error}</Alert>
           <Button type="submit" busy={busy}>
-            Vérifier le code
+            {t("Vérifier le code")}
           </Button>
           <Button type="button" variant="secondary" onClick={() => setStep("identity")}>
-            Renvoyer un code
+            {t("Renvoyer un code")}
           </Button>
         </form>
       ) : null}
       {step === "password" ? (
         <form onSubmit={savePassword} className="stack">
-          <Field label="Nouveau mot de passe" hint="8 caractères minimum">
+          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum")}>
             <TextInput
               type="password"
               autoComplete="new-password"
@@ -120,7 +121,7 @@ export function ForgotPasswordPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
-          <Field label="Confirmer le mot de passe">
+          <Field label={t("Confirmer le mot de passe")}>
             <TextInput
               type="password"
               autoComplete="new-password"
@@ -132,12 +133,12 @@ export function ForgotPasswordPage() {
           </Field>
           <Alert>{error}</Alert>
           <Button type="submit" busy={busy}>
-            Enregistrer
+            {t("Enregistrer")}
           </Button>
         </form>
       ) : null}
       <div className="auth-links">
-        <Link to="/connexion">Retour à la connexion</Link>
+        <Link to="/connexion">{t("Retour à la connexion")}</Link>
       </div>
     </AuthLayout>
   );

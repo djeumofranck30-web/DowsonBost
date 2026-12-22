@@ -22,6 +22,7 @@ from auth import (
 )
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES
 from database import connect
+from i18n import get_locale, t
 from persistence import (
     already_applied_to_company,
     already_applied_to_offer,
@@ -235,11 +236,7 @@ def patch_language(
     return {"message": message, "user": public_user(updated or user)}
 
 
-_PHOTO_ERRORS = {
-    "empty": "Le fichier est vide.",
-    "too_large": "La photo dépasse 3 Mo.",
-    "invalid": "Format non reconnu : utilisez une image JPEG, PNG ou WebP.",
-}
+_PHOTO_ERRORS = {"empty", "too_large", "invalid"}
 
 
 @router.get("/users/me/photo")
@@ -248,7 +245,7 @@ def get_photo(user: dict[str, Any] = Depends(current_user)) -> Response:
 
     record = get_user_profile_photo(int(user["id"]))
     if not record:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune photo.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.photo.missing"))
     return Response(
         content=bytes(record["image_data"]),
         media_type=record.get("mime_type") or "image/jpeg",
@@ -269,9 +266,9 @@ def put_photo(
     if not ok:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=_PHOTO_ERRORS.get(reason, "Photo refusée."),
+            detail=t(f"api.photo.{reason if reason in _PHOTO_ERRORS else 'refused'}"),
         )
-    return {"message": "Photo enregistrée."}
+    return {"message": t("api.photo.saved")}
 
 
 @router.delete("/users/me/photo")
@@ -279,7 +276,7 @@ def delete_photo(user: dict[str, Any] = Depends(current_user)) -> dict[str, str]
     from services.profile_photo import remove_profile_photo
 
     remove_profile_photo(int(user["id"]))
-    return {"message": "Photo supprimée."}
+    return {"message": t("api.photo.removed")}
 
 
 @router.post("/users/me/password")
@@ -316,7 +313,7 @@ def read_analysis(
 ) -> dict[str, Any]:
     stored = get_analysis(int(user["id"]), int(analysis_id))
     if not stored:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analyse introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.analysis_not_found"))
     return analysis_to_session_dict(stored)
 
 
@@ -341,7 +338,7 @@ def read_apply_context(
 ) -> dict[str, Any]:
     ctx = get_analysis_apply_context(int(user["id"]), int(analysis_id))
     if not ctx:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analyse introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.analysis_not_found"))
     return ctx
 
 
@@ -352,7 +349,7 @@ def read_result(
 ) -> dict[str, Any]:
     row = get_analysis_result(int(user["id"]), int(result_id))
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.offer_not_found"))
     return row
 
 
@@ -364,13 +361,13 @@ def write_result_analysis(
     """Full ATS report of one offer; the AI writes it the first time only."""
     row = get_analysis_result(int(user["id"]), int(result_id))
     if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.offer_not_found"))
     try:
         return ensure_match_details(int(user["id"]), row)
     except MatchDetailsUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Analyse détaillée indisponible : {exc}",
+            detail=t("api.report_failed", reason=exc),
         ) from exc
 
 
@@ -462,7 +459,7 @@ def post_application(
         notes=body.notes,
     )
     if not saved:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enregistrement impossible")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.save_failed"))
     return {"ok": True}
 
 
@@ -479,7 +476,7 @@ def patch_application(
         notes=body.notes,
     )
     if not saved:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mise à jour impossible")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.update_failed"))
     return {"ok": True}
 
 
@@ -542,7 +539,7 @@ def read_analysis_job(
 ) -> dict[str, Any]:
     job = get_analysis_job(int(job_id), int(user["id"]))
     if not job:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analyse introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.analysis_not_found"))
     return {"job": public_analysis_job(job)}
 
 
@@ -553,7 +550,7 @@ def post_analysis_job(
 ) -> dict[str, Any]:
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
-        public_user(user),
+        {**public_user(user), "interface_language": get_locale()},
         job_provider=body.job_provider,
         analysis_depth=body.analysis_depth,
         cv_fingerprint=body.cv_fingerprint,
@@ -582,7 +579,7 @@ def post_analysis_job_upload(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported_cv")
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
-        public_user(user),
+        {**public_user(user), "interface_language": get_locale()},
         job_provider=job_provider,
         analysis_depth=analysis_depth,
         cv_fingerprint=cv_fingerprint,

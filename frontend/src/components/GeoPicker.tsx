@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { get } from "../api/client";
 import type { Department, FranceGeo, Region } from "../api/types";
 import { Checkbox, Field, TextInput } from "./ui";
+import { t } from "../i18n";
 
 interface Props {
   value: FranceGeo;
@@ -78,11 +79,11 @@ export function GeoPicker({ value, onChange }: Props) {
     onChange({ ...value, selected_cities: value.selected_cities.filter((c) => c !== name) });
   }
 
-  if (regionsQuery.isError) return <p className="muted">Impossible de charger les régions.</p>;
+  if (regionsQuery.isError) return <p className="muted">{t("Impossible de charger les régions.")}</p>;
 
   return (
     <div className="geo">
-      <Field label="Régions" group>
+      <Field label={t("Régions")} group>
         <div className="chips">
           {regions.map((region) => (
             <button
@@ -99,7 +100,7 @@ export function GeoPicker({ value, onChange }: Props) {
       </Field>
 
       {availableDepartments.length > 0 ? (
-        <Field label="Départements" group>
+        <Field label={t("Départements")} group>
           <div className="chips">
             {availableDepartments.map((dept) => {
               const on = value.selected_departments.some((d) => d.code === dept.code);
@@ -122,12 +123,12 @@ export function GeoPicker({ value, onChange }: Props) {
       {value.selected_departments.length > 0 ? (
         <>
           <Checkbox
-            label="Toutes les villes des départements choisis"
+            label={t("Toutes les villes des départements choisis")}
             checked={value.all_cities}
             onChange={(e) => onChange({ ...value, all_cities: e.target.checked })}
           />
           {!value.all_cities ? (
-            <Field label="Villes" group hint={communesLoading ? "Chargement des villes…" : undefined}>
+            <Field label={t("Villes")} group hint={communesLoading ? t("Chargement des villes…") : undefined}>
               <div className="chips">
                 {value.selected_cities.map((city) => (
                   <button type="button" key={city} className="chip chip-on" onClick={() => removeCity(city)}>
@@ -136,10 +137,10 @@ export function GeoPicker({ value, onChange }: Props) {
                 ))}
               </div>
               <TextInput
-                placeholder="Tapez le nom d'une ville"
+                placeholder={t("Tapez le nom d'une ville")}
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                aria-label="Rechercher une ville"
+                aria-label={t("Rechercher une ville")}
               />
               {cityFilter.trim() ? (
                 <ul className="suggestions">
@@ -153,7 +154,7 @@ export function GeoPicker({ value, onChange }: Props) {
                   {filteredCommunes.length === 0 && !communesLoading ? (
                     <li>
                       <button type="button" onClick={() => addCity(cityFilter.trim())}>
-                        Ajouter « {cityFilter.trim()} »
+                        {t("Ajouter « {city} »", { city: cityFilter.trim() })}
                       </button>
                     </li>
                   ) : null}

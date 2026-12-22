@@ -68,7 +68,7 @@ def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, di
     bind_usage_user_id(user_id)  # tokens are counted for this candidate
     result = get_analysis_result(user_id, int(result_id))
     if not result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.offer_not_found"))
     ctx = get_analysis_apply_context(user_id, int(result["analysis_id"])) or {}
     cv_text = str(ctx.get("cv_text") or "").strip()
     if not cv_text:
@@ -77,7 +77,7 @@ def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, di
     if not cv_text:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="CV introuvable : relancez une analyse avec votre CV.",
+            detail=t("api.cv_not_found"),
         )
     profile = {**dict(ctx.get("user_profile") or {}), **public_user(user)}
     return result, cv_text, profile
@@ -118,7 +118,7 @@ def generate_documents(
         )
     except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
         logger.warning("Document generation failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Génération impossible : {exc}") from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)) from exc
     save_generated_documents(int(user["id"]), int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
     return {"cover_letter_text": letter, "adapted_cv_text": adapted}
 
@@ -148,7 +148,7 @@ def prepare_interview(
         )
     except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
         logger.warning("Interview preparation failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Préparation impossible : {exc}") from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.interview_failed", reason=exc)) from exc
     save_interview_prep(int(user["id"]), int(result_id), prep)
     return prep
 
@@ -212,7 +212,7 @@ def apply_automatically(
         )
     except Exception as exc:  # noqa: BLE001 — keep the error readable in the interface
         logger.warning("Automatic application failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Envoi impossible : {exc}") from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=exc)) from exc
 
     found_email = stored_recruiter_email({"recruiter_email": outcome.get("apply_email") or ""}) or ""
     if found_email:
@@ -256,11 +256,11 @@ def _followup_job(user_id: int, result_id: int) -> tuple[dict[str, Any], str]:
     due = {int(entry["result_id"]) for entry in applications_needing_followup(user_id)}
     result = get_analysis_result(user_id, int(result_id))
     if not result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Offre introuvable")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.offer_not_found"))
     if int(result_id) not in due:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cette candidature n'est pas à relancer pour l'instant.",
+            detail=t("api.followup_not_due"),
         )
     return dict(result.get("job") or {}), str(result.get("notes") or "")
 
@@ -295,7 +295,7 @@ def post_followup(
         if not recipient or not body.message.strip():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Adresse du recruteur ou message manquant.",
+                detail=t("api.followup_incomplete"),
             )
         locale = str(user.get("preferred_language") or "fr")
         name = str(user.get("full_name") or "").strip()
@@ -312,7 +312,7 @@ def post_followup(
             locale=locale,
         )
         if not ok:
-            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Envoi impossible : {detail}")
-    line = f"Relance envoyée le {datetime.now(timezone.utc):%d/%m/%Y}"
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=detail))
+    line = t("api.followup_note", date=f"{datetime.now(timezone.utc):%d/%m/%Y}")
     record_followup(user_id, int(result_id), f"{notes}\n{line}".strip())
     return {"ok": True}
