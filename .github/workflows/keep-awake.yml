@@ -1,0 +1,27 @@
+name: Keep the free server awake
+
+# Render's free service falls asleep after 15 minutes without a visit and takes
+# about a minute to wake up. This visit every 10 minutes keeps it awake for the
+# candidates and lets the hourly alerts run. It only calls /api/health, which
+# does not touch the database, so Neon can still sleep.
+#
+# Turned on by the repository variable KEEP_AWAKE_URL (Settings → Secrets and
+# variables → Actions → Variables), e.g. https://dowsonbost.onrender.com
+# Leave it empty on a VPS: nothing happens.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.KEEP_AWAKE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl --fail --silent --show-error --max-time 120 --retry 2 "${KEEP_AWAKE_URL%/}/api/health"
+        env:
+          KEEP_AWAKE_URL: ${{ vars.KEEP_AWAKE_URL }}
