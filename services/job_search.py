@@ -46,6 +46,7 @@ from constants import (
     SEARCH_LOCATION_MAX_WORKERS,
     SEARCH_PROVIDER_MAX_WORKERS,
 )
+from france_travail import search_offers
 from job_providers import (
     JOB_PROVIDER_ALL,
     JOB_PROVIDER_CAREER_SITES,
@@ -64,6 +65,7 @@ from job_providers import (
     JOB_PROVIDER_WTTJ,
     configured_providers,
     encode_job_providers,
+    has_official_france_travail,
     provider_uses_serpapi,
     reset_serpapi_quota_state,
     selected_job_providers,
@@ -842,7 +844,8 @@ def _search_all_providers_with_fallback(
 
         engines = list(query_list)
         if serpapi_quota_exhausted():
-            engines = [key for key in engines if not provider_uses_serpapi(key)]
+            free = {JOB_PROVIDER_FRANCE_TRAVAIL} if has_official_france_travail(secrets) else set()
+            engines = [key for key in engines if key in free or not provider_uses_serpapi(key)]
         _collect(engines)
         if merged:
             return {
@@ -1089,9 +1092,26 @@ def search_jobs(
             search_jobs_career_sites(query, location, country, serp_key)
         )
 
+    if provider == JOB_PROVIDER_FRANCE_TRAVAIL and has_official_france_travail(secrets):
+        if resolve_country_code(country) != "fr":
+            return []
+        return _finish(
+            search_offers(
+                query,
+                location,
+                secrets["france_travail_client_id"],
+                secrets["france_travail_client_secret"],
+                contract_type=contract_type,
+                max_age_days=max_age_days,
+            )
+        )
+
     if provider == JOB_PROVIDER_FRANCE_TRAVAIL:
         if not serp_key:
-            raise RuntimeError("SERPAPI_API_KEY requise pour France Travail.")
+            raise RuntimeError(
+                "France Travail requiert FRANCE_TRAVAIL_CLIENT_ID et "
+                "FRANCE_TRAVAIL_CLIENT_SECRET, ou SERPAPI_API_KEY."
+            )
         return _finish(
             search_jobs_france_travail(query, location, country, serp_key)
         )
