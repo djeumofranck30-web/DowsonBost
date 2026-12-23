@@ -19,6 +19,7 @@ from config import get_admin_accounts
 from database import adapt_sql, connect
 from persistence import _sql_json_text, init_persistence_tables
 from services.admin_events import admin_activity_payload, list_admin_events
+from services.companies import list_companies
 from services.llm_usage import ensure_llm_usage_table
 from services.support import admin_support_conversations, admin_support_unread
 
@@ -85,7 +86,7 @@ def count_admins() -> int:
 
 
 def list_registered_users() -> list[dict[str, Any]]:
-    """Every registered account with analysis and token totals."""
+    """Every registered candidate with analysis and token totals."""
     init_db()
     ensure_llm_usage_table()
     user_cols = ", ".join(
@@ -111,6 +112,7 @@ def list_registered_users() -> list[dict[str, Any]]:
                     FROM analyses
                     GROUP BY user_id
                 ) an ON an.user_id = u.id
+                WHERE u.account_type = 'candidate'
                 ORDER BY u.created_at DESC
                 """
             )
@@ -558,6 +560,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
             for row in provider_rows
         ],
         "users": [public_user_record(user) for user in users],
+        "companies": list_companies(),
         "support": {
             "unread": admin_support_unread() if include_support else 0,
             "conversations": admin_support_conversations() if include_support else [],
@@ -576,7 +579,8 @@ def platform_statistics() -> dict[str, Any]:
         "series": {
             "signups": _fill_series(
                 _day_counts(
-                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users GROUP BY 1"
+                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users"
+                    " WHERE account_type = 'candidate' GROUP BY 1"
                 )
             ),
             "analyses": _fill_series(

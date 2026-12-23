@@ -239,3 +239,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .job-dismissed { flex-direction: row; justify-content: space-between; align-items: center; font-size: .9rem; }
 .app-row > .btn { align-self: center; }
 @media (max-width: 760px) { .app-row > .btn { align-self: flex-start; } }
+
+/* Company area */
+.facts { display: grid; gap: .25rem; margin: 0; }
+.facts > div { display: flex; gap: .5rem; flex-wrap: wrap; }
+.facts dt { color: var(--muted); }
+.facts dt::after { content: " :"; }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tag-flat { margin-left: 0; }

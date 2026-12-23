@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
-import { Layout } from "./components/Layout";
+import { MessagesPage } from "./components/Chat";
+import { CompanyLayout, Layout } from "./components/Layout";
 import { AlertsPage } from "./pages/AlertsPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
@@ -10,10 +11,17 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LegalPage } from "./pages/LegalPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MatchingOfferPage, MatchingOffersPage } from "./pages/MatchingOffersPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
+import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
+import { CompanyHomePage } from "./pages/company/CompanyHomePage";
+import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
+import { OfferFormPage } from "./pages/company/OfferFormPage";
+import { OfferPage } from "./pages/company/OfferPage";
+import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
 import { t, useLanguage } from "./i18n";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -23,30 +31,58 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+const CANDIDATE_ROUTES = (
+  <>
+    <Route index element={<DashboardPage />} />
+    <Route path="profil" element={<ProfilePage />} />
+    <Route path="alertes" element={<AlertsPage />} />
+    <Route path="analyse" element={<AnalysisPage />} />
+    <Route path="analyse/:id" element={<AnalysisResultsPage />} />
+    <Route path="candidatures" element={<ApplicationsPage />} />
+    <Route path="offres" element={<MatchingOffersPage />} />
+    <Route path="offres/:id" element={<MatchingOfferPage />} />
+    <Route path="messages" element={<MessagesPage side="candidate" />} />
+    <Route path="historique" element={<Navigate to="/" replace />} />
+    <Route path="support" element={<SupportPage />} />
+  </>
+);
+
+const COMPANY_ROUTES = (
+  <>
+    <Route index element={<CompanyHomePage />} />
+    <Route path="offres" element={<Navigate to="/" replace />} />
+    <Route path="offres/nouvelle" element={<OfferFormPage />} />
+    <Route path="offres/:id" element={<OfferPage />} />
+    <Route path="offres/:id/modifier" element={<OfferFormPage />} />
+    <Route path="candidats" element={<CandidateSearchPage />} />
+    <Route path="messages" element={<MessagesPage side="company" />} />
+    <Route path="support" element={<SupportPage />} />
+    <Route path="profil" element={<CompanyProfilePage />} />
+  </>
+);
+
 export function App() {
   useLanguage(); // draws every page again when the language changes
+  const { user, loading } = useAuth();
+  // The routes depend on the kind of account: wait before following a deep link.
+  if (loading) return <p className="muted center">{t("Chargement…")}</p>;
+  const company = user?.account_type === "company";
   return (
     <Routes>
       <Route path="/connexion" element={<LoginPage />} />
       <Route path="/inscription" element={<RegisterPage />} />
+      <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
       <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
       <Route path="/mentions-legales" element={<LegalPage />} />
       <Route path="/confidentialite" element={<PrivacyPage />} />
       <Route
         element={
           <RequireAuth>
-            <Layout />
+            {company ? <CompanyLayout /> : <Layout />}
           </RequireAuth>
         }
       >
-        <Route index element={<DashboardPage />} />
-        <Route path="profil" element={<ProfilePage />} />
-        <Route path="alertes" element={<AlertsPage />} />
-        <Route path="analyse" element={<AnalysisPage />} />
-        <Route path="analyse/:id" element={<AnalysisResultsPage />} />
-        <Route path="candidatures" element={<ApplicationsPage />} />
-        <Route path="historique" element={<Navigate to="/" replace />} />
-        <Route path="support" element={<SupportPage />} />
+        {company ? COMPANY_ROUTES : CANDIDATE_ROUTES}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

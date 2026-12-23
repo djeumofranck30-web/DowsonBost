@@ -1,0 +1,228 @@
+import { useQuery } from "@tanstack/react-query";
+import { get } from "./client";
+import { msg } from "../i18n";
+
+/** Job, place and ATS filters: an offer, or a free search for candidates. */
+export interface Criteria {
+  title: string;
+  contract_type: string;
+  work_mode: string;
+  country: string;
+  region: string;
+  /** Department code in France, second level zone elsewhere. */
+  department_code: string;
+  city: string;
+  required_skills: string[];
+  preferred_skills: string[];
+  min_experience_years: number;
+  min_diploma: string;
+  languages: string[];
+  min_score: number;
+  strict_filters: boolean;
+}
+
+export interface OfferContent extends Criteria {
+  description: string;
+  salary_min: number;
+  salary_max: number;
+  closes_on: string;
+}
+
+export type OfferStatus = "draft" | "published" | "closed";
+
+export interface CompanyOffer extends OfferContent {
+  id: number;
+  status: OfferStatus;
+  published_at: string;
+  applications?: number;
+  new_applications?: number;
+}
+
+export interface CompanyDetails {
+  contact_name: string;
+  contact_role: string;
+  phone: string;
+  name: string;
+  country: string;
+  registration_number: string;
+  vat_number: string;
+  sector: string;
+  size: string;
+  address: string;
+  postal_code: string;
+  city: string;
+  website: string;
+  description: string;
+}
+
+export interface CompanyHome {
+  company: CompanyDetails & { status: "pending" | "approved" | "refused"; email: string };
+  offers: CompanyOffer[];
+  unread: number;
+  support_unread: number;
+}
+
+export interface OfferMatch {
+  score: number;
+  found: string[];
+  missing: string[];
+  preferred_found: string[];
+  preferred_missing: string[];
+  missing_languages: string[];
+  failed: string[];
+  unknown: string[];
+}
+
+export interface CandidateCard {
+  id: number;
+  name: string;
+  title: string;
+  experience_level: string;
+  contract_type: string;
+  work_mode: string;
+  places: string[];
+  diploma: string;
+  languages: string[];
+  skills: string[];
+  match: OfferMatch;
+  conversation_id: number | null;
+}
+
+export interface Application {
+  id: number;
+  offer_id: number;
+  offer_title: string;
+  candidate_id: number;
+  name: string;
+  status: string;
+  score: number;
+  created_at: string;
+}
+
+export interface ApplicationFile extends Application {
+  email: string;
+  phone: string;
+  portfolio_url: string;
+  target_job_title: string;
+  skills_text: string;
+  diplomas_text: string;
+  experiences_text: string;
+  cv_text: string;
+  match: OfferMatch;
+}
+
+/** An offer as the candidate sees it. */
+export interface MatchingOffer extends CompanyOffer {
+  company: { id: number; name: string; sector: string; size: string; city: string; country: string; website: string; description: string };
+  match: OfferMatch;
+  application_status?: string;
+}
+
+export interface MyApplication {
+  id: number;
+  offer_id: number;
+  status: string;
+  created_at: string;
+  title: string;
+  company: string;
+}
+
+export interface MatchingOffers {
+  offers: MatchingOffer[];
+  applications: MyApplication[];
+  /** False without a CV nor a background in the profile: the score is then unfair. */
+  profile_ready: boolean;
+  visible: boolean;
+}
+
+export interface Conversation {
+  id: number;
+  name: string;
+  offer_id: number | null;
+  offer_title: string;
+  blocked: boolean;
+  last_body: string;
+  last_at: string;
+  unread: number;
+}
+
+export interface ChatMessage {
+  id: number;
+  sender: "company" | "candidate";
+  body: string;
+  created_at: string;
+}
+
+export const useCompanyHome = () =>
+  useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company") });
+
+export const useCompanyOptions = () =>
+  useQuery({
+    queryKey: ["meta", "company"],
+    queryFn: () => get<{ sizes: string[]; diplomas: string[]; languages: string[] }>("/meta/company"),
+    staleTime: Infinity,
+  });
+
+export const WORK_MODES: Record<string, string> = {
+  onsite: msg("Présentiel"),
+  hybrid: msg("Hybride"),
+  remote: msg("Télétravail"),
+};
+
+export const DIPLOMAS: Record<string, string> = {
+  none: msg("Aucun diplôme exigé"),
+  cap: msg("CAP / BEP"),
+  bac: msg("Bac"),
+  bac2: msg("Bac +2"),
+  bac3: msg("Bac +3"),
+  bac5: msg("Bac +5"),
+  bac8: msg("Doctorat"),
+};
+
+export const LANGUAGE_NAMES: Record<string, string> = {
+  Français: msg("Français"),
+  Anglais: msg("Anglais"),
+  Espagnol: msg("Espagnol"),
+  Allemand: msg("Allemand"),
+  Italien: msg("Italien"),
+  Portugais: msg("Portugais"),
+  Néerlandais: msg("Néerlandais"),
+  Arabe: msg("Arabe"),
+  Chinois: msg("Chinois"),
+  Russe: msg("Russe"),
+};
+
+export const OFFER_STATUSES: Record<string, string> = {
+  draft: msg("Brouillon"),
+  published: msg("Publiée"),
+  closed: msg("Fermée"),
+};
+
+export const APPLICATION_STATUSES: Record<string, string> = {
+  received: msg("Reçue"),
+  shortlisted: msg("Présélectionnée"),
+  interview: msg("Entretien"),
+  hired: msg("Recrutée"),
+  rejected: msg("Refusée"),
+};
+
+export const EMPTY_OFFER: OfferContent = {
+  title: "",
+  description: "",
+  contract_type: "CDI",
+  work_mode: "onsite",
+  country: "France",
+  region: "",
+  department_code: "",
+  city: "",
+  salary_min: 0,
+  salary_max: 0,
+  closes_on: "",
+  required_skills: [],
+  preferred_skills: [],
+  min_experience_years: 0,
+  min_diploma: "none",
+  languages: [],
+  min_score: 50,
+  strict_filters: false,
+};

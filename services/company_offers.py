@@ -1,0 +1,479 @@
+"""Offers posted by companies, the candidates who match them, and applications."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from typing import Any
+
+from auth import _USER_SELECT_SQL, _row_to_user, get_user_by_id
+from database import adapt_sql, connect
+from job_filters import CONTRACT_TYPES, WORK_MODES
+from persistence import _json_dumps, _json_loads, get_active_cv_document
+from services.ats_match import DIPLOMA_LEVELS, LANGUAGES, build_candidate, evaluate
+from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
+from world_geo import COUNTRY_OPTIONS, normalize_country_name
+
+OFFER_STATUSES = ("draft", "published", "closed")
+APPLICATION_STATUSES = ("received", "shortlisted", "interview", "hired", "rejected")
+MAX_OFFERS_PER_COMPANY = 200
+MAX_RESULTS = 100
+MAX_SKILLS = 30
+
+
+def _skill_list(values: Any) -> list[str]:
+    unique: dict[str, str] = {}
+    for value in values or []:
+        skill = " ".join(str(value).replace("\x00", "").split())[:60]
+        if skill:
+            unique.setdefault(skill.lower(), skill)
+    return list(unique.values())[:MAX_SKILLS]
+
+
+def _number(value: Any, highest: int) -> int:
+    try:
+        return max(0, min(highest, int(value or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _text(value: Any, limit: int) -> str:
+    return " ".join(str(value or "").replace("\x00", "").split())[:limit]
+
+
+def clean_criteria(data: dict[str, Any]) -> dict[str, Any]:
+    """Job, place and ATS filters: shared by an offer and by a free search."""
+    contract = str(data.get("contract_type") or "")
+    mode = str(data.get("work_mode") or "")
+    diploma = str(data.get("min_diploma") or "none")
+    country = normalize_country_name(str(data.get("country") or "")) if data.get("country") else ""
+    if contract and contract not in CONTRACT_TYPES:
+        raise CompanyError("company.error.contract")
+    if country and country not in COUNTRY_OPTIONS:
+        raise CompanyError("company.error.country")
+    required = _skill_list(data.get("required_skills"))
+    known = {skill.lower() for skill in required}
+    return {
+        "title": _text(data.get("title"), 160),
+        "contract_type": contract,
+        "work_mode": mode if mode in WORK_MODES and mode != "tous" else "",
+        "country": country,
+        "region": _text(data.get("region"), 100),
+        "department_code": _text(data.get("department_code"), 60),
+        "city": _text(data.get("city"), 100),
+        "required_skills": required,
+        "preferred_skills": [s for s in _skill_list(data.get("preferred_skills")) if s.lower() not in known],
+        "min_experience_years": _number(data.get("min_experience_years"), 40),
+        "min_diploma": diploma if diploma in DIPLOMA_LEVELS else "none",
+        "languages": [name for name in LANGUAGES if name in (data.get("languages") or [])],
+        "min_score": _number(data.get("min_score"), 100),
+        "strict_filters": bool(data.get("strict_filters")),
+    }
+
+
+def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    offer = clean_criteria(data)
+    offer["description"] = str(data.get("description") or "").replace("\x00", "").strip()[:12000]
+    offer["salary_min"] = _number(data.get("salary_min"), 1_000_000)
+    offer["salary_max"] = _number(data.get("salary_max"), 1_000_000)
+    if len(offer["title"]) < 2:
+        raise CompanyError("company.error.title")
+    if offer["salary_max"] and offer["salary_max"] < offer["salary_min"]:
+        raise CompanyError("company.error.salary")
+    closes_on = str(data.get("closes_on") or "").strip()
+    if closes_on:
+        try:
+            closes_on = date.fromisoformat(closes_on).isoformat()
+        except ValueError as exc:
+            raise CompanyError("company.error.closes_on") from exc
+    return offer, closes_on
+
+
+def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
+    if len(offer["description"]) < 50:
+        raise CompanyError("company.error.description")
+    if not offer["contract_type"] or not offer["country"]:
+        raise CompanyError("company.error.contract_country")
+    if not offer["city"] and offer["work_mode"] != "remote":
+        raise CompanyError("company.error.city")
+    if closes_on and closes_on < date.today().isoformat():
+        raise CompanyError("company.error.closes_on")
+
+
+def _offer_from_row(row: Any) -> dict[str, Any]:
+    return {
+        **_json_loads(row["offer_json"], {}),
+        "id": int(row["id"]),
+        "company_id": int(row["user_id"]),
+        "status": row["status"],
+        "closes_on": row["closes_on"],
+        "created_at": row["created_at"],
+        "published_at": row["published_at"],
+    }
+
+
+def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql("SELECT * FROM company_offers WHERE id = ? AND user_id = ?"),
+            (int(offer_id), int(company_id)),
+        ).fetchone()
+    if not row:
+        raise CompanyError("api.offer_not_found", status=404)
+    return _offer_from_row(row)
+
+
+def list_offers(company_id: int) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT o.*,
+                    (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id) AS applications,
+                    (SELECT COUNT(*) FROM company_applications a
+                     WHERE a.offer_id = o.id AND a.status = 'received') AS new_applications
+                FROM company_offers o WHERE o.user_id = ? ORDER BY o.id DESC
+                """
+            ),
+            (int(company_id),),
+        ).fetchall()
+    return [
+        {
+            **_offer_from_row(row),
+            "applications": int(row["applications"]),
+            "new_applications": int(row["new_applications"]),
+        }
+        for row in rows
+    ]
+
+
+def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int | None = None) -> dict[str, Any]:
+    """Create or change an offer. Only a complete one can be published."""
+    if status not in OFFER_STATUSES:
+        raise CompanyError("company.error.status")
+    offer, closes_on = _clean_offer(data)
+    if status == "published":
+        _check_publishable(offer, closes_on)
+    now = now_iso()
+    with connect() as conn:
+        if offer_id is None:
+            count = conn.execute(
+                adapt_sql("SELECT COUNT(*) AS n FROM company_offers WHERE user_id = ?"), (int(company_id),)
+            ).fetchone()
+            if int(count["n"]) >= MAX_OFFERS_PER_COMPANY:
+                raise CompanyError("company.error.too_many_offers")
+            row = conn.execute(
+                adapt_sql(
+                    """
+                    INSERT INTO company_offers
+                        (user_id, status, title, offer_json, closes_on, created_at, updated_at, published_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                    """
+                ),
+                (
+                    int(company_id), status, offer["title"], _json_dumps(offer), closes_on, now, now,
+                    now if status == "published" else "",
+                ),
+            ).fetchone()
+            offer_id = int(row["id"])
+        else:
+            before = get_offer(company_id, offer_id)
+            published_at = before["published_at"]
+            if status == "published" and before["status"] != "published":
+                published_at = now
+            conn.execute(
+                adapt_sql(
+                    """
+                    UPDATE company_offers
+                    SET status = ?, title = ?, offer_json = ?, closes_on = ?, updated_at = ?, published_at = ?
+                    WHERE id = ? AND user_id = ?
+                    """
+                ),
+                (
+                    status, offer["title"], _json_dumps(offer), closes_on, now, published_at,
+                    int(offer_id), int(company_id),
+                ),
+            )
+    return get_offer(company_id, int(offer_id))
+
+
+def delete_offer(company_id: int, offer_id: int) -> None:
+    """An offer with applications can only be closed: candidates still follow it."""
+    get_offer(company_id, offer_id)
+    with connect() as conn:
+        used = conn.execute(
+            adapt_sql("SELECT 1 FROM company_applications WHERE offer_id = ? LIMIT 1"), (int(offer_id),)
+        ).fetchone()
+        if used:
+            raise CompanyError("company.error.offer_used")
+        conn.execute(
+            adapt_sql("UPDATE company_conversations SET offer_id = NULL WHERE offer_id = ?"), (int(offer_id),)
+        )
+        conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
+
+
+# --- Candidate side -------------------------------------------------------
+
+
+def _open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
+    """Published offers of approved companies, with the company card."""
+    clause, values = ("AND o.id = ?", (int(offer_id),)) if offer_id is not None else ("", ())
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT o.*, c.name, c.sector, c.size, c.city, c.country, c.website, c.description
+                FROM company_offers o JOIN companies c ON c.user_id = o.user_id
+                WHERE o.status = 'published' AND c.status = '{STATUS_APPROVED}'
+                    AND (o.closes_on = '' OR o.closes_on >= ?) {clause}
+                ORDER BY o.published_at DESC
+                """
+            ),
+            (date.today().isoformat(), *values),
+        ).fetchall()
+    return [{**_offer_from_row(row), "company": company_card(dict(row))} for row in rows]
+
+
+def _candidate(user: dict[str, Any]) -> dict[str, Any]:
+    return build_candidate(user, get_active_cv_document(int(user["id"])))
+
+
+def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
+    """Offers that match the candidate, best first."""
+    candidate = _candidate(user)
+    found = []
+    for offer in _open_offers():
+        match = evaluate(offer, candidate)
+        if match["eligible"]:
+            found.append({**offer, "match": match})
+    found.sort(key=lambda item: item["match"]["score"], reverse=True)
+    applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
+    for offer in found:
+        offer["application_status"] = applied.get(offer["id"], "")
+    return {"offers": found[:MAX_RESULTS], "profile_ready": candidate["has_background"]}
+
+
+def _was_invited(user_id: int, offer: dict[str, Any]) -> bool:
+    with connect() as conn:
+        return bool(
+            conn.execute(
+                adapt_sql("SELECT 1 FROM company_conversations WHERE user_id = ? AND offer_id = ?"),
+                (int(user_id), offer["id"]),
+            ).fetchone()
+        )
+
+
+def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
+    """An offer that matches, or that a company wrote to this candidate about."""
+    offers = _open_offers(offer_id)
+    if offers:
+        offer = offers[0]
+        match = evaluate(offer, _candidate(user))
+        if match["eligible"] or _was_invited(int(user["id"]), offer):
+            applied = [a for a in applications_of_candidate(int(user["id"])) if a["offer_id"] == offer["id"]]
+            return {**offer, "match": match, "application_status": applied[0]["status"] if applied else ""}
+    raise CompanyError("api.offer_not_found", status=404)
+
+
+def apply_to_offer(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
+    """Send the profile and the CV text to the company. Returns the offer."""
+    offer = offer_for_candidate(user, offer_id)
+    cv_text = str((get_active_cv_document(int(user["id"])) or {}).get("extracted_text") or "")
+    if not cv_text and not _candidate(user)["has_background"]:
+        raise CompanyError("company.error.no_cv")
+    now = now_iso()
+    with connect() as conn:
+        added = conn.execute(
+            adapt_sql(
+                """
+                INSERT INTO company_applications
+                    (user_id, company_id, offer_id, score, match_json, cv_text, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (user_id, offer_id) DO NOTHING
+                """
+            ),
+            (
+                int(user["id"]), offer["company_id"], offer["id"], offer["match"]["score"],
+                _json_dumps(offer["match"]), cv_text, now, now,
+            ),
+        ).rowcount
+    if not added:
+        raise CompanyError("company.error.already_applied")
+    return offer
+
+
+def withdraw_application(user_id: int, application_id: int) -> None:
+    """Deletes the copy of the CV the company had."""
+    with connect() as conn:
+        removed = conn.execute(
+            adapt_sql("DELETE FROM company_applications WHERE id = ? AND user_id = ?"),
+            (int(application_id), int(user_id)),
+        ).rowcount
+    if not removed:
+        raise CompanyError("company.error.application", status=404)
+
+
+def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT a.id, a.offer_id, a.status, a.created_at, o.title, c.name AS company
+                FROM company_applications a
+                JOIN company_offers o ON o.id = a.offer_id
+                JOIN companies c ON c.user_id = a.company_id
+                WHERE a.user_id = ? ORDER BY a.id DESC
+                """
+            ),
+            (int(user_id),),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def set_visibility(user_id: int, visible: bool) -> None:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE users SET visible_to_companies = ? WHERE id = ?"), (int(visible), int(user_id))
+        )
+
+
+# --- Company side ---------------------------------------------------------
+
+
+def require_approved(company_id: int) -> dict[str, Any]:
+    company = get_company(company_id)
+    if not company or company["status"] != STATUS_APPROVED:
+        raise CompanyError("company.error.not_approved", status=403)
+    return company
+
+
+def short_name(full_name: str) -> str:
+    """"Jeanne Martin" -> "Jeanne M.": the full name comes with an application."""
+    parts = str(full_name or "").split()
+    return f"{parts[0]} {parts[-1][0].upper()}." if len(parts) > 1 else "".join(parts)
+
+
+def _candidate_card(candidate: dict[str, Any], match: dict[str, Any]) -> dict[str, Any]:
+    """No contact detail, CV text or exact address: only what helps to choose whom to write to."""
+    user = candidate["user"]
+    return {
+        "id": int(user["id"]),
+        "name": short_name(user["full_name"]),
+        "title": user.get("target_job_title") or "",
+        "experience_level": user.get("experience_level") or "",
+        "contract_type": user.get("contract_type") or "",
+        "work_mode": user.get("work_mode") or "tous",
+        "places": [*(user.get("selected_cities") or []), *(user.get("admin_regions") or [])][:3]
+        or list(user.get("selected_countries") or [])[:3],
+        "diploma": candidate["diploma"],
+        "languages": candidate["languages"],
+        "skills": candidate["skills"][:12],
+        "match": match,
+    }
+
+
+def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[str, Any]]:
+    """Candidates who agreed to be found, best first."""
+    require_approved(company_id)
+    columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT {columns}, v.extracted_text, v.criteria_json, k.id AS conversation_id
+                FROM users u
+                LEFT JOIN cv_documents v ON v.id = (
+                    SELECT MAX(id) FROM cv_documents WHERE user_id = u.id AND is_active = 1
+                )
+                LEFT JOIN company_conversations k ON k.user_id = u.id AND k.company_id = ?
+                WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
+                    AND COALESCE(k.blocked, 0) = 0
+                """
+            ),
+            (int(company_id),),
+        ).fetchall()
+    found = []
+    for row in rows:
+        cv = {"extracted_text": row["extracted_text"], "criteria": _json_loads(row["criteria_json"], {})}
+        candidate = build_candidate(_row_to_user(row), cv)
+        match = evaluate(criteria, candidate)
+        if match["eligible"]:
+            found.append({**_candidate_card(candidate, match), "conversation_id": row["conversation_id"]})
+    found.sort(key=lambda item: item["match"]["score"], reverse=True)
+    return found[:MAX_RESULTS]
+
+
+def _application_from_row(row: Any) -> dict[str, Any]:
+    return {
+        "id": int(row["id"]),
+        "offer_id": int(row["offer_id"]),
+        "offer_title": row["title"],
+        "candidate_id": int(row["user_id"]),
+        "name": row["full_name"],
+        "status": row["status"],
+        "score": int(row["score"]),
+        "created_at": row["created_at"],
+    }
+
+
+_APPLICATIONS_SQL = """
+    SELECT a.*, o.title, u.full_name, u.email, u.phone, u.portfolio_url, u.target_job_title,
+        u.skills_text, u.diplomas_text, u.experiences_text
+    FROM company_applications a
+    JOIN company_offers o ON o.id = a.offer_id
+    JOIN users u ON u.id = a.user_id
+    WHERE a.company_id = ?
+"""
+
+
+def list_applications(company_id: int, offer_id: int) -> list[dict[str, Any]]:
+    get_offer(company_id, offer_id)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(f"{_APPLICATIONS_SQL} AND a.offer_id = ? ORDER BY a.score DESC, a.id"),
+            (int(company_id), int(offer_id)),
+        ).fetchall()
+    return [_application_from_row(row) for row in rows]
+
+
+def get_application(company_id: int, application_id: int) -> dict[str, Any]:
+    """Full file of one applicant: contact details, CV text and criteria."""
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(f"{_APPLICATIONS_SQL} AND a.id = ?"), (int(company_id), int(application_id))
+        ).fetchone()
+    if not row:
+        raise CompanyError("company.error.application", status=404)
+    details = ("email", "phone", "portfolio_url", "target_job_title", "skills_text", "diplomas_text",
+               "experiences_text", "cv_text")
+    return {
+        **_application_from_row(row),
+        **{key: row[key] or "" for key in details},
+        "match": json.loads(row["match_json"] or "{}"),
+    }
+
+
+def set_application_status(company_id: int, application_id: int, status: str) -> None:
+    if status not in APPLICATION_STATUSES:
+        raise CompanyError("company.error.status")
+    get_application(company_id, application_id)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE company_applications SET status = ?, updated_at = ? WHERE id = ?"),
+            (status, now_iso(), int(application_id)),
+        )
+
+
+def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:
+    """The candidate, when they agreed to be found or applied to this company."""
+    user = get_user_by_id(int(candidate_id))
+    if user and user["account_type"] == "candidate":
+        if user["visible_to_companies"]:
+            return user
+        with connect() as conn:
+            if conn.execute(
+                adapt_sql("SELECT 1 FROM company_applications WHERE user_id = ? AND company_id = ? LIMIT 1"),
+                (int(candidate_id), int(company_id)),
+            ).fetchone():
+                return user
+    raise CompanyError("company.error.candidate", status=404)

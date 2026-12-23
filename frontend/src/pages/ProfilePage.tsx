@@ -12,6 +12,7 @@ import { SearchFields, useFormOptions, type SearchValues } from "../components/S
 import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
 import { msg, t } from "../i18n";
+import { VisibilityCard } from "./MatchingOffersPage";
 
 function searchValuesFrom(user: User): SearchValues {
   return {
@@ -248,7 +249,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
   );
 }
 
-function PasswordCard() {
+export function PasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const change = useMutation({
@@ -300,7 +301,7 @@ function PasswordCard() {
   );
 }
 
-function DataCard() {
+export function DataCard() {
   const { logout } = useAuth();
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState("");
@@ -353,6 +354,7 @@ export function ProfilePage() {
     <div className="page">
       <h1>{t("Profil")}</h1>
       <ProfileForm key={user.id} user={user} />
+      <VisibilityCard />
       <PhotoAndLanguageCard user={user} />
       <PasswordCard />
       <DataCard />

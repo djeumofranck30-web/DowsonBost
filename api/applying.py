@@ -13,7 +13,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from api.deps import current_user
+from api.deps import current_candidate
 from api.serializers import public_user
 from freelance_platforms import is_freelance_mode
 from cv_layout import application_document
@@ -84,7 +84,7 @@ def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, di
 
 
 @router.get("/apply/readiness")
-def read_apply_readiness(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_apply_readiness(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     """Which server keys automatic applications need (Hunter, e-mail, LLM)."""
     del user
     return auto_apply_readiness()
@@ -94,7 +94,7 @@ def read_apply_readiness(user: dict[str, Any] = Depends(current_user)) -> dict[s
 def generate_documents(
     result_id: int,
     body: DocumentsRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, str]:
     """Cover letter (or freelance proposal) and adapted CV for one offer, saved on the offer."""
     result, cv_text, profile = _load(user, result_id)
@@ -131,7 +131,7 @@ class InterviewRequest(BaseModel):
 def prepare_interview(
     result_id: int,
     body: InterviewRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     """Likely interview questions with answers from the CV; the AI writes them once."""
     result, cv_text, profile = _load(user, result_id)
@@ -163,7 +163,7 @@ class DocumentPdfRequest(BaseModel):
 def download_document(
     result_id: int,
     body: DocumentPdfRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> Response:
     """Same PDF as the one attached to the automatic application."""
     result, cv_text, profile = _load(user, result_id)
@@ -184,7 +184,7 @@ def download_document(
 def apply_automatically(
     result_id: int,
     body: DocumentsRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     """Send the application by e-mail to the recruiter, then record it."""
     user_id = int(user["id"])
@@ -271,7 +271,7 @@ def _followup_recipient(job: dict[str, Any]) -> str:
 
 
 @router.get("/results/{result_id}/followup")
-def read_followup(result_id: int, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def read_followup(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     """Follow-up message to reread. Nothing is sent."""
     job, _ = _followup_job(int(user["id"]), result_id)
     locale = str(user.get("preferred_language") or "fr")
@@ -285,7 +285,7 @@ def read_followup(result_id: int, user: dict[str, Any] = Depends(current_user)) 
 def post_followup(
     result_id: int,
     body: FollowupRequest,
-    user: dict[str, Any] = Depends(current_user),
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     """Send the reread message to the recruiter, or record one sent by the candidate."""
     user_id = int(user["id"])

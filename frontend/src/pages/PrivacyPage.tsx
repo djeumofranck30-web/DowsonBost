@@ -47,7 +47,8 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Votre compte : nom, e-mail, mot de passe (brouillé, personne ne peut le lire) et, si vous les donnez, téléphone et photo.")}</li>
         <li>{t("Votre recherche : métier, contrat, expérience et lieux souhaités.")}</li>
         <li>{t("Le texte de votre CV, vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
-        <li>{t("Vos messages au support.")}</li>
+        <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
+        <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter et ses offres.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>
       <p>
@@ -69,11 +70,13 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         </li>
         <li>{t("Les sites d'emploi reçoivent le métier et le lieu recherchés, sans votre nom ni votre CV.")}</li>
         <li>{t("Un recruteur reçoit votre candidature seulement quand vous la lui envoyez.")}</li>
+        <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, compétences, niveau) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
+        <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, le texte de votre CV et votre score. Retirer la candidature efface ce dossier.")}</li>
         <li>{t("Nos prestataires d'hébergement et d'envoi d'e-mails traitent les données pour notre compte.")}</li>
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>
       <p>
-        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler, et il n'est jamais transmis au recruteur.")}
+        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Une offre déposée par une entreprise s'affiche seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
       </p>
 
       <h2>{t("Combien de temps")}</h2>
