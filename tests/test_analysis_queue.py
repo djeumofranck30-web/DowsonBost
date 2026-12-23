@@ -279,8 +279,11 @@ def test_api_wakes_the_idle_worker(monkeypatch):
         port = probe.getsockname()[1]
     server = worker.start_wake_server(port)
     calls: list[float] = []
+    finished = threading.Event()
 
     def fake_process() -> bool:
+        if finished.is_set():
+            raise SystemExit  # the only way out of the endless loop
         calls.append(time.monotonic())
         return False
 
@@ -297,7 +300,12 @@ def test_api_wakes_the_idle_worker(monkeypatch):
             time.sleep(0.02)
         assert len(calls) >= 2
     finally:
+        # A loop left running would work on the databases of the next tests.
+        finished.set()
+        worker._wake_event.set()
+        loop.join(timeout=5)
         server.shutdown()
+    assert not loop.is_alive()
 
 
 def test_wake_without_url_or_worker_is_harmless(monkeypatch):

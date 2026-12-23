@@ -120,7 +120,8 @@ class ApplicationRecordRequest(BaseModel):
     result_id: int
     channel: str = "manual"
     status: str = "applied"
-    notes: str = ""
+    # None: the notes already written stay.
+    notes: str | None = None
 
 
 class ApplicationStatusRequest(BaseModel):

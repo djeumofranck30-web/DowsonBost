@@ -1,4 +1,4 @@
-"""Profession-specific CV templates: detect the job family, parse content, render PDF/HTML."""
+"""Profession-specific CV templates: detect the job family, parse content, write LaTeX/HTML."""
 
 from __future__ import annotations
 
@@ -9,47 +9,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
-from fpdf import FPDF
-
-# ---------------------------------------------------------------------------
-# Latin-1 helpers for fpdf2 core fonts
-# ---------------------------------------------------------------------------
-
-_PDF_CHAR_REPLACEMENTS = {
-    "\u2014": "-",
-    "\u2013": "-",
-    "\u2012": "-",
-    "\u2010": "-",
-    "\u2011": "-",
-    "\u2212": "-",
-    "\u00b7": "-",
-    "\u2022": "-",
-    "\u2023": "-",
-    "\u2043": "-",
-    "\u2219": "-",
-    "\u25aa": "-",
-    "\u25ab": "-",
-    "\u25cf": "-",
-    "\u25e6": "-",
-    "\u25b6": "-",
-    "\u25b8": "-",
-    "\u25ba": "-",
-    "\u27a2": "-",
-    "\u27a4": "-",
-    "\u2026": "...",
-    "\u2019": "'",
-    "\u2018": "'",
-    "\u201c": '"',
-    "\u201d": '"',
-    "\u00a0": " ",
-    "\u202f": " ",
-    "\u200b": "",
-    "\u00ad": "",
-    "\u2192": "->",
-    "\u2190": "<-",
-    "\u0152": "OE",
-    "\u0153": "oe",
-}
+from latex_engine import compile_latex, fitted_page, tex_escape
 
 # Word/Wingdings list bullets (private-use) plus common dingbats. In Times/Georgia
 # they render as "?" — that is the "?" in front of every generated mission.
@@ -58,18 +18,6 @@ _DECORATIVE_BULLET_RE = re.compile(
     "\uf000-\uf8ff]+"
 )
 _EXTRACTED_BULLET_RE = re.compile(r"[●○■□▪▫►▶▸➢➤✓✔☑◆◇∙‣⁃]|[" "\uf000-\uf8ff]")
-
-
-def pdf_safe_text(value: Any, default: str = "") -> str:
-    """Make text safe for Helvetica/Times core fonts (Latin-1)."""
-    text = str(value).strip() if value is not None else ""
-    if not text:
-        return default
-    text = _EXTRACTED_BULLET_RE.sub("", text)
-    for src, dst in _PDF_CHAR_REPLACEMENTS.items():
-        text = text.replace(src, dst)
-    text = unicodedata.normalize("NFKC", text)
-    return text.encode("latin-1", errors="replace").decode("latin-1")
 
 
 def clean_cv_bullet(text: str) -> str:
@@ -167,7 +115,7 @@ Regles CV France 2026 (ATS + recruteur) :
 - Titre du CV = intitule exact du poste vise.
 - En-tete : nom, titre, ville (pas d'adresse complete), telephone, e-mail, LinkedIn si present.
 - Experiences en anti-chronologique, puces orientees resultats chiffres SI le CV original les contient (ne pas inventer).
-- Competences : 5 a 12 mots-cles uniques, termes EXACTS de l'offre seulement s'ils correspondent au parcours.
+- Competences : 5 a 12 mots-cles uniques, termes EXACTS de l'offre seulement si le candidat les possede.
 - Langues : niveau CECRL (A2/B1/B2/C1) si connu dans le CV.
 - UNE seule page A4 obligatoire : densite maximale, puces courtes (une ligne), pas de remplissage.
 - Verbes d'action en debut de puce. Aucune section « modifications ».
@@ -1379,6 +1327,8 @@ class StructuredCV:
     modifications: list[str] = field(default_factory=list)
     family: str = "generic"
     raw_body: str = ""
+    # Skills ticked by the candidate: never merged with another nor cut for lack of room.
+    confirmed_skills: tuple[str, ...] = ()
 
 
 _HEADER_FIELD_RE = re.compile(
@@ -1396,7 +1346,8 @@ _LABELED_EDU_RE = re.compile(
     re.IGNORECASE,
 )
 _EMAIL_RE = re.compile(r"[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}", re.I)
-_PHONE_RE = re.compile(r"(?:\+?\d[\d .\-]{7,}\d)")
+# Nine digits at least: "2020 - 2024" is not a phone number.
+_PHONE_RE = re.compile(r"\+?\d(?:[ .\-]*\d){8,}")
 _SECTION_RE = re.compile(
     r"^#{1,3}\s+(.+)$|^(?:[-*=]{3,}\s*)?([A-ZÀÂÄÉÈÊËÏÎÔÙÛÜÇ /'’&]{4,})(?:\s*[-*=]{3,})?$"
 )
@@ -1450,7 +1401,8 @@ def _strip_bullet(line: str) -> str:
 
 def _split_skills(block: str) -> list[str]:
     items: list[str] = []
-    for raw in re.split(r"[\n|;,/]+", block):
+    # "CI/CD" is one skill, "Python / Java" are two.
+    for raw in re.split(r"[\n|;,]+|\s/\s", block):
         piece = _strip_bullet(raw).strip(" -")
         if 1 < len(piece) <= 48:
             items.append(piece)
@@ -1769,15 +1721,13 @@ def enrich_structured_cv(
 
 
 def serialize_locked_experiences(experiences: list[ExperienceEntry]) -> str:
-    """Prompt block: dates and workplaces stay frozen; titles and missions may be adapted."""
+    """Prompt block: only the wording of the missions may be adapted."""
     lines = [
         "=== EXPÉRIENCES ET MISSIONS DU CV ANALYSÉ ===",
         "Source : le CV sur lequel l'analyse a été lancée.",
-        "Tu PEUX adapter le TITRE du poste (POSTE) pour coller à l'offre.",
-        "Tu NE DOIS PAS changer l'entreprise, les DATES (PERIODE) ni le LIEU.",
+        "Tu NE DOIS PAS changer le TITRE du poste (POSTE), l'entreprise, les DATES (PERIODE) ni le LIEU.",
         "Missions : reformule TOUTES les missions ci-dessous (vocabulaire de l'offre).",
-        "Ne les supprime pas. Tu PEUX en ajouter si l'offre l'exige et que c'est cohérent",
-        "avec le travail réellement fait (pas de fausse mission autour d'une techno absente).",
+        "Ne les supprime pas et n'en ajoute aucune.",
         "Une seule puce par mission : reformule, ne duplique pas l'originale à côté.",
     ]
     if not experiences:
@@ -1791,7 +1741,7 @@ def serialize_locked_experiences(experiences: list[ExperienceEntry]) -> str:
         lines.append(
             f"  {index}. Entreprise={job.company or '—'} | "
             f"Dates={job.period or '—'} | Lieu={job.location or '—'} | "
-            f"Titre actuel={job.title or '—'} (titre adaptable)"
+            f"Titre actuel={job.title or '—'}"
         )
         if job.bullets:
             lines.append("     Missions d'origine (à reformuler, pas à oublier) :")
@@ -1973,7 +1923,7 @@ def restore_experience_dates_locations(
     generated: StructuredCV,
     original: StructuredCV,
 ) -> StructuredCV:
-    """Keep original dates, workplaces and duties; leave adapted job titles untouched.
+    """Keep original job titles, dates, workplaces and duties.
 
     Reformulated missions from the model stay first. Original missions that were
     dropped are appended. Unmatched original jobs are kept at the end.
@@ -1998,6 +1948,7 @@ def restore_experience_dates_locations(
         updated.append(
             replace(
                 job,
+                title=source.title or job.title,
                 period=source.period or job.period,
                 location=source.location or job.location,
                 company=source.company or job.company,
@@ -2064,7 +2015,10 @@ def _polish_profile(profile: str, skills: list[str]) -> str:
 
 def polish_structured_cv(cv: StructuredCV) -> StructuredCV:
     """Drop redundant skills, missions and jobs; keep a compact one-page structure."""
-    skills = dedupe_redundant_texts(list(cv.skills), max_items=12)
+    accepted = {_fold(skill) for skill in cv.confirmed_skills}
+    confirmed = [skill for skill in cv.skills if _fold(skill) in accepted]
+    others = dedupe_redundant_texts([skill for skill in cv.skills if _fold(skill) not in accepted])
+    skills = confirmed + others[: max(0, 12 - len(confirmed))]
     languages = dedupe_redundant_texts(list(cv.languages), max_items=8)
     experiences = _dedupe_experiences(
         [
@@ -2166,6 +2120,14 @@ def labeled_cv_text(cv: StructuredCV, *, fallback: str = "") -> str:
                 lines.append(item.details)
     if cv.languages:
         lines.extend(["", "## LANGUES", " | ".join(cv.languages)])
+    for heading, keys in (
+        ("PROJETS", ("projects",)),
+        ("PUBLICATIONS", ("publications",)),
+        ("CERTIFICATIONS", ("licenses", "certifications")),
+        ("CENTRES D'INTERET", ("interests",)),
+    ):
+        if items := [item for key in keys for item in cv.extras.get(key) or []]:
+            lines.extend(["", f"## {heading}", *(f"- {item}" for item in items)])
     text = "\n".join(lines).strip()
     return text or fallback
 
@@ -2219,7 +2181,10 @@ def prepare_structured_cv(
     user_profile: dict[str, Any] | None = None,
     original_cv: str = "",
 ) -> StructuredCV:
-    parsed = parse_adapted_cv(adapted_text)
+    parsed = replace(
+        parse_adapted_cv(adapted_text),
+        confirmed_skills=tuple((match or {}).get("competences_confirmees") or ()),
+    )
     return polish_structured_cv(
         enrich_structured_cv(
             parsed,
@@ -2232,18 +2197,16 @@ def prepare_structured_cv(
 
 
 # ---------------------------------------------------------------------------
-# PDF renderer — one A4 page, maximum usable area
+# LaTeX renderer — one A4 page, maximum usable area
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class CvDensity:
-    """Typography and spacing for a single A4 page."""
+    """Typography (points) and spacing (millimetres) for a single A4 page."""
 
-    key: str
     side: float
     academic_left: float
     bottom: float
-    banner_h: float
     name_pt: float
     title_pt: float
     contact_pt: float
@@ -2252,10 +2215,6 @@ class CvDensity:
     job_pt: float
     meta_pt: float
     bullet_pt: float
-    bullet_h: float
-    para_h: float
-    chip_pt: float
-    chip_h: float
     section_before: float
     section_after: float
     job_gap: float
@@ -2263,352 +2222,262 @@ class CvDensity:
     use_chips: bool
 
 
-CV_DENSITY_COMPACT = CvDensity(
-    key="compact",
-    side=10,
-    academic_left=12,
-    bottom=8,
-    banner_h=28,
-    name_pt=16,
-    title_pt=10,
-    contact_pt=8,
-    section_pt=9,
-    body_pt=8.5,
-    job_pt=10,
-    meta_pt=8,
-    bullet_pt=8,
-    bullet_h=3.55,
-    para_h=3.9,
-    chip_pt=7.5,
-    chip_h=5.0,
-    section_before=0.6,
-    section_after=1.4,
-    job_gap=0.7,
-    header_gap=2.4,
-    use_chips=True,
+CV_DENSITY_STEPS = (
+    CvDensity(
+        side=17, academic_left=19, bottom=12,
+        name_pt=23, title_pt=13, contact_pt=10, section_pt=12.5, body_pt=10.8,
+        job_pt=11.8, meta_pt=10, bullet_pt=10.6,
+        section_before=5, section_after=2.4, job_gap=3, header_gap=2.5, use_chips=True,
+    ),
+    CvDensity(
+        side=14, academic_left=16, bottom=9,
+        name_pt=20, title_pt=11.5, contact_pt=9, section_pt=11, body_pt=9.5,
+        job_pt=10.5, meta_pt=9, bullet_pt=9.3,
+        section_before=3.2, section_after=1.7, job_gap=1.7, header_gap=1.8, use_chips=True,
+    ),
+    CvDensity(
+        side=12, academic_left=14, bottom=8,
+        name_pt=18, title_pt=10.5, contact_pt=8.5, section_pt=10, body_pt=8.8,
+        job_pt=9.8, meta_pt=8.4, bullet_pt=8.6,
+        section_before=2.3, section_after=1.3, job_gap=1.1, header_gap=1.2, use_chips=True,
+    ),
+    CvDensity(
+        side=10, academic_left=12, bottom=7,
+        name_pt=16, title_pt=9.5, contact_pt=7.8, section_pt=9, body_pt=8,
+        job_pt=9, meta_pt=7.7, bullet_pt=7.8,
+        section_before=1.4, section_after=0.9, job_gap=0.5, header_gap=0.8, use_chips=False,
+    ),
 )
-CV_DENSITY_TIGHT = CvDensity(
-    key="tight",
-    side=9,
-    academic_left=11,
-    bottom=7,
-    banner_h=24,
-    name_pt=15,
-    title_pt=9.5,
-    contact_pt=7.5,
-    section_pt=8.5,
-    body_pt=8,
-    job_pt=9.5,
-    meta_pt=7.5,
-    bullet_pt=7.5,
-    bullet_h=3.3,
-    para_h=3.6,
-    chip_pt=7,
-    chip_h=4.5,
-    section_before=0.25,
-    section_after=1.0,
-    job_gap=0.4,
-    header_gap=1.8,
-    use_chips=False,
-)
-CV_DENSITY_DENSE = CvDensity(
-    key="dense",
-    side=8,
-    academic_left=10,
-    bottom=6,
-    banner_h=22,
-    name_pt=14,
-    title_pt=9,
-    contact_pt=7,
-    section_pt=8,
-    body_pt=7.5,
-    job_pt=9,
-    meta_pt=7,
-    bullet_pt=7.2,
-    bullet_h=3.1,
-    para_h=3.35,
-    chip_pt=6.5,
-    chip_h=4.1,
-    section_before=0.1,
-    section_after=0.7,
-    job_gap=0.25,
-    header_gap=1.4,
-    use_chips=False,
-)
-CV_DENSITY_STEPS = (CV_DENSITY_COMPACT, CV_DENSITY_TIGHT, CV_DENSITY_DENSE)
+_TEX_DOT = r" \textperiodcentered{} "
+# A skill cannot be cut in two lines once in its coloured box.
+_MAX_CHIP_CHARS = 60
 
 
-class ProfessionCvPdf(FPDF):
-    def __init__(
-        self,
-        template: CvTemplate,
-        name: str,
-        title: str,
-        *,
-        density: CvDensity | None = None,
-        show_footer: bool = False,
-    ):
-        super().__init__(format="A4", unit="mm")
-        self.template = template
-        self.doc_name = name
-        self.doc_title = title
-        self.density = density or CV_DENSITY_COMPACT
-        self.show_footer = show_footer
-        self.set_auto_page_break(auto=True, margin=self.density.bottom)
-        self.set_top_margin(5)
-        if show_footer:
-            self.alias_nb_pages()
+def _tex_color(rgb: Rgb) -> str:
+    return r"\color[rgb]{" + ",".join(f"{channel / 255:.3f}" for channel in rgb) + "}"
 
-    def header(self) -> None:  # noqa: D401 — fpdf hook
-        if self.page_no() == 1 or not self.show_footer:
-            return
-        tpl = self.template
-        self.set_fill_color(*tpl.primary)
-        self.rect(0, 0, 210, 7, "F")
-        self.set_text_color(*tpl.header_text)
-        self.set_font(tpl.font, "B", 8)
-        label = pdf_safe_text(f"{self.doc_name}  |  {self.doc_title}")
-        self.set_xy(self.l_margin, 1.4)
-        self.cell(210 - self.l_margin - self.r_margin, 4.2, label, align="L")
-        self.set_y(10)
 
-    def footer(self) -> None:
-        if not self.show_footer:
-            return
-        tpl = self.template
-        self.set_y(-12)
-        self.set_draw_color(*tpl.accent)
-        self.set_line_width(0.3)
-        self.line(self.l_margin, self.get_y(), 210 - self.r_margin, self.get_y())
-        self.set_y(-10)
-        self.set_font(tpl.font, "", 7)
-        self.set_text_color(*tpl.muted)
-        self.cell(
-            0,
-            6,
-            pdf_safe_text(f"{self.doc_name}  ·  {tpl.label_fr}  ·  {self.page_no()}/{{nb}}"),
-            align="C",
+def _tex_text(
+    text: str, *, size: float, color: Rgb, style: str = "", align: str = "", lead: float = 1.2
+) -> str:
+    """One paragraph. ``text`` is already LaTeX; ``align``: "", \\raggedright, \\centering…"""
+    return (
+        rf"{{\lineskiplimit=0pt \lineskip=1pt {align}\fontsize{{{size}}}{{{size * lead:.2f}}}\selectfont{style}{_tex_color(color)}"
+        rf"\noindent\strut {text}\strut\par}}"
+    )
+
+
+def _tex_space(millimetres: float) -> str:
+    return rf"\vskip {millimetres}mm\relax"
+
+
+def _tex_rule(width: float, height: float, color: Rgb) -> str:
+    return rf"\hbox{{{_tex_color(color)}\vrule width {width}mm height {height}mm}}"
+
+
+def _tex_inset(left: float, right: float, content: str) -> str:
+    """Content between the left and right margins of the sheet."""
+    return (
+        rf"\moveright {left}mm\vbox{{\hsize={210 - left - right}mm \linewidth\hsize"
+        f"\n{content}\n}}"
+    )
+
+
+def _tex_panel(color: Rgb, content: str) -> str:
+    """Content on a coloured band across the sheet, as high as the content."""
+    return (
+        rf"\setbox1\vbox{{{content}}}"
+        rf"\hbox to 210mm{{\rlap{{{_tex_color(color)}\vrule width 210mm height \ht1 depth \dp1}}\box1\hss}}"
+    )
+
+
+def _tex_font(tpl: CvTemplate) -> str:
+    return r"\rmfamily " if tpl.font == "Times" else r"\sffamily "
+
+
+def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
+    align = r"\centering" if tpl.layout == "classic" else r"\raggedright"
+    on_band = tpl.layout not in ("classic", "academic")
+    contact = _TEX_DOT.join(
+        tex_escape(part)
+        for part in (cv.email, cv.phone, cv.location, cv.linkedin or cv.website)
+        if part
+    )
+    rows = [
+        _tex_text(
+            tex_escape(cv.name or "Candidat"),
+            size=d.name_pt,
+            color=tpl.header_text if on_band else tpl.primary,
+            style=r"\bfseries",
+            align=align,
         )
-
-
-def _set_fill(pdf: FPDF, rgb: Rgb) -> None:
-    pdf.set_fill_color(*rgb)
-
-
-def _set_text(pdf: FPDF, rgb: Rgb) -> None:
-    pdf.set_text_color(*rgb)
-
-
-def _content_width(pdf: ProfessionCvPdf) -> float:
-    return 210 - pdf.l_margin - pdf.r_margin
-
-
-def _draw_banner_header(pdf: ProfessionCvPdf, cv: StructuredCV) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    height = d.banner_h
-    left = pdf.l_margin
-    width = _content_width(pdf)
-    _set_fill(pdf, tpl.primary)
-    pdf.rect(0, 0, 210, height, "F")
-    _set_fill(pdf, tpl.accent)
-    pdf.rect(0, height - 2.2, 210, 2.2, "F")
-    _set_text(pdf, tpl.header_text)
-    pdf.set_xy(left, 5.5)
-    pdf.set_font(tpl.font, "B", d.name_pt)
-    pdf.cell(width, 7, pdf_safe_text(cv.name or "Candidat"), align="L")
-    pdf.set_xy(left, 13.2)
-    pdf.set_font(tpl.font, "", d.title_pt)
-    if tpl.layout == "banner":
-        pdf.set_text_color(220, 236, 240)
-    else:
-        _set_text(pdf, tpl.accent)
-    pdf.cell(width, 5, pdf_safe_text(cv.title), align="L")
-    contact = "  ·  ".join(
-        p for p in (cv.email, cv.phone, cv.location, cv.linkedin or cv.website) if p
-    )
+    ]
+    if cv.title:
+        rows.append(
+            _tex_text(
+                tex_escape(cv.title),
+                size=d.title_pt,
+                color=(220, 236, 240) if on_band else tpl.accent,
+                style="" if on_band else r"\itshape",
+                align=align,
+            )
+        )
     if contact:
-        pdf.set_xy(left, 19.2)
-        pdf.set_font(tpl.font, "", d.contact_pt)
-        _set_text(pdf, tpl.header_text)
-        pdf.multi_cell(width, 3.5, pdf_safe_text(contact))
-    pdf.set_y(height + d.header_gap)
-
-
-def _draw_classic_header(pdf: ProfessionCvPdf, cv: StructuredCV) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    _set_fill(pdf, tpl.primary)
-    pdf.rect(0, 0, 210, 5.5, "F")
-    _set_fill(pdf, tpl.accent)
-    pdf.rect(0, 5.5, 210, 1.3, "F")
-    pdf.set_y(9)
-    _set_text(pdf, tpl.primary)
-    pdf.set_font(tpl.font, "B", d.name_pt)
-    pdf.cell(0, 6.5, pdf_safe_text(cv.name or "Candidat"), align="C")
-    pdf.ln(6.2)
-    pdf.set_font(tpl.font, "I", d.title_pt)
-    _set_text(pdf, tpl.accent)
-    pdf.cell(0, 5, pdf_safe_text(cv.title), align="C")
-    pdf.ln(5)
-    contact = "  ·  ".join(
-        p for p in (cv.email, cv.phone, cv.location, cv.linkedin or cv.website) if p
+        rows.append(
+            _tex_text(
+                contact,
+                size=d.contact_pt,
+                color=tpl.header_text if on_band else tpl.muted,
+                align=align,
+            )
+        )
+    text = "\n".join(rows)
+    if on_band:
+        inside = "\n".join((_tex_space(5), _tex_inset(d.side, d.side, text), _tex_space(3.5)))
+        return "\n".join((_tex_panel(tpl.primary, inside), _tex_rule(210, 1.6, tpl.accent)))
+    if tpl.layout == "academic":
+        return "\n".join((_tex_space(8), _tex_inset(d.academic_left, d.side, text)))
+    return "\n".join(
+        (
+            _tex_rule(210, 5, tpl.primary),
+            _tex_rule(210, 1.2, tpl.accent),
+            _tex_space(3.5),
+            _tex_inset(d.side, d.side, text),
+            _tex_space(1.2),
+            r"\moveright 45mm" + _tex_rule(120, 0.25, tpl.primary),
+        )
     )
-    if contact:
-        pdf.set_font(tpl.font, "", d.contact_pt)
-        _set_text(pdf, tpl.muted)
-        pdf.cell(0, 4, pdf_safe_text(contact), align="C")
-        pdf.ln(4)
-    pdf.set_draw_color(*tpl.primary)
-    pdf.set_line_width(0.25)
-    y = pdf.get_y() + 1.2
-    pdf.line(pdf.l_margin + 28, y, 210 - pdf.r_margin - 28, y)
-    pdf.set_y(y + d.header_gap)
 
 
-def _draw_academic_header(pdf: ProfessionCvPdf, cv: StructuredCV) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    _set_fill(pdf, tpl.primary)
-    pdf.rect(0, 0, 6, 297, "F")
-    _set_fill(pdf, tpl.accent)
-    pdf.rect(6, 0, 1.8, 297, "F")
-    left = pdf.l_margin
-    width = _content_width(pdf)
-    pdf.set_xy(left, 8)
-    _set_text(pdf, tpl.primary)
-    pdf.set_font(tpl.font, "B", d.name_pt)
-    pdf.cell(width, 6.5, pdf_safe_text(cv.name or "Candidat"), align="L")
-    pdf.set_xy(left, 15.2)
-    pdf.set_font(tpl.font, "I", d.title_pt)
-    _set_text(pdf, tpl.accent)
-    pdf.cell(width, 5, pdf_safe_text(cv.title), align="L")
-    contact = "  ·  ".join(
-        p for p in (cv.email, cv.phone, cv.location, cv.linkedin or cv.website) if p
+def _tex_section(key: str, content: str, tpl: CvTemplate, d: CvDensity) -> str:
+    return "\n".join(
+        (
+            _tex_space(d.section_before),
+            _tex_text(
+                tex_escape(ats_section_title(key)),
+                size=d.section_pt,
+                color=tpl.primary,
+                style=r"\bfseries",
+                align=r"\raggedright",
+            ),
+            _tex_rule(38, 0.5, tpl.accent),
+            _tex_space(d.section_after),
+            content,
+        )
     )
-    if contact:
-        pdf.set_xy(left, 21.2)
-        pdf.set_font(tpl.font, "", d.contact_pt)
-        _set_text(pdf, tpl.muted)
-        pdf.multi_cell(width, 3.5, pdf_safe_text(contact))
-        pdf.set_y(pdf.get_y() + d.header_gap)
-    else:
-        pdf.set_y(26 + d.header_gap)
 
 
-def _section_title(pdf: ProfessionCvPdf, label: str) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    pdf.ln(d.section_before)
-    _set_text(pdf, tpl.primary)
-    pdf.set_font(tpl.font, "B", d.section_pt)
-    pdf.cell(0, 4.6, pdf_safe_text(label), align="L")
-    pdf.ln(4.6)
-    y = pdf.get_y()
-    pdf.set_draw_color(*tpl.accent)
-    pdf.set_line_width(0.55)
-    pdf.line(pdf.l_margin, y, pdf.l_margin + 38, y)
-    pdf.ln(d.section_after)
+def _tex_list(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
+    """Skills or languages: coloured labels when there is room, else one line of text."""
+    if d.use_chips and tpl.layout == "banner" and all(len(item) <= _MAX_CHIP_CHARS for item in items):
+        chips = "\n".join(
+            rf"\colorbox[rgb]{{{','.join(f'{c / 255:.3f}' for c in tpl.chip_bg)}}}"
+            rf"{{\strut {tex_escape(item)}}}"
+            for item in items
+        )
+        return (
+            r"{\fboxsep=0.9mm "
+            + _tex_text(
+                chips,
+                size=d.meta_pt,
+                color=tpl.chip_text,
+                align=r"\raggedright\spaceskip=1.5mm \lineskip=1.3mm \lineskiplimit=1.3mm ",
+                lead=1.1,
+            )
+            + "}"
+        )
+    return _tex_text(
+        _TEX_DOT.join(map(tex_escape, items)), size=d.body_pt, color=tpl.ink, align=r"\raggedright"
+    )
 
 
-def _write_paragraph(pdf: ProfessionCvPdf, text: str) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    _set_text(pdf, tpl.ink)
-    pdf.set_font(tpl.font, "", d.body_pt)
-    pdf.multi_cell(0, d.para_h, pdf_safe_text(text), align="J")
-    pdf.ln(0.4)
+def _tex_bullets(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
+    bullet = rf"\hbox to 3.4mm{{{_tex_color(tpl.accent)}\textbullet\hss}}"
+    return "\n".join(
+        _tex_text(
+            bullet + tex_escape(clean_cv_bullet(item)),
+            size=d.bullet_pt,
+            color=tpl.ink,
+            align=r"\hangindent=3.4mm \hangafter=1 ",
+            lead=1.17,
+        )
+        for item in items
+    )
 
 
-def _draw_chips(pdf: ProfessionCvPdf, items: list[str]) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    left = pdf.l_margin
-    right = 210 - pdf.r_margin
-    x = left
-    y = pdf.get_y()
-    row_h = d.chip_h + 1.2
-    pdf.set_font(tpl.font, "", d.chip_pt)
-    for item in items:
-        label = pdf_safe_text(item)
-        width = pdf.get_string_width(label) + 5
-        if x + width > right:
-            x = left
-            y += row_h
-        _set_fill(pdf, tpl.chip_bg)
-        try:
-            pdf.rounded_rect(x, y, width, d.chip_h, 1.1, "F")
-        except Exception:
-            pdf.rect(x, y, width, d.chip_h, "F")
-        _set_text(pdf, tpl.chip_text)
-        pdf.set_xy(x, y + 0.35)
-        pdf.cell(width, d.chip_h - 0.4, label, align="C")
-        x += width + 1.6
-    pdf.set_y(y + d.chip_h + 2.2)
-
-
-def _draw_bullets(pdf: ProfessionCvPdf, items: list[str]) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    pdf.set_font(tpl.font, "", d.bullet_pt)
-    _set_text(pdf, tpl.ink)
-    bullet_x = pdf.l_margin
-    text_x = pdf.l_margin + 3.2
-    width = 210 - pdf.r_margin - text_x
-    for item in items:
-        y = pdf.get_y()
-        _set_fill(pdf, tpl.accent)
-        pdf.ellipse(bullet_x + 0.4, y + 1.15, 1.2, 1.2, "F")
-        pdf.set_xy(text_x, y)
-        pdf.multi_cell(width, d.bullet_h, pdf_safe_text(clean_cv_bullet(item)), align="J")
-        pdf.ln(0.15)
-
-
-def _draw_experience(pdf: ProfessionCvPdf, job: ExperienceEntry) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    _set_text(pdf, tpl.ink)
-    pdf.set_font(tpl.font, "B", d.job_pt)
-    title = pdf_safe_text(job.title or "Poste")
-    period = pdf_safe_text(job.period)
-    pdf.cell(_content_width(pdf) - 32, 4.8, title, align="L")
+def _tex_entry(
+    title: str, period: str, place: str, tpl: CvTemplate, d: CvDensity
+) -> list[str]:
+    """Job or diploma: title on the left, dates on the right, company or school below."""
+    heading = rf"{{\bfseries {tex_escape(title)}}}"
     if period:
-        pdf.set_font(tpl.font, "", d.meta_pt)
-        _set_text(pdf, tpl.muted)
-        pdf.cell(32, 4.8, period, align="R")
-    pdf.ln(4.8)
-    meta = "  ·  ".join(p for p in (job.company, job.location) if p)
-    if meta:
-        pdf.set_font(tpl.font, "I", d.meta_pt)
-        _set_text(pdf, tpl.accent)
-        pdf.cell(0, 4, pdf_safe_text(meta), align="L")
-        pdf.ln(4)
-    if job.bullets:
-        _draw_bullets(pdf, job.bullets)
-    pdf.ln(d.job_gap)
+        heading += (
+            rf" \hspace*{{\fill}}\mbox{{\fontsize{{{d.meta_pt}}}{{{d.job_pt}}}\selectfont"
+            rf"{_tex_color(tpl.muted)}{tex_escape(period)}}}"
+        )
+    rows = [_tex_text(heading, size=d.job_pt, color=tpl.ink, align=r"\parfillskip=0pt plus 1fil ")]
+    if place:
+        rows.append(
+            _tex_text(place, size=d.meta_pt, color=tpl.accent, style=r"\itshape", align=r"\raggedright")
+        )
+    return rows
 
 
-def _draw_education(pdf: ProfessionCvPdf, item: EducationEntry) -> None:
-    tpl = pdf.template
-    d = pdf.density
-    _set_text(pdf, tpl.ink)
-    pdf.set_font(tpl.font, "B", d.job_pt - 0.4)
-    pdf.cell(_content_width(pdf) - 32, 4.4, pdf_safe_text(item.diploma or item.school), align="L")
-    if item.period:
-        pdf.set_font(tpl.font, "", d.meta_pt)
-        _set_text(pdf, tpl.muted)
-        pdf.cell(32, 4.4, pdf_safe_text(item.period), align="R")
-    pdf.ln(4.4)
-    if item.school and item.diploma:
-        pdf.set_font(tpl.font, "I", d.meta_pt)
-        _set_text(pdf, tpl.accent)
-        pdf.cell(0, 3.8, pdf_safe_text(item.school), align="L")
-        pdf.ln(3.8)
-    if item.details:
-        pdf.set_font(tpl.font, "", d.bullet_pt)
-        _set_text(pdf, tpl.ink)
-        pdf.multi_cell(0, d.bullet_h, pdf_safe_text(item.details), align="J")
-    pdf.ln(0.5)
+def _tex_cv(cv: StructuredCV, d: CvDensity) -> str:
+    """The whole CV for one density, as LaTeX."""
+    tpl = template_for(cv.family)
+    extras = _section_extras(cv, tpl.section_order)
+    sections: list[str] = []
+
+    def _add(key: str, content: str) -> None:
+        sections.append(_tex_section(key, content, tpl, d))
+
+    for key in tpl.section_order:
+        if key == "profile" and cv.profile:
+            _add(key, _tex_text(tex_escape(cv.profile), size=d.body_pt, color=tpl.ink))
+        elif key == "skills" and cv.skills:
+            _add(key, _tex_list(cv.skills, tpl, d))
+        elif key == "languages" and cv.languages:
+            _add(key, _tex_list(cv.languages, tpl, d))
+        elif key == "experience" and cv.experiences:
+            jobs = []
+            for job in cv.experiences:
+                place = _TEX_DOT.join(tex_escape(part) for part in (job.company, job.location) if part)
+                rows = _tex_entry(job.title or "Poste", job.period, place, tpl, d)
+                if job.bullets:
+                    rows.append(_tex_bullets(job.bullets, tpl, d))
+                jobs.append("\n".join(rows))
+            _add(key, f"\n{_tex_space(d.job_gap)}\n".join(jobs))
+        elif key == "education" and cv.education:
+            items = []
+            for item in cv.education:
+                rows = _tex_entry(
+                    item.diploma or item.school,
+                    item.period,
+                    tex_escape(item.school) if item.diploma else "",
+                    tpl,
+                    d,
+                )
+                if item.details:
+                    rows.append(_tex_text(tex_escape(item.details), size=d.bullet_pt, color=tpl.ink))
+                items.append("\n".join(rows))
+            _add(key, f"\n{_tex_space(d.job_gap / 2)}\n".join(items))
+        elif extras.get(key):
+            _add(key, _tex_bullets(extras[key], tpl, d))
+    if cv.raw_body and not (cv.profile or cv.experiences):
+        _add("profile", _tex_text(tex_escape(cv.raw_body), size=d.body_pt, color=tpl.ink))
+
+    left = d.academic_left if tpl.layout == "academic" else d.side
+    body = _tex_inset(left, d.side, "\n".join(sections))
+    stripes = ""
+    if tpl.layout == "academic":
+        stripes = "".join(
+            rf"\vbox to 0pt{{\moveright {x}mm\hbox{{{_tex_color(color)}\vrule width {width}mm height 0pt depth 297mm}}\vss}}"
+            for x, width, color in ((0, 5, tpl.primary), (5, 1.5, tpl.accent))
+        )
+    return "\n".join(
+        (_tex_font(tpl), stripes, _tex_cv_header(cv, tpl, d), _tex_space(d.header_gap), body)
+    )
 
 
 def _compact_structured_cv(cv: StructuredCV, level: int) -> StructuredCV:
@@ -2625,9 +2494,9 @@ def _compact_structured_cv(cv: StructuredCV, level: int) -> StructuredCV:
     bullet_cap = {1: 6, 2: 4, 3: 3}.get(level, 8)
     job_cap = {1: 6, 2: 5, 3: 4}.get(level, 12)
     if level >= 1:
-        skills = skills[:16]
+        skills = skills[: max(16, len(cv.confirmed_skills))]
     if level >= 2:
-        skills = skills[:12]
+        skills = skills[: max(12, len(cv.confirmed_skills))]
         if len(profile) > 420:
             profile = profile[:417].rstrip() + "..."
     if level >= 3:
@@ -2656,6 +2525,9 @@ def _section_extras(cv: StructuredCV, section_order: tuple[str, ...]) -> dict[st
         licenses = list(certs)
         if has_certs:
             certs = []
+    elif has_certs and not has_licenses:
+        # The section "CERTIFICATIONS" of a CV is read as licences.
+        certs += [item for item in licenses if item not in certs]
     elif has_certs and has_licenses and licenses:
         certs = [
             item
@@ -2671,72 +2543,23 @@ def _section_extras(cv: StructuredCV, section_order: tuple[str, ...]) -> dict[st
     }
 
 
-def _paint_cv_pdf(cv: StructuredCV, density: CvDensity) -> ProfessionCvPdf:
-    tpl = template_for(cv.family)
-    pdf = ProfessionCvPdf(tpl, cv.name or "Candidat", cv.title or tpl.label_fr, density=density)
-    if tpl.layout == "academic":
-        pdf.set_left_margin(density.academic_left)
-        pdf.set_right_margin(density.side)
-    else:
-        pdf.set_left_margin(density.side)
-        pdf.set_right_margin(density.side)
-    pdf.add_page()
-    pdf.set_fill_color(*tpl.paper)
+def cv_latex_source(cv: StructuredCV) -> str:
+    """LaTeX source of a CV on a single A4 page.
 
-    if tpl.layout == "classic":
-        _draw_classic_header(pdf, cv)
-    elif tpl.layout == "academic":
-        _draw_academic_header(pdf, cv)
-    else:
-        _draw_banner_header(pdf, cv)
-
-    extras_alias = _section_extras(cv, tpl.section_order)
-
-    for key in tpl.section_order:
-        title = ats_section_title(key)
-        if key == "profile" and cv.profile:
-            _section_title(pdf, title)
-            _write_paragraph(pdf, cv.profile)
-        elif key == "skills" and cv.skills:
-            _section_title(pdf, title)
-            if density.use_chips and tpl.layout == "banner":
-                _draw_chips(pdf, cv.skills)
-            else:
-                _write_paragraph(pdf, " · ".join(cv.skills))
-        elif key == "languages" and cv.languages:
-            _section_title(pdf, title)
-            if density.use_chips and tpl.layout == "banner":
-                _draw_chips(pdf, cv.languages)
-            else:
-                _write_paragraph(pdf, " · ".join(cv.languages))
-        elif key == "experience" and cv.experiences:
-            _section_title(pdf, title)
-            for job in cv.experiences:
-                _draw_experience(pdf, job)
-        elif key == "education" and cv.education:
-            _section_title(pdf, title)
-            for item in cv.education:
-                _draw_education(pdf, item)
-        elif key in extras_alias and extras_alias[key]:
-            _section_title(pdf, title)
-            _draw_bullets(pdf, extras_alias[key])
-
-    if cv.raw_body and not (cv.profile or cv.experiences):
-        _section_title(pdf, ats_section_title("profile"))
-        _write_paragraph(pdf, cv.raw_body)
-    return pdf
+    Tightens the page before cutting any text; the smallest letters are the last resort.
+    """
+    *readable, smallest = CV_DENSITY_STEPS
+    trims = (0, 1, 2, 3)
+    steps = [(density, trim) for trim in trims for density in readable]
+    steps += [(smallest, trim) for trim in trims]
+    return fitted_page(
+        [_tex_cv(_compact_structured_cv(cv, trim), density) for density, trim in steps],
+        height_mm=297 - CV_DENSITY_STEPS[-1].bottom,
+    )
 
 
 def render_cv_pdf(cv: StructuredCV) -> bytes:
-    """Render a structured CV on a single A4 page."""
-    pdf: ProfessionCvPdf | None = None
-    for density in CV_DENSITY_STEPS:
-        for trim in (0, 1, 2, 3):
-            pdf = _paint_cv_pdf(_compact_structured_cv(cv, trim), density)
-            if pdf.page <= 1 and pdf.get_y() <= pdf.h - pdf.b_margin + 1.5:
-                return bytes(pdf.output())
-    assert pdf is not None
-    return bytes(pdf.output())
+    return compile_latex(cv_latex_source(cv))
 
 
 def _split_letter_sentences(text: str) -> list[str]:
@@ -2851,7 +2674,8 @@ def normalize_cover_letter(
     raw = (letter or "").replace("\r\n", "\n")
     if "\\n" in raw:
         raw = raw.replace("\\n", "\n")
-    raw = re.sub(r"[*_#>`]+", "", raw).strip().strip('"').strip("'")
+    # Markdown marks only: "C#" and "jane_doe" keep theirs.
+    raw = re.sub(r"[*`]+|^[ \t]*(?:#+|>+)[ \t]+|(?<!\w)_+|_+(?!\w)", "", raw, flags=re.M).strip().strip('"').strip("'")
     if raw.startswith("{") and "lettre" in raw.lower()[:40]:
         raw = re.sub(r'^\{?\s*"?lettre"?\s*[:=]\s*"?', "", raw, flags=re.I)
         raw = raw.rstrip("}").strip().strip('"')
@@ -2965,6 +2789,102 @@ def _letter_place_date(user_profile: dict[str, Any] | None, *, french: bool = Tr
     return stamped.capitalize() if stamped.startswith("le ") else stamped
 
 
+def cover_letter_latex_source(
+    letter: str,
+    *,
+    job: dict[str, Any] | None = None,
+    match: dict[str, Any] | None = None,
+    user_profile: dict[str, Any] | None = None,
+    family: str | None = None,
+) -> str:
+    """LaTeX source of a one-page modern letter: introduction, body, conclusion."""
+    job = job or {}
+    match = match or {}
+    user_profile = user_profile or {}
+    tpl = template_for(family or detect_job_family(job, match))
+    name = str(user_profile.get("full_name") or "").strip() or "Candidat"
+    title = str(match.get("titre_cv_recommande") or job.get("title") or tpl.label_fr)
+    shaped = normalize_cover_letter(letter, job=job, user_profile=user_profile)
+    blocks = cover_letter_blocks(shaped) or ["Lettre de motivation."]
+    french = is_french_letter(shaped)
+    contact = [
+        tex_escape(value)
+        for key in ("email", "phone")
+        if (value := str(user_profile.get(key) or "").strip())
+    ]
+
+    def _page(size: float, gap: float, side: float) -> str:
+        band = "\n".join(
+            (
+                _tex_space(6),
+                _tex_inset(
+                    side,
+                    side,
+                    "\n".join(
+                        (
+                            _tex_text(
+                                tex_escape(name),
+                                size=19,
+                                color=tpl.header_text,
+                                style=r"\bfseries",
+                                align=r"\raggedright",
+                            ),
+                            _tex_text(
+                                _TEX_DOT.join(contact) or tex_escape(title),
+                                size=10,
+                                color=tpl.header_text,
+                                align=r"\raggedright",
+                            ),
+                        )
+                    ),
+                ),
+                _tex_space(4.5),
+            )
+        )
+        rows = [
+            _tex_text(
+                tex_escape(_letter_place_date(user_profile, french=french)),
+                size=size - 0.5,
+                color=tpl.muted,
+                style=r"\itshape",
+                align=r"\raggedleft",
+            ),
+            _tex_space(gap),
+        ]
+        for index, block in enumerate(blocks):
+            is_object = block.lower().startswith("objet") or (not french and index == 0)
+            is_signature = _looks_like_signature(block) and index == len(blocks) - 1
+            short = is_object or is_signature or _LETTER_GREETING_RE.match(block) or _LETTER_CLOSING_RE.match(block)
+            rows.append(
+                _tex_text(
+                    tex_escape(block),
+                    size=size,
+                    color=tpl.ink,
+                    style=r"\bfseries" if is_object or is_signature else "",
+                    align=r"\raggedright" if short else "",
+                    lead=1.32,
+                )
+            )
+            rows.append(_tex_space(gap))
+        return "\n".join(
+            (
+                _tex_font(tpl),
+                _tex_panel(tpl.primary, band),
+                _tex_rule(210, 2, tpl.accent),
+                _tex_space(9),
+                _tex_inset(side, side, "\n".join(rows)),
+            )
+        )
+
+    return fitted_page(
+        [
+            _page(size, gap, side)
+            for size, gap, side in ((11, 3.4, 22), (10.5, 3, 21), (10, 2.6, 20), (9.5, 2.1, 19), (9, 1.6, 18))
+        ],
+        height_mm=285,
+    )
+
+
 def render_cover_letter_pdf(
     letter: str,
     *,
@@ -2973,94 +2893,9 @@ def render_cover_letter_pdf(
     user_profile: dict[str, Any] | None = None,
     family: str | None = None,
 ) -> bytes:
-    """One-page modern letter: introduction, body, conclusion."""
-    job = job or {}
-    match = match or {}
-    user_profile = user_profile or {}
-    detected = family or detect_job_family(job, match)
-    tpl = template_for(detected)
-    name = str(user_profile.get("full_name") or "").strip() or "Candidat"
-    title = str(match.get("titre_cv_recommande") or job.get("title") or tpl.label_fr)
-    shaped = normalize_cover_letter(letter, job=job, user_profile=user_profile)
-    blocks = cover_letter_blocks(shaped) or ["Lettre de motivation."]
-    contact = "  ·  ".join(
-        part
-        for part in (
-            str(user_profile.get("email") or "").strip(),
-            str(user_profile.get("phone") or "").strip(),
-        )
-        if part
+    return compile_latex(
+        cover_letter_latex_source(letter, job=job, match=match, user_profile=user_profile, family=family)
     )
-    french = is_french_letter(shaped)
-    place_date = _letter_place_date(user_profile, french=french)
-
-    def _build(font_pt: float, line_h: float, para_gap: float) -> ProfessionCvPdf:
-        pdf = ProfessionCvPdf(tpl, name, title, show_footer=False)
-        pdf.set_auto_page_break(auto=False, margin=12)
-        pdf.set_left_margin(18)
-        pdf.set_right_margin(18)
-        pdf.add_page()
-        _set_fill(pdf, tpl.primary)
-        pdf.rect(0, 0, 210, 28, "F")
-        _set_fill(pdf, tpl.accent)
-        pdf.rect(0, 28, 210, 2.4, "F")
-        _set_text(pdf, tpl.header_text)
-        pdf.set_xy(18, 8)
-        pdf.set_font(tpl.font, "B", 16)
-        pdf.cell(0, 8, pdf_safe_text(name), align="L")
-        pdf.set_xy(18, 16)
-        pdf.set_font(tpl.font, "", 10)
-        pdf.cell(0, 6, pdf_safe_text(contact or title), align="L")
-        pdf.set_y(36)
-        _set_text(pdf, tpl.muted)
-        pdf.set_font(tpl.font, "I", 10)
-        pdf.cell(0, 5, pdf_safe_text(place_date), align="R")
-        pdf.ln(8)
-        width = _content_width(pdf)
-        for index, block in enumerate(blocks):
-            safe = pdf_safe_text(block)
-            lower = block.strip().lower()
-            is_object = lower.startswith("objet") or (not french and index == 0)
-            is_greeting = bool(_LETTER_GREETING_RE.match(block.strip()))
-            is_closing = bool(_LETTER_CLOSING_RE.match(block.strip()))
-            is_sign = _looks_like_signature(block) and index == len(blocks) - 1
-            if is_object:
-                _set_text(pdf, tpl.ink)
-                pdf.set_font(tpl.font, "B", max(10, font_pt - 0.5))
-                pdf.multi_cell(width, line_h, safe, align="L")
-                pdf.ln(para_gap + 1)
-                continue
-            if is_greeting or is_closing:
-                _set_text(pdf, tpl.ink)
-                pdf.set_font(tpl.font, "", font_pt)
-                pdf.multi_cell(width, line_h, safe, align="L")
-                pdf.ln(para_gap)
-                continue
-            if is_sign:
-                _set_text(pdf, tpl.ink)
-                pdf.set_font(tpl.font, "B", font_pt)
-                pdf.multi_cell(width, line_h, safe, align="L")
-                continue
-            _set_text(pdf, tpl.ink)
-            pdf.set_font(tpl.font, "", font_pt)
-            pdf.multi_cell(width, line_h, safe, align="J")
-            pdf.ln(para_gap)
-        return pdf
-
-    chosen = None
-    for font_pt, line_h, para_gap in (
-        (11.0, 5.6, 3.2),
-        (10.5, 5.3, 2.8),
-        (10.0, 5.0, 2.4),
-        (9.5, 4.7, 2.0),
-    ):
-        pdf = _build(font_pt, line_h, para_gap)
-        if pdf.page_no() == 1 and pdf.get_y() <= 282:
-            chosen = pdf
-            break
-        chosen = pdf
-    assert chosen is not None
-    return bytes(chosen.output())
 
 
 def render_adapted_cv_pdf(

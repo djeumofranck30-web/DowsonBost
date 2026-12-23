@@ -26,6 +26,9 @@ it("lists applications, flags follow-ups and filters by status", async () => {
     "/api/applications/control-center": { applied: 2, waiting: 1, response_rate: 50, followup: 1, found: 10 },
     "/api/applications/followups": { applications: [entry(1, "Dev Python", "applied")] },
     "/api/applications": { applications: [entry(1, "Dev Python", "applied"), entry(2, "Dev Java", "interview")] },
+    "/api/company-applications": {
+      applications: [{ id: 9, offer_id: 4, status: "shortlisted", created_at: "2026-12-02T10:00:00Z", title: "Dev Rust", company: "Globex" }],
+    },
     "/api/meta/options": {
       application_statuses: [
         { value: "applied", label: "Postulé" },
@@ -35,6 +38,9 @@ it("lists applications, flags follow-ups and filters by status", async () => {
   });
   renderPage(<ApplicationsPage />);
 
+  // Offers posted on DowsonBost are followed on the same page.
+  expect(await screen.findByText("Dev Rust")).toBeInTheDocument();
+  expect(screen.getByText("Présélectionnée")).toBeInTheDocument();
   expect(await screen.findByText("Dev Python")).toBeInTheDocument();
   expect(screen.getByText("À relancer")).toBeInTheDocument();
   expect(screen.getByText("taux de réponse")).toBeInTheDocument();
@@ -45,11 +51,32 @@ it("lists applications, flags follow-ups and filters by status", async () => {
   expect(screen.getByText("Dev Java")).toBeInTheDocument();
 });
 
+it("does not say that DowsonBost sent a file it only prepared", async () => {
+  mockApi({
+    "/api/applications/control-center": { applied: 1, waiting: 1, response_rate: 0, followup: 0, found: 2 },
+    "/api/applications/followups": { applications: [] },
+    "/api/applications": {
+      applications: [
+        { ...entry(1, "Dev Python", "saved"), application_method: "auto_prepared", channel: "automatic" },
+        { ...entry(2, "Dev Java", "applied"), application_method: "auto_email", channel: "automatic" },
+      ],
+    },
+    "/api/company-applications": { applications: [] },
+    "/api/meta/options": { application_statuses: [] },
+  });
+  renderPage(<ApplicationsPage />);
+  const row = async (title: string) => (await screen.findByText(title)).closest("article")!;
+  expect(await row("Dev Python")).toHaveTextContent("dossier prêt, à envoyer vous-même");
+  expect(await row("Dev Python")).not.toHaveTextContent("envoyée par DowsonBost");
+  expect(await row("Dev Java")).toHaveTextContent("envoyée par DowsonBost");
+});
+
 function setupFollowup(to_email: string) {
   const fetchMock = mockApi({
     "/api/applications/control-center": { applied: 2, waiting: 2, response_rate: 0, followup: 1, found: 10 },
     "/api/applications/followups": { applications: [entry(1, "Dev Python", "applied")] },
     "/api/applications": { applications: [entry(1, "Dev Python", "applied"), entry(2, "Dev Java", "applied")] },
+    "/api/company-applications": { applications: [] },
     "/api/meta/options": { application_statuses: [{ value: "applied", label: "Postulé" }] },
     "/api/results/1/followup": (init?: RequestInit) =>
       init?.method === "POST" ? { ok: true } : { to_email, message: "Bonjour" },

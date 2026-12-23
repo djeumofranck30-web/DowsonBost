@@ -447,5 +447,6 @@
   "email.sent_smtp": "E-post sendt via SMTP.",
   "email.not_configured": "E-post ikke konfigurert (RESEND_API_KEY eller SMTP_HOST/SMTP_USER).",
   "email.service_not_configured": "E-posttjenesten er ikke konfigurert.",
-  "email.below_threshold": "Ingen tilbud over varslingsgrensen."
+  "email.below_threshold": "Ingen tilbud over varslingsgrensen.",
+  "letter.confirmed_skills": "Jeg har også denne kompetansen som dere etterspør i annonsen: {skills}."
 }

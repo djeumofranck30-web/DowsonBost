@@ -151,7 +151,7 @@ def test_submit_application_automatically_prepares_pack_without_recruiter_email(
     assert "Lettre de motivation générée." not in result["email_body"]
     assert "---" not in result["email_body"]
     assert "dossier" in result["message"].lower()
-    assert "manuellement" in result["message"].lower()
+    assert "voir l'offre" in result["message"].lower()
     send_mail.assert_called_once()
     assert send_mail.call_args.kwargs["to_email"] == "jane@example.com"
     assert send_mail.call_args.kwargs["from_email"] == "jane@example.com"

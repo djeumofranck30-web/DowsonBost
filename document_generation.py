@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from i18n import normalize_locale, t
 from cv_layout import (
     build_cv_system_addon,
+    cover_letter_blocks,
     cv_text_for_candidate,
     detect_job_family,
+    is_french_letter,
     labeled_cv_text,
     normalize_cover_letter,
     parse_adapted_cv,
@@ -128,13 +130,12 @@ STRUCTURE OBLIGATOIRE — une ligne blanche réelle entre CHAQUE bloc :
    relie le titre CV recommandé à l'intitulé de l'offre.
 4) CORPS 1 — compétences (1 paragraphe, 6 à 8 lignes) :
    cite nommément les compétences présentes et partielles de l'analyse ATS
-   et les mots-clés de l'offre que le candidat possède déjà (y compris une techno
-   exigée absente du CV original, uniquement comme compétence, sans inventer un poste).
+   et les mots-clés de l'offre que le candidat possède déjà. Jamais une compétence
+   ou une techno absente du CV, de ses informations et de ses compétences confirmées.
 5) CORPS 2 — expériences (1 paragraphe, 6 à 8 lignes) :
    reformule les missions du CV ANALYSÉ avec le vocabulaire de l'annonce.
-   N'oublie aucune mission importante. Tu peux en citer une supplémentaire si l'offre
-   l'exige et que c'est cohérent avec le parcours réel.
-   Tu peux adapter le TITRE du poste ; recopie EXACTEMENT les dates et le lieu du CV original.
+   N'oublie aucune mission importante et n'en ajoute aucune.
+   Recopie EXACTEMENT les titres de poste, les dates et le lieu du CV original.
 6) CONCLUSION (1 paragraphe, 3 à 5 lignes) :
    disponibilité, demande d'entretien, remerciement — appel à l'action concret.
 7) Cordialement,
@@ -162,28 +163,26 @@ en 8 secondes : le TITRE, la première ligne de PROFIL et les compétences doive
 coller à l'intitulé EXACT de l'offre. Sinon le CV est jeté.
 
 Ta mission : produire un NOUVEAU CV complet, réécrit de zéro, qui correspond à 100 %
-à l'offre ciblée : un ATS et un humain doivent y retrouver le titre de l'offre,
-toutes les compétences de l'annonce, et l'effet de CHAQUE modification ATS listée.
+à l'offre ciblée, SANS RIEN INVENTER : un ATS et un humain doivent y retrouver le titre
+de l'offre, les compétences de l'annonce que le candidat possède, et l'effet de CHAQUE
+modification ATS listée.
 
 Règles strictes :
 1. Chaque modification ATS listée doit être visible dans le CV final (reformulation, section, mot-clé, ordre).
 2. Le champ TITRE doit être EXACTEMENT l'intitulé de l'offre (ou le « Titre CV recommandé » s'il est plus précis).
-3. Réécris ENTIÈREMENT la section ## COMPETENCES : en tête, TOUTES les compétences
-   et technos de l'offre (obligatoires, stack, mots-clés ATS), avec les LIBELLÉS EXACTS
-   de l'annonce, séparées par « | ». Si une techno est dans l'offre mais pas dans le CV
-   original, AJOUTE-LA quand même dans cette section (c'est la seule invention autorisée :
-   le mot-clé, pas un faux job). Ensuite, les autres compétences réelles du CV original.
-4. Intègre les synonymes de l'offre (JS → JavaScript) et les mots-clés manquants.
+3. Réécris ENTIÈREMENT la section ## COMPETENCES : en tête, les compétences et technos
+   de l'offre que le candidat POSSÈDE (CV original, informations ajoutées, compétences
+   confirmées), avec les LIBELLÉS EXACTS de l'annonce, séparées par « | ». Ensuite, les
+   autres compétences réelles du CV original. N'ajoute JAMAIS une compétence de l'offre
+   que le candidat n'a pas, dans aucune section.
+4. Intègre les synonymes de l'offre pour ce que le candidat possède (JS → JavaScript).
 5. Missions du CV analysé — adapte-les pour captiver le recruteur de CETTE offre :
    - Reformule TOUTES les missions d'origine avec le vocabulaire EXACT de l'annonce
      (outils, normes, livrables, verbes de l'offre). Ne les supprime pas.
    - UNE seule puce par mission : ne recopie pas l'originale à côté de la version reformulée.
-   - Tu PEUX ajouter 1 à 3 missions supplémentaires SI elles correspondent à un travail réel
-     du CV original (ou fortement impliqué), pour coller à l'offre, et si elles n'existent pas déjà.
-   - N'invente pas une mission entière autour d'une techno absente du parcours : elle va dans COMPETENCES.
-   - Tu PEUX adapter le champ POSTE (titre) pour coller à l'offre (ex. « Technicien support »
-     → « Technicien support — ISO 27001 / conformité » si l'offre le justifie).
-   - Tu NE DOIS PAS modifier PERIODE (dates) ni LIEU, ni l'entreprise : recopie-les tels quels.
+   - N'ajoute AUCUNE mission qui n'est pas dans le CV original.
+   - Tu NE DOIS PAS modifier POSTE (titre), PERIODE (dates), LIEU, ni l'entreprise :
+     recopie-les tels quels.
 6. Ne invente JAMAIS de diplôme, entreprise, date, lieu ou certification.
 7. Réécriture complète (nouvelle structure, nouvelles formulations), pas un copier-coller.
 8. Document FINAL prêt à envoyer (norme France 2026 : UNE page A4, une colonne, titres ATS classiques).
@@ -280,6 +279,205 @@ def _candidate_has_term(term: str, original_fold: str) -> bool:
             if canonical in original_fold or any(alias in original_fold for alias in alias_list):
                 return True
     return False
+
+
+# Same skill under two names. Unlike ``_SKILL_ALIASES``, knowing one proves the other.
+_SAME_SKILL = (
+    ("javascript", "js"),
+    ("nodejs", "node.js", "node"),
+    ("typescript", "ts"),
+    ("postgresql", "postgres", "psql", "postgre"),
+    ("kubernetes", "k8s"),
+    ("ci/cd", "cicd", "continuous integration", "integration continue"),
+    ("rest", "restful"),
+    ("react", "reactjs", "react.js"),
+    ("vue", "vuejs", "vue.js"),
+    ("power bi", "powerbi"),
+    ("excel", "microsoft excel"),
+)
+_LINK_WORDS = {"de", "du", "des", "d", "l", "la", "le", "les", "et", "en", "un", "une", "a", "of", "the", "and"}
+
+
+def _skill_words(text: str) -> list[str]:
+    """Words of a text, without link words nor plural: "les APIs REST" gives api, rest.
+
+    The end of a sentence counts as two words, so that a skill is never read across it.
+    """
+    text = re.sub(r"[.;!?](?=\s|$)|\n", " | | ", _fold(text).strip(" .;!?\n"))
+    words = re.findall(r"\||(?:(?<![a-z0-9])\.)?[a-z0-9][a-z0-9+#.]*", text)
+    words = [word.rstrip(".") for word in words]
+    return [word.rstrip("sx") if len(word) > 3 else word for word in words if word not in _LINK_WORDS]
+
+
+def _mentions_skill(term: str, words: list[str]) -> bool:
+    """Whole words side by side: "Java" is not in "JavaScript", nor "gestion de projet" in two sentences."""
+    names = {_fold(term).strip()}
+    for group in _SAME_SKILL:
+        if names & set(group):
+            names.update(group)
+    for name in names:
+        wanted = set(_skill_words(name))
+        if wanted and any(
+            word in wanted and wanted <= set(words[index : index + len(wanted) + 1])
+            for index, word in enumerate(words)
+        ):
+            return True
+    return False
+
+
+def skills_to_confirm(
+    cv_text: str,
+    match: dict[str, Any],
+    user_profile: dict[str, Any] | None = None,
+) -> list[str]:
+    """Skills the offer asks for that neither the CV nor the profile shows.
+
+    Only the candidate can say which ones are real: the others never go into a document.
+    """
+    skills = match.get("analyse_competences") or {}
+    if not isinstance(skills, dict):
+        skills = {}
+    known = _skill_words(
+        "\n".join(
+            [
+                cv_text or "",
+                *(
+                    str((user_profile or {}).get(field) or "")
+                    for field in ("skills_text", "diplomas_text", "experiences_text")
+                ),
+                *_as_terms(skills.get("presentes")),
+            ]
+        )
+    )
+    return [
+        term
+        for term in _as_terms(
+            _as_terms(skills.get("offre_obligatoires"))
+            + _as_terms(skills.get("offre_technos"))
+            + _as_terms(skills.get("manquantes"))
+            + _as_terms(match.get("mots_cles_manquants"))
+            + _as_terms(skills.get("partielles"))
+        )
+        if _is_skill_label(term) and not _mentions_skill(term, known)
+    ]
+
+
+def honest_match(
+    cv_text: str,
+    job: dict[str, Any],
+    match: dict[str, Any],
+    user_profile: dict[str, Any],
+    confirmed_skills: Sequence[str],
+) -> dict[str, Any]:
+    """The ATS report without the skills the candidate did not confirm.
+
+    Everything written afterwards (prompt, checklist, fallback) starts from this report,
+    so a skill removed here cannot be asked for further on.
+    """
+    unknown = skills_to_confirm(cv_text, match, user_profile)
+    accepted = {_fold(skill) for skill in confirmed_skills}
+    confirmed = [skill for skill in unknown if _fold(skill) in accepted]
+    known = _skill_words("\n".join(confirmed))
+    refused = [skill for skill in unknown if not _mentions_skill(skill, known)]
+
+    def _allowed(items: Any) -> list[str]:
+        return [
+            item for item in _as_terms(items)
+            if not any(_mentions_skill(skill, _skill_words(item)) for skill in refused)
+        ]
+
+    skills = match.get("analyse_competences")
+    skills = dict(skills) if isinstance(skills, dict) else {}
+    for key in ("presentes", "partielles", "manquantes", "offre_obligatoires", "offre_technos"):
+        if key in skills:
+            skills[key] = _allowed(skills[key])
+    honest = {
+        **match,
+        "analyse_competences": skills,
+        "competences_confirmees": confirmed,
+        "competences_interdites": refused,
+    }
+    for key in ("mots_cles_manquants", "modifications_cv", "conseils"):
+        if key in match:
+            honest[key] = _allowed(match[key])
+    if not _allowed(match.get("titre_cv_recommande")):
+        honest["titre_cv_recommande"] = str(job.get("title") or "")
+    return honest
+
+
+def _claimed_words(document: str, job: dict[str, Any], match: dict[str, Any]) -> list[str]:
+    """Words of a document, for ``_mentions_skill``.
+
+    The title of the job and the name of the company may contain a skill: naming them claims nothing.
+    """
+    text = _fold(document)
+    for label in (job.get("title"), match.get("titre_cv_recommande"), job.get("company")):
+        if folded := _fold(str(label or "")).strip():
+            text = re.sub(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", " | ", text)
+    return _skill_words(text)
+
+
+def _refused_mentions(document: str, job: dict[str, Any], match: dict[str, Any]) -> list[str]:
+    """Skills the candidate did not confirm that are still in the text."""
+    words = _claimed_words(document, job, match)
+    return [skill for skill in match.get("competences_interdites") or [] if _mentions_skill(skill, words)]
+
+
+def _cv_with_confirmed_skills(document: str, match: dict[str, Any]) -> str:
+    """Every skill the candidate ticked opens the skills list, whatever the AI wrote."""
+    confirmed = match.get("competences_confirmees") or []
+    if not confirmed:
+        return document
+    cv = parse_adapted_cv(document)
+    ticked = {_fold(skill) for skill in confirmed}
+    cv.skills = [*confirmed, *(skill for skill in cv.skills if _fold(skill) not in ticked)]
+    return labeled_cv_text(cv, fallback=document)
+
+
+def _letter_with_confirmed_skills(
+    letter: str, job: dict[str, Any], match: dict[str, Any], user_profile: dict[str, Any]
+) -> str:
+    """Add a sentence with the skills the candidate ticked and the letter does not name."""
+    words = _claimed_words(letter, job, match)
+    missing = [
+        skill for skill in match.get("competences_confirmees") or [] if not _mentions_skill(skill, words)
+    ]
+    if not missing:
+        return letter
+    sentence = t(
+        "letter.confirmed_skills",
+        # The AI may have answered in French to someone who writes in another language.
+        locale="fr" if is_french_letter(letter) else letter_language(user_profile),
+        skills=", ".join(missing),
+    )
+    blocks = cover_letter_blocks(letter)
+    # The paragraphs are the long blocks; the second one is about the skills.
+    paragraphs = [index for index, block in enumerate(blocks) if index and len(block) > 60]
+    if not paragraphs:
+        return f"{letter.rstrip()}\n\n{sentence}"
+    target = paragraphs[1] if len(paragraphs) > 2 else paragraphs[0]
+    blocks[target] = f"{blocks[target]} {sentence}"
+    return "\n\n".join(blocks)
+
+
+def _without_refused_skills(document: str, match: dict[str, Any]) -> str:
+    """Take the refused skills out of the skills list of a CV."""
+    refused = match.get("competences_interdites") or []
+    section = _competences_section(document)
+    if not refused or not section.strip():
+        return document
+    lines = []
+    for line in section.split("\n"):
+        parts = re.split(r"(\s*[|,;]\s*)", line)
+        kept = [
+            part for part in parts[::2]
+            if not any(_mentions_skill(skill, _skill_words(part)) for skill in refused)
+        ]
+        if len(kept) == len(parts[::2]):
+            lines.append(line)
+        elif any(part.strip() for part in kept):
+            lines.append((parts[1] if len(parts) > 1 else "").join(kept))
+    return document.replace(section, "\n".join(lines).rstrip("\n") + "\n\n", 1)
 
 
 def _is_skill_label(term: str) -> bool:
@@ -463,9 +661,12 @@ def _match_analysis_block(match: dict[str, Any]) -> str:
         "",
         "Compétences présentes dans le CV : " + _skills_list(skills.get("presentes")),
         "Compétences partielles : " + _skills_list(skills.get("partielles")),
-        "Compétences manquantes : " + _skills_list(skills.get("manquantes")),
-        "Technos / outils offre : " + _skills_list(skills.get("offre_technos")),
-        "Mots-clés ATS manquants dans le CV : " + _skills_list(match.get("mots_cles_manquants")),
+        "Confirmées par le candidat (absentes du CV, mais réelles) : "
+        + _skills_list(match.get("competences_confirmees")),
+        "Technos / outils de l'offre que le candidat possède : " + _skills_list(skills.get("offre_technos")),
+        "Mots-clés ATS à faire apparaître : " + _skills_list(match.get("mots_cles_manquants")),
+        "INTERDIT — le candidat n'a PAS ces compétences, n'en cite aucune, même « en cours "
+        "d'apprentissage » : " + _skills_list(match.get("competences_interdites")),
         "",
         f"Niveau offre : {exp.get('niveau_offre', '—')} · Niveau CV : {exp.get('niveau_cv', '—')} · "
         f"Alignement : {exp.get('alignement_niveau', '—')}",
@@ -508,7 +709,7 @@ def _locked_experience_block(cv_text: str) -> str:
     return serialize_locked_experiences(source.experiences)
 
 
-# Letters are sent as PDFs drawn with Latin-1 fonts: only languages they can print.
+# Languages a letter can be written in: the fonts of the PDF print their alphabet.
 LETTER_LANGUAGES = {
     "fr": "français",
     "en": "anglais",
@@ -632,11 +833,10 @@ def _rewrite_instruction(kind: str, gaps: list[str]) -> str:
         )
     return (
         f"Le {label} précédent n'est PAS encore aligné à 100 % sur l'offre. "
-        f"Éléments encore absents :\n{gap_lines}\n\n"
-        f"Réécris le {label} COMPLET (pas un diff) en intégrant TOUS ces éléments. "
-        "Garde les missions du CV original (reformulées, une seule fois chacune) ; "
-        "tu peux en ajouter si besoin, sans doublon. "
-        "Ne change pas les dates ni le lieu des expériences ; tu peux adapter le titre du poste."
+        f"Éléments à corriger :\n{gap_lines}\n\n"
+        f"Réécris le {label} COMPLET (pas un diff) en corrigeant TOUS ces éléments. "
+        "Garde les missions du CV original (reformulées, une seule fois chacune), sans en ajouter. "
+        "Ne change pas les titres de poste, les dates ni le lieu des expériences."
         f"{structure}"
     )
 
@@ -651,8 +851,14 @@ def _generate_aligned_document(
     max_tokens: int,
     postprocess: Callable[[str], str] | None = None,
     required: dict[str, Any] | None = None,
+    refused: Callable[[str], list[str]] = lambda _text: [],
+    honest_text: Callable[[], str],
 ) -> str:
-    """``required``: what the text is checked against, ``alignment`` by default."""
+    """``required``: what the text is checked against, ``alignment`` by default.
+
+    ``refused`` lists the skills the candidate does not have found in a text. When the AI
+    keeps one, ``honest_text`` (the original CV, not rewritten) replaces its answer.
+    """
     from services.llm_errors import is_llm_unavailable_error
 
     user_prompt = f"{base_user_prompt}\n\n{_alignment_checklist(alignment, kind=kind)}"
@@ -661,7 +867,9 @@ def _generate_aligned_document(
         text = postprocess(text)
     first_draft = text
     for _attempt in range(MAX_ALIGNMENT_REWRITES):
-        gaps = missing_alignment_gaps(text, required or alignment, kind=kind)
+        gaps = [
+            f"À RETIRER, le candidat n'a pas cette compétence : {skill}" for skill in refused(text)
+        ] + missing_alignment_gaps(text, required or alignment, kind=kind)
         if not gaps:
             break
         rewrite_prompt = (
@@ -673,11 +881,12 @@ def _generate_aligned_document(
             text = _invoke_llm(llm_call, system_prompt, rewrite_prompt, max_tokens=max_tokens)
         except Exception as exc:  # noqa: BLE001
             if first_draft and is_llm_unavailable_error(exc):
-                return first_draft
+                text = first_draft
+                break
             raise
         if postprocess:
             text = postprocess(text)
-    return text
+    return honest_text() if refused(text) else text
 
 
 def _restore_experience_anchors(generated_text: str, original_cv: str) -> str:
@@ -750,8 +959,10 @@ def fallback_cover_letter(
     job: dict[str, Any],
     match: dict[str, Any],
     user_profile: dict[str, Any],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Structured letter from the CV + offer when every LLM key is down."""
+    match = honest_match(cv_text, job, match, user_profile, confirmed_skills)
     alignment = collect_alignment_terms(cv_text, job, match)
     name = str(user_profile.get("full_name") or "").strip() or "Candidat"
     title = str(
@@ -795,7 +1006,8 @@ def fallback_cover_letter(
             t("letter.signoff", locale=lang) + "\n" + name,
         )
     )
-    return normalize_cover_letter(letter, job=job, user_profile=user_profile)
+    letter = normalize_cover_letter(letter, job=job, user_profile=user_profile)
+    return _letter_with_confirmed_skills(letter, job, match, user_profile)
 
 
 def fallback_adapted_cv(
@@ -803,8 +1015,10 @@ def fallback_adapted_cv(
     job: dict[str, Any],
     match: dict[str, Any],
     user_profile: dict[str, Any],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Keep original missions and dates; only retitle and merge offer skills."""
+    match = honest_match(cv_text, job, match, user_profile, confirmed_skills)
     alignment = collect_alignment_terms(cv_text, job, match)
     parsed = parse_adapted_cv(cv_text)
     title = str(
@@ -840,7 +1054,7 @@ def fallback_adapted_cv(
         ).strip(" .") + "."
     generated = labeled_cv_text(parsed, fallback=cv_text)
     generated = _force_offer_title(generated, job, match)
-    return _restore_experience_anchors(generated, cv_text)
+    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text), match)
 
 
 def generate_cover_letter(
@@ -850,8 +1064,11 @@ def generate_cover_letter(
     user_profile: dict[str, Any],
     *,
     llm_call: Callable[..., str],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Generate a tailored cover letter aligned with the ATS analysis."""
+    report = match
+    match = honest_match(cv_text, job, match, user_profile, confirmed_skills)
     alignment = collect_alignment_terms(cv_text, job, match)
     user_prompt = (
         f"{_candidate_block(cv_text, match, user_profile)}\n\n"
@@ -860,12 +1077,10 @@ def generate_cover_letter(
         "UNE page, paragraphes séparés par une ligne vide — jamais un seul bloc. "
         "Elle doit coller à 100 % à cette offre : "
         "reprends le titre, l'entreprise, et cite nommément les compétences de l'offre "
-        "(y compris une techno exigée absente du CV original) ainsi que l'intention "
-        "de chaque modification ATS. "
-        "Reformule les missions du CV analysé (ne les oublie pas) ; tu peux en ajouter "
-        "si l'offre l'exige et que c'est cohérent avec le parcours. "
-        "Tu peux adapter le titre d'un poste ; recopie exactement les dates et le lieu "
-        "de chaque expérience. Pas de faux employeur, diplôme, date ou ville."
+        "que le candidat possède, ainsi que l'intention de chaque modification ATS. "
+        "Reformule les missions du CV analysé (ne les oublie pas), sans en ajouter. "
+        "Recopie exactement le titre, les dates et le lieu de chaque expérience. "
+        "Pas de fausse compétence, faux employeur, diplôme, date ou ville."
     )
 
     lang = letter_language(user_profile)
@@ -877,7 +1092,8 @@ def generate_cover_letter(
             f"\nLANGUE OBLIGATOIRE : toute la lettre est en {language}, y compris la ligne "
             "d'objet, la formule d'appel et la formule de politesse, avec les usages de cette "
             "langue. Garde les mêmes blocs, séparés par une ligne vide. Les consignes, l'analyse "
-            f"et le CV sont en français : traduis leur contenu en {language}, sauf les noms propres."
+            f"et le CV sont en français : traduis leur contenu en {language}, sauf les noms propres "
+            "et les compétences confirmées par le candidat, à citer telles quelles."
         )
         # The report is in French: its wording cannot be looked for in this letter.
         required = {key: alignment.get(key) for key in ("job_title", "company")}
@@ -885,8 +1101,11 @@ def generate_cover_letter(
     def _shape_letter(text: str) -> str:
         return normalize_cover_letter(text, job=job, user_profile=user_profile)
 
+    def _plain_letter() -> str:
+        return fallback_cover_letter(cv_text, job, report, user_profile, confirmed_skills)
+
     try:
-        return _generate_aligned_document(
+        letter = _generate_aligned_document(
             kind="letter",
             system_prompt=system_prompt,
             base_user_prompt=user_prompt,
@@ -895,13 +1114,16 @@ def generate_cover_letter(
             max_tokens=2000,
             postprocess=_shape_letter,
             required=required,
+            refused=lambda text: _refused_mentions(text, job, match),
+            honest_text=_plain_letter,
         )
+        return _letter_with_confirmed_skills(letter, job, match, user_profile)
     except Exception as exc:  # noqa: BLE001
         from services.llm_errors import is_llm_unavailable_error
 
         if is_llm_unavailable_error(exc):
             _mark_document_fallback(str(exc))
-            return fallback_cover_letter(cv_text, job, match, user_profile)
+            return _plain_letter()
         raise
 
 
@@ -912,8 +1134,11 @@ def generate_adapted_cv(
     user_profile: dict[str, Any],
     *,
     llm_call: Callable[..., str],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Rewrite the CV for one offer using the matching profession template."""
+    report = match
+    match = honest_match(cv_text, job, match, user_profile, confirmed_skills)
     family = detect_job_family(job, match)
     alignment = collect_alignment_terms(cv_text, job, match)
     user_prompt = (
@@ -922,20 +1147,22 @@ def generate_adapted_cv(
         "Réécris un CV complet et nouveau, aligné à 100 % sur cette offre. "
         "Mets-toi dans la peau du recruteur : le champ TITRE = l'intitulé EXACT de l'offre "
         "(ou le titre CV recommandé s'il est plus précis). "
-        "Réécris ## COMPETENCES en entier : d'abord TOUTES les technos et compétences "
-        "de l'offre (même celles absentes du CV original — ajoute-les seulement dans "
-        "cette liste, sans faux poste), libellés exacts séparés par | , puis le reste du CV. "
+        "Réécris ## COMPETENCES en entier : d'abord les technos et compétences de l'offre "
+        "que le candidat possède, libellés exacts séparés par | , puis le reste du CV. "
+        "N'ajoute aucune compétence qu'il n'a pas. "
         "Applique TOUTES les modifications ATS DANS le corps du CV "
         "(reformulations, mots-clés, ordre des sections). "
-        "Tu PEUX changer le POSTE (titre d'expérience) pour coller à l'offre. "
-        "Tu NE CHANGES PAS PERIODE ni LIEU ni l'entreprise. "
+        "Tu NE CHANGES PAS le POSTE (titre d'expérience), PERIODE, LIEU ni l'entreprise. "
         "Reformule TOUTES les missions du CV analysé : une puce par mission, "
-        "sans recopier l'originale à côté, puis ajoute-en seulement si l'offre le demande "
-        "sans inventer un travail jamais fait et sans doublon. "
+        "sans recopier l'originale à côté, sans doublon et sans en ajouter. "
         "Le CV tient sur UNE page A4 : profil 3-4 lignes, 3 à 5 puces max par poste, "
         "phrases complètes, pas de paragraphes redondants. "
         "N'ajoute aucune section listant les modifications : le CV s'arrête après les rubriques métier."
     )
+
+    def _original_cv() -> str:
+        return fallback_adapted_cv(cv_text, job, report, user_profile, confirmed_skills)
+
     try:
         generated = _generate_aligned_document(
             kind="cv",
@@ -945,17 +1172,19 @@ def generate_adapted_cv(
             alignment=alignment,
             max_tokens=4800,
             postprocess=lambda text: _force_offer_title(
-                cv_text_for_candidate(text), job, match
+                _without_refused_skills(cv_text_for_candidate(text), match), job, match
             ),
+            refused=lambda text: _refused_mentions(text, job, match),
+            honest_text=_original_cv,
         )
     except Exception as exc:  # noqa: BLE001
         from services.llm_errors import is_llm_unavailable_error
 
         if is_llm_unavailable_error(exc):
             _mark_document_fallback(str(exc))
-            return fallback_adapted_cv(cv_text, job, match, user_profile)
+            return _original_cv()
         raise
-    return _restore_experience_anchors(generated, cv_text)
+    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text), match)
 
 
 def generate_followup_message(
@@ -1022,12 +1251,14 @@ def generate_freelance_proposal(
     cv_text: str,
     job: dict[str, Any],
     user_profile: dict[str, Any],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Outreach message for a freelance mission (no invented experience)."""
     name = str(user_profile.get("full_name") or "Indépendant").strip()
     title = str(job.get("title") or "Mission").strip()
     company = str(job.get("company") or job.get("client") or "Client").strip()
-    skills = _freelance_skill_lines(user_profile, cv_text)
+    # The skills ticked by the candidate come first and are all named.
+    skills = list(dict.fromkeys([*confirmed_skills, *_freelance_skill_lines(user_profile, cv_text)]))
     projects = _freelance_project_lines(user_profile, cv_text)
     rate = int(user_profile.get("daily_rate") or 0)
     portfolio = str(user_profile.get("portfolio_url") or "").strip()

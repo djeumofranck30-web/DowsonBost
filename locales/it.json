@@ -482,6 +482,11 @@
   "api.cv.docx_too_large": "Il file DOCX è troppo grande.",
   "api.cv.docx_unreadable": "Il file DOCX è illeggibile.",
   "api.cv.text_too_short": "Il file di testo del CV è troppo corto.",
+  "api.application_note": "Candidatura inviata a {email} il {date}",
+  "api.already_applied": "Si è già candidato a questa offerta. DowsonBost non invia due volte la stessa candidatura.",
+  "api.documents_missing": "Prepari e rilegga la lettera e il CV prima di inviare la candidatura.",
+  "api.skills_not_confirmed": "Indichi prima quali competenze richieste possiede davvero, poi rigeneri i documenti.",
+  "api.recipient_changed": "L'indirizzo del selezionatore è cambiato. Lo verifichi e confermi di nuovo.",
   "provider.career_sites": "Siti carriera delle aziende (per primi)",
   "provider.france_travail": "France Travail (Pôle Emploi)",
   "provider.freelance": "Freelance.com — progetti",
@@ -511,7 +516,7 @@
   "analysis.progress.recruiter_emails": "Preparazione delle e-mail dei selezionatori (annuncio, sito carriera, Hunter)…",
   "job.apply_auto_missing_email": "Completa l'e-mail nel tuo profilo prima di inviare la candidatura.",
   "job.apply_auto_generation_error": "Impossibile generare i documenti: {error}",
-  "job.apply_auto_email_sent": "Candidatura inviata da {from_email} a {email}.",
+  "job.apply_auto_email_sent": "Candidatura inviata a {email}. Le risposte arriveranno a {from_email}.",
   "job.apply_auto_email_failed": "Invio automatico non riuscito: {error}",
   "job.apply_user_confirmation_sent": "Ti è stata inviata un'e-mail di conferma a {email}.",
   "job.apply_email_subject": "Candidatura — {title} — {name}",
@@ -539,7 +544,7 @@
   "email.apply_confirm_intro": "Confermiamo che la tua candidatura è stata registrata.",
   "email.apply_confirm_job": "Posizione: {title}",
   "email.apply_confirm_company": "Azienda: {company}",
-  "email.apply_confirm_method_email": "È stata inviata dal tuo indirizzo e-mail a {email}.",
+  "email.apply_confirm_method_email": "DowsonBost l'ha inviata a {email}. Le risposte arriveranno direttamente nella sua casella.",
   "email.apply_confirm_method_manual": "È stata registrata tra le tue candidature.",
   "email.apply_confirm_method_prepared": "I tuoi documenti (lettera e CV adattati) sono pronti. Completa sul sito del selezionatore.",
   "email.apply_confirm_view": "Vedi l'offerta",
@@ -597,5 +602,6 @@
   "company.mail.approved_subject": "Il suo account aziendale è approvato",
   "company.mail.approved_text": "L'account di {company} è approvato. Le offerte pubblicate sono visibili e può cercare candidati.",
   "company.mail.refused_subject": "Il suo account aziendale non è approvato",
-  "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio."
+  "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio.",
+  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}."
 }

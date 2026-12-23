@@ -8,7 +8,9 @@ from document_generation import (
     collect_alignment_terms,
     generate_adapted_cv,
     generate_cover_letter,
+    honest_match,
     missing_alignment_gaps,
+    skills_to_confirm,
 )
 
 
@@ -166,10 +168,11 @@ def test_generate_cover_letter_requires_company_and_keywords():
         FULL_MATCH,
         {"full_name": "Jane Doe"},
         llm_call=fake_llm,
+        confirmed_skills=["Kubernetes"],
     )
     assert "NovaTech" in letter
     assert "Django" in letter
-    assert "Kubernetes" in letter or "kubernetes" in letter.lower()
+    assert "Kubernetes" in letter
     assert len(calls) >= 2
     assert "dates" in calls[0].lower() or "lieu" in calls[0].lower()
     assert "EXPÉRIENCES ET MISSIONS" in calls[0] or "missions du cv" in calls[0].lower()
@@ -231,7 +234,7 @@ def test_generate_adapted_cv_restores_original_dates_and_location():
     parsed = parse_adapted_cv(result)
     assert parsed.experiences
     job = parsed.experiences[0]
-    assert job.title == "Ingénieure backend Python"
+    assert job.title == "Développeuse Python"
     assert job.period == "2022 - 2025"
     assert job.location == "Lyon"
     assert "2019" not in result
@@ -373,7 +376,8 @@ def test_generate_adapted_cv_fallback_keeps_original_dates():
     assert parsed.experiences[0].period == "2022 - 2025"
     assert parsed.experiences[0].location == "Lyon"
     assert "Conception d'APIs REST" in result
-    assert "Kubernetes" in result or "Python" in result
+    assert "Python" in result
+    assert "Kubernetes" not in result
     assert "TITRE: Développeuse Python" in result
     assert consume_document_fallback_notice()
 
@@ -398,3 +402,94 @@ def test_generate_adapted_cv_keeps_first_draft_when_rewrite_hits_quota():
     assert "Jane Doe" in result
     assert "Développeuse Python" in result
 
+
+
+KUBERNETES_LETTER = (
+    "Objet : candidature Développeuse Python — NovaTech\n\n"
+    "Madame, Monsieur, développeuse Python experte Django, Docker et Kubernetes, "
+    "je conçois des APIs REST. Cordialement."
+)
+
+
+def test_skills_to_confirm_are_those_neither_the_cv_nor_the_profile_shows():
+    match = {
+        "analyse_competences": {
+            "presentes": ["Travail en équipe"],
+            "partielles": ["Docker Swarm"],
+            "offre_technos": ["Java", "React", "PostgreSQL", "Go", "API REST"],
+            "offre_obligatoires": ["Gestion de projet", "Travail en équipe"],
+            "manquantes": ["java", "Node.js"],
+        },
+        "mots_cles_manquants": ["Scrum", "CI/CD", "Ajouter une rubrique Projets"],
+    }
+    cv = "JavaScript, reactjs, Postgres, Docker. Gestion des stocks. Projet étudiant. Conception d'APIs REST"
+    assert skills_to_confirm(cv, match) == [
+        "Gestion de projet", "Java", "Go", "Node.js", "Scrum", "CI/CD", "Docker Swarm",
+    ]
+    assert "Scrum" not in skills_to_confirm(cv, match, {"skills_text": "Scrum, Jira"})
+
+
+def test_an_unconfirmed_skill_is_never_asked_for_nor_kept_in_the_cv():
+    prompts: list[str] = []
+
+    def stubborn_llm(system: str, user: str, **_kwargs: object) -> str:
+        prompts.append(user)
+        return ALIGNED_CV
+
+    match = {**FULL_MATCH, "modifications_cv": ["Ajouter Kubernetes", *FULL_MATCH["modifications_cv"]]}
+    result = generate_adapted_cv(STRUCTURED_ORIGINAL_CV, JOB, match, {}, llm_call=stubborn_llm)
+    assert "Kubernetes" not in result
+    assert "Django" in result
+    assert "Ajouter Kubernetes" not in prompts[0]
+    assert prompts[0].count("Kubernetes") == 1  # only to forbid it
+    assert "INTERDIT" in next(line for line in prompts[0].splitlines() if "Kubernetes" in line)
+
+    kept = generate_adapted_cv(
+        STRUCTURED_ORIGINAL_CV, JOB, match, {}, llm_call=stubborn_llm, confirmed_skills=["Kubernetes"]
+    )
+    assert "Kubernetes" in kept
+
+
+def test_the_original_cv_replaces_a_text_that_keeps_an_unconfirmed_skill():
+    invented = ALIGNED_CV.replace("- Mise en place CI/CD Docker", "- Administration de clusters K8s")
+    calls: list[str] = []
+
+    def stubborn_llm(system: str, user: str, **_kwargs: object) -> str:
+        calls.append(user)
+        return invented
+
+    result = generate_adapted_cv(STRUCTURED_ORIGINAL_CV, JOB, FULL_MATCH, {}, llm_call=stubborn_llm)
+    assert "À RETIRER" in calls[1] and "Kubernetes" in calls[1]
+    assert "K8s" not in result and "Kubernetes" not in result
+    assert "Mise en place CI/CD" in result
+
+    letter = generate_cover_letter(
+        STRUCTURED_ORIGINAL_CV, JOB, FULL_MATCH, {"full_name": "Jane Doe"},
+        llm_call=lambda *_a, **_k: KUBERNETES_LETTER,
+    )
+    assert "Kubernetes" not in letter
+    assert "NovaTech" in letter and "Mise en place CI/CD" in letter
+
+
+def test_a_rewrite_stopped_by_the_quota_does_not_bring_back_an_unconfirmed_skill():
+    calls: list[str] = []
+
+    def fake_llm(*_args: object, **_kwargs: object) -> str:
+        calls.append("")
+        if len(calls) == 1:
+            return KUBERNETES_LETTER
+        raise RuntimeError("429 RESOURCE_EXHAUSTED")
+
+    letter = generate_cover_letter(ORIGINAL_CV, JOB, FULL_MATCH, {}, llm_call=fake_llm)
+    assert "Kubernetes" not in letter
+
+
+def test_the_job_title_may_name_a_skill_the_candidate_does_not_have():
+    job = {**JOB, "title": "Développeuse Python Kubernetes"}
+    match = {**FULL_MATCH, "titre_cv_recommande": "Développeuse Python experte Kubernetes"}
+    letter = KUBERNETES_LETTER.replace("Développeuse Python —", "Développeuse Python Kubernetes —").replace(
+        "Docker et Kubernetes", "et Docker"
+    )
+    result = generate_cover_letter(ORIGINAL_CV, job, match, {}, llm_call=lambda *_a, **_k: letter)
+    assert "je conçois des APIs REST" in result  # not replaced
+    assert honest_match(ORIGINAL_CV, job, match, {}, [])["titre_cv_recommande"] == job["title"]

@@ -286,7 +286,7 @@ def test_generate_adapted_cv_strips_llm_appendix_and_uses_template():
     assert "PERIODE" in captured["system"] or "dates" in captured["system"].lower()
 
 
-def test_restore_experience_keeps_dates_and_place_but_adapted_title():
+def test_restore_experience_keeps_title_dates_and_place():
     original = parse_adapted_cv(
         """
 NOM: Jane Doe
@@ -313,7 +313,7 @@ LIEU: Paris
     )
     restored = restore_experience_dates_locations(generated, original)
     job = restored.experiences[0]
-    assert job.title == "Ingénieure backend Python"
+    assert job.title == "Développeuse Python"
     assert job.period == "2022 - 2025"
     assert job.location == "Lyon"
     assert job.company == "Acme"
@@ -502,11 +502,6 @@ def test_html_preview_justifies_phrases():
     preview = render_cv_html(cv)
     assert "text-align:justify" in preview
     assert "Jane Doe" in preview
-    layout = (__import__("pathlib").Path(__file__).resolve().parents[1] / "cv_layout.py").read_text(
-        encoding="utf-8"
-    )
-    assert 'align="J"' in layout
-    assert "sans doublon" in layout or "Une seule puce par mission" in layout
 
 
 def test_normalize_cover_letter_splits_single_paragraph_and_unescapes():

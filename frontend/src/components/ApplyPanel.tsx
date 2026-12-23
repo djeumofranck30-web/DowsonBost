@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { get, post, postForFile } from "../api/client";
-import type { ApplyOutcome, ApplyReadiness, FullResult } from "../api/types";
+import type { ApplyOutcome, ApplyReadiness, FullResult, Recipient, SkillsCheck } from "../api/types";
 import { downloadBlob } from "../lib/download";
-import { Alert, Button, TextArea } from "./ui";
-import { t } from "../i18n";
+import { Alert, Button, Checkbox, TextArea } from "./ui";
+import { msg, rich, t } from "../i18n";
 
 /** One generated document: folded text to reread, and its PDF. */
 function DocumentEditor(props: {
@@ -38,6 +38,46 @@ function DocumentEditor(props: {
   );
 }
 
+/** Skills of the offer that are not in the CV: only the ticked ones may be written. */
+function SkillsForm(props: { check: SkillsCheck; busy: boolean; onSubmit: (confirmed: string[]) => void; onCancel: () => void }) {
+  const { check, busy, onSubmit, onCancel } = props;
+  const [confirmed, setConfirmed] = useState(check.confirmed);
+  return (
+    <div className="confirm">
+      <p>
+        <strong>{t("Avez-vous ces compétences ?")}</strong>
+      </p>
+      <p>
+        {t("L'offre les demande, mais elles ne sont pas dans votre CV. Cochez seulement celles que vous avez vraiment. Les autres ne seront écrites ni dans le CV ni dans la lettre.")}
+      </p>
+      <div className="skill-choices">
+        {check.to_confirm.map((skill) => (
+          <Checkbox
+            key={skill}
+            label={skill}
+            checked={confirmed.includes(skill)}
+            onChange={(e) => setConfirmed((old) => (e.target.checked ? [...old, skill] : old.filter((s) => s !== skill)))}
+          />
+        ))}
+      </div>
+      <div className="row">
+        <Button type="button" busy={busy} onClick={() => onSubmit(confirmed)}>
+          {confirmed.length ? t("Continuer avec ces compétences") : t("Je n'en ai aucune, continuer")}
+        </Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>
+          {t("Annuler")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const SOURCES: Record<string, string> = {
+  listing: msg("Adresse écrite dans l'offre."),
+  page: msg("Adresse trouvée sur le site de l'offre ou de l'entreprise : vérifiez qu'elle sert bien au recrutement."),
+  hunter: msg("Adresse trouvée par Hunter, un annuaire d'e-mails d'entreprises : vérifiez qu'elle sert bien au recrutement."),
+};
+
 /** Cover letter, adapted CV and the automatic e-mail application for one offer. */
 export function ApplyPanel({ result }: { result: FullResult }) {
   const queryClient = useQueryClient();
@@ -48,6 +88,8 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   });
   const [letter, setLetter] = useState(result.cover_letter_text ?? "");
   const [adapted, setAdapted] = useState(result.adapted_cv_text ?? "");
+  const [checked, setChecked] = useState(Array.isArray(result.confirmed_skills));
+  const [asking, setAsking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const hasDocuments = Boolean(letter.trim() || adapted.trim());
 
@@ -58,42 +100,59 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   };
 
   // The offer stays in the query cache: without this, reopening it shows the old documents.
-  const remember = (cover_letter_text: string, adapted_cv_text: string) =>
-    queryClient.setQueryData<FullResult>(["result", result.result_id], (old) =>
-      old ? { ...old, cover_letter_text, adapted_cv_text } : old,
-    );
+  const remember = (changes: Partial<FullResult>) =>
+    queryClient.setQueryData<FullResult>(["result", result.result_id], (old) => (old ? { ...old, ...changes } : old));
 
   const generate = useMutation({
-    mutationFn: (regenerate: boolean) =>
+    mutationFn: (confirmed_skills: string[]) =>
       post<{ cover_letter_text: string; adapted_cv_text: string }>(`/results/${result.result_id}/documents/generate`, {
-        regenerate,
+        confirmed_skills,
+        regenerate: true,
       }),
-    onSuccess: (docs) => {
+    onSuccess: (docs, confirmed_skills) => {
       setLetter(docs.cover_letter_text);
       setAdapted(docs.adapted_cv_text);
-      remember(docs.cover_letter_text, docs.adapted_cv_text);
+      setChecked(true);
+      setAsking(false);
+      saveDocs.reset();
+      remember({ ...docs, confirmed_skills });
     },
+  });
+  const skills = useMutation({
+    mutationFn: () => post<SkillsCheck>(`/results/${result.result_id}/skills`),
+    onSuccess: (check) => (check.to_confirm.length ? setAsking(true) : generate.mutate([])),
   });
   const saveDocs = useMutation({
     mutationFn: () =>
       post(`/results/${result.result_id}/documents`, { cover_letter_text: letter, adapted_cv_text: adapted }),
-    onSuccess: () => remember(letter, adapted),
+    onSuccess: () => remember({ cover_letter_text: letter, adapted_cv_text: adapted }),
+  });
+  const recipient = useMutation({
+    mutationFn: () => post<Recipient>(`/results/${result.result_id}/recipient`),
+    onSuccess: () => setConfirming(true),
   });
   const apply = useMutation({
     mutationFn: () =>
       post<ApplyOutcome>(`/results/${result.result_id}/apply`, {
-        cover_letter_text: letter || null,
-        adapted_cv_text: adapted || null,
+        cover_letter_text: letter,
+        adapted_cv_text: adapted,
+        to_email: recipient.data?.email ?? "",
       }),
     onSuccess: () => {
       setConfirming(false);
       refresh();
     },
+    // The address must be read again before another try.
+    onError: () => setConfirming(false),
   });
 
   const ready = readiness.data;
   const outcome = apply.data;
-  const alreadyApplied = ["applied", "interview", "offer"].includes(result.application_status);
+  const preparing = skills.isPending || generate.isPending;
+  const alreadyApplied =
+    result.application_method === "auto_email" || ["applied", "interview", "offer", "rejected"].includes(result.application_status);
+  const canSend = ready?.ready && checked && !asking && !preparing && letter.trim() && adapted.trim() && !alreadyApplied && !outcome?.success;
+  const to = recipient.data;
 
   return (
     <div className="stack apply-panel">
@@ -102,34 +161,44 @@ export function ApplyPanel({ result }: { result: FullResult }) {
         <Alert kind="info">{t("La génération de documents n'est pas configurée sur le serveur (clé IA manquante).")}</Alert>
       ) : null}
 
-      {!hasDocuments ? (
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            busy={generate.isPending}
-            disabled={ready ? !ready.llm : false}
-            onClick={() => generate.mutate(false)}
-          >
-            {t("Générer la lettre et le CV adapté")}
-          </Button>
-        </div>
-      ) : (
+      {hasDocuments && !checked ? (
+        <Alert kind="info">
+          {t("Ces documents peuvent contenir des compétences que vous n'avez pas confirmées. Régénérez-les avant d'envoyer votre candidature.")}
+        </Alert>
+      ) : null}
+      {hasDocuments ? (
         <>
           <DocumentEditor title={t("Lettre de motivation")} kind="letter" resultId={result.result_id} open value={letter} onChange={setLetter} />
-          <DocumentEditor title={t("CV adapté à l'offre")} kind="cv" resultId={result.result_id} value={adapted} onChange={setAdapted} />
-          <div className="row">
+          <DocumentEditor title={t("CV adapté à l'offre")} kind="cv" resultId={result.result_id} open value={adapted} onChange={setAdapted} />
+        </>
+      ) : null}
+      {asking && skills.data ? (
+        <SkillsForm check={skills.data} busy={generate.isPending} onSubmit={generate.mutate} onCancel={() => setAsking(false)} />
+      ) : (
+        <div className="row">
+          {hasDocuments ? (
             <Button type="button" variant="secondary" busy={saveDocs.isPending} onClick={() => saveDocs.mutate()}>
               {t("Enregistrer mes modifications")}
             </Button>
-            <Button type="button" variant="secondary" busy={generate.isPending} onClick={() => generate.mutate(true)}>
-              {t("Régénérer")}
-            </Button>
-          </div>
-          {saveDocs.isSuccess ? <Alert kind="success">{t("Documents enregistrés.")}</Alert> : null}
-        </>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            busy={preparing}
+            disabled={ready ? !ready.llm : false}
+            onClick={() => {
+              setConfirming(false);
+              skills.mutate();
+            }}
+          >
+            {hasDocuments ? t("Régénérer") : t("Générer la lettre et le CV adapté")}
+          </Button>
+        </div>
       )}
-      <Alert>{generate.error instanceof Error ? generate.error.message : ""}</Alert>
+      {saveDocs.isSuccess ? <Alert kind="success">{t("Documents enregistrés.")}</Alert> : null}
+      {[skills, generate, saveDocs].map(({ error }, index) => (
+        <Alert key={index}>{error instanceof Error ? error.message : ""}</Alert>
+      ))}
 
       {ready && !ready.ready ? (
         <Alert kind="info">
@@ -138,38 +207,53 @@ export function ApplyPanel({ result }: { result: FullResult }) {
           })}
         </Alert>
       ) : null}
+      {ready?.ready && !hasDocuments && !alreadyApplied ? (
+        <p className="muted small">{t("Pour postuler par e-mail, générez d'abord la lettre et le CV, puis relisez-les.")}</p>
+      ) : null}
+      {alreadyApplied && !outcome ? (
+        <p className="muted small">{t("Vous avez déjà postulé à cette offre : DowsonBost n'envoie pas deux fois la même candidature.")}</p>
+      ) : null}
 
-      {ready?.ready && !outcome?.success ? (
-        confirming ? (
-          <div className="confirm">
+      {canSend && confirming && to ? (
+        <div className="confirm">
+          {to.email ? (
+            <>
+              <p>
+                {rich("Destinataire : {email}", { email: <strong>{to.email}</strong> })}
+                {result.job.company ? ` (${result.job.company})` : ""}
+              </p>
+              {SOURCES[to.source] ? <p>{t(SOURCES[to.source])}</p> : null}
+              <p>{t("Cette personne recevra la lettre et le CV affichés ci-dessus. Relisez-les : cet envoi ne peut pas être annulé.")}</p>
+            </>
+          ) : (
             <p>
-              {t(
-                hasDocuments
-                  ? "DowsonBost va chercher l'adresse du recruteur ({company}) et lui envoyer votre candidature par e-mail avec la lettre et le CV ci-dessus. Cet envoi ne peut pas être annulé."
-                  : "DowsonBost va chercher l'adresse du recruteur ({company}) et lui envoyer votre candidature par e-mail. Cet envoi ne peut pas être annulé.",
-                { company: result.job.company || t("l'entreprise") },
-              )}
+              {t("Aucune adresse de recruteur trouvée. DowsonBost peut vous envoyer la lettre et le CV par e-mail, puis vous postulez sur le site avec « Voir l'offre ».")}
             </p>
-            <div className="row">
-              <Button type="button" busy={apply.isPending} onClick={() => apply.mutate()}>
-                {t("Confirmer l'envoi")}
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-                {t("Annuler")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <Button type="button" onClick={() => setConfirming(true)}>
-              {alreadyApplied ? t("Renvoyer la candidature par e-mail") : t("Postuler automatiquement par e-mail")}
+          )}
+          {to.same_company && to.email ? (
+            <p>{t("Vous avez déjà postulé dans cette entreprise : {title}.", { title: to.same_company })}</p>
+          ) : null}
+          <div className="row">
+            <Button type="button" busy={apply.isPending} onClick={() => apply.mutate()}>
+              {to.email ? t("Confirmer l'envoi") : t("Recevoir mon dossier par e-mail")}
+            </Button>
+            <Button type="button" variant="secondary" disabled={apply.isPending} onClick={() => setConfirming(false)}>
+              {t("Annuler")}
             </Button>
           </div>
-        )
+        </div>
+      ) : canSend ? (
+        <div>
+          <Button type="button" busy={recipient.isPending} onClick={() => recipient.mutate()}>
+            {t("Postuler automatiquement par e-mail")}
+          </Button>
+        </div>
       ) : null}
 
       {outcome ? <Alert kind={outcome.success ? "success" : "error"}>{outcome.message || (outcome.success ? t("Candidature envoyée.") : t("Envoi impossible."))}</Alert> : null}
-      <Alert>{apply.error instanceof Error ? apply.error.message : ""}</Alert>
+      {[recipient, apply].map(({ error }, index) => (
+        <Alert key={index}>{error instanceof Error ? error.message : ""}</Alert>
+      ))}
     </div>
   );
 }

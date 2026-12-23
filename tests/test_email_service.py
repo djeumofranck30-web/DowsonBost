@@ -37,7 +37,7 @@ def test_send_application_confirmation_email_builds_message(_configured: object,
     assert "Dev Python" in html
     assert "Acme" in html
     assert "recrutement@acme.fr" in html
-    assert "votre adresse" in html
+    assert "envoyée par DowsonBost" in html
     assert "https://example.com/jobs/1" in html
 
 

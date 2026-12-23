@@ -221,6 +221,23 @@ export interface FullResult extends DashboardResult {
   cover_letter_text?: string | null;
   adapted_cv_text?: string | null;
   interview_prep?: InterviewPrep | null;
+  application_method?: string | null;
+  /** Null: the candidate was not asked yet, so the documents cannot be sent. */
+  confirmed_skills?: string[] | null;
+}
+
+export interface SkillsCheck {
+  /** Skills the offer asks for that neither the CV nor the profile shows. */
+  to_confirm: string[];
+  confirmed: string[];
+}
+
+export interface Recipient {
+  /** Empty when no address was found: the file then goes to the candidate. */
+  email: string;
+  source: "listing" | "page" | "hunter" | "lookup" | string;
+  /** Title of another application to the same company, if any. */
+  same_company: string;
 }
 
 export interface ActiveCv {
@@ -230,7 +247,7 @@ export interface ActiveCv {
 }
 
 export interface ApplicationEntry extends Omit<DashboardResult, "job_provider"> {
-  application_method: string | null;
+  application_method: "manual" | "auto_email" | "auto_prepared" | null;
   channel: "automatic" | "manual" | string;
 }
 

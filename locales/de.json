@@ -482,6 +482,11 @@
   "api.cv.docx_too_large": "Die DOCX-Datei ist zu groß.",
   "api.cv.docx_unreadable": "Die DOCX-Datei ist nicht lesbar.",
   "api.cv.text_too_short": "Die Textdatei des Lebenslaufs ist zu kurz.",
+  "api.application_note": "Bewerbung an {email} gesendet am {date}",
+  "api.already_applied": "Sie haben sich bereits auf diese Stelle beworben. DowsonBost sendet eine Bewerbung nie zweimal.",
+  "api.documents_missing": "Erstellen und lesen Sie Anschreiben und Lebenslauf, bevor Sie die Bewerbung senden.",
+  "api.skills_not_confirmed": "Geben Sie zuerst an, welche der verlangten Kenntnisse Sie wirklich haben, und erstellen Sie die Dokumente dann neu.",
+  "api.recipient_changed": "Die Adresse hat sich geändert. Bitte prüfen und erneut bestätigen.",
   "provider.career_sites": "Karriereseiten der Unternehmen (zuerst)",
   "provider.france_travail": "France Travail (Pôle Emploi)",
   "provider.freelance": "Freelance.com — Projekte",
@@ -511,7 +516,7 @@
   "analysis.progress.recruiter_emails": "Recruiter-Adressen werden vorbereitet (Anzeige, Karriereseite, Hunter)…",
   "job.apply_auto_missing_email": "Ergänzen Sie die E-Mail-Adresse in Ihrem Profil, bevor Sie die Bewerbung senden.",
   "job.apply_auto_generation_error": "Unterlagen konnten nicht erstellt werden: {error}",
-  "job.apply_auto_email_sent": "Bewerbung von {from_email} an {email} gesendet.",
+  "job.apply_auto_email_sent": "Bewerbung an {email} gesendet. Antworten gehen an {from_email}.",
   "job.apply_auto_email_failed": "Automatischer Versand fehlgeschlagen: {error}",
   "job.apply_user_confirmation_sent": "Eine Bestätigung wurde Ihnen an {email} gesendet.",
   "job.apply_email_subject": "Bewerbung — {title} — {name}",
@@ -539,7 +544,7 @@
   "email.apply_confirm_intro": "Wir bestätigen, dass Ihre Bewerbung erfasst wurde.",
   "email.apply_confirm_job": "Stelle: {title}",
   "email.apply_confirm_company": "Unternehmen: {company}",
-  "email.apply_confirm_method_email": "Sie wurde von Ihrer E-Mail-Adresse an {email} gesendet.",
+  "email.apply_confirm_method_email": "DowsonBost hat sie an {email} gesendet. Antworten kommen direkt in Ihr Postfach.",
   "email.apply_confirm_method_manual": "Sie wurde in Ihrer Bewerbungsübersicht erfasst.",
   "email.apply_confirm_method_prepared": "Ihre Unterlagen (angepasstes Anschreiben und Lebenslauf) sind fertig. Schließen Sie die Bewerbung auf der Seite des Recruiters ab.",
   "email.apply_confirm_view": "Stelle ansehen",
@@ -597,5 +602,6 @@
   "company.mail.approved_subject": "Ihr Unternehmenskonto ist freigegeben",
   "company.mail.approved_text": "Das Konto von {company} ist freigegeben. Ihre veröffentlichten Stellen sind sichtbar und Sie können nach Bewerbern suchen.",
   "company.mail.refused_subject": "Ihr Unternehmenskonto ist nicht freigegeben",
-  "company.mail.refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Firmendaten oder schreiben Sie dem Administrator aus Ihrem Bereich."
+  "company.mail.refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Firmendaten oder schreiben Sie dem Administrator aus Ihrem Bereich.",
+  "letter.confirmed_skills": "Außerdem verfüge ich über diese in Ihrer Anzeige geforderten Kenntnisse: {skills}."
 }

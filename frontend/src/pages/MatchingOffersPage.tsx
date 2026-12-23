@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { APPLICATION_STATUSES, type MatchingOffer, type MatchingOffers, type MyApplication } from "../api/company";
-import { del, get, post, put } from "../api/client";
+import type { MatchingOffer, MatchingOffers } from "../api/company";
+import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { CompanyApplications } from "../components/CompanyApplications";
 import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../components/Match";
 import { Alert, Button, Card, Checkbox } from "../components/ui";
 import { t } from "../i18n";
@@ -45,6 +46,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
     mutationFn: () => post(`/company-offers/${offer.id}/apply`),
     onSuccess: () => {
       setConfirming(false);
+      for (const key of [["company-applications"], ["control-center"], ["workspace"]]) queryClient.invalidateQueries({ queryKey: key });
       return queryClient.invalidateQueries({ queryKey: ["company-offers"] });
     },
   });
@@ -125,37 +127,6 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   );
 }
 
-function ApplicationRow({ application }: { application: MyApplication }) {
-  const queryClient = useQueryClient();
-  const [asking, setAsking] = useState(false);
-  const withdraw = useMutation({
-    mutationFn: () => del(`/company-applications/${application.id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company-offers"] }),
-  });
-  return (
-    <div className="app-row">
-      <div className="app-main">
-        <h3>
-          {application.title}
-          <span className="tag">{t(APPLICATION_STATUSES[application.status] ?? application.status)}</span>
-        </h3>
-        <p className="muted small">
-          {application.company} · {formatDate(application.created_at, false)}
-        </p>
-        <Alert>{withdraw.error instanceof Error ? withdraw.error.message : ""}</Alert>
-      </div>
-      <Button
-        type="button"
-        variant={asking ? "danger" : "secondary"}
-        busy={withdraw.isPending}
-        onClick={() => (asking ? withdraw.mutate() : setAsking(true))}
-      >
-        {asking ? t("Confirmer le retrait") : t("Retirer")}
-      </Button>
-    </div>
-  );
-}
-
 /** Offers posted on DowsonBost that match the candidate. */
 export function MatchingOffersPage() {
   const { data, isLoading, error } = useQuery({
@@ -173,15 +144,7 @@ export function MatchingOffersPage() {
           {t("Votre profil est encore vide, vos scores sont donc trop bas.")} <Link to="/analyse">{t("Analyser mon CV")}</Link>
         </Alert>
       ) : null}
-      {data && data.applications.length > 0 ? (
-        <Card title={t("Mes candidatures auprès des entreprises")}>
-          <div className="app-list">
-            {data.applications.map((application) => (
-              <ApplicationRow key={application.id} application={application} />
-            ))}
-          </div>
-        </Card>
-      ) : null}
+      {data ? <CompanyApplications applications={data.applications} /> : null}
       <div className="jobs">
         {data?.offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
         {data?.offers.length === 0 ? (
