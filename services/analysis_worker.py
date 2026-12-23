@@ -3,6 +3,7 @@
 The API only enqueues analyses. The dedicated ``worker`` container
 (``python scripts/run_analysis_worker.py``) consumes the queue; start more of
 them if needed, because claiming is atomic so several workers can share the table.
+One worker runs ``ANALYSIS_WORKER_CONCURRENCY`` analyses at the same time (1 by default).
 
 Between tickets the worker checks the queue every ``ANALYSIS_WORKER_IDLE_SECONDS``
 (2 s by default). With a database that bills active time and sleeps when idle
@@ -29,6 +30,9 @@ from services.analysis_queue import (
 )
 
 _logger = get_logger(__name__)
+
+# Each analysis opens its own searches and database connection.
+MAX_CONCURRENCY = 8
 
 
 def _job_user_profile(job: dict[str, Any]) -> dict[str, Any]:
@@ -185,11 +189,16 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
         bind_usage_user_id(None)
 
 
+_wake_event = threading.Event()
+
+
 def process_next_analysis_job() -> bool:
     """Claim and run at most one job. Returns True if a ticket was processed."""
     job = claim_next_analysis_job()
     if not job:
         return False
+    # Another ticket may wait behind this one: an idle loop looks right away.
+    _wake_event.set()
     try:
         _run_claimed_job(job)
     except Exception as exc:  # noqa: BLE001
@@ -208,9 +217,6 @@ def process_next_analysis_job() -> bool:
             except Exception:  # noqa: BLE001
                 pass
     return True
-
-
-_wake_event = threading.Event()
 
 
 def wake_analysis_worker() -> None:
@@ -252,9 +258,25 @@ def idle_seconds_from_env(default: float = 2.0) -> float:
         return default
 
 
-def run_analysis_worker_forever(*, idle_sleep: float | None = None) -> None:
-    """Blocking loop of the worker process."""
+def concurrency_from_env(default: int = 1) -> int:
+    """Analyses run at the same time by this process."""
+    try:
+        return min(MAX_CONCURRENCY, max(1, int(os.getenv("ANALYSIS_WORKER_CONCURRENCY", "") or default)))
+    except ValueError:
+        return default
+
+
+def run_analysis_worker_forever(*, idle_sleep: float | None = None, concurrency: int | None = None) -> None:
+    """Blocking loops of the worker process, one per analysis run at the same time."""
     wait = idle_seconds_from_env() if idle_sleep is None else max(0.05, float(idle_sleep))
+    loops = concurrency_from_env() if concurrency is None else concurrency
+    _logger.info("Up to %s analyses at the same time", loops)
+    for number in range(2, loops + 1):
+        threading.Thread(target=_work_forever, args=(wait,), name=f"analysis-{number}", daemon=True).start()
+    _work_forever(wait)
+
+
+def _work_forever(wait: float) -> None:
     while True:
         _wake_event.clear()
         try:

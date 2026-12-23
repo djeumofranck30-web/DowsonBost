@@ -110,6 +110,18 @@ docker compose logs -f api worker      # journaux
 git pull && docker compose up -d --build   # mise à jour
 ```
 
+### Plusieurs analyses en même temps
+
+Le worker mène **2 analyses à la fois** ; les suivantes attendent leur tour. Pour
+changer ce nombre, mettez `ANALYSIS_WORKER_CONCURRENCY=3` dans `.env` puis relancez
+`docker compose up -d`.
+
+La clé d'IA est la vraie limite, avant le serveur. Une clé Groq gratuite accepte
+environ 10 demandes par minute et 100 par jour pour tout le compte
+([limites à jour](https://console.groq.com/docs/rate-limits)). Quand elle est la
+seule clé, une analyse patiente jusqu'à la minute suivante. Augmentez ce nombre
+seulement avec une offre payante, ou avec une clé Gemini en plus (`GEMINI_API_KEY`).
+
 ### Pannes et suppression des vieilles données
 
 - Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse

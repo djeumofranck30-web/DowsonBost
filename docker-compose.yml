@@ -47,6 +47,10 @@ services:
   # Analyses de CV en file d'attente (l'API ne fait que les enregistrer).
   worker:
     <<: *app
+    environment:
+      <<: *app-env
+      # Analyses menées en même temps. Voir deploy/README.md avant d'augmenter.
+      ANALYSIS_WORKER_CONCURRENCY: ${ANALYSIS_WORKER_CONCURRENCY:-2}
     command: ["python", "scripts/run_analysis_worker.py"]
 
   # Interface React, servie par Caddy à la racine du domaine.
