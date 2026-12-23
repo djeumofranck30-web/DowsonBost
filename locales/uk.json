@@ -447,5 +447,15 @@
   "email.default_job": "Пропозиція",
   "email.alerts_disabled": "Сповіщення вимкнено.",
   "email.service_not_configured": "Службу електронної пошти не налаштовано.",
-  "email.below_threshold": "Немає пропозицій, які перевищують порогове значення сповіщення."
+  "email.below_threshold": "Немає пропозицій, які перевищують порогове значення сповіщення.",
+  "cv.section.profile": "ПРОФІЛЬ",
+  "cv.section.skills": "НАВИЧКИ",
+  "cv.section.experience": "ДОСВІД РОБОТИ",
+  "cv.section.education": "ОСВІТА",
+  "cv.section.languages": "МОВИ",
+  "cv.section.certifications": "СЕРТИФІКАТИ",
+  "cv.section.projects": "ПРОЄКТИ",
+  "cv.section.publications": "ПУБЛІКАЦІЇ",
+  "cv.section.interests": "ІНТЕРЕСИ",
+  "letter.confirmed_skills": "Я також володію навичками, зазначеними у вашій вакансії: {skills}."
 }

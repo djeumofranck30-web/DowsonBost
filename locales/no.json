@@ -448,5 +448,14 @@
   "email.not_configured": "E-post ikke konfigurert (RESEND_API_KEY eller SMTP_HOST/SMTP_USER).",
   "email.service_not_configured": "E-posttjenesten er ikke konfigurert.",
   "email.below_threshold": "Ingen tilbud over varslingsgrensen.",
-  "letter.confirmed_skills": "Jeg har også denne kompetansen som dere etterspør i annonsen: {skills}."
+  "letter.confirmed_skills": "Jeg har også denne kompetansen som dere etterspør i annonsen: {skills}.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "FERDIGHETER",
+  "cv.section.experience": "ARBEIDSERFARING",
+  "cv.section.education": "UTDANNING",
+  "cv.section.languages": "SPRÅK",
+  "cv.section.certifications": "SERTIFISERINGER",
+  "cv.section.projects": "PROSJEKTER",
+  "cv.section.publications": "PUBLIKASJONER",
+  "cv.section.interests": "INTERESSER"
 }

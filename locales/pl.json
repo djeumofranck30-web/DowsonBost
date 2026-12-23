@@ -447,5 +447,15 @@
   "email.service_not_configured": "Usługa e-mail nie została skonfigurowana.",
   "email.below_threshold": "Brak ofert powyżej progu alertu.",
   "pipeline.publication_filter": "Filtr publikacji: **{wiek}**.",
-  "email.default_job": "Oferta"
+  "email.default_job": "Oferta",
+  "cv.section.profile": "PROFIL ZAWODOWY",
+  "cv.section.skills": "UMIEJĘTNOŚCI",
+  "cv.section.experience": "DOŚWIADCZENIE ZAWODOWE",
+  "cv.section.education": "WYKSZTAŁCENIE",
+  "cv.section.languages": "JĘZYKI",
+  "cv.section.certifications": "CERTYFIKATY",
+  "cv.section.projects": "PROJEKTY",
+  "cv.section.publications": "PUBLIKACJE",
+  "cv.section.interests": "ZAINTERESOWANIA",
+  "letter.confirmed_skills": "Posiadam również umiejętności wymagane w Państwa ofercie: {skills}."
 }

@@ -129,9 +129,9 @@ export interface FormOptions {
   sectors: Option[];
   job_max_age_days: Array<{ value: number; label: string }>;
   countries: string[];
+  /** Countries that few of the configured job sites cover. */
+  countries_with_few_offers: string[];
   languages: Option[];
-  /** Languages the cover letter can be written in; French otherwise. */
-  letter_languages: string[];
   application_statuses: Option[];
 }
 

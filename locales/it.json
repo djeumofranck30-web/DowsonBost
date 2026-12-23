@@ -603,5 +603,14 @@
   "company.mail.approved_text": "L'account di {company} è approvato. Le offerte pubblicate sono visibili e può cercare candidati.",
   "company.mail.refused_subject": "Il suo account aziendale non è approvato",
   "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio.",
-  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}."
+  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}.",
+  "cv.section.profile": "PROFILO",
+  "cv.section.skills": "COMPETENZE",
+  "cv.section.experience": "ESPERIENZA PROFESSIONALE",
+  "cv.section.education": "FORMAZIONE",
+  "cv.section.languages": "LINGUE",
+  "cv.section.certifications": "CERTIFICAZIONI",
+  "cv.section.projects": "PROGETTI",
+  "cv.section.publications": "PUBBLICAZIONI",
+  "cv.section.interests": "INTERESSI"
 }

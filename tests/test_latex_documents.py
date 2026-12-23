@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 import pymupdf
 import pytest
 
 import latex_engine
-from cv_layout import application_document, cv_latex_source, labeled_cv_text, parse_adapted_cv
+from cv_layout import (
+    ExperienceEntry,
+    StructuredCV,
+    application_document,
+    cover_letter_latex_source,
+    cv_latex_source,
+    labeled_cv_text,
+    parse_adapted_cv,
+)
 from document_generation import (
     LETTER_LANGUAGES,
     fallback_adapted_cv,
@@ -127,7 +137,7 @@ def test_text_cannot_become_a_latex_command():
 def test_every_accepted_character_compiles():
     chars = "".join(sorted({*latex_engine._T1_CHARS, *latex_engine._ESCAPES, *latex_engine._REPLACEMENTS}))
     printable = "".join(map(chr, range(32, 127)))
-    text = " ".join([*chars, printable, "日本 🚀 \x07 Ελλ Łukasz ﬁn"])
+    text = " ".join([*chars, printable, "🚀 \x07 Łukasz ﬁn"])
     pdf = compile_latex(fitted_page([rf"\noindent {tex_escape(text)}\par"], height_mm=290))
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
         assert "Łukasz" in doc[0].get_text() and "🚀" not in doc[0].get_text()
@@ -156,3 +166,67 @@ def test_the_error_of_latex_never_quotes_the_document():
     with pytest.raises(LatexError) as error:
         compile_latex("\\documentclass{article}\\begin{document}secret \\nope\\end{document}")
     assert "Undefined control sequence" in str(error.value) and "secret" not in str(error.value)
+
+
+ALPHABETS = {
+    "ar": ("محللة بيانات", "السيدة، السيد،", "أقدم لكم ترشيحي لهذه الوظيفة (قسم المبيعات) في فريق Python."),
+    "he": ("אנליסטית נתונים", "שלום רב,", "אני מגישה מועמדות למשרה (מחלקת מכירות) בצוות Python."),
+    "zh": ("数据分析师", "尊敬的先生/女士：", "我谨此申请贵公司的职位（销售部），我有八年Python经验。" * 6),
+    "ja": ("データアナリスト", "採用ご担当者様", "貴社の求人に応募いたします。"),
+    "el": ("Αναλύτρια δεδομένων", "Αξιότιμοι κύριοι,", "Υποβάλλω την υποψηφιότητά μου για τη θέση."),
+    "ru": ("Аналитик данных", "Уважаемые господа,", "Предлагаю свою кандидатуру на эту должность."),
+    "hi": ("डेटा विश्लेषक", "महोदय,", "मैं इस पद के लिए आवेदन करती हूँ।"),
+    "vi": ("Chuyên viên phân tích dữ liệu", "Kính gửi Quý công ty,", "Tôi xin ứng tuyển vào vị trí này."),
+}
+# PDF readers give Arabic and Hebrew in the order of the page: only the fonts are checked.
+FONTS = {"ar": "NotoSansArabic", "he": "NotoSansHebrew"}
+
+
+@pytest.mark.parametrize("lang", ALPHABETS)
+def test_letters_and_cvs_print_every_alphabet(lang):
+    title, greeting, body = ALPHABETS[lang]
+    letter = f"{title}\n\n{greeting}\n\n{body}\n\n{title}"
+    cv = StructuredCV(
+        name=title,
+        profile=body,
+        skills=["Python", title],
+        experiences=[ExperienceEntry(title=title, company="Acme", period="2019 - 2024", bullets=[body])],
+        language=lang,
+    )
+    for source in (cover_letter_latex_source(letter, job=JOB), cv_latex_source(cv)):
+        with pymupdf.open(stream=compile_latex(source), filetype="pdf") as doc:
+            assert doc.page_count == 1
+            page = doc[0]
+            text = unicodedata.normalize("NFC", page.get_text())
+            assert "?" not in text
+            if font := FONTS.get(lang):
+                assert any(font in used[3] for used in page.get_fonts())
+            elif lang != "hi":
+                # This reader misses the space after some accents.
+                assert title.replace(" ", "") in text.replace(" ", "")
+            assert all(page.rect.contains(pymupdf.Rect(word[:4])) for word in page.get_text("words"))
+
+
+def test_arabic_reads_from_the_right():
+    title, greeting, body = ALPHABETS["ar"]
+    source = cover_letter_latex_source(f"{title}\n\n{greeting}\n\n{body}", job=JOB)
+    with pymupdf.open(stream=compile_latex(source), filetype="pdf") as doc:
+        words = {word[4]: word for word in doc[0].get_text("words")}
+        # The greeting is a short line: it starts on the right of the page.
+        lines = [block for block in doc[0].get_text("blocks") if block[2] - block[0] < 200]
+        assert "Python" in " ".join(words)
+        assert any(block[0] > 350 for block in lines)
+
+
+def test_brackets_and_latin_words_inside_arabic():
+    with latex_engine.reading_direction("محللة بيانات"):
+        # A bracket is turned; the Latin words keep their own order.
+        assert tex_escape("(مبيعات)") == r"){\scriptarabic مبيعات}("
+        assert tex_escape("Power BI (C1)") == r"\lefttoright{Power BI (C1)}"
+        assert tex_escape("Tableau (12 لوحة)") == r"\lefttoright{Tableau} )\lefttoright{12} {\scriptarabic لوحة}("
+    assert tex_escape("Data (مبيعات)") == r"Data (\righttoleft{{\scriptarabic مبيعات}})"
+
+
+def test_french_stays_with_pdflatex():
+    assert r"\TeXXeTstate" not in cv_latex_source(StructuredCV(name="Élodie Œuvrard"))
+    assert r"\TeXXeTstate" in cv_latex_source(StructuredCV(name="Анна"))

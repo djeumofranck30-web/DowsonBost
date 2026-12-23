@@ -447,5 +447,15 @@
   "email.footer": "Jelentkezzen be a DowsonBostba a részletes elemzés és az alkalmazáskövetés megtekintéséhez.",
   "email.view_offer": "Lásd az ajánlatot",
   "email.default_job": "Ajánlat",
-  "email.below_threshold": "Nincsenek riasztási küszöb feletti ajánlatok."
+  "email.below_threshold": "Nincsenek riasztási küszöb feletti ajánlatok.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "KÉSZSÉGEK",
+  "cv.section.experience": "SZAKMAI TAPASZTALAT",
+  "cv.section.education": "TANULMÁNYOK",
+  "cv.section.languages": "NYELVEK",
+  "cv.section.certifications": "TANÚSÍTVÁNYOK",
+  "cv.section.projects": "PROJEKTEK",
+  "cv.section.publications": "PUBLIKÁCIÓK",
+  "cv.section.interests": "ÉRDEKLŐDÉSI KÖR",
+  "letter.confirmed_skills": "Rendelkezem az álláshirdetésben kért alábbi készségekkel is: {skills}."
 }

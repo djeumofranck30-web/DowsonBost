@@ -156,7 +156,7 @@ function ProfileForm({ user }: { user: User }) {
               />
             </Field>
           ) : (
-            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles.")}>
+            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.")}>
               <TextInput
                 type="number"
                 min={0}
@@ -206,9 +206,7 @@ function ProfileForm({ user }: { user: User }) {
 
 function PhotoAndLanguageCard({ user }: { user: User }) {
   const { setUser } = useAuth();
-  const options = useFormOptions().data;
-  const languages = options?.languages ?? [];
-  const letterInFrench = !(options?.letter_languages ?? []).includes(user.preferred_language ?? "fr");
+  const languages = useFormOptions().data?.languages ?? [];
   const change = useMutation({
     mutationFn: (preferred_language: string) =>
       patch<{ message: string; user: User }>("/users/me/language", { preferred_language }),
@@ -222,8 +220,8 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
           <LanguageSelect />
         </Field>
         <Field
-          label={t("Langue des lettres et des e-mails")}
-          hint={t("Langue des prochaines lettres de motivation, des préparations d'entretien et des e-mails. Le CV adapté reste en français.")}
+          label={t("Langue des CV, des lettres et des e-mails")}
+          hint={t("Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.")}
         >
           <Select
             value={user.preferred_language ?? "fr"}
@@ -237,11 +235,6 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
             ))}
           </Select>
         </Field>
-        {options && letterInFrench ? (
-          <Alert kind="info">
-            {t("Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette langue.")}
-          </Alert>
-        ) : null}
         <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
         <Alert kind="success">{change.isSuccess ? change.data.message : ""}</Alert>
       </div>

@@ -447,5 +447,15 @@
   "email.sent_smtp": "E-pošta poslana putem SMTP-a.",
   "pipeline.engines_multi": "motori: {imena}",
   "email.below_threshold": "Nema ponuda iznad praga upozorenja.",
-  "email.not_configured": "E-pošta nije konfigurirana (RESEND_API_KEY ili SMTP_HOST/SMTP_USER)."
+  "email.not_configured": "E-pošta nije konfigurirana (RESEND_API_KEY ili SMTP_HOST/SMTP_USER).",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "VJEŠTINE",
+  "cv.section.experience": "RADNO ISKUSTVO",
+  "cv.section.education": "OBRAZOVANJE",
+  "cv.section.languages": "JEZICI",
+  "cv.section.certifications": "CERTIFIKATI",
+  "cv.section.projects": "PROJEKTI",
+  "cv.section.publications": "PUBLIKACIJE",
+  "cv.section.interests": "INTERESI",
+  "letter.confirmed_skills": "Posjedujem i vještine koje tražite u oglasu: {skills}."
 }

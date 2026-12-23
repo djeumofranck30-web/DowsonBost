@@ -603,5 +603,14 @@
   "company.mail.approved_text": "La cuenta de {company} está validada. Sus ofertas publicadas son visibles y puede buscar candidatos.",
   "company.mail.refused_subject": "Su cuenta de empresa no está validada",
   "company.mail.refused_text": "La cuenta de {company} no ha sido validada. Corrija los datos de la empresa o escriba al administrador desde su espacio.",
-  "letter.confirmed_skills": "También poseo estas competencias que pide su oferta: {skills}."
+  "letter.confirmed_skills": "También poseo estas competencias que pide su oferta: {skills}.",
+  "cv.section.profile": "PERFIL",
+  "cv.section.skills": "COMPETENCIAS",
+  "cv.section.experience": "EXPERIENCIA PROFESIONAL",
+  "cv.section.education": "FORMACIÓN",
+  "cv.section.languages": "IDIOMAS",
+  "cv.section.certifications": "CERTIFICACIONES",
+  "cv.section.projects": "PROYECTOS",
+  "cv.section.publications": "PUBLICACIONES",
+  "cv.section.interests": "INTERESES"
 }

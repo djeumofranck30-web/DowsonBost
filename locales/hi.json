@@ -447,5 +447,15 @@
   "email.below_threshold": "चेतावनी सीमा से ऊपर कोई ऑफ़र नहीं.",
   "email.not_configured": "ईमेल कॉन्फ़िगर नहीं किया गया (RESEND_API_KEY या SMTP_HOST/SMTP_USER)।",
   "email.alerts_disabled": "अलर्ट अक्षम किया गया.",
-  "email.default_job": "प्रस्ताव"
+  "email.default_job": "प्रस्ताव",
+  "cv.section.profile": "प्रोफ़ाइल",
+  "cv.section.skills": "कौशल",
+  "cv.section.experience": "कार्य अनुभव",
+  "cv.section.education": "शिक्षा",
+  "cv.section.languages": "भाषाएँ",
+  "cv.section.certifications": "प्रमाणपत्र",
+  "cv.section.projects": "परियोजनाएँ",
+  "cv.section.publications": "प्रकाशन",
+  "cv.section.interests": "रुचियाँ",
+  "letter.confirmed_skills": "मेरे पास आपके विज्ञापन में माँगे गए ये कौशल भी हैं: {skills}।"
 }

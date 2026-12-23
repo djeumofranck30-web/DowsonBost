@@ -9,7 +9,8 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
-from latex_engine import compile_latex, fitted_page, tex_escape
+from i18n import normalize_locale, t
+from latex_engine import compile_latex, fitted_page, reading_direction, tex_escape
 
 # Word/Wingdings list bullets (private-use) plus common dingbats. In Times/Georgia
 # they render as "?" — that is the "?" in front of every generated mission.
@@ -95,20 +96,6 @@ def _register(tpl: CvTemplate) -> CvTemplate:
     return tpl
 
 
-# Titres reconnus par les ATS 2026 (France) : une colonne, intitulés classiques.
-ATS_SECTION_TITLES = {
-    "profile": "PROFIL",
-    "skills": "COMPÉTENCES",
-    "experience": "EXPÉRIENCE PROFESSIONNELLE",
-    "education": "FORMATION",
-    "languages": "LANGUES",
-    "certifications": "CERTIFICATIONS",
-    "projects": "PROJETS",
-    "publications": "PUBLICATIONS",
-    "licenses": "CERTIFICATIONS",
-    "interests": "CENTRES D'INTÉRÊT",
-}
-
 ATS_2026_RULES = """
 Regles CV France 2026 (ATS + recruteur) :
 - Une colonne, titres de sections STANDARDS (Profil, Competences, Experience professionnelle, Formation, Langues).
@@ -124,8 +111,10 @@ Regles CV France 2026 (ATS + recruteur) :
 """
 
 
-def ats_section_title(key: str) -> str:
-    return ATS_SECTION_TITLES.get(key, key.upper())
+def ats_section_title(key: str, language: str = "fr") -> str:
+    """Usual title of a section, the one recruiting software recognizes in this language."""
+    name = "certifications" if key == "licenses" else key
+    return t(f"cv.section.{name}", locale=language)
 
 
 TPL_IT = _register(CvTemplate(
@@ -1326,6 +1315,8 @@ class StructuredCV:
     extras: dict[str, list[str]] = field(default_factory=dict)
     modifications: list[str] = field(default_factory=list)
     family: str = "generic"
+    # Language of the section titles.
+    language: str = "fr"
     raw_body: str = ""
     # Skills ticked by the candidate: never merged with another nor cut for lack of room.
     confirmed_skills: tuple[str, ...] = ()
@@ -1684,7 +1675,9 @@ def enrich_structured_cv(
     match = match or {}
     user_profile = user_profile or {}
     detected = family or detect_job_family(job, match, extra_text=cv.title or cv.profile)
-    updates: dict[str, Any] = {"family": detected}
+    # A CV left in French, for want of an AI, keeps its French titles.
+    language = "fr" if is_french_cv(cv) else normalize_locale(str(user_profile.get("preferred_language") or "fr"))
+    updates: dict[str, Any] = {"family": detected, "language": language}
 
     original_head = "\n".join((original_cv or "").splitlines()[:20])
     if not cv.name:
@@ -1694,7 +1687,8 @@ def enrich_structured_cv(
             or "Candidat"
         )
     offer_title = (
-        str(match.get("titre_cv_recommande") or "").strip()
+        # The report advises a title in French.
+        (str(match.get("titre_cv_recommande") or "").strip() if language == "fr" else "")
         or str(job.get("title") or "").strip()
         or str(user_profile.get("target_job_title") or "").strip()
     )
@@ -1809,7 +1803,7 @@ def _mission_tokens(text: str) -> set[str]:
     folded = _fold(text)
     return {
         token
-        for token in re.findall(r"[a-z0-9][a-z0-9+.#/-]{2,}", folded)
+        for token in re.findall(r"[^\W_][\w+.#/-]{2,}", folded)
         if token not in _MISSION_STOPWORDS and len(token) >= 3
     }
 
@@ -1919,11 +1913,31 @@ def merge_experience_missions(generated_bullets: list[str], original_bullets: li
     return dedupe_redundant_texts(merged, max_items=6)
 
 
+def _translated_period(generated: str, source: str) -> str:
+    """"janvier 2022 – aujourd'hui" may become "January 2022 – present", with the same figures."""
+    same = re.findall(r"\d+", generated) == re.findall(r"\d+", source)
+    return generated if generated and same else source
+
+
+def is_translation(generated: StructuredCV, original: StructuredCV) -> bool:
+    """True when the missions no longer share their words with those of the original CV."""
+    if is_french_cv(original) and not is_french_cv(generated):
+        return True
+    written = [bullet for job in generated.experiences for bullet in job.bullets]
+    missions = [bullet for job in original.experiences for bullet in job.bullets]
+    return sum(mission_is_covered(written, mission) for mission in missions) < len(missions) / 3
+
+
 def restore_experience_dates_locations(
     generated: StructuredCV,
     original: StructuredCV,
+    *,
+    translated: bool = False,
 ) -> StructuredCV:
     """Keep original job titles, dates, workplaces and duties.
+
+    ``translated``: the model wrote in another language than the original CV. Titles and
+    missions are then its translation, which no longer shares any word with the original.
 
     Reformulated missions from the model stay first. Original missions that were
     dropped are appended. Unmatched original jobs are kept at the end.
@@ -1948,11 +1962,17 @@ def restore_experience_dates_locations(
         updated.append(
             replace(
                 job,
-                title=source.title or job.title,
-                period=source.period or job.period,
+                title=(translated and job.title) or source.title or job.title,
+                period=(
+                    _translated_period(job.period, source.period) if translated else source.period or job.period
+                ),
                 location=source.location or job.location,
                 company=source.company or job.company,
-                bullets=merge_experience_missions(job.bullets, source.bullets),
+                bullets=(
+                    job.bullets
+                    if translated and job.bullets
+                    else merge_experience_missions(job.bullets, source.bullets)
+                ),
             )
         )
     leftover = [source for index, source in enumerate(originals) if index not in used]
@@ -2144,7 +2164,7 @@ def public_cv_text(cv: StructuredCV) -> str:
         lines.append(contact)
     tpl = template_for(cv.family)
     for key in tpl.section_order:
-        title = ats_section_title(key)
+        title = ats_section_title(key, cv.language)
         if key == "profile" and cv.profile:
             lines.extend(["", title, cv.profile])
         elif key == "skills" and cv.skills:
@@ -2260,10 +2280,10 @@ def _tex_color(rgb: Rgb) -> str:
 def _tex_text(
     text: str, *, size: float, color: Rgb, style: str = "", align: str = "", lead: float = 1.2
 ) -> str:
-    """One paragraph. ``text`` is already LaTeX; ``align``: "", \\raggedright, \\centering…"""
+    """One paragraph. ``text`` is already LaTeX; ``align``: "", \\startside, \\centering…"""
     return (
         rf"{{\lineskiplimit=0pt \lineskip=1pt {align}\fontsize{{{size}}}{{{size * lead:.2f}}}\selectfont{style}{_tex_color(color)}"
-        rf"\noindent\strut {text}\strut\par}}"
+        rf"\noindent\wholeparagraph{{\strut {text}\strut}}\par}}"
     )
 
 
@@ -2296,7 +2316,7 @@ def _tex_font(tpl: CvTemplate) -> str:
 
 
 def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
-    align = r"\centering" if tpl.layout == "classic" else r"\raggedright"
+    align = r"\centering" if tpl.layout == "classic" else r"\startside"
     on_band = tpl.layout not in ("classic", "academic")
     contact = _TEX_DOT.join(
         tex_escape(part)
@@ -2349,18 +2369,18 @@ def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
     )
 
 
-def _tex_section(key: str, content: str, tpl: CvTemplate, d: CvDensity) -> str:
+def _tex_section(key: str, content: str, language: str, tpl: CvTemplate, d: CvDensity) -> str:
     return "\n".join(
         (
             _tex_space(d.section_before),
             _tex_text(
-                tex_escape(ats_section_title(key)),
+                tex_escape(ats_section_title(key, language)),
                 size=d.section_pt,
                 color=tpl.primary,
                 style=r"\bfseries",
-                align=r"\raggedright",
+                align=r"\startside",
             ),
-            _tex_rule(38, 0.5, tpl.accent),
+            rf"\startbox{{{_tex_rule(38, 0.5, tpl.accent)}}}",
             _tex_space(d.section_after),
             content,
         )
@@ -2371,8 +2391,8 @@ def _tex_list(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
     """Skills or languages: coloured labels when there is room, else one line of text."""
     if d.use_chips and tpl.layout == "banner" and all(len(item) <= _MAX_CHIP_CHARS for item in items):
         chips = "\n".join(
-            rf"\colorbox[rgb]{{{','.join(f'{c / 255:.3f}' for c in tpl.chip_bg)}}}"
-            rf"{{\strut {tex_escape(item)}}}"
+            rf"\keeporder{{\colorbox[rgb]{{{','.join(f'{c / 255:.3f}' for c in tpl.chip_bg)}}}"
+            rf"{{\strut\oneline{{{tex_escape(item)}}}}}}}"
             for item in items
         )
         return (
@@ -2381,24 +2401,24 @@ def _tex_list(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
                 chips,
                 size=d.meta_pt,
                 color=tpl.chip_text,
-                align=r"\raggedright\spaceskip=1.5mm \lineskip=1.3mm \lineskiplimit=1.3mm ",
+                align=r"\startside\spaceskip=1.5mm \lineskip=1.3mm \lineskiplimit=1.3mm ",
                 lead=1.1,
             )
             + "}"
         )
     return _tex_text(
-        _TEX_DOT.join(map(tex_escape, items)), size=d.body_pt, color=tpl.ink, align=r"\raggedright"
+        _TEX_DOT.join(map(tex_escape, items)), size=d.body_pt, color=tpl.ink, align=r"\startside"
     )
 
 
 def _tex_bullets(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
-    bullet = rf"\hbox to 3.4mm{{{_tex_color(tpl.accent)}\textbullet\hss}}"
+    bullet = rf"\hbox to 3.4mm{{\keeporder{{{_tex_color(tpl.accent)}\textbullet}}\hss}}"
     return "\n".join(
         _tex_text(
             bullet + tex_escape(clean_cv_bullet(item)),
             size=d.bullet_pt,
             color=tpl.ink,
-            align=r"\hangindent=3.4mm \hangafter=1 ",
+            align=r"\hangbullet{3.4mm}",
             lead=1.17,
         )
         for item in items
@@ -2413,12 +2433,12 @@ def _tex_entry(
     if period:
         heading += (
             rf" \hspace*{{\fill}}\mbox{{\fontsize{{{d.meta_pt}}}{{{d.job_pt}}}\selectfont"
-            rf"{_tex_color(tpl.muted)}{tex_escape(period)}}}"
+            rf"\keeporder{{{_tex_color(tpl.muted)}\oneline{{{tex_escape(period)}}}}}}}"
         )
     rows = [_tex_text(heading, size=d.job_pt, color=tpl.ink, align=r"\parfillskip=0pt plus 1fil ")]
     if place:
         rows.append(
-            _tex_text(place, size=d.meta_pt, color=tpl.accent, style=r"\itshape", align=r"\raggedright")
+            _tex_text(place, size=d.meta_pt, color=tpl.accent, style=r"\itshape", align=r"\startside")
         )
     return rows
 
@@ -2430,7 +2450,7 @@ def _tex_cv(cv: StructuredCV, d: CvDensity) -> str:
     sections: list[str] = []
 
     def _add(key: str, content: str) -> None:
-        sections.append(_tex_section(key, content, tpl, d))
+        sections.append(_tex_section(key, content, cv.language, tpl, d))
 
     for key in tpl.section_order:
         if key == "profile" and cv.profile:
@@ -2552,10 +2572,12 @@ def cv_latex_source(cv: StructuredCV) -> str:
     trims = (0, 1, 2, 3)
     steps = [(density, trim) for trim in trims for density in readable]
     steps += [(smallest, trim) for trim in trims]
-    return fitted_page(
-        [_tex_cv(_compact_structured_cv(cv, trim), density) for density, trim in steps],
-        height_mm=297 - CV_DENSITY_STEPS[-1].bottom,
-    )
+    missions = [bullet for entry in cv.experiences for bullet in entry.bullets]
+    with reading_direction(" ".join((cv.profile, *missions))):
+        return fitted_page(
+            [_tex_cv(_compact_structured_cv(cv, trim), density) for density, trim in steps],
+            height_mm=297 - CV_DENSITY_STEPS[-1].bottom,
+        )
 
 
 def render_cv_pdf(cv: StructuredCV) -> bytes:
@@ -2638,12 +2660,24 @@ _FRENCH_WORDS = frozenset(
 )
 
 
+def _french_share(text: str) -> float:
+    """Share of the words that only French uses often."""
+    words = re.findall(r"[^\W\d_]+", (text or "").lower())
+    return sum(word in _FRENCH_WORDS for word in words) / max(1, len(words))
+
+
 def is_french_letter(text: str) -> bool:
     """False only for a text long enough to be clearly in another language."""
-    words = re.findall(r"[^\W\d_]+", (text or "").lower())
-    if len(words) < 25:
-        return True
-    return sum(word in _FRENCH_WORDS for word in words) / len(words) >= 0.07
+    letters = re.findall(r"[^\W\d_]", text or "")
+    if sum(char > "\u024f" for char in letters) > len(letters) / 2:
+        return False  # Greek, Cyrillic, Arabic, Chinese…
+    return len(re.findall(r"[^\W\d_]+", text or "")) < 25 or _french_share(text) >= 0.07
+
+
+def is_french_cv(cv: StructuredCV) -> bool:
+    """Read on its sentences only: a CV has fewer of these small words than a letter."""
+    prose = [cv.profile, *(bullet for job in cv.experiences for bullet in job.bullets)]
+    return _french_share("\n".join(prose)) >= 0.04
 
 
 def _default_letter_object(job: dict[str, Any] | None) -> str:
@@ -2807,13 +2841,13 @@ def cover_letter_latex_source(
     shaped = normalize_cover_letter(letter, job=job, user_profile=user_profile)
     blocks = cover_letter_blocks(shaped) or ["Lettre de motivation."]
     french = is_french_letter(shaped)
-    contact = [
-        tex_escape(value)
-        for key in ("email", "phone")
-        if (value := str(user_profile.get(key) or "").strip())
-    ]
 
     def _page(size: float, gap: float, side: float) -> str:
+        contact = [
+            tex_escape(value)
+            for key in ("email", "phone")
+            if (value := str(user_profile.get(key) or "").strip())
+        ]
         band = "\n".join(
             (
                 _tex_space(6),
@@ -2827,13 +2861,13 @@ def cover_letter_latex_source(
                                 size=19,
                                 color=tpl.header_text,
                                 style=r"\bfseries",
-                                align=r"\raggedright",
+                                align=r"\startside",
                             ),
                             _tex_text(
                                 _TEX_DOT.join(contact) or tex_escape(title),
                                 size=10,
                                 color=tpl.header_text,
-                                align=r"\raggedright",
+                                align=r"\startside",
                             ),
                         )
                     ),
@@ -2847,7 +2881,7 @@ def cover_letter_latex_source(
                 size=size - 0.5,
                 color=tpl.muted,
                 style=r"\itshape",
-                align=r"\raggedleft",
+                align=r"\farside",
             ),
             _tex_space(gap),
         ]
@@ -2861,7 +2895,7 @@ def cover_letter_latex_source(
                     size=size,
                     color=tpl.ink,
                     style=r"\bfseries" if is_object or is_signature else "",
-                    align=r"\raggedright" if short else "",
+                    align=r"\startside" if short else "",
                     lead=1.32,
                 )
             )
@@ -2876,13 +2910,9 @@ def cover_letter_latex_source(
             )
         )
 
-    return fitted_page(
-        [
-            _page(size, gap, side)
-            for size, gap, side in ((11, 3.4, 22), (10.5, 3, 21), (10, 2.6, 20), (9.5, 2.1, 19), (9, 1.6, 18))
-        ],
-        height_mm=285,
-    )
+    sizes = ((11, 3.4, 22), (10.5, 3, 21), (10, 2.6, 20), (9.5, 2.1, 19), (9, 1.6, 18))
+    with reading_direction(shaped):
+        return fitted_page([_page(*size) for size in sizes], height_mm=285)
 
 
 def render_cover_letter_pdf(
@@ -2977,7 +3007,7 @@ def render_cv_html(cv: StructuredCV) -> str:
     extras_alias = _section_extras(cv, tpl.section_order)
     body_parts: list[str] = []
     for key in tpl.section_order:
-        title = ats_section_title(key)
+        title = ats_section_title(key, cv.language)
         section_html = ""
         if key == "profile" and cv.profile:
             section_html = (

@@ -462,6 +462,7 @@ def build_application_profile(user_profile: dict[str, Any]) -> dict[str, str]:
         "skills_text": str(user_profile.get("skills_text") or "").strip(),
         "portfolio_url": str(user_profile.get("portfolio_url") or "").strip(),
         "daily_rate": str(int(user_profile.get("daily_rate") or 0) or ""),
+        "preferred_language": str(user_profile.get("preferred_language") or ""),
         "availability": "disponible immédiatement",
         "search_mode": str(user_profile.get("search_mode") or user_profile.get("contract_type") or "").strip(),
     }
@@ -511,7 +512,7 @@ def format_application_autofill_text(
     if cover_letter.strip():
         lines.extend(["", "--- Proposition / lettre ---", cover_letter.strip()])
     if adapted_cv.strip():
-        structured = prepare_structured_cv(adapted_cv)
+        structured = prepare_structured_cv(adapted_cv, user_profile=profile)
         clean = public_cv_text(structured) or cv_text_for_candidate(adapted_cv)
         lines.extend(["", "--- CV adapté ---", clean])
     return "\n".join(lines)

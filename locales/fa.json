@@ -447,5 +447,15 @@
   "email.default_job": "پیشنهاد",
   "email.service_not_configured": "سرویس ایمیل پیکربندی نشده است.",
   "email.below_threshold": "هیچ پیشنهادی بالاتر از آستانه هشدار وجود ندارد.",
-  "email.not_configured": "ایمیل پیکربندی نشده است (RESEND_API_KEY یا SMTP_HOST/SMTP_USER)."
+  "email.not_configured": "ایمیل پیکربندی نشده است (RESEND_API_KEY یا SMTP_HOST/SMTP_USER).",
+  "cv.section.profile": "خلاصه حرفه‌ای",
+  "cv.section.skills": "مهارت‌ها",
+  "cv.section.experience": "سوابق شغلی",
+  "cv.section.education": "تحصیلات",
+  "cv.section.languages": "زبان‌ها",
+  "cv.section.certifications": "گواهینامه‌ها",
+  "cv.section.projects": "پروژه‌ها",
+  "cv.section.publications": "انتشارات",
+  "cv.section.interests": "علاقه‌مندی‌ها",
+  "letter.confirmed_skills": "همچنین مهارت‌های خواسته‌شده در آگهی شما را دارم: {skills}."
 }

@@ -447,5 +447,15 @@
   "email.service_not_configured": "Meiliteenus pole konfigureeritud.",
   "email.sent_smtp": "SMTP kaudu saadetud meil.",
   "email.alerts_disabled": "Märguanded on keelatud.",
-  "email.not_configured": "E-post pole konfigureeritud (RESEND_API_KEY või SMTP_HOST/SMTP_USER)."
+  "email.not_configured": "E-post pole konfigureeritud (RESEND_API_KEY või SMTP_HOST/SMTP_USER).",
+  "cv.section.profile": "PROFIIL",
+  "cv.section.skills": "OSKUSED",
+  "cv.section.experience": "TÖÖKOGEMUS",
+  "cv.section.education": "HARIDUS",
+  "cv.section.languages": "KEELED",
+  "cv.section.certifications": "SERTIFIKAADID",
+  "cv.section.projects": "PROJEKTID",
+  "cv.section.publications": "PUBLIKATSIOONID",
+  "cv.section.interests": "HUVID",
+  "letter.confirmed_skills": "Mul on ka teie kuulutuses nõutud oskused: {skills}."
 }

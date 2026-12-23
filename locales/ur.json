@@ -447,5 +447,15 @@
   "email.service_not_configured": "ای میل سروس کنفیگر نہیں ہے۔",
   "email.not_configured": "ای میل کنفیگر نہیں ہے (RESEND_API_KEY یا SMTP_HOST/SMTP_USER)۔",
   "email.below_threshold": "الرٹ کی حد سے اوپر کوئی پیشکش نہیں۔",
-  "email.sent_resend": "دوبارہ بھیجنے کے ذریعے ای میل بھیجی گئی۔"
+  "email.sent_resend": "دوبارہ بھیجنے کے ذریعے ای میل بھیجی گئی۔",
+  "cv.section.profile": "پروفائل",
+  "cv.section.skills": "مہارتیں",
+  "cv.section.experience": "پیشہ ورانہ تجربہ",
+  "cv.section.education": "تعلیم",
+  "cv.section.languages": "زبانیں",
+  "cv.section.certifications": "سرٹیفکیٹس",
+  "cv.section.projects": "منصوبے",
+  "cv.section.publications": "اشاعتیں",
+  "cv.section.interests": "دلچسپیاں",
+  "letter.confirmed_skills": "میرے پاس آپ کے اشتہار میں مطلوبہ یہ مہارتیں بھی ہیں: {skills}۔"
 }

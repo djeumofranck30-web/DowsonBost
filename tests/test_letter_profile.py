@@ -58,9 +58,10 @@ def test_english_letter_is_asked_once_and_kept_in_english():
     assert "Madame" not in text and "Cordialement" not in text
 
 
-def test_languages_the_pdf_cannot_print_stay_in_french():
+def test_letters_follow_the_chosen_language_whatever_its_alphabet():
     assert letter_language({"preferred_language": "de"}) == "de"
-    assert letter_language({"preferred_language": "ar"}) == "fr"
+    assert letter_language({"preferred_language": "ar"}) == "ar"
+    assert letter_language({"preferred_language": "xx"}) == "fr"
     assert letter_language({}) == "fr"
 
 

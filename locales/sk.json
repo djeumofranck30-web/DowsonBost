@@ -447,5 +447,15 @@
   "email.alerts_disabled": "Upozornenia sú vypnuté.",
   "email.not_configured": "E-mail nie je nakonfigurovaný (RESEND_API_KEY alebo SMTP_HOST/SMTP_USER).",
   "email.service_not_configured": "E-mailová služba nie je nakonfigurovaná.",
-  "email.below_threshold": "Žiadne ponuky nad prahom upozornenia."
+  "email.below_threshold": "Žiadne ponuky nad prahom upozornenia.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "ZRUČNOSTI",
+  "cv.section.experience": "PRACOVNÉ SKÚSENOSTI",
+  "cv.section.education": "VZDELANIE",
+  "cv.section.languages": "JAZYKY",
+  "cv.section.certifications": "CERTIFIKÁTY",
+  "cv.section.projects": "PROJEKTY",
+  "cv.section.publications": "PUBLIKÁCIE",
+  "cv.section.interests": "ZÁUJMY",
+  "letter.confirmed_skills": "Mám aj zručnosti, ktoré vo svojej ponuke požadujete: {skills}."
 }

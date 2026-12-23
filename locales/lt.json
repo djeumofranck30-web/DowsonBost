@@ -447,5 +447,15 @@
   "email.alerts_disabled": "Įspėjimai išjungti.",
   "email.default_job": "Pasiūlyti",
   "email.below_threshold": "Nėra pasiūlymų, viršijančių įspėjimo slenkstį.",
-  "email.service_not_configured": "El. pašto paslauga nesukonfigūruota."
+  "email.service_not_configured": "El. pašto paslauga nesukonfigūruota.",
+  "cv.section.profile": "PROFILIS",
+  "cv.section.skills": "ĮGŪDŽIAI",
+  "cv.section.experience": "DARBO PATIRTIS",
+  "cv.section.education": "IŠSILAVINIMAS",
+  "cv.section.languages": "KALBOS",
+  "cv.section.certifications": "SERTIFIKATAI",
+  "cv.section.projects": "PROJEKTAI",
+  "cv.section.publications": "PUBLIKACIJOS",
+  "cv.section.interests": "POMĖGIAI",
+  "letter.confirmed_skills": "Taip pat turiu jūsų skelbime reikalaujamų įgūdžių: {skills}."
 }

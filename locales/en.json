@@ -983,5 +983,14 @@
   "company.mail.approved_subject": "Your company account is approved",
   "company.mail.approved_text": "The account of {company} is approved. Your published jobs are visible and you can search for candidates.",
   "company.mail.refused_subject": "Your company account is not approved",
-  "company.mail.refused_text": "The account of {company} was not approved. Correct the company details or write to the administrator from your account."
+  "company.mail.refused_text": "The account of {company} was not approved. Correct the company details or write to the administrator from your account.",
+  "cv.section.profile": "PROFILE",
+  "cv.section.skills": "SKILLS",
+  "cv.section.experience": "WORK EXPERIENCE",
+  "cv.section.education": "EDUCATION",
+  "cv.section.languages": "LANGUAGES",
+  "cv.section.certifications": "CERTIFICATIONS",
+  "cv.section.projects": "PROJECTS",
+  "cv.section.publications": "PUBLICATIONS",
+  "cv.section.interests": "INTERESTS"
 }

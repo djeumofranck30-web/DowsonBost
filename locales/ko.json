@@ -447,5 +447,15 @@
   "email.alerts_disabled": "경고가 비활성화되었습니다.",
   "email.service_not_configured": "이메일 서비스가 구성되지 않았습니다.",
   "email.default_job": "권하다",
-  "email.below_threshold": "경고 임계값을 초과하는 제안은 없습니다."
+  "email.below_threshold": "경고 임계값을 초과하는 제안은 없습니다.",
+  "cv.section.profile": "프로필",
+  "cv.section.skills": "보유 기술",
+  "cv.section.experience": "경력 사항",
+  "cv.section.education": "학력",
+  "cv.section.languages": "외국어",
+  "cv.section.certifications": "자격증",
+  "cv.section.projects": "프로젝트",
+  "cv.section.publications": "출판물",
+  "cv.section.interests": "관심사",
+  "letter.confirmed_skills": "또한 채용 공고에서 요구하는 다음 기술도 보유하고 있습니다: {skills}."
 }

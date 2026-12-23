@@ -447,5 +447,15 @@
   "email.not_configured": "電子メールが設定されていません (RESEND_API_KEY または SMTP_HOST/SMTP_USER)。",
   "email.alerts_disabled": "アラートが無効になりました。",
   "email.service_not_configured": "電子メール サービスが設定されていません。",
-  "email.below_threshold": "アラートしきい値を超えるオファーはありません。"
+  "email.below_threshold": "アラートしきい値を超えるオファーはありません。",
+  "cv.section.profile": "プロフィール",
+  "cv.section.skills": "スキル",
+  "cv.section.experience": "職務経歴",
+  "cv.section.education": "学歴",
+  "cv.section.languages": "語学",
+  "cv.section.certifications": "資格",
+  "cv.section.projects": "プロジェクト",
+  "cv.section.publications": "出版物",
+  "cv.section.interests": "興味・関心",
+  "letter.confirmed_skills": "また、貴社の求人で求められている次のスキルも有しております：{skills}。"
 }

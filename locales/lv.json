@@ -447,5 +447,15 @@
   "email.not_configured": "E-pasts nav konfigurēts (RESEND_API_KEY vai SMTP_HOST/SMTP_USER).",
   "email.service_not_configured": "E-pasta pakalpojums nav konfigurēts.",
   "email.default_job": "Piedāvājums",
-  "email.below_threshold": "Nav piedāvājumu, kas pārsniedz brīdinājuma slieksni."
+  "email.below_threshold": "Nav piedāvājumu, kas pārsniedz brīdinājuma slieksni.",
+  "cv.section.profile": "PROFILS",
+  "cv.section.skills": "PRASMES",
+  "cv.section.experience": "DARBA PIEREDZE",
+  "cv.section.education": "IZGLĪTĪBA",
+  "cv.section.languages": "VALODAS",
+  "cv.section.certifications": "SERTIFIKĀTI",
+  "cv.section.projects": "PROJEKTI",
+  "cv.section.publications": "PUBLIKĀCIJAS",
+  "cv.section.interests": "INTERESES",
+  "letter.confirmed_skills": "Man ir arī jūsu sludinājumā prasītās prasmes: {skills}."
 }

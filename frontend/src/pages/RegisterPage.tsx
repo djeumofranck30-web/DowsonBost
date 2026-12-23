@@ -194,7 +194,7 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, password: e.target.value })}
             />
           </Field>
-          <Field label={t("Langue des lettres et des e-mails")} hint={t("Vous pourrez la changer dans votre profil.")}>
+          <Field label={t("Langue des CV, des lettres et des e-mails")} hint={t("Vous pourrez la changer dans votre profil.")}>
             <Select
               value={letterLanguage}
               onChange={(e) => setAccount({ ...account, preferred_language: e.target.value })}

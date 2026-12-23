@@ -603,5 +603,14 @@
   "company.mail.approved_text": "Das Konto von {company} ist freigegeben. Ihre veröffentlichten Stellen sind sichtbar und Sie können nach Bewerbern suchen.",
   "company.mail.refused_subject": "Ihr Unternehmenskonto ist nicht freigegeben",
   "company.mail.refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Firmendaten oder schreiben Sie dem Administrator aus Ihrem Bereich.",
-  "letter.confirmed_skills": "Außerdem verfüge ich über diese in Ihrer Anzeige geforderten Kenntnisse: {skills}."
+  "letter.confirmed_skills": "Außerdem verfüge ich über diese in Ihrer Anzeige geforderten Kenntnisse: {skills}.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "KENNTNISSE",
+  "cv.section.experience": "BERUFSERFAHRUNG",
+  "cv.section.education": "AUSBILDUNG",
+  "cv.section.languages": "SPRACHEN",
+  "cv.section.certifications": "ZERTIFIKATE",
+  "cv.section.projects": "PROJEKTE",
+  "cv.section.publications": "PUBLIKATIONEN",
+  "cv.section.interests": "INTERESSEN"
 }

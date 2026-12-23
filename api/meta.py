@@ -16,7 +16,6 @@ from constants import (
     ANALYSIS_JOB_MAX_PDF_BYTES,
     ANALYSIS_RETENTION_MONTHS,
 )
-from document_generation import LETTER_LANGUAGES
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
 from job_providers import (
     JOB_PROVIDER_ALL,
@@ -57,7 +56,6 @@ def form_options(lang: str = Query("fr", min_length=2, max_length=8)) -> dict[st
         "countries": list(COUNTRY_OPTIONS),
         "countries_with_few_offers": countries_with_few_offers(provider_secrets_from_getter(get_secret)),
         "languages": [{"value": code, "label": label} for code, label in LOCALE_LABELS.items()],
-        "letter_languages": list(LETTER_LANGUAGES),
         "lang": lang,
         "application_statuses": [
             {"value": status_key, "label": t(f"status.{status_key}")} for status_key in APPLICATION_STATUSES

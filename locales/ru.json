@@ -447,5 +447,15 @@
   "email.not_configured": "Электронная почта не настроена (RESEND_API_KEY или SMTP_HOST/SMTP_USER).",
   "email.alerts_disabled": "Оповещения отключены.",
   "email.default_job": "Предложение",
-  "email.below_threshold": "Нет предложений выше порога оповещения."
+  "email.below_threshold": "Нет предложений выше порога оповещения.",
+  "cv.section.profile": "ПРОФИЛЬ",
+  "cv.section.skills": "НАВЫКИ",
+  "cv.section.experience": "ОПЫТ РАБОТЫ",
+  "cv.section.education": "ОБРАЗОВАНИЕ",
+  "cv.section.languages": "ЯЗЫКИ",
+  "cv.section.certifications": "СЕРТИФИКАТЫ",
+  "cv.section.projects": "ПРОЕКТЫ",
+  "cv.section.publications": "ПУБЛИКАЦИИ",
+  "cv.section.interests": "ИНТЕРЕСЫ",
+  "letter.confirmed_skills": "Я также владею навыками, указанными в вашей вакансии: {skills}."
 }

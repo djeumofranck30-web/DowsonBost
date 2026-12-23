@@ -447,5 +447,15 @@
   "email.alerts_disabled": "ปิดการแจ้งเตือนแล้ว",
   "email.subject": "[DowsonBost] {count} ข้อเสนอใหม่ — {title}",
   "email.below_threshold": "ไม่มีข้อเสนอพิเศษที่เกินเกณฑ์การแจ้งเตือน",
-  "email.default_job": "เสนอ"
+  "email.default_job": "เสนอ",
+  "cv.section.profile": "ข้อมูลโดยย่อ",
+  "cv.section.skills": "ทักษะ",
+  "cv.section.experience": "ประสบการณ์ทำงาน",
+  "cv.section.education": "การศึกษา",
+  "cv.section.languages": "ภาษา",
+  "cv.section.certifications": "ใบรับรอง",
+  "cv.section.projects": "โครงการ",
+  "cv.section.publications": "ผลงานตีพิมพ์",
+  "cv.section.interests": "ความสนใจ",
+  "letter.confirmed_skills": "ข้าพเจ้ายังมีทักษะที่ระบุในประกาศรับสมัครของท่าน ได้แก่ {skills}"
 }

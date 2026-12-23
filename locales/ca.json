@@ -448,5 +448,14 @@
   "email.default_job": "Oferta",
   "email.service_not_configured": "Servei de correu electrònic no configurat.",
   "pipeline.publication_filter": "Filtre de publicació: **{edat}**.",
-  "letter.confirmed_skills": "També tinc aquestes competències que demana la vostra oferta: {skills}."
+  "letter.confirmed_skills": "També tinc aquestes competències que demana la vostra oferta: {skills}.",
+  "cv.section.profile": "PERFIL",
+  "cv.section.skills": "COMPETÈNCIES",
+  "cv.section.experience": "EXPERIÈNCIA PROFESSIONAL",
+  "cv.section.education": "FORMACIÓ",
+  "cv.section.languages": "IDIOMES",
+  "cv.section.certifications": "CERTIFICACIONS",
+  "cv.section.projects": "PROJECTES",
+  "cv.section.publications": "PUBLICACIONS",
+  "cv.section.interests": "INTERESSOS"
 }
