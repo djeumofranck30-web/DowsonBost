@@ -447,5 +447,6 @@
   "pipeline.engines_multi": "motoren: {namen}",
   "email.service_not_configured": "E-mailservice niet geconfigureerd.",
   "email.default_job": "Aanbod",
-  "email.below_threshold": "Geen aanbiedingen boven de waarschuwingsdrempel."
+  "email.below_threshold": "Geen aanbiedingen boven de waarschuwingsdrempel.",
+  "letter.confirmed_skills": "Ik beschik ook over deze vaardigheden die u in de vacature vraagt: {skills}."
 }

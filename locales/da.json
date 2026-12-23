@@ -447,5 +447,6 @@
   "email.alerts_disabled": "Alarmer deaktiveret.",
   "email.service_not_configured": "E-mail-tjenesten er ikke konfigureret.",
   "email.below_threshold": "Ingen tilbud over varslingsgrænsen.",
-  "email.default_job": "Tilbud"
+  "email.default_job": "Tilbud",
+  "letter.confirmed_skills": "Jeg har også disse kompetencer, som I efterspørger i opslaget: {skills}."
 }

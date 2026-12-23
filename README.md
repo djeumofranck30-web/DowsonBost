@@ -17,6 +17,10 @@ L'interface est en React (Vite + TypeScript) dans `frontend/` et parle à l'API
 FastAPI. En local, sans `DATABASE_URL`, l'API utilise SQLite. Les scripts lisent
 le fichier `.env` à la racine (voir `deploy/.env.example`).
 
+Les CV et les lettres de motivation sont composés en LaTeX (`latex_engine.py`) : il faut
+`pdflatex` et la police Latin Modern. Les images Docker les contiennent. En local :
+`apt install texlive-latex-base lmodern` (Linux), MacTeX (macOS) ou MiKTeX (Windows).
+
 ```bash
 pip install -r requirements.txt
 python scripts/run_api.py                   # API sur :8000

@@ -602,5 +602,6 @@
   "company.mail.approved_subject": "Il suo account aziendale è approvato",
   "company.mail.approved_text": "L'account di {company} è approvato. Le offerte pubblicate sono visibili e può cercare candidati.",
   "company.mail.refused_subject": "Il suo account aziendale non è approvato",
-  "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio."
+  "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio.",
+  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}."
 }

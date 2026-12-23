@@ -543,6 +543,7 @@
   "letter.intro": "Please accept my application for the {title} position at {company}.",
   "letter.skills": "The skills listed in your offer ({skills}) match my profile.",
   "letter.skills_none": "My profile matches what you are looking for.",
+  "letter.confirmed_skills": "I also have these skills your offer asks for: {skills}.",
   "letter.missions": "Work I have already done includes: {missions}.",
   "letter.missions_none": "My background is described in the attached CV.",
   "letter.education": "Education: {education}.",

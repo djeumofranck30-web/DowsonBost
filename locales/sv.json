@@ -447,5 +447,6 @@
   "email.service_not_configured": "E-posttjänsten är inte konfigurerad.",
   "email.default_job": "Erbjuda",
   "email.not_configured": "E-post inte konfigurerad (RESEND_API_KEY eller SMTP_HOST/SMTP_USER).",
-  "email.below_threshold": "Inga erbjudanden över varningsgränsen."
+  "email.below_threshold": "Inga erbjudanden över varningsgränsen.",
+  "letter.confirmed_skills": "Jag har även dessa kompetenser som ni efterfrågar i annonsen: {skills}."
 }

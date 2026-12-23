@@ -447,5 +447,6 @@
   "email.below_threshold": "No hi ha ofertes per sobre del llindar d'alerta.",
   "email.default_job": "Oferta",
   "email.service_not_configured": "Servei de correu electrònic no configurat.",
-  "pipeline.publication_filter": "Filtre de publicació: **{edat}**."
+  "pipeline.publication_filter": "Filtre de publicació: **{edat}**.",
+  "letter.confirmed_skills": "També tinc aquestes competències que demana la vostra oferta: {skills}."
 }

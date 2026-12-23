@@ -447,5 +447,6 @@
   "pipeline.publication_filter": "Julkaisusuodatin: **{age}**.",
   "email.service_not_configured": "Sähköpostipalvelua ei ole määritetty.",
   "email.default_job": "Tarjous",
-  "email.below_threshold": "Ei varoitusrajan ylittäviä tarjouksia."
+  "email.below_threshold": "Ei varoitusrajan ylittäviä tarjouksia.",
+  "letter.confirmed_skills": "Minulla on myös nämä ilmoituksessanne pyydetyt taidot: {skills}."
 }

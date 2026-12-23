@@ -447,5 +447,6 @@
   "email.service_not_configured": "Layanan email tidak dikonfigurasi.",
   "email.alerts_disabled": "Peringatan dinonaktifkan.",
   "email.below_threshold": "Tidak ada penawaran di atas ambang batas peringatan.",
-  "email.default_job": "Menawarkan"
+  "email.default_job": "Menawarkan",
+  "letter.confirmed_skills": "Saya juga memiliki keterampilan yang diminta dalam lowongan ini: {skills}."
 }

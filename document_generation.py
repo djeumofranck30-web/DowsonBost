@@ -9,8 +9,10 @@ from typing import Any, Callable, Sequence
 from i18n import normalize_locale, t
 from cv_layout import (
     build_cv_system_addon,
+    cover_letter_blocks,
     cv_text_for_candidate,
     detect_job_family,
+    is_french_letter,
     labeled_cv_text,
     normalize_cover_letter,
     parse_adapted_cv,
@@ -403,17 +405,59 @@ def honest_match(
     return honest
 
 
-def _refused_mentions(document: str, job: dict[str, Any], match: dict[str, Any]) -> list[str]:
-    """Skills the candidate did not confirm that are still in the text.
+def _claimed_words(document: str, job: dict[str, Any], match: dict[str, Any]) -> list[str]:
+    """Words of a document, for ``_mentions_skill``.
 
-    The title of the job and the name of the company may contain one: naming them claims nothing.
+    The title of the job and the name of the company may contain a skill: naming them claims nothing.
     """
     text = _fold(document)
     for label in (job.get("title"), match.get("titre_cv_recommande"), job.get("company")):
         if folded := _fold(str(label or "")).strip():
             text = re.sub(rf"(?<![a-z0-9]){re.escape(folded)}(?![a-z0-9])", " | ", text)
-    words = _skill_words(text)
+    return _skill_words(text)
+
+
+def _refused_mentions(document: str, job: dict[str, Any], match: dict[str, Any]) -> list[str]:
+    """Skills the candidate did not confirm that are still in the text."""
+    words = _claimed_words(document, job, match)
     return [skill for skill in match.get("competences_interdites") or [] if _mentions_skill(skill, words)]
+
+
+def _cv_with_confirmed_skills(document: str, match: dict[str, Any]) -> str:
+    """Every skill the candidate ticked opens the skills list, whatever the AI wrote."""
+    confirmed = match.get("competences_confirmees") or []
+    if not confirmed:
+        return document
+    cv = parse_adapted_cv(document)
+    ticked = {_fold(skill) for skill in confirmed}
+    cv.skills = [*confirmed, *(skill for skill in cv.skills if _fold(skill) not in ticked)]
+    return labeled_cv_text(cv, fallback=document)
+
+
+def _letter_with_confirmed_skills(
+    letter: str, job: dict[str, Any], match: dict[str, Any], user_profile: dict[str, Any]
+) -> str:
+    """Add a sentence with the skills the candidate ticked and the letter does not name."""
+    words = _claimed_words(letter, job, match)
+    missing = [
+        skill for skill in match.get("competences_confirmees") or [] if not _mentions_skill(skill, words)
+    ]
+    if not missing:
+        return letter
+    sentence = t(
+        "letter.confirmed_skills",
+        # The AI may have answered in French to someone who writes in another language.
+        locale="fr" if is_french_letter(letter) else letter_language(user_profile),
+        skills=", ".join(missing),
+    )
+    blocks = cover_letter_blocks(letter)
+    # The paragraphs are the long blocks; the second one is about the skills.
+    paragraphs = [index for index, block in enumerate(blocks) if index and len(block) > 60]
+    if not paragraphs:
+        return f"{letter.rstrip()}\n\n{sentence}"
+    target = paragraphs[1] if len(paragraphs) > 2 else paragraphs[0]
+    blocks[target] = f"{blocks[target]} {sentence}"
+    return "\n\n".join(blocks)
 
 
 def _without_refused_skills(document: str, match: dict[str, Any]) -> str:
@@ -665,7 +709,7 @@ def _locked_experience_block(cv_text: str) -> str:
     return serialize_locked_experiences(source.experiences)
 
 
-# Letters are sent as PDFs drawn with Latin-1 fonts: only languages they can print.
+# Languages a letter can be written in: the fonts of the PDF print their alphabet.
 LETTER_LANGUAGES = {
     "fr": "français",
     "en": "anglais",
@@ -962,7 +1006,8 @@ def fallback_cover_letter(
             t("letter.signoff", locale=lang) + "\n" + name,
         )
     )
-    return normalize_cover_letter(letter, job=job, user_profile=user_profile)
+    letter = normalize_cover_letter(letter, job=job, user_profile=user_profile)
+    return _letter_with_confirmed_skills(letter, job, match, user_profile)
 
 
 def fallback_adapted_cv(
@@ -1009,7 +1054,7 @@ def fallback_adapted_cv(
         ).strip(" .") + "."
     generated = labeled_cv_text(parsed, fallback=cv_text)
     generated = _force_offer_title(generated, job, match)
-    return _restore_experience_anchors(generated, cv_text)
+    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text), match)
 
 
 def generate_cover_letter(
@@ -1047,7 +1092,8 @@ def generate_cover_letter(
             f"\nLANGUE OBLIGATOIRE : toute la lettre est en {language}, y compris la ligne "
             "d'objet, la formule d'appel et la formule de politesse, avec les usages de cette "
             "langue. Garde les mêmes blocs, séparés par une ligne vide. Les consignes, l'analyse "
-            f"et le CV sont en français : traduis leur contenu en {language}, sauf les noms propres."
+            f"et le CV sont en français : traduis leur contenu en {language}, sauf les noms propres "
+            "et les compétences confirmées par le candidat, à citer telles quelles."
         )
         # The report is in French: its wording cannot be looked for in this letter.
         required = {key: alignment.get(key) for key in ("job_title", "company")}
@@ -1059,7 +1105,7 @@ def generate_cover_letter(
         return fallback_cover_letter(cv_text, job, report, user_profile, confirmed_skills)
 
     try:
-        return _generate_aligned_document(
+        letter = _generate_aligned_document(
             kind="letter",
             system_prompt=system_prompt,
             base_user_prompt=user_prompt,
@@ -1071,6 +1117,7 @@ def generate_cover_letter(
             refused=lambda text: _refused_mentions(text, job, match),
             honest_text=_plain_letter,
         )
+        return _letter_with_confirmed_skills(letter, job, match, user_profile)
     except Exception as exc:  # noqa: BLE001
         from services.llm_errors import is_llm_unavailable_error
 
@@ -1137,7 +1184,7 @@ def generate_adapted_cv(
             _mark_document_fallback(str(exc))
             return _original_cv()
         raise
-    return _restore_experience_anchors(generated, cv_text)
+    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text), match)
 
 
 def generate_followup_message(
@@ -1204,12 +1251,14 @@ def generate_freelance_proposal(
     cv_text: str,
     job: dict[str, Any],
     user_profile: dict[str, Any],
+    confirmed_skills: Sequence[str] = (),
 ) -> str:
     """Outreach message for a freelance mission (no invented experience)."""
     name = str(user_profile.get("full_name") or "Indépendant").strip()
     title = str(job.get("title") or "Mission").strip()
     company = str(job.get("company") or job.get("client") or "Client").strip()
-    skills = _freelance_skill_lines(user_profile, cv_text)
+    # The skills ticked by the candidate come first and are all named.
+    skills = list(dict.fromkeys([*confirmed_skills, *_freelance_skill_lines(user_profile, cv_text)]))
     projects = _freelance_project_lines(user_profile, cv_text)
     rate = int(user_profile.get("daily_rate") or 0)
     portfolio = str(user_profile.get("portfolio_url") or "").strip()

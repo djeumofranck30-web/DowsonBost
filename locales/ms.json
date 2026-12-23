@@ -447,5 +447,6 @@
   "email.sent_smtp": "E-mel dihantar melalui SMTP.",
   "email.default_job": "Tawaran",
   "email.not_configured": "E-mel tidak dikonfigurasikan (RESEND_API_KEY atau SMTP_HOST/SMTP_USER).",
-  "email.below_threshold": "Tiada tawaran melebihi ambang amaran."
+  "email.below_threshold": "Tiada tawaran melebihi ambang amaran.",
+  "letter.confirmed_skills": "Saya juga mempunyai kemahiran yang diminta dalam tawaran ini: {skills}."
 }

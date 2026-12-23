@@ -25,6 +25,7 @@ from document_generation import (
 )
 from email_service import email_configured, send_application_email
 from i18n import t
+from latex_engine import LatexError
 from observability import get_logger
 from persistence import (
     already_applied_to_company,
@@ -164,7 +165,7 @@ def generate_documents(
     adapted = result.get("adapted_cv_text") if keep else None
     try:
         if is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission":
-            letter = letter or generate_freelance_proposal(cv_text, job, profile)
+            letter = letter or generate_freelance_proposal(cv_text, job, profile, confirmed)
         letter, adapted = ensure_application_documents(
             cv_text,
             job,
@@ -238,14 +239,19 @@ def download_document(
 ) -> Response:
     """Same PDF as the one attached to the automatic application."""
     result, cv_text, profile = _load(user, result_id)
-    filename, content, mime = application_document(
-        body.kind,
-        body.text,
-        job=dict(result.get("job") or {}),
-        match=_printed_match(result, cv_text, profile),
-        user_profile=profile,
-        original_cv=cv_text,
-    )
+    try:
+        filename, content, mime = application_document(
+            body.kind,
+            body.text,
+            job=dict(result.get("job") or {}),
+            match=_printed_match(result, cv_text, profile),
+            user_profile=profile,
+            original_cv=cv_text,
+        )
+    except LatexError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)
+        ) from exc
     return Response(
         content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )

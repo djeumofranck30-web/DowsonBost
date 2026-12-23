@@ -602,5 +602,6 @@
   "company.mail.approved_subject": "A sua conta de empresa está validada",
   "company.mail.approved_text": "A conta de {company} está validada. As suas ofertas publicadas estão visíveis e pode procurar candidatos.",
   "company.mail.refused_subject": "A sua conta de empresa não está validada",
-  "company.mail.refused_text": "A conta de {company} não foi validada. Corrija os dados da empresa ou escreva ao administrador a partir do seu espaço."
+  "company.mail.refused_text": "A conta de {company} não foi validada. Corrija os dados da empresa ou escreva ao administrador a partir do seu espaço.",
+  "letter.confirmed_skills": "Possuo também estas competências pedidas na vossa oferta: {skills}."
 }

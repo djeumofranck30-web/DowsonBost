@@ -21,5 +21,7 @@ jobs:
           # Same version as the Dockerfile.
           python-version: "3.12"
           cache: pip
+      # Same LaTeX as the Dockerfile: the tests read real PDFs.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lmodern texlive-latex-base
       - run: pip install -r requirements.txt
       - run: python -m pytest -q

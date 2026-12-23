@@ -502,11 +502,6 @@ def test_html_preview_justifies_phrases():
     preview = render_cv_html(cv)
     assert "text-align:justify" in preview
     assert "Jane Doe" in preview
-    layout = (__import__("pathlib").Path(__file__).resolve().parents[1] / "cv_layout.py").read_text(
-        encoding="utf-8"
-    )
-    assert 'align="J"' in layout
-    assert "sans doublon" in layout or "Une seule puce par mission" in layout
 
 
 def test_normalize_cover_letter_splits_single_paragraph_and_unescapes():

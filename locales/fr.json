@@ -543,6 +543,7 @@
   "letter.intro": "Je vous adresse ma candidature pour le poste de {title} au sein de {company}.",
   "letter.skills": "Les compétences visées par l'offre ({skills}) correspondent à mon profil.",
   "letter.skills_none": "Mon profil correspond aux attendus de cette offre.",
+  "letter.confirmed_skills": "Je possède également ces compétences demandées dans votre offre : {skills}.",
   "letter.missions": "Parmi les missions déjà réalisées : {missions}.",
   "letter.missions_none": "Mon parcours est détaillé dans le CV joint.",
   "letter.education": "Formation : {education}.",

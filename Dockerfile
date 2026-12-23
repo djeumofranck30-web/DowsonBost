@@ -8,8 +8,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# LaTeX draws the CVs and the cover letters (latex_engine.py).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
+        lmodern \
+        texlive-latex-base \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
