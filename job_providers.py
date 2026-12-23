@@ -288,43 +288,32 @@ DEFAULT_USER_AGENT = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
-COUNTRY_LOCALE_CODES: dict[str, str] = {
-    "france": "fr_FR",
-    "royaume-uni": "en_GB",
-    "allemagne": "de_DE",
-    "espagne": "es_ES",
-    "italie": "it_IT",
-    "belgique": "fr_BE",
-    "suisse": "fr_CH",
-    "canada": "en_CA",
-    "etats-unis": "en_US",
-    "portugal": "pt_PT",
-    "pays-bas": "nl_NL",
-    "suede": "sv_SE",
-    "norvege": "nb_NO",
-    "danemark": "da_DK",
-    "finlande": "fi_FI",
-    "australie": "en_AU",
-    "nouvelle-zelande": "en_NZ",
-    "maroc": "fr_MA",
-    "cote-d-ivoire": "fr_CI",
-    "senegal": "fr_SN",
-    "cameroun": "fr_CM",
-    "kenya": "en_KE",
-    "nigeria": "en_NG",
-    "ghana": "en_GH",
-    "afrique-du-sud": "en_ZA",
-    "tunisie": "fr_TN",
-    "algerie": "fr_DZ",
-    "egypte": "ar_EG",
-    "rwanda": "en_RW",
+# Countries each engine can search, by ISO code. An engine is never asked about another
+# country: it would answer with the offers of its default country.
+ADZUNA_COUNTRIES = frozenset(
+    "at au be br ca ch de es fr gb in it mx nl nz pl sg us za".split()
+)
+
+# Sites of Careerjet (list of its official API client).
+CAREERJET_LOCALES: dict[str, str] = {
+    "ae": "en_AE", "ar": "es_AR", "at": "de_AT", "au": "en_AU", "bd": "en_BD", "be": "fr_BE",
+    "bo": "es_BO", "br": "pt_BR", "ca": "en_CA", "ch": "fr_CH", "cl": "es_CL", "cn": "zh_CN",
+    "co": "es_CO", "cr": "es_CR", "cz": "cs_CZ", "de": "de_DE", "dk": "da_DK", "do": "es_DO",
+    "ec": "es_EC", "es": "es_ES", "fi": "fi_FI", "fr": "fr_FR", "gb": "en_GB", "gt": "es_GT",
+    "hk": "en_HK", "hu": "hu_HU", "ie": "en_IE", "in": "en_IN", "it": "it_IT", "jp": "ja_JP",
+    "kr": "ko_KR", "kw": "en_KW", "lu": "fr_LU", "ma": "fr_MA", "mx": "es_MX", "my": "en_MY",
+    "nl": "nl_NL", "no": "no_NO", "nz": "en_NZ", "om": "en_OM", "pa": "es_PA", "pe": "es_PE",
+    "ph": "en_PH", "pk": "en_PK", "pl": "pl_PL", "pr": "es_PR", "pt": "pt_PT", "py": "es_PY",
+    "qa": "en_QA", "ru": "ru_RU", "sa": "en_SA", "se": "sv_SE", "sg": "en_SG", "sk": "sk_SK",
+    "tr": "tr_TR", "tw": "en_TW", "ua": "uk_UA", "us": "en_US", "uy": "es_UY", "ve": "es_VE",
+    "vn": "en_VN", "za": "en_ZA",
 }
 
 JOOBLE_API_HOSTS: dict[str, str] = {
-    "france": "fr.jooble.org",
-    "royaume-uni": "uk.jooble.org",
-    "allemagne": "de.jooble.org",
-    "espagne": "es.jooble.org",
+    "fr": "fr.jooble.org",
+    "gb": "uk.jooble.org",
+    "de": "de.jooble.org",
+    "es": "es.jooble.org",
 }
 
 CAREERJET_CONTRACT_MAP: dict[str, str] = {
@@ -461,12 +450,54 @@ def _normalize_country_key(country: str) -> str:
     return folded or "france"
 
 
-def _locale_for_country(country: str) -> str:
-    return COUNTRY_LOCALE_CODES.get(_normalize_country_key(country), "fr_FR")
+def country_code(country: str) -> str:
+    """Two-letter ISO code of a country name, in lowercase; empty when it is unknown."""
+    from world_geo import COUNTRY_NAME_TO_CODE, normalize_country_name
+
+    for name in (country, normalize_employer_country(country)):
+        if name and (code := COUNTRY_NAME_TO_CODE.get(normalize_country_name(name))):
+            return code.lower()
+    return ""
 
 
-def _jooble_host_for_country(country: str) -> str:
-    return JOOBLE_API_HOSTS.get(_normalize_country_key(country), "fr.jooble.org")
+def engine_covers_country(engine: str, country: str) -> bool:
+    """False when an engine has no site for this country."""
+    code = country_code(country)
+    if engine == JOB_PROVIDER_ADZUNA:
+        return code in ADZUNA_COUNTRIES
+    if engine == JOB_PROVIDER_JOOBLE:
+        return code in JOOBLE_API_HOSTS
+    if engine == JOB_PROVIDER_OPTIONCARRIERE:
+        return code in CAREERJET_LOCALES
+    if engine in (JOB_PROVIDER_FRANCE_TRAVAIL, JOB_PROVIDER_HELLOWORK):
+        return code == "fr"
+    return True
+
+
+def countries_with_few_offers(secrets: dict[str, str]) -> list[str]:
+    """Countries where no general job site can be searched with the keys of this server."""
+    from world_geo import COUNTRY_OPTIONS
+
+    engines = configured_providers(secrets=secrets)
+    if JOB_PROVIDER_SERPAPI in engines:
+        return []
+    general = [
+        engine
+        for engine in (
+            JOB_PROVIDER_ADZUNA,
+            JOB_PROVIDER_JOOBLE,
+            JOB_PROVIDER_OPTIONCARRIERE,
+            JOB_PROVIDER_FRANCE_TRAVAIL,
+        )
+        if engine in engines
+    ]
+    return [
+        name
+        for name in COUNTRY_OPTIONS
+        # Welcome to the Jungle needs no key, and is mostly about France.
+        if name != "France" and not any(engine_covers_country(engine, name) for engine in general)
+    ]
+
 
 
 def _standard_job(
@@ -571,44 +602,10 @@ def _serpapi_signals_quota_exhausted(
     return any(marker in text for marker in SERPAPI_QUOTA_MARKERS)
 
 
-def _country_iso2(country: str) -> str:
-    """Two-letter code of a country name, empty when it is not in the list."""
-    mapping = {
-        "france": "fr",
-        "royaume-uni": "gb",
-        "allemagne": "de",
-        "espagne": "es",
-        "italie": "it",
-        "belgique": "be",
-        "suisse": "ch",
-        "canada": "ca",
-        "etats-unis": "us",
-        "portugal": "pt",
-        "pays-bas": "nl",
-        "suede": "se",
-        "norvege": "no",
-        "danemark": "dk",
-        "finlande": "fi",
-        "australie": "au",
-        "nouvelle-zelande": "nz",
-        "maroc": "ma",
-        "cote-d-ivoire": "ci",
-        "senegal": "sn",
-        "cameroun": "cm",
-        "kenya": "ke",
-        "nigeria": "ng",
-        "ghana": "gh",
-        "afrique-du-sud": "za",
-        "tunisie": "tn",
-        "algerie": "dz",
-        "egypte": "eg",
-        "rwanda": "rw",
-    }
-    return mapping.get(_normalize_country_key(country), "")
-
-
-def _serpapi_country_gl(country: str) -> str:
-    return _country_iso2(country) or "fr"
+def _serpapi_country(country: str) -> dict[str, str]:
+    """Google's country parameter, left out when the country is unknown."""
+    code = country_code(country)
+    return {"gl": code} if code else {}
 
 
 def _serpapi_get(
@@ -672,6 +669,8 @@ def _wttj_text_field(value: Any) -> str:
 
 
 def _wttj_location(hit: dict[str, Any]) -> str:
+    from world_geo import COUNTRY_CODE_TO_NAME
+
     offices = hit.get("offices") or []
     parts: list[str] = []
     if isinstance(offices, list):
@@ -681,6 +680,8 @@ def _wttj_location(hit: dict[str, Any]) -> str:
             city = str(office.get("city", "")).strip()
             region = str(office.get("state", "") or office.get("region", "")).strip()
             country = str(office.get("country_code", "") or office.get("country", "")).strip()
+            # In full: "CA" is also California, and the filters read country names.
+            country = COUNTRY_CODE_TO_NAME.get(country.upper(), country)
             chunk = ", ".join(p for p in (city, region, country) if p)
             if chunk:
                 parts.append(chunk)
@@ -878,7 +879,9 @@ def search_jobs_jooble(
     if not cleaned_query or not api_key.strip():
         return []
 
-    host = _jooble_host_for_country(country)
+    host = JOOBLE_API_HOSTS.get(country_code(country))
+    if not host:
+        return []
     url = f"https://{host}/api/{api_key.strip()}"
     loc = location.strip() or country.strip() or "France"
     jobs: list[dict[str, Any]] = []
@@ -1064,7 +1067,9 @@ def search_jobs_optioncarriere(
         return []
 
     jobs: list[dict[str, Any]] = []
-    locale_code = _locale_for_country(country)
+    locale_code = CAREERJET_LOCALES.get(country_code(country))
+    if not locale_code:
+        return []
     careerjet_contract = CAREERJET_CONTRACT_MAP.get(contract_type.strip(), "")
     effective_ip = resolve_careerjet_user_ip(user_ip)
     effective_referer = normalize_careerjet_referer(referer)
@@ -1523,7 +1528,7 @@ def _search_google_organic(
         "q": query.strip(),
         "api_key": api_key.strip(),
         "hl": "fr",
-        "gl": _serpapi_country_gl(country),
+        **_serpapi_country(country),
         "num": num,
     }
     payload = _serpapi_get(params)
@@ -1751,7 +1756,7 @@ def _fetch_smartrecruiters_board(
     company_id: str, company: str, query: str, countries: list[str] | tuple[str, ...]
 ) -> list[dict[str, Any]]:
     url = f"https://api.smartrecruiters.com/v1/companies/{company_id}/postings"
-    codes = [_country_iso2(country) for country in countries]
+    codes = [country_code(country) for country in countries]
     # One request per country, or a single worldwide one when a country has no code.
     searches = [{"country": code} for code in codes] if codes and all(codes) else [{}]
     jobs: list[dict[str, Any]] = []
@@ -1778,7 +1783,7 @@ def _fetch_smartrecruiters_board(
     return jobs
 
 
-def _plain_words(value: str) -> str:
+def plain_words(value: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", _fold_search_text(value)))
 
 
@@ -1791,15 +1796,22 @@ def _country_codes_by_name() -> dict[str, str]:
     for code, country in COUNTRY_CODE_TO_NAME.items():
         for token in country_location_match_tokens(country):
             if len(token) >= 4:
-                names[_plain_words(token)] = code
+                names[plain_words(token)] = code
     return names
 
 
+def stated_country_code(location: str) -> str:
+    """ISO code (lowercase) of the country a location names, empty when it names none or several."""
+    names = _country_codes_by_name()
+    found = {names[part] for text in re.split(r"[,;|/()]", location) if (part := plain_words(text)) in names}
+    return found.pop().lower() if len(found) == 1 else ""
+
+
 @lru_cache(maxsize=32)
-def _city_names(country_code: str) -> frozenset[str]:
+def city_names(country_code: str) -> frozenset[str]:
     from world_cities import _load_bundled_country_cities
 
-    return frozenset(_plain_words(city) for city in _load_bundled_country_cities(country_code))
+    return frozenset(plain_words(city) for city in _load_bundled_country_cities(country_code))
 
 
 def _board_offer_in_countries(job: dict[str, Any], codes: frozenset[str]) -> bool:
@@ -1808,11 +1820,11 @@ def _board_offer_in_countries(job: dict[str, Any], codes: frozenset[str]) -> boo
         return str(job["_country"]).upper() in codes
     names = _country_codes_by_name()
     for place in re.split(r"[;|]| or ", str(job.get("location") or "")):
-        parts = [_plain_words(part) for part in re.split(r"[,/()]| [-\u2013\u2014] ", place)]
+        parts = [plain_words(part) for part in re.split(r"[,/()]| [-\u2013\u2014] ", place)]
         stated = {names[part] for part in parts if part in names}
         if stated & codes:
             return True
-        if not stated and any(part in _city_names(code) for part in parts for code in codes):
+        if not stated and any(part in city_names(code) for part in parts for code in codes):
             return True
     return False
 
@@ -2148,7 +2160,7 @@ def search_jobs_serpapi_google_jobs(
         "location": serp_location,
         "api_key": api_key.strip(),
         "hl": "fr",
-        "gl": _serpapi_country_gl(country),
+        **_serpapi_country(country),
     }
     payload = _serpapi_get(params)
     if not payload:
@@ -2324,7 +2336,7 @@ def search_jobs_indeed_serpapi(
         "l": serp_location,
         "api_key": api_key.strip(),
         "hl": "fr",
-        "gl": _serpapi_country_gl(country),
+        **_serpapi_country(country),
     }
     try:
         data = _serpapi_get(params)
@@ -2540,11 +2552,12 @@ def search_jobs_monster(
     max_pages: int = 2,
 ) -> list[dict[str, Any]]:
     """Monster via Apify (prioritaire) ou SerpApi."""
-    if apify_token.strip() and query.strip():
+    monster_country = MONSTER_COUNTRY_MAP.get(_normalize_country_key(country))
+    if apify_token.strip() and query.strip() and monster_country:
         payload: dict[str, Any] = {
             "includeKeyword": query.strip(),
             "locationName": location.strip() or country.strip(),
-            "countryName": MONSTER_COUNTRY_MAP.get(_normalize_country_key(country), "france"),
+            "countryName": monster_country,
             "pagesToFetch": max(1, min(max_pages, 3)),
             "datePosted": "month",
         }
@@ -2584,12 +2597,13 @@ def search_jobs_talent(
     max_results: int = 30,
 ) -> list[dict[str, Any]]:
     """Talent.com via Apify (prioritaire) ou SerpApi."""
-    if apify_token.strip() and query.strip():
+    talent_country = TALENT_COUNTRY_CODES.get(_normalize_country_key(country))
+    if apify_token.strip() and query.strip() and talent_country:
         payload: dict[str, Any] = {
             "mode": "search",
             "keyword": query.strip(),
             "location": location.strip() or country.strip(),
-            "country": TALENT_COUNTRY_CODES.get(_normalize_country_key(country), "fr"),
+            "country": talent_country,
             "sortBy": "date",
             "maxItems": max(1, min(max_results, 50)),
             "maxPages": 3,

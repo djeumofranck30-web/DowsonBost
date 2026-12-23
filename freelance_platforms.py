@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from currencies import EURO_RATES
 from priority_employers import normalize_employer_country
 
 SEARCH_MODE_EMPLOI = "emploi"
@@ -218,7 +219,7 @@ COUNTRY_FREELANCE_PLATFORMS: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 _BUDGET_RE = re.compile(
-    r"(?:tjm|budget|rate|tarif|daily)\s*[:\-]?\s*(\d[\d\s]{1,6})\s*(?:€|eur|\$|usd|cad|£)?(?:\s*(?:/?\s*(?:j(?:our)?|day|d)\b|/j\b))?",
+    r"(?:tjm|budget|rate|tarif|daily)\s*[:\-]?\s*(\d[\d\s]{1,6})\s*(€|eur|\$|usd|cad|£|f\s?cfa)?(?:\s*(?:/?\s*(?:j(?:our)?|day|d)\b|/j\b))?",
     re.I,
 )
 _EUR_DAY_RE = re.compile(
@@ -328,6 +329,10 @@ def infer_mission_daily_rate(job: dict[str, Any]) -> int | None:
     for pattern in (_EUR_DAY_RE, _BUDGET_RE):
         match = pattern.search(blob)
         if match:
+            symbol = re.sub(r"\s", "", match.group(2) or "").upper() if pattern is _BUDGET_RE else ""
+            currency = {"$": "USD", "£": "GBP", "FCFA": "XAF"}.get(symbol, symbol)
+            if EURO_RATES.get(currency, 1) != 1:
+                return round(int(re.sub(r"\D", "", match.group(1))) / EURO_RATES[currency]) or None
             parsed = _parse_int_token(match.group(1))
             if parsed:
                 return parsed

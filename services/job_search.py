@@ -68,7 +68,9 @@ from job_providers import (
     JOB_PROVIDER_FREELANCE,
     JOB_PROVIDER_WTTJ,
     configured_providers,
+    country_code,
     encode_job_providers,
+    engine_covers_country,
     has_official_france_travail,
     provider_uses_serpapi,
     reset_serpapi_quota_state,
@@ -96,24 +98,6 @@ from job_providers import (
     search_jobs_talent,
     search_jobs_wttj,
 )
-
-
-ADZUNA_COUNTRY_CODES = {
-    "France": "fr",
-    "Royaume-Uni": "gb",
-    "Allemagne": "de",
-    "Espagne": "es",
-    "Italie": "it",
-    "Pays-Bas": "nl",
-    "Belgique": "be",
-    "Suisse": "ch",
-    "États-Unis": "us",
-    "Etats-Unis": "us",
-    "Australie": "au",
-    "Canada": "ca",
-    "Nouvelle-Zelande": "nz",
-    "Afrique du Sud": "za",
-}
 
 
 def resolve_careerjet_referer(configured: str) -> str:
@@ -214,50 +198,6 @@ def test_adzuna_connection() -> tuple[bool, str]:
         return False, f"HTTP {response.status_code} — {detail[:200]}"
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
-
-
-def resolve_country_code(country: str) -> str:
-    """Map French country name (any casing) to Adzuna ISO code."""
-    from job_providers import _normalize_country_key
-
-    normalized = _normalize_country_key(country)
-    if not normalized:
-        return "fr"
-    for name, code in ADZUNA_COUNTRY_CODES.items():
-        if _normalize_country_key(name) == normalized:
-            return code
-    aliases = {
-        "france": "fr",
-        "belgique": "be",
-        "suisse": "ch",
-        "royaume-uni": "gb",
-        "allemagne": "de",
-        "espagne": "es",
-        "italie": "it",
-        "pays-bas": "nl",
-        "etats-unis": "us",
-        "australie": "au",
-        "canada": "ca",
-        "nouvelle-zelande": "nz",
-        "afrique-du-sud": "za",
-        "portugal": "pt",
-        "suede": "se",
-        "norvege": "no",
-        "danemark": "dk",
-        "finlande": "fi",
-        "maroc": "ma",
-        "cote-d-ivoire": "ci",
-        "senegal": "sn",
-        "cameroun": "cm",
-        "kenya": "ke",
-        "nigeria": "ng",
-        "ghana": "gh",
-        "tunisie": "tn",
-        "algerie": "dz",
-        "egypte": "eg",
-        "rwanda": "rw",
-    }
-    return aliases.get(normalized, "fr")
 
 
 def search_jobs_with_fallback(
@@ -1057,6 +997,8 @@ def search_jobs(
     max_age_days: int = 0,
 ) -> list[dict[str, Any]]:
     """Dispatch job search to the selected provider."""
+    if not engine_covers_country(provider, country):
+        return []
     secrets = provider_secrets_from_getter(get_secret)
 
     def _finish(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1188,8 +1130,6 @@ def search_jobs(
         )
 
     if provider == JOB_PROVIDER_FRANCE_TRAVAIL and has_official_france_travail(secrets):
-        if resolve_country_code(country) != "fr":
-            return []
         return _finish(
             search_offers(
                 query,
@@ -1228,9 +1168,8 @@ def search_jobs(
         )
         )
 
-    country_code = resolve_country_code(country)
     return _finish(
-        search_jobs_adzuna(query, location, country_code, max_days_old=max_age_days)
+        search_jobs_adzuna(query, location, country_code(country), max_days_old=max_age_days)
     )
 
 
