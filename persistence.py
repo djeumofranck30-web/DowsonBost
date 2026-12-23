@@ -641,7 +641,13 @@ def _create_user_profile_photos_table(conn: Any) -> None:
 def _migrate_analysis_results_columns(conn: Any) -> None:
     cols = existing_columns(conn, "analysis_results")
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
-    for column in ("application_method", "followup_sent_at", "interview_prep_json"):
+    for column in (
+        "application_method",
+        "followup_sent_at",
+        "interview_prep_json",
+        "confirmed_skills_json",
+        "sending_at",
+    ):
         if column not in cols:
             conn.execute(f"ALTER TABLE analysis_results ADD COLUMN {guard}{column} TEXT")
 
@@ -1088,6 +1094,11 @@ def _row_to_analysis_result(row: Any) -> dict[str, Any]:
         else None,
         "interview_prep": _json_loads(row["interview_prep_json"], None) or None
         if "interview_prep_json" in row.keys()
+        else None,
+        "application_method": row["application_method"] if "application_method" in row.keys() else None,
+        # None: the candidate was never asked which of the missing skills are real.
+        "confirmed_skills": _json_loads(row["confirmed_skills_json"], [])
+        if "confirmed_skills_json" in row.keys() and row["confirmed_skills_json"]
         else None,
     }
 
@@ -1661,15 +1672,22 @@ def update_application_status(
         return False
     init_persistence_tables()
     updated_at = utc_now_iso()
+    # A file only prepared by the app, then sent by the candidate, is a manual application.
+    method = "application_method = application_method"
+    if status == "applied":
+        method = (
+            "application_method = CASE WHEN application_method = 'auto_prepared' "
+            "THEN 'manual' ELSE application_method END"
+        )
     with connect() as conn:
         if notes is None:
             cur = conn.execute(
                 adapt_sql(
-                    """
+                    f"""
                     UPDATE analysis_results
                     SET status_updated_at = CASE WHEN application_status = ?
                             THEN status_updated_at ELSE ? END,
-                        application_status = ?
+                        application_status = ?, {method}
                     WHERE id = ? AND user_id = ?
                     """
                 ),
@@ -1678,11 +1696,11 @@ def update_application_status(
         else:
             cur = conn.execute(
                 adapt_sql(
-                    """
+                    f"""
                     UPDATE analysis_results
                     SET status_updated_at = CASE WHEN application_status = ?
                             THEN status_updated_at ELSE ? END,
-                        application_status = ?, notes = ?
+                        application_status = ?, {method}, notes = ?
                     WHERE id = ? AND user_id = ?
                     """
                 ),
@@ -1699,7 +1717,7 @@ def record_application(
     status: str = "applied",
     notes: str | None = None,
 ) -> bool:
-    """Persist how the user applied (manual vs automatic)."""
+    """Persist how the user applied (manual vs automatic). An e-mail sent by the app is never forgotten."""
     if method not in APPLICATION_METHODS:
         return False
     if status not in APPLICATION_STATUSES:
@@ -1712,7 +1730,8 @@ def record_application(
                 adapt_sql(
                     """
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, application_method = ?
+                    SET application_status = ?, status_updated_at = ?, application_method = CASE
+                            WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
@@ -1724,7 +1743,8 @@ def record_application(
                     """
                     UPDATE analysis_results
                     SET application_status = ?, status_updated_at = ?, notes = ?,
-                        application_method = ?
+                        application_method = CASE
+                            WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
@@ -1969,10 +1989,20 @@ def control_center_counts(user_id: int) -> dict[str, int]:
     init_persistence_tables()
     with connect() as conn:
         totals, waiting_rows = _control_center_rows(conn, user_id)
+        # Offers posted on DowsonBost by companies are applications too.
+        company = {
+            row["status"]: int(row["total"])
+            for row in conn.execute(
+                adapt_sql(
+                    "SELECT status, COUNT(*) AS total FROM company_applications WHERE user_id = ? GROUP BY status"
+                ),
+                (user_id,),
+            ).fetchall()
+        }
     found = int(totals["found"] or 0)
-    waiting = int(totals["waiting"] or 0)
-    offer = int(totals["offer"] or 0)
-    interview = int(totals["interview"] or 0)
+    waiting = int(totals["waiting"] or 0) + company.get("received", 0) + company.get("shortlisted", 0)
+    offer = int(totals["offer"] or 0) + company.get("hired", 0)
+    interview = int(totals["interview"] or 0) + company.get("interview", 0)
     high_matches = int(totals["high_matches"] or 0)
     applied = waiting + interview + offer
     responses = interview + offer
@@ -1981,7 +2011,7 @@ def control_center_counts(user_id: int) -> dict[str, int]:
         "found": found,
         "applied": applied,
         "waiting": waiting,
-        "rejected": int(totals["rejected"] or 0),
+        "rejected": int(totals["rejected"] or 0) + company.get("rejected", 0),
         "offer": offer,
         "followup": sum(1 for row in waiting_rows if _followup_is_due(row, cutoff)),
         "avg_score": int(round(float(totals["avg_score"] or 0))),
@@ -2087,7 +2117,8 @@ def get_analysis_results_by_ids(
                 SELECT ar.id AS result_id, ar.analysis_id, ar.job_key, ar.job_json,
                        ar.match_json, ar.score, ar.application_status, ar.status_updated_at,
                        ar.notes, ar.cover_letter_text, ar.adapted_cv_text,
-                       ar.documents_generated_at, ar.interview_prep_json
+                       ar.documents_generated_at, ar.interview_prep_json,
+                       ar.application_method, ar.confirmed_skills_json
                 FROM analysis_results ar
                 WHERE ar.user_id = ? AND ar.id IN ({placeholders})
                 """
@@ -2151,6 +2182,46 @@ def save_interview_prep(user_id: int, result_id: int, prep: dict[str, Any]) -> N
         conn.execute(
             adapt_sql("UPDATE analysis_results SET interview_prep_json = ? WHERE id = ? AND user_id = ?"),
             (_json_dumps(prep), int(result_id), int(user_id)),
+        )
+
+
+def save_confirmed_skills(user_id: int, result_id: int, skills: list[str]) -> None:
+    """Skills of the offer, absent from the CV, that the candidate says are real."""
+    init_persistence_tables()
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET confirmed_skills_json = ? WHERE id = ? AND user_id = ?"),
+            (_json_dumps(skills), int(result_id), int(user_id)),
+        )
+
+
+def claim_application_sending(user_id: int, result_id: int) -> bool:
+    """Reserve one offer before its e-mail leaves, so that two requests never send it twice.
+
+    A reservation left by a server that stopped ends after ten minutes.
+    """
+    init_persistence_tables()
+    now = datetime.now(timezone.utc)
+    with connect() as conn:
+        cur = conn.execute(
+            adapt_sql(
+                """
+                UPDATE analysis_results SET sending_at = ?
+                WHERE id = ? AND user_id = ?
+                  AND (sending_at IS NULL OR sending_at < ?)
+                  AND COALESCE(application_method, '') <> 'auto_email'
+                """
+            ),
+            (now.isoformat(), int(result_id), int(user_id), (now - timedelta(minutes=10)).isoformat()),
+        )
+        return bool(cur.rowcount)
+
+
+def release_application_sending(user_id: int, result_id: int) -> None:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET sending_at = NULL WHERE id = ? AND user_id = ?"),
+            (int(result_id), int(user_id)),
         )
 
 

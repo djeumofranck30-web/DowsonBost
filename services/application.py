@@ -7,7 +7,7 @@ import json
 import re
 import threading
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from typing import Any, Callable, TypedDict
+from typing import Any, Callable, Sequence, TypedDict
 from urllib.parse import urlparse
 
 import requests
@@ -262,7 +262,12 @@ def recruiter_lookup_key(job: dict[str, Any]) -> str:
     return f"url:{url}" if url else f"anon:{id(job)}"
 
 
-def resolve_apply_email(
+def resolve_apply_email(job: dict[str, Any], **options: Any) -> str | None:
+    """Recruiter address of an offer; see ``find_apply_email`` for the options."""
+    return find_apply_email(job, **options)[0]
+
+
+def find_apply_email(
     job: dict[str, Any],
     *,
     refresh: bool = False,
@@ -271,8 +276,8 @@ def resolve_apply_email(
     page_timeout: int = 8,
     hunter_max_queries: int | None = None,
     hunter_timeout: int = 8,
-) -> str | None:
-    """Listing address first, then the public page, then Hunter.io.
+) -> tuple[str | None, str]:
+    """(address, where it was found): the listing first, then the public page, then Hunter.io.
 
     When analysis already found an address, reuse it. An empty prefetch
     (Indeed/LinkedIn with no public mailbox) must not block a later Hunter lookup.
@@ -283,10 +288,10 @@ def resolve_apply_email(
     if not refresh:
         stored = stored_recruiter_email(job)
         if stored:
-            return stored
+            return stored, str(job.get("recruiter_email_source") or "")
     listed = extract_apply_email(job)
     if listed:
-        return listed
+        return listed, "listing"
     if not skip_pages:
         from_page = extract_apply_email_from_pages(
             job,
@@ -294,12 +299,13 @@ def resolve_apply_email(
             skip_job_boards=skip_job_boards,
         )
         if from_page:
-            return from_page
-    return find_recruiter_email(
+            return from_page, "page"
+    found = find_recruiter_email(
         job,
         max_queries=hunter_max_queries,
         timeout=hunter_timeout,
     )
+    return found, "hunter" if found else ""
 
 
 def _run_until_stopped(
@@ -548,8 +554,12 @@ def ensure_application_documents(
     cover_letter_text: str | None = None,
     adapted_cv_text: str | None = None,
     skip_adapted: bool = False,
+    confirmed_skills: Sequence[str] = (),
 ) -> tuple[str, str]:
-    """Generate missing cover letter and adapted CV."""
+    """Generate missing cover letter and adapted CV.
+
+    ``confirmed_skills``: skills of the offer, absent from the CV, that the candidate has.
+    """
     letter = (cover_letter_text or "").strip()
     adapted = (adapted_cv_text or "").strip()
     if not letter:
@@ -559,6 +569,7 @@ def ensure_application_documents(
             match,
             user_profile,
             llm_call=llm_call,
+            confirmed_skills=confirmed_skills,
         ).strip()
     if not adapted:
         if skip_adapted:
@@ -570,6 +581,7 @@ def ensure_application_documents(
                 match,
                 user_profile,
                 llm_call=llm_call,
+                confirmed_skills=confirmed_skills,
             ).strip()
     return letter, cv_text_for_candidate(adapted)
 
@@ -779,6 +791,7 @@ def submit_application_automatically(
     llm_call: Callable[..., str],
     cover_letter_text: str | None = None,
     adapted_cv_text: str | None = None,
+    recipient: str | None = None,
     locale: str = "fr",
 ) -> ApplicationResult:
     """
@@ -786,6 +799,9 @@ def submit_application_automatically(
     1. Load profile + generate letter/CV if needed
     2. Find a recruiter address on the listing, then Hunter
     3. Send the application and notify the candidate
+
+    ``recipient``: address the candidate has seen and accepted. It is used as is, and an
+    empty one means that no recruiter gets the application.
     """
     from i18n import t
 
@@ -820,14 +836,17 @@ def submit_application_automatically(
             job_url=job_url,
         )
 
-    apply_email = resolve_apply_email(
-        job,
-        skip_job_boards=True,
-        skip_pages=False,
-        page_timeout=5,
-        hunter_max_queries=3,
-        hunter_timeout=8,
-    )
+    if recipient is not None:
+        apply_email = recipient or None
+    else:
+        apply_email = resolve_apply_email(
+            job,
+            skip_job_boards=True,
+            skip_pages=False,
+            page_timeout=5,
+            hunter_max_queries=3,
+            hunter_timeout=8,
+        )
     if apply_email:
         _stamp_recruiter_email(
             job,

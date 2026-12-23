@@ -286,7 +286,7 @@ def test_generate_adapted_cv_strips_llm_appendix_and_uses_template():
     assert "PERIODE" in captured["system"] or "dates" in captured["system"].lower()
 
 
-def test_restore_experience_keeps_dates_and_place_but_adapted_title():
+def test_restore_experience_keeps_title_dates_and_place():
     original = parse_adapted_cv(
         """
 NOM: Jane Doe
@@ -313,7 +313,7 @@ LIEU: Paris
     )
     restored = restore_experience_dates_locations(generated, original)
     job = restored.experiences[0]
-    assert job.title == "Ingénieure backend Python"
+    assert job.title == "Développeuse Python"
     assert job.period == "2022 - 2025"
     assert job.location == "Lyon"
     assert job.company == "Acme"

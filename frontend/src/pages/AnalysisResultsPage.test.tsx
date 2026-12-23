@@ -100,7 +100,9 @@ it("keeps the generated letter when the offer is closed and opened again", async
   const fetchMock = setup();
   const answer = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url, init) =>
-    url === "/api/results/2/documents/generate"
+    url === "/api/results/2/skills"
+      ? json({ to_confirm: [], confirmed: [] })
+      : url === "/api/results/2/documents/generate"
       ? json({ cover_letter_text: "Ma lettre", adapted_cv_text: "Mon CV" })
       : answer(url, init),
   );

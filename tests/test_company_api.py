@@ -208,6 +208,9 @@ def test_application_gives_the_full_file_until_withdrawn(approved, candidate):
     assert "Docker" in full["cv_text"]
     approved("PATCH", f"/company/applications/{row['id']}", {"status": "interview"})
     assert candidate("GET", "/company-offers")["applications"][0]["status"] == "interview"
+    assert candidate("GET", "/company-applications")["applications"][0]["company"] == "Acme"
+    counts = candidate("GET", "/applications/control-center")
+    assert (counts["applied"], counts["waiting"], counts["response_rate"]) == (1, 0, 100)
     approved("DELETE", f"/company/offers/{offer['id']}", code=400)
 
     candidate("DELETE", f"/company-applications/{row['id']}")

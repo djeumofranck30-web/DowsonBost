@@ -53,67 +53,171 @@ def _setup(email: str) -> tuple[TestClient, dict, int]:
     return client, user, int(result_id)
 
 
-def test_generate_documents_uses_analysis_cv_and_saves_them(monkeypatch, sqlite_db):
+MATCH = {
+    "score_correspondance": 80,
+    "analyse_competences": {"presentes": ["Python"], "offre_technos": ["Python", "Kubernetes", "Go"]},
+}
+SCREEN = {"cover_letter_text": "Lettre relue", "adapted_cv_text": "CV relu", "to_email": "rh@acme.fr"}
+
+
+def _capture_applications(monkeypatch, **outcome) -> list[dict]:
+    """Service in place of the real sending; returns what it is asked to send."""
     import api.applying as applying
 
-    seen = {}
+    sent: list[dict] = []
+
+    def fake_submit(_cv, _job, match, _profile, **kwargs):
+        sent.append({**kwargs, "match": match})
+        return {"success": True, "method": "email", "apply_email": kwargs["recipient"], **outcome}
+
+    monkeypatch.setattr(applying, "submit_application_automatically", fake_submit)
+    return sent
+
+
+def _ready_to_send(email: str, address: str = "rh@acme.fr"):
+    from persistence import save_confirmed_skills, save_result_recruiter_email
+
+    client, user, result_id = _setup(email)
+    save_confirmed_skills(int(user["id"]), result_id, [])
+    if address:
+        save_result_recruiter_email(int(user["id"]), result_id, address, "listing")
+    return client, int(user["id"]), result_id
+
+
+def test_documents_wait_for_the_answer_about_missing_skills(monkeypatch, sqlite_db):
+    import api.applying as applying
+    from persistence import save_result_match
+
+    seen = []
 
     def fake_documents(cv_text, job, match, profile, **kwargs):
-        seen["cv_text"] = cv_text
-        seen["name"] = profile.get("full_name")
+        seen.append((cv_text, profile.get("full_name"), kwargs["confirmed_skills"], kwargs["adapted_cv_text"]))
         return "Lettre pour Acme", "CV adapté"
 
     monkeypatch.setattr(applying, "ensure_application_documents", fake_documents)
     client, user, result_id = _setup("docs@example.com")
+    save_result_match(int(user["id"]), result_id, MATCH)
+    url = f"/results/{result_id}"
 
-    res = client.post(f"/results/{result_id}/documents/generate", json={})
+    assert client.post(f"{url}/skills").json() == {"to_confirm": ["Kubernetes", "Go"], "confirmed": []}
+    assert client.post(f"{url}/documents/generate", json={}).status_code == 409
+    assert seen == []
+
+    # A skill the offer does not ask for cannot be slipped in.
+    res = client.post(f"{url}/documents/generate", json={"confirmed_skills": ["Go", "Cobol"]})
     assert res.status_code == 200, res.text
     assert res.json() == {"cover_letter_text": "Lettre pour Acme", "adapted_cv_text": "CV adapté"}
-    assert seen == {"cv_text": "CV de Jane : Python, Django", "name": "Jane Doe"}
+    assert seen == [("CV de Jane : Python, Django", "Jane Doe", ["Go"], None)]
     stored = get_analysis_result(int(user["id"]), result_id)
-    assert stored["cover_letter_text"] == "Lettre pour Acme"
+    assert (stored["cover_letter_text"], stored["confirmed_skills"]) == ("Lettre pour Acme", ["Go"])
+    assert client.post(f"{url}/skills").json()["confirmed"] == ["Go"]
+
+    # Another answer never reuses the documents written for the first one.
+    client.post(f"{url}/documents/generate", json={"confirmed_skills": []})
+    assert seen[-1][2:] == ([], None)
 
 
-def test_apply_records_the_application_when_the_mail_is_sent(monkeypatch, sqlite_db):
+def test_the_recipient_is_shown_with_its_origin_before_sending(monkeypatch, sqlite_db):
     import api.applying as applying
 
-    monkeypatch.setattr(
-        applying,
-        "submit_application_automatically",
-        lambda *a, **k: {
-            "success": True,
-            "method": "email",
-            "message": "Candidature envoyée à jobs@acme.fr",
-            "apply_email": "jobs@acme.fr",
-            "cover_letter": "Lettre",
-            "adapted_cv": "CV",
-        },
-    )
-    client, user, result_id = _setup("apply@example.com")
+    sent = _capture_applications(monkeypatch)
+    client, user_id, result_id = _ready_to_send("recipient@example.com", address="")
+    monkeypatch.setattr(applying, "find_apply_email", lambda *a, **k: ("contact@acme.fr", "page"))
+    assert client.post(f"/results/{result_id}/recipient").json() == {
+        "email": "contact@acme.fr", "source": "page", "same_company": "",
+    }
+    assert sent == []
+    assert client.post(f"/results/{result_id}/apply", json=SCREEN).status_code == 409  # not the address shown
+    assert sent == []
+    body = {**SCREEN, "to_email": "contact@acme.fr"}
+    assert client.post(f"/results/{result_id}/apply", json=body).status_code == 200
+    assert sent[0]["recipient"] == "contact@acme.fr"
 
-    res = client.post(f"/results/{result_id}/apply", json={})
+
+def test_what_was_reread_is_sent_once_and_the_notes_stay(monkeypatch, sqlite_db):
+    sent = _capture_applications(monkeypatch)
+    client, user_id, result_id = _ready_to_send("apply@example.com")
+    client.patch(f"/applications/{result_id}", json={"status": "saved", "notes": "Vu au salon"})
+
+    res = client.post(f"/results/{result_id}/apply", json=SCREEN)
     assert res.status_code == 200, res.text
-    assert res.json()["success"] is True
-    assert res.json()["apply_email"] == "jobs@acme.fr"
-    stored = get_analysis_result(int(user["id"]), result_id)
-    assert stored["application_status"] == "applied"
-    assert stored["job"].get("recruiter_email") == "jobs@acme.fr"
+    assert (sent[0]["cover_letter_text"], sent[0]["adapted_cv_text"]) == ("Lettre relue", "CV relu")
+    stored = get_analysis_result(user_id, result_id)
+    assert (stored["application_status"], stored["application_method"]) == ("applied", "auto_email")
+    assert stored["cover_letter_text"] == "Lettre relue"
+    assert stored["notes"].startswith("Vu au salon\nCandidature envoyée à rh@acme.fr le ")
+
+    # Neither another click nor a status put back to "new" sends it again.
+    assert client.post(f"/results/{result_id}/apply", json=SCREEN).status_code == 409
+    client.patch(f"/applications/{result_id}", json={"status": "new", "notes": ""})
+    client.post("/applications", json={"result_id": result_id, "status": "applied"})
+    client.patch(f"/applications/{result_id}", json={"status": "new", "notes": ""})
+    assert client.post(f"/results/{result_id}/apply", json=SCREEN).status_code == 409
+    assert client.post(f"/results/{result_id}/recipient").status_code == 409
+    assert len(sent) == 1
 
 
-def test_failed_send_does_not_record_an_application(monkeypatch, sqlite_db):
+def test_two_requests_at_once_send_one_application(sqlite_db):
+    from persistence import claim_application_sending, release_application_sending
+
+    _, user_id, result_id = _ready_to_send("twice@example.com")
+    assert claim_application_sending(user_id, result_id)
+    assert not claim_application_sending(user_id, result_id)
+    release_application_sending(user_id, result_id)
+    assert claim_application_sending(user_id, result_id)
+
+
+def test_nothing_is_sent_without_documents_reread_and_skills_confirmed(monkeypatch, sqlite_db):
+    from persistence import save_result_recruiter_email
+
+    sent = _capture_applications(monkeypatch)
+    client, user, result_id = _setup("old@example.com")
+    save_result_recruiter_email(int(user["id"]), result_id, "rh@acme.fr", "listing")
+    assert client.post(f"/results/{result_id}/apply", json={"to_email": "rh@acme.fr"}).status_code == 400
+    # Documents written before the candidate was asked about the missing skills.
+    assert client.post(f"/results/{result_id}/apply", json=SCREEN).status_code == 409
+    assert sent == []
+
+
+def test_a_prepared_file_becomes_a_manual_application_once_sent(monkeypatch, sqlite_db):
+    _capture_applications(monkeypatch, method="prepared")
+    client, user_id, result_id = _ready_to_send("prepared@example.com", address="")
+    assert client.post(f"/results/{result_id}/apply", json={**SCREEN, "to_email": ""}).status_code == 200
+    stored = get_analysis_result(user_id, result_id)
+    assert (stored["application_status"], stored["application_method"]) == ("saved", "auto_prepared")
+    client.patch(f"/applications/{result_id}", json={"status": "applied", "notes": ""})
+    assert get_analysis_result(user_id, result_id)["application_method"] == "manual"
+
+
+def test_the_pdf_does_not_print_an_unconfirmed_skill_in_its_title(monkeypatch, sqlite_db):
     import api.applying as applying
+    from persistence import save_result_match
 
+    printed = []
     monkeypatch.setattr(
-        applying,
-        "submit_application_automatically",
-        lambda *a, **k: {"success": False, "method": "email_not_configured", "message": "E-mail non configuré"},
+        applying, "application_document", lambda *a, **k: printed.append(k["match"]) or ("cv.pdf", b"%PDF", "application/pdf")
     )
-    client, user, result_id = _setup("fail@example.com")
+    client, user, result_id = _setup("pdf@example.com")
+    save_result_match(int(user["id"]), result_id, {**MATCH, "titre_cv_recommande": "Dev Kubernetes"})
+    assert client.post(f"/results/{result_id}/documents/pdf", json={"kind": "cv", "text": "CV"}).status_code == 200
+    assert printed[0]["titre_cv_recommande"] == "Dev"
 
-    res = client.post(f"/results/{result_id}/apply", json={})
-    assert res.status_code == 200
-    assert res.json()["success"] is False
-    assert get_analysis_result(int(user["id"]), result_id)["application_status"] == "new"
+
+def test_marking_an_offer_as_applied_keeps_its_notes(sqlite_db):
+    client, user, result_id = _setup("keep@example.com")
+    client.patch(f"/applications/{result_id}", json={"status": "new", "notes": "Contact : Léa"})
+    client.post("/applications", json={"result_id": result_id, "channel": "manual", "status": "applied"})
+    assert get_analysis_result(int(user["id"]), result_id)["notes"] == "Contact : Léa"
+
+
+def test_failed_send_can_be_tried_again(monkeypatch, sqlite_db):
+    sent = _capture_applications(monkeypatch, success=False, method="email_failed", message="boîte pleine")
+    client, user_id, result_id = _ready_to_send("fail@example.com")
+    for _ in range(2):
+        res = client.post(f"/results/{result_id}/apply", json=SCREEN)
+        assert (res.status_code, res.json()["success"]) == (200, False)
+    assert len(sent) == 2
+    assert get_analysis_result(user_id, result_id)["application_status"] == "new"
 
 
 def test_other_users_offer_is_not_found(monkeypatch, sqlite_db):

@@ -17,17 +17,27 @@ from api.deps import current_candidate
 from api.serializers import public_user
 from freelance_platforms import is_freelance_mode
 from cv_layout import application_document
-from document_generation import generate_followup_message, generate_freelance_proposal
+from document_generation import (
+    generate_followup_message,
+    generate_freelance_proposal,
+    honest_match,
+    skills_to_confirm,
+)
 from email_service import email_configured, send_application_email
 from i18n import t
 from observability import get_logger
 from persistence import (
+    already_applied_to_company,
+    already_applied_to_offer,
     applications_needing_followup,
+    claim_application_sending,
     get_active_cv_document,
     get_analysis_apply_context,
     get_analysis_result,
     record_application,
     record_followup,
+    release_application_sending,
+    save_confirmed_skills,
     save_generated_documents,
     save_interview_prep,
     save_result_recruiter_email,
@@ -36,6 +46,7 @@ from services.application import (
     auto_apply_readiness,
     ensure_application_documents,
     extract_apply_email,
+    find_apply_email,
     stored_recruiter_email,
     submit_application_automatically,
 )
@@ -48,18 +59,42 @@ router = APIRouter(tags=["applying"])
 logger = get_logger(__name__)
 
 
+# Statuses that say the recruiter already has this application.
+_SENT_STATUSES = ("applied", "interview", "offer", "rejected")
+
+
 class DocumentsRequest(BaseModel):
-    cover_letter_text: str | None = None
-    adapted_cv_text: str | None = None
+    # Skills missing from the CV that the candidate says are real. None: not asked.
+    confirmed_skills: list[str] | None = Field(default=None, max_length=100)
     regenerate: bool = False
 
 
+class ApplyRequest(BaseModel):
+    """What the candidate has on screen when confirming: nothing else is sent."""
+
+    cover_letter_text: str = Field(default="", max_length=30_000)
+    adapted_cv_text: str = Field(default="", max_length=30_000)
+    to_email: str = Field(default="", max_length=320)
+
+
 def _with_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
-    """Letter and CV follow the full ATS report; write it now if nobody opened the offer."""
+    """Full ATS report; without it nobody knows which skills are missing from the CV."""
     try:
         return ensure_match_details(user_id, result)
-    except MatchDetailsUnavailable:
-        return result  # the documents can still be written from the scores
+    except MatchDetailsUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)
+        ) from exc
+
+
+def _refuse_second_sending(user_id: int, result: dict[str, Any]) -> None:
+    job = dict(result.get("job") or {})
+    if (
+        result.get("application_method") == "auto_email"
+        or result.get("application_status") in _SENT_STATUSES
+        or already_applied_to_offer(user_id, job, exclude_result_id=int(result["result_id"]))
+    ):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.already_applied"))
 
 
 def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, dict[str, Any]]:
@@ -90,20 +125,43 @@ def read_apply_readiness(user: dict[str, Any] = Depends(current_candidate)) -> d
     return auto_apply_readiness()
 
 
+@router.post("/results/{result_id}/skills")
+def read_skills_to_confirm(
+    result_id: int, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, list[str]]:
+    """Skills of the offer that the CV does not show, and those already confirmed."""
+    result, cv_text, profile = _load(user, result_id)
+    result = _with_details(int(user["id"]), result)
+    unknown = skills_to_confirm(cv_text, dict(result.get("match") or {}), profile)
+    confirmed = result.get("confirmed_skills") or []
+    return {"to_confirm": unknown, "confirmed": [skill for skill in unknown if skill in confirmed]}
+
+
 @router.post("/results/{result_id}/documents/generate")
 def generate_documents(
     result_id: int,
     body: DocumentsRequest,
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, str]:
-    """Cover letter (or freelance proposal) and adapted CV for one offer, saved on the offer."""
+    """Cover letter (or freelance proposal) and adapted CV for one offer, saved on the offer.
+
+    They only contain the skills of the CV used for the analysis, of the profile, and
+    those the candidate confirmed.
+    """
+    user_id = int(user["id"])
     result, cv_text, profile = _load(user, result_id)
-    letter = None if body.regenerate else (body.cover_letter_text or result.get("cover_letter_text"))
-    adapted = None if body.regenerate else (body.adapted_cv_text or result.get("adapted_cv_text"))
-    if not letter or not adapted:
-        result = _with_details(int(user["id"]), result)
+    result = _with_details(user_id, result)
     job = dict(result.get("job") or {})
     match = dict(result.get("match") or {})
+    unknown = skills_to_confirm(cv_text, match, profile)
+    known_answer = result.get("confirmed_skills")
+    answer = known_answer if body.confirmed_skills is None else body.confirmed_skills
+    if answer is None and unknown:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.skills_not_confirmed"))
+    confirmed = [skill for skill in unknown if skill in (answer or [])]
+    keep = not body.regenerate and known_answer == confirmed
+    letter = result.get("cover_letter_text") if keep else None
+    adapted = result.get("adapted_cv_text") if keep else None
     try:
         if is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission":
             letter = letter or generate_freelance_proposal(cv_text, job, profile)
@@ -115,11 +173,13 @@ def generate_documents(
             llm_call=call_llm,
             cover_letter_text=letter,
             adapted_cv_text=adapted,
+            confirmed_skills=confirmed,
         )
     except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
         logger.warning("Document generation failed for result %s: %s", result_id, exc)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)) from exc
-    save_generated_documents(int(user["id"]), int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
+    save_generated_documents(user_id, int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
+    save_confirmed_skills(user_id, int(result_id), confirmed)
     return {"cover_letter_text": letter, "adapted_cv_text": adapted}
 
 
@@ -153,6 +213,17 @@ def prepare_interview(
     return prep
 
 
+def _printed_match(result: dict[str, Any], cv_text: str, profile: dict[str, Any]) -> dict[str, Any]:
+    """The PDFs print the advised title: not when it holds a skill the candidate does not have."""
+    return honest_match(
+        cv_text,
+        dict(result.get("job") or {}),
+        dict(result.get("match") or {}),
+        profile,
+        result.get("confirmed_skills") or [],
+    )
+
+
 class DocumentPdfRequest(BaseModel):
     kind: Literal["letter", "cv"]
     # The text on screen, saved or not.
@@ -171,7 +242,7 @@ def download_document(
         body.kind,
         body.text,
         job=dict(result.get("job") or {}),
-        match=dict(result.get("match") or {}),
+        match=_printed_match(result, cv_text, profile),
         user_profile=profile,
         original_cv=cv_text,
     )
@@ -180,60 +251,72 @@ def download_document(
     )
 
 
+@router.post("/results/{result_id}/recipient")
+def read_recipient(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    """Who would get the application, to show before anything is sent."""
+    user_id = int(user["id"])
+    result, _, _ = _load(user, result_id)
+    _refuse_second_sending(user_id, result)
+    job = dict(result.get("job") or {})
+    email, source = find_apply_email(
+        job, skip_job_boards=True, page_timeout=5, hunter_max_queries=3, hunter_timeout=8
+    )
+    email = stored_recruiter_email({"recruiter_email": email or ""}) or ""
+    if email:
+        save_result_recruiter_email(user_id, int(result_id), email, source)
+    same_company = already_applied_to_company(
+        user_id, str(job.get("company") or ""), exclude_result_id=int(result_id)
+    )
+    return {
+        "email": email,
+        "source": source if email else "",
+        "same_company": str((same_company or {}).get("job", {}).get("title") or ""),
+    }
+
+
 @router.post("/results/{result_id}/apply")
 def apply_automatically(
     result_id: int,
-    body: DocumentsRequest,
+    body: ApplyRequest,
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
-    """Send the application by e-mail to the recruiter, then record it."""
+    """Send the documents the candidate reread to the address they saw, then record it."""
     user_id = int(user["id"])
     result, cv_text, profile = _load(user, result_id)
-    letter = body.cover_letter_text or result.get("cover_letter_text")
-    adapted = body.adapted_cv_text or result.get("adapted_cv_text")
+    _refuse_second_sending(user_id, result)
+    letter, adapted = body.cover_letter_text.strip(), body.adapted_cv_text.strip()
     if not letter or not adapted:
-        result = _with_details(user_id, result)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.documents_missing"))
+    if result.get("confirmed_skills") is None:
+        # Written before the candidate was asked: they may hold skills nobody confirmed.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.skills_not_confirmed"))
     job = dict(result.get("job") or {})
-    match = dict(result.get("match") or {})
+    recipient = stored_recruiter_email(job) or ""
+    if body.to_email.strip().lower() != recipient:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.recipient_changed"))
+    if not claim_application_sending(user_id, int(result_id)):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.already_applied"))
     try:
-        if not letter and (is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission"):
-            letter = generate_freelance_proposal(cv_text, job, profile)
         outcome = dict(
             submit_application_automatically(
                 cv_text,
                 job,
-                match,
+                _printed_match(result, cv_text, profile),
                 profile,
                 llm_call=call_llm,
                 cover_letter_text=letter,
                 adapted_cv_text=adapted,
+                recipient=recipient,
                 locale=str(user.get("preferred_language") or "fr"),
             )
         )
+        if outcome.get("success"):
+            _record_sending(user_id, result, outcome, letter, adapted)
     except Exception as exc:  # noqa: BLE001 — keep the error readable in the interface
         logger.warning("Automatic application failed for result %s: %s", result_id, exc)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=exc)) from exc
-
-    found_email = stored_recruiter_email({"recruiter_email": outcome.get("apply_email") or ""}) or ""
-    if found_email:
-        save_result_recruiter_email(
-            user_id, int(result_id), found_email, str(job.get("recruiter_email_source") or "hunter")
-        )
-    if outcome.get("success"):
-        method = str(outcome.get("method") or "email")
-        save_generated_documents(
-            user_id,
-            int(result_id),
-            cover_letter_text=str(outcome.get("cover_letter") or ""),
-            adapted_cv_text=str(outcome.get("adapted_cv") or ""),
-        )
-        record_application(
-            user_id,
-            int(result_id),
-            "auto_prepared" if method == "prepared" else "auto_email",
-            status="saved" if method == "prepared" else "applied",
-            notes=str(outcome.get("message") or ""),
-        )
+    finally:
+        release_application_sending(user_id, int(result_id))
     return {
         "success": bool(outcome.get("success")),
         "method": outcome.get("method") or "",
@@ -243,6 +326,24 @@ def apply_automatically(
         "email_subject": outcome.get("email_subject") or "",
         "user_notified": bool(outcome.get("user_notified")),
     }
+
+
+def _record_sending(
+    user_id: int, result: dict[str, Any], outcome: dict[str, Any], letter: str, adapted: str
+) -> None:
+    result_id = int(result["result_id"])
+    # Recorded first: whatever fails afterwards, this offer is known as sent.
+    if outcome.get("method") == "prepared":
+        record_application(user_id, result_id, "auto_prepared", status="saved")
+    else:
+        line = t(
+            "api.application_note",
+            date=f"{datetime.now(timezone.utc):%d/%m/%Y}",
+            email=str(outcome.get("apply_email") or ""),
+        )
+        notes = f"{result.get('notes') or ''}\n{line}".strip()
+        record_application(user_id, result_id, "auto_email", status="applied", notes=notes)
+    save_generated_documents(user_id, result_id, cover_letter_text=letter, adapted_cv_text=adapted)
 
 
 class FollowupRequest(BaseModel):

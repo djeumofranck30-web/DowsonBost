@@ -255,6 +255,11 @@ def apply_to_company_offer(
     return {"ok": True}
 
 
+@router.get("/company-applications")
+def read_my_company_applications(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"applications": company_offers.applications_of_candidate(int(user["id"]))}
+
+
 @router.delete("/company-applications/{application_id}")
 def withdraw_company_application(
     application_id: int, user: dict[str, Any] = Depends(current_candidate)

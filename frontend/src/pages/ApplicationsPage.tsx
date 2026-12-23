@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { get, patch } from "../api/client";
+import type { MyApplication } from "../api/company";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
+import { CompanyApplications } from "../components/CompanyApplications";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
@@ -69,7 +71,8 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
             entry.job.location,
             entry.status_updated_at ? formatDate(entry.status_updated_at, false) : "",
             t("score {score}", { score: entry.score }),
-            entry.channel === "automatic" ? t("envoyée par DowsonBost") : "",
+            entry.application_method === "auto_email" ? t("envoyée par DowsonBost") : "",
+            entry.application_method === "auto_prepared" ? t("dossier prêt, à envoyer vous-même") : "",
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -112,6 +115,10 @@ export function ApplicationsPage() {
   const followups = useQuery({
     queryKey: ["applications", "followups"],
     queryFn: () => get<{ applications: ApplicationEntry[] }>("/applications/followups").then((r) => r.applications),
+  });
+  const company = useQuery({
+    queryKey: ["company-applications"],
+    queryFn: () => get<{ applications: MyApplication[] }>("/company-applications").then((r) => r.applications),
   });
   const statuses = useFormOptions().data?.application_statuses ?? [];
   const [statusFilter, setStatusFilter] = useState("all");
@@ -193,6 +200,8 @@ export function ApplicationsPage() {
           ))}
         </div>
       </Card>
+      <Alert>{company.error instanceof Error ? company.error.message : ""}</Alert>
+      <CompanyApplications applications={company.data ?? []} />
     </div>
   );
 }

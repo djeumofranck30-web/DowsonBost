@@ -167,7 +167,7 @@ Regles CV France 2026 (ATS + recruteur) :
 - Titre du CV = intitule exact du poste vise.
 - En-tete : nom, titre, ville (pas d'adresse complete), telephone, e-mail, LinkedIn si present.
 - Experiences en anti-chronologique, puces orientees resultats chiffres SI le CV original les contient (ne pas inventer).
-- Competences : 5 a 12 mots-cles uniques, termes EXACTS de l'offre seulement s'ils correspondent au parcours.
+- Competences : 5 a 12 mots-cles uniques, termes EXACTS de l'offre seulement si le candidat les possede.
 - Langues : niveau CECRL (A2/B1/B2/C1) si connu dans le CV.
 - UNE seule page A4 obligatoire : densite maximale, puces courtes (une ligne), pas de remplissage.
 - Verbes d'action en debut de puce. Aucune section « modifications ».
@@ -1769,15 +1769,13 @@ def enrich_structured_cv(
 
 
 def serialize_locked_experiences(experiences: list[ExperienceEntry]) -> str:
-    """Prompt block: dates and workplaces stay frozen; titles and missions may be adapted."""
+    """Prompt block: only the wording of the missions may be adapted."""
     lines = [
         "=== EXPÉRIENCES ET MISSIONS DU CV ANALYSÉ ===",
         "Source : le CV sur lequel l'analyse a été lancée.",
-        "Tu PEUX adapter le TITRE du poste (POSTE) pour coller à l'offre.",
-        "Tu NE DOIS PAS changer l'entreprise, les DATES (PERIODE) ni le LIEU.",
+        "Tu NE DOIS PAS changer le TITRE du poste (POSTE), l'entreprise, les DATES (PERIODE) ni le LIEU.",
         "Missions : reformule TOUTES les missions ci-dessous (vocabulaire de l'offre).",
-        "Ne les supprime pas. Tu PEUX en ajouter si l'offre l'exige et que c'est cohérent",
-        "avec le travail réellement fait (pas de fausse mission autour d'une techno absente).",
+        "Ne les supprime pas et n'en ajoute aucune.",
         "Une seule puce par mission : reformule, ne duplique pas l'originale à côté.",
     ]
     if not experiences:
@@ -1791,7 +1789,7 @@ def serialize_locked_experiences(experiences: list[ExperienceEntry]) -> str:
         lines.append(
             f"  {index}. Entreprise={job.company or '—'} | "
             f"Dates={job.period or '—'} | Lieu={job.location or '—'} | "
-            f"Titre actuel={job.title or '—'} (titre adaptable)"
+            f"Titre actuel={job.title or '—'}"
         )
         if job.bullets:
             lines.append("     Missions d'origine (à reformuler, pas à oublier) :")
@@ -1973,7 +1971,7 @@ def restore_experience_dates_locations(
     generated: StructuredCV,
     original: StructuredCV,
 ) -> StructuredCV:
-    """Keep original dates, workplaces and duties; leave adapted job titles untouched.
+    """Keep original job titles, dates, workplaces and duties.
 
     Reformulated missions from the model stay first. Original missions that were
     dropped are appended. Unmatched original jobs are kept at the end.
@@ -1998,6 +1996,7 @@ def restore_experience_dates_locations(
         updated.append(
             replace(
                 job,
+                title=source.title or job.title,
                 period=source.period or job.period,
                 location=source.location or job.location,
                 company=source.company or job.company,

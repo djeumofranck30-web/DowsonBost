@@ -192,6 +192,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .apply-panel { border-top: 1px solid var(--border); padding-top: .8rem; }
 .confirm { background: #fff8ec; border: 1px solid #f3d9a4; border-radius: 8px; padding: .8rem 1rem; }
 .confirm p { margin: 0 0 .6rem; }
+.skill-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .4rem 1rem; margin-bottom: .8rem; }
 
 /* Search area: one block per country. */
 .country-area { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem 1rem; margin: 0; min-width: 0; }
