@@ -1,4 +1,7 @@
-"""E-mail to the administrators: failed analyses, exhausted AI quota and failed backups, grouped."""
+"""Tell the administrators about failed analyses, exhausted AI quota, failed backups and lost e-mails.
+
+One grouped e-mail. When it cannot leave either, a notification goes to ALERT_PUSH_URL (ntfy).
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,9 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from config import get_admin_accounts, get_app_base_url
+import requests
+
+from config import get_admin_accounts, get_app_base_url, get_secret
 from email_service import email_configured, send_alert_email
 from database import adapt_sql, connect
 from observability import get_logger
@@ -23,9 +28,11 @@ from services.admin_events import (
 
 logger = get_logger(__name__)
 
-INCIDENT_KINDS = ("analysis.failed", "llm.quota", "backup.failed")
+INCIDENT_KINDS = ("analysis.failed", "llm.quota", "backup.failed", "email.failed")
 # At most one e-mail per period, whatever the number of incidents.
 MIN_HOURS_BETWEEN_EMAILS = 6
+# Sooner after a lost e-mail: this one also tells whether the service works again.
+MIN_HOURS_AFTER_LOST_EMAIL = 1
 # Older incidents are not announced (first start on an existing database).
 MAX_AGE_HOURS = 24
 # A backup is made every day (deploy/backup.sh).
@@ -64,6 +71,56 @@ def record_backup_incident() -> bool:
     return True
 
 
+def record_email_failure(detail: str) -> None:
+    """At most one incident per hour, until an e-mail to the administrators goes through."""
+    try:
+        with connect() as conn:
+            known = conn.execute(
+                adapt_sql(
+                    "SELECT 1 FROM admin_events WHERE kind = 'email.failed' AND notified_at IS NULL"
+                    " AND created_at > ? LIMIT 1"
+                ),
+                (_hours_ago(1),),
+            ).fetchone()
+    except Exception:  # noqa: BLE001 — the caller only wants to know that its e-mail did not leave
+        logger.warning("Could not read the e-mail incidents", exc_info=True)
+        return
+    if known:
+        return
+    record_admin_event(
+        "email.failed",
+        message="Si cela dure, personne ne peut confirmer son inscription ni retrouver son mot de passe."
+        f" Vérifiez les réglages e-mail du serveur. Réponse du service : {detail}",
+        severity=SEVERITY_ERROR,
+        source="email",
+    )
+
+
+def _push_outage() -> None:
+    """Notification outside e-mail, once per ``MIN_HOURS_BETWEEN_EMAILS``. It names nobody."""
+    url = get_secret("ALERT_PUSH_URL", "").strip()
+    if not url:
+        return
+    with connect() as conn:
+        known = conn.execute(
+            adapt_sql("SELECT 1 FROM admin_events WHERE kind = 'email.outage' AND created_at > ? LIMIT 1"),
+            (_hours_ago(MIN_HOURS_BETWEEN_EMAILS),),
+        ).fetchone()
+    if known:
+        return
+    text = (
+        "DowsonBost : les e-mails ne partent plus. Les nouveaux inscrits ne peuvent pas confirmer leur adresse."
+        f" Détail : {get_app_base_url()}/dashboard"
+    )
+    try:
+        requests.post(url, data=text.encode(), timeout=10).raise_for_status()
+    except requests.RequestException as exc:
+        # The address is a secret: it stays out of the logs.
+        logger.error("Outage notification not sent: %s", type(exc).__name__)
+        return
+    record_admin_event("email.outage", message="Notification envoyée hors e-mail.", source="email")
+
+
 def _incident_html(events: list[dict[str, str]]) -> str:
     """One line per kind of incident, with its count and its latest message."""
     counts = Counter(event["title"] for event in events)
@@ -78,7 +135,7 @@ def _incident_html(events: list[dict[str, str]]) -> str:
     <p>DowsonBost a rencontré des problèmes récemment :</p>
     <ul>{rows}</ul>
     <p><a href="{html.escape(get_app_base_url())}/dashboard">Ouvrir l'espace administrateur</a></p>
-    <p>Vous recevez au plus un e-mail toutes les {MIN_HOURS_BETWEEN_EMAILS} heures.</p>
+    <p>Cet e-mail est groupé : vous n'en recevez pas un par problème.</p>
     </body></html>
     """
 
@@ -92,12 +149,16 @@ def run_due_incident_alerts() -> str:
     events = unnotified_admin_events(INCIDENT_KINDS, since=_hours_ago(MAX_AGE_HOURS))
     if not events:
         return "nothing"
-    if last_admin_notification_at() > _hours_ago(MIN_HOURS_BETWEEN_EMAILS):
+    lost_email = any(event["kind"] == "email.failed" for event in events)
+    wait = MIN_HOURS_AFTER_LOST_EMAIL if lost_email else MIN_HOURS_BETWEEN_EMAILS
+    if last_admin_notification_at() > _hours_ago(wait):
         return "waiting"
 
     failures = sum(event["kind"] == "analysis.failed" for event in events)
     if any(event["kind"] == "backup.failed" for event in events):
         subject = "[DowsonBost] Sauvegarde de la base en échec"
+    elif lost_email:
+        subject = "[DowsonBost] Un e-mail n'est pas parti"
     elif failures:
         subject = f"[DowsonBost] {failures} analyse(s) en échec"
     else:
@@ -110,6 +171,7 @@ def run_due_incident_alerts() -> str:
         if not sent:
             logger.error("Incident e-mail not sent: %s", message)
     if not delivered:
+        _push_outage()
         return "failed"
     mark_admin_events_notified([int(event["id"]) for event in events])
     return "sent"
