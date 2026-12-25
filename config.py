@@ -83,6 +83,11 @@ class InsecureJwtSecretError(RuntimeError):
     """JWT_SECRET is set to a known default or is too short to be safe."""
 
 
+def jwt_secret_is_permanent() -> bool:
+    """False when the key is drawn again at each start (``JWT_SECRET`` missing)."""
+    return bool(get_secret("JWT_SECRET", "") or get_secret("SECRET_KEY", ""))
+
+
 def get_jwt_secret() -> str:
     """Return the HMAC key used to sign API tokens.
 

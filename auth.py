@@ -24,6 +24,7 @@ from constants import (
 )
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation, lock_schema_changes
 from i18n import normalize_locale, t
+from services.two_factor import TwoFactorError, check_code, is_enabled, user_account
 from france_geo import (
     parse_admin_regions,
     parse_selected_cities,
@@ -108,6 +109,8 @@ _USER_COLUMNS = [
     ("account_type", "TEXT NOT NULL DEFAULT 'candidate'", "TEXT NOT NULL DEFAULT 'candidate'"),
     # Companies only find the candidates who said yes.
     ("visible_to_companies", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    # Google account linked to a candidate ("" without one).
+    ("google_sub", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -224,6 +227,7 @@ def _migrate_users(conn: Any) -> None:
         else:
             conn.execute(f"ALTER TABLE users ADD COLUMN {column} {typedef}")
 
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub) WHERE google_sub <> ''")
     _migrate_legacy_geo_to_multi(conn)
     _migrate_legacy_cities(conn)
 
@@ -738,7 +742,14 @@ def _hash_password(password: str) -> str:
 
 
 def _verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+    # Accounts opened with Google have no password.
+    return bool(password_hash) and bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+
+
+def user_password_matches(user_id: int, password: str) -> bool:
+    with _connect() as conn:
+        row = conn.execute(adapt_sql("SELECT password_hash FROM users WHERE id = ?"), (user_id,)).fetchone()
+    return bool(row) and _verify_password(password.strip(), row["password_hash"])
 
 
 def _validate_password(password: str) -> tuple[bool, str]:
@@ -833,6 +844,14 @@ _USER_SELECT_SQL = """
     is_admin, last_login_at, work_mode, salary_min, skills_text,
     diplomas_text, experiences_text, daily_rate, portfolio_url,
     account_type, visible_to_companies
+"""
+
+# How the person signs in: for one account at a time, not for lists of candidates.
+_ACCOUNT_SELECT_SQL = f"""
+    {_USER_SELECT_SQL},
+    CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
+    CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
+    (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor
 """
 
 
@@ -966,6 +985,9 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "portfolio_url": _row_text(row, "portfolio_url"),
         "account_type": _row_text(row, "account_type") or "candidate",
         "visible_to_companies": _row_flag(row, "visible_to_companies"),
+        "has_password": _row_flag(row, "has_password"),
+        "google_linked": _row_flag(row, "google_linked"),
+        "two_factor": _row_flag(row, "two_factor"),
     }
     if include_created:
         user["created_at"] = row["created_at"]
@@ -979,7 +1001,7 @@ def get_user_by_id(user_id: int) -> dict | None:
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {_USER_SELECT_SQL}
+                SELECT {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE id = ?
                 """
             ),
@@ -1000,7 +1022,7 @@ def get_user_by_email(email: str) -> dict | None:
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {_USER_SELECT_SQL}
+                SELECT {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE LOWER(email) = LOWER(?)
                 """
             ),
@@ -1110,8 +1132,12 @@ def register_user(
     preferred_language: str = "fr",
     phone: str = "",
     skills_text: str = "",
+    google_sub: str = "",
 ) -> tuple[bool, str]:
-    """Register a new user. Returns (success, message)."""
+    """Register a new user. Returns (success, message).
+
+    With ``google_sub``, Google has proven the address and no password is needed.
+    """
     full_name = preserve_person_name(full_name)
     email = email.strip().lower()
     password = password.strip()
@@ -1168,9 +1194,10 @@ def register_user(
     if not EMAIL_PATTERN.match(email):
         return False, t("auth.email.invalid")
 
-    valid_pw, pw_msg = _validate_password(password)
-    if not valid_pw:
-        return False, pw_msg
+    if not google_sub:
+        valid_pw, pw_msg = _validate_password(password)
+        if not valid_pw:
+            return False, pw_msg
 
     valid_profile, profile_msg = _validate_profile_fields(
         home_city,
@@ -1194,7 +1221,7 @@ def register_user(
     from email_service import email_configured
 
     # Without an e-mail service no code can be sent: the account opens directly.
-    confirm_needed = email_configured()
+    confirm_needed = email_configured() and not google_sub
     init_db()
     try:
         with _connect() as conn:
@@ -1219,15 +1246,15 @@ def register_user(
                         country, admin_regions, selected_departments, selected_cities, all_cities,
                         selected_countries, geo_by_country,
                         target_job_title, job_max_age_days, preferred_language, phone,
-                        skills_text, email_verified
+                        skills_text, email_verified, google_sub
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 (
                     full_name,
                     email,
-                    _hash_password(password),
+                    "" if google_sub else _hash_password(password),
                     datetime.now(timezone.utc).isoformat(),
                     home_city,
                     postal_code.strip(),
@@ -1253,6 +1280,7 @@ def register_user(
                     phone_clean,
                     " ".join(skills_text.split()),
                     0 if confirm_needed else 1,
+                    google_sub,
                 ),
             )
     except Exception as exc:  # noqa: BLE001
@@ -1271,11 +1299,37 @@ def register_user(
     return True, t("auth.register.success", locale=language)
 
 
-def authenticate_user(email: str, password: str, code: str = "") -> tuple[bool, str, dict | None]:
+def _login_failed(email: str, reason: str) -> None:
+    try:
+        from services.admin_events import record_user_login_failed
+
+        record_user_login_failed(email=email, reason=reason)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def require_code(account: str, otp: str, email: str) -> bool:
+    """Second step of a login, after the password. False when the account does not use it."""
+    if not is_enabled(account):
+        return False
+    if not otp.strip():
+        raise TwoFactorError("two_factor.code_needed", status=428)
+    try:
+        check_code(account, otp)
+    except TwoFactorError:
+        _login_failed(email, "Code de double authentification refusé")
+        raise
+    return True
+
+
+def authenticate_user(
+    email: str, password: str, code: str = "", otp: str = ""
+) -> tuple[bool, str, dict | None]:
     """Authenticate user. Returns (success, message, user_dict).
 
     A new account must also give the ``code`` e-mailed to it, otherwise
     ``EmailNotConfirmed`` is raised (and the code sent when it is missing).
+    With two-factor authentication, ``TwoFactorError`` is raised unless ``otp`` is right.
     """
     email = email.strip().lower()
     password = password.strip()
@@ -1289,7 +1343,7 @@ def authenticate_user(email: str, password: str, code: str = "") -> tuple[bool, 
             adapt_sql(
                 f"""
                 SELECT password_hash, email_verified, confirm_code_hash, confirm_expires_at,
-                    confirm_sent_at, confirm_attempts, {_USER_SELECT_SQL}
+                    confirm_sent_at, confirm_attempts, {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE LOWER(email) = LOWER(?)
                 """
             ),
@@ -1297,29 +1351,27 @@ def authenticate_user(email: str, password: str, code: str = "") -> tuple[bool, 
         ).fetchone()
 
     if not row:
-        try:
-            from services.admin_events import record_user_login_failed
-
-            record_user_login_failed(email=email, reason="E-mail inconnu")
-        except Exception:  # noqa: BLE001
-            pass
+        _login_failed(email, "E-mail inconnu")
         return False, t("auth.login.unknown_email"), None
     if not _verify_password(password, row["password_hash"]):
-        try:
-            from services.admin_events import record_user_login_failed
-
-            record_user_login_failed(email=email, reason="Mot de passe incorrect")
-        except Exception:  # noqa: BLE001
-            pass
-        return False, t("auth.login.invalid"), None
+        _login_failed(email, "Mot de passe incorrect")
+        return False, t("auth.login.invalid" if row["password_hash"] else "auth.google.no_password"), None
 
     if not int(row["email_verified"]):
         with _connect() as conn:
             problem = _confirm_email(conn, row, code, str(row["preferred_language"] or "fr"))
         if problem:
             raise EmailNotConfirmed(problem)
+    if _row_flag(row, "two_factor"):
+        require_code(user_account(row["id"]), otp, email)
+    return True, t("auth.login.success"), open_session(int(row["id"]))
 
-    user = _row_to_user(row, include_created=True)
+
+def open_session(user_id: int) -> dict:
+    """Note the login of a person who has proven who they are, and return their profile."""
+    user = get_user_by_id(user_id)
+    if not user:
+        raise LookupError(f"user {user_id} not found")
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     with _connect() as conn:
         conn.execute(
@@ -1334,12 +1386,30 @@ def authenticate_user(email: str, password: str, code: str = "") -> tuple[bool, 
 
         record_user_login(
             user_id=int(user["id"]),
-            email=str(user.get("email") or email),
+            email=str(user.get("email") or ""),
             full_name=str(user.get("full_name") or ""),
         )
     except Exception:  # noqa: BLE001
         pass
-    return True, t("auth.login.success"), user
+    return user
+
+
+def find_google_account(google_sub: str, email: str) -> dict | None:
+    """Account linked to this Google account, otherwise the one holding this proven address."""
+    init_db()
+    with _connect() as conn:
+        for condition, value in (("google_sub = ?", google_sub), ("LOWER(email) = ? AND email_verified = 1", email)):
+            row = conn.execute(
+                adapt_sql(f"SELECT id, account_type, google_sub FROM users WHERE {condition}"), (value,)
+            ).fetchone()
+            if row:
+                return dict(row)
+    return None
+
+
+def link_google_account(user_id: int, google_sub: str) -> None:
+    with _connect() as conn:
+        conn.execute(adapt_sql("UPDATE users SET google_sub = ? WHERE id = ?"), (google_sub, user_id))
 
 
 def update_user_profile(
@@ -1538,7 +1608,7 @@ def update_user_profile(
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {_USER_SELECT_SQL}
+                SELECT {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE id = ?
                 """
             ),
@@ -1650,7 +1720,7 @@ def update_user_preferred_language(user_id: int, locale: str) -> tuple[bool, str
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {_USER_SELECT_SQL}
+                SELECT {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE id = ?
                 """
             ),

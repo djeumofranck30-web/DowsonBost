@@ -34,6 +34,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+[hidden] { display: none !important; }
 h1, h2, h3 { font-family: var(--title); letter-spacing: -.015em; text-wrap: balance; }
 h1 { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.3rem); font-weight: 750; line-height: 1.1; margin: 0; }
 h2 { font-size: 1.2rem; margin: 0; }
@@ -132,7 +133,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .scene-panel { fill: #ff6b4a; transform-origin: 441px 90px; animation: door-open 1s .9s var(--ease) backwards; }
 .scene-knob { fill: #11163a; animation: rise .3s 1.7s backwards; }
 .scene-ring { fill: none; stroke: #ffe083; stroke-width: 3; transform-origin: 392px 96px; animation: ring-out 3.2s infinite ease-out; }
-.scene-person { transition: transform .5s cubic-bezier(.4, 0, .3, 1); }
+.scene-person { transition: transform .5s cubic-bezier(.4, 0, .3, 1); animation: appear .3s .45s backwards; }
 .scene-hop { animation: hop .5s ease-in-out; }
 .scene-rest { transform-origin: 215px 198px; animation: hop .5s ease-in-out, breathe 2.4s .5s infinite ease-in-out alternate; }
 .scene-sun, .scene-ring { translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px); transition: translate .5s ease-out; }
@@ -425,7 +426,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgb(17 22 58 / .18); }
 
 /* One column per status */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr); gap: .8rem; overflow-x: auto; padding: .3rem .2rem .8rem; scroll-snap-type: x proximity; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: .8rem; overflow-x: auto; padding: .3rem .2rem .8rem; scroll-snap-type: x proximity; }
+@media (max-width: 760px) { .board { grid-auto-columns: 72%; } }
 .board-column { scroll-snap-align: start; display: flex; flex-direction: column; gap: .7rem; min-height: 260px; padding: .8rem; border-radius: 14px; background: #f1f1f5; outline: 2px dashed transparent; outline-offset: -2px; transition: background .2s, outline-color .2s; }
 .board-column h3 { display: flex; justify-content: space-between; margin: 0 .2rem; font-size: 1rem; }
 .board-column h3 span { min-width: 1.6rem; text-align: center; border-radius: 999px; background: #fff; font-size: .9rem; animation: pop .4s var(--ease); }
@@ -433,13 +435,13 @@ a.btn { text-decoration: none; display: inline-block; }
 .board-column.status-offer { background: var(--success-soft); }
 .board-moving .board-column { outline-color: #c3c7da; }
 .board-column.board-over { background: var(--primary-soft); outline-color: var(--primary); }
-.board-card { display: flex; flex-direction: column; gap: .7rem; padding: .9rem; border-radius: 12px; background: #fff; box-shadow: var(--shadow); cursor: grab; animation: land .4s var(--ease) backwards; transition: box-shadow .2s, rotate .2s, opacity .2s; }
+.board-card { display: flex; flex-direction: column; gap: .5rem; padding: .9rem; border-radius: 12px; background: #fff; box-shadow: var(--shadow); cursor: grab; animation: land .4s var(--ease) backwards; transition: box-shadow .2s, rotate .2s, opacity .2s; }
 .board-card:hover { box-shadow: var(--shadow-up); rotate: -.6deg; }
 .board-dragged { opacity: .4; }
-.board-head { display: flex; justify-content: space-between; gap: .5rem; }
-.board-head > div { min-width: 0; overflow-wrap: anywhere; }
-.board-card h4 { margin: 0; font: 650 1rem/1.25 var(--title); }
-.board-card p { margin: .15rem 0 0; }
+.board-line { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.board-line p { min-width: 0; overflow-wrap: break-word; }
+.board-card h4 { overflow-wrap: break-word; margin: 0; font: 650 1rem/1.25 var(--title); }
+.board-card p { margin: 0; }
 .board-card .score { width: 44px; height: 44px; font-size: 1rem; }
 .board-card .input { padding: .35rem .5rem; font-size: .9rem; }
 
@@ -477,6 +479,7 @@ a.btn { text-decoration: none; display: inline-block; }
 @keyframes drift { to { transform: translateX(26px); } }
 @keyframes step-up { from { transform: translateY(200px); } }
 @keyframes door-open { from { transform: skewY(-10deg) scaleX(-2.1); } }
+@keyframes appear { from { opacity: 0; } }
 @keyframes hop { 45% { transform: translateY(-24px) rotate(5deg); } }
 @keyframes breathe { to { transform: scale(1.015, .975); } }
 @keyframes ring-out { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }

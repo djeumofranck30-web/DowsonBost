@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { useAuth } from "../../auth/AuthContext";
 import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
 import { Stats } from "../../components/Stats";
@@ -51,6 +52,7 @@ export function StatusNotice({ status }: { status: string | undefined }) {
 
 export function CompanyHomePage() {
   const { data, isLoading, error } = useCompanyHome();
+  const { user } = useAuth();
   if (isLoading) return <Loading />;
   if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   const total = (count: (offer: CompanyOffer) => number | undefined) => data.offers.reduce((sum, offer) => sum + (count(offer) ?? 0), 0);
@@ -62,6 +64,12 @@ export function CompanyHomePage() {
         </Link>
       </Hero>
       <StatusNotice status={data.company.status} />
+      {data.company.status === "approved" && user?.two_factor === false ? (
+        <Alert kind="info">
+          {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}
+          <Link to="/profil">{t("Activer la double authentification")}</Link>
+        </Alert>
+      ) : null}
       {data.offers.length > 0 ? (
         <Stats
           items={[

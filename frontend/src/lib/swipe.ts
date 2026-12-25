@@ -32,7 +32,6 @@ export function useSwipe({ onLeft, onRight }: { onLeft?: () => void; onRight?: (
     if (!state.moving) {
       if (Math.abs(dx) < START) return;
       state.moving = true;
-      event.currentTarget.setPointerCapture?.(event.pointerId);
     }
     const allowed = dx < 0 ? onLeft : onRight;
     state.dx = allowed ? dx : dx / 6; // resists on a side that does nothing

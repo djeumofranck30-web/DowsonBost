@@ -1,12 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, post } from "../api/client";
 import { areaPayload, validateSearchArea } from "../api/profile";
-import type { CvPrefill, SearchArea } from "../api/types";
+import type { CvPrefill, SearchArea, User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import type { GoogleIdentity } from "../auth/google";
 import { AuthLayout } from "../components/AuthLayout";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
 import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
+import { GoogleButton } from "../components/GoogleButton";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, Select, TextArea, TextInput } from "../components/ui";
 import { keepPendingCv } from "../lib/pendingCv";
@@ -25,9 +27,17 @@ function CvNotice({ state }: { state: "" | "reading" | "read" | "unread" | "refu
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, openSession } = useAuth();
+  // Coming from Google: the address is proven and no password is needed.
+  const google = (useLocation().state as { google?: GoogleIdentity } | null)?.google;
   const [step, setStep] = useState<Step>(1);
-  const [account, setAccount] = useState({ full_name: "", email: "", password: "", phone: "", preferred_language: "" });
+  const [account, setAccount] = useState({
+    full_name: google?.full_name ?? "",
+    email: google?.email ?? "",
+    password: "",
+    phone: "",
+    preferred_language: "",
+  });
   const letterLanguage = account.preferred_language || getLanguage();
   const languages = useFormOptions().data?.languages ?? [];
   const [search, setSearch] = useState<SearchValues>({
@@ -80,7 +90,7 @@ export function RegisterPage() {
   function next(event: FormEvent) {
     event.preventDefault();
     setError("");
-    if (step === 1 && account.password.length < 8) {
+    if (step === 1 && !google && account.password.length < 8) {
       setError(t("Le mot de passe doit faire au moins 8 caractères."));
       return;
     }
@@ -101,18 +111,28 @@ export function RegisterPage() {
     setError("");
     setBusy(true);
     try {
-      await post("/auth/register", {
-        ...account,
+      const { email, password, ...person } = account;
+      const profile = {
+        ...person,
         preferred_language: letterLanguage,
-        email: account.email.trim(),
         full_name: account.full_name.trim(),
         ...search,
         target_job_title: search.target_job_title.trim(),
         skills_text: skills.trim(),
         ...areaPayload(area),
-      });
-      keepPendingCv(account.email, cv);
-      await login(account.email.trim(), account.password);
+      };
+      if (google) {
+        const session = await post<{ access_token: string; user: User }>("/auth/google/register", {
+          ...profile,
+          ticket: google.ticket,
+        });
+        keepPendingCv(email, cv);
+        await openSession(session);
+      } else {
+        await post("/auth/register", { ...profile, email: email.trim(), password });
+        keepPendingCv(email, cv);
+        await login(email.trim(), password);
+      }
       navigate(home, { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
@@ -137,6 +157,11 @@ export function RegisterPage() {
     <AuthLayout title={t("Créer un compte")} subtitle={t("Étape {step} sur 3", { step })}>
       {step === 1 ? (
         <form onSubmit={next} className="stack">
+          {google ? (
+            <Alert kind="success">{t("Votre adresse {email} est confirmée par Google. Il reste à décrire votre recherche.", { email: google.email })}</Alert>
+          ) : (
+            <GoogleButton />
+          )}
           <Field
             label={t("Votre CV, pour préremplir la suite (facultatif)")}
             hint={t("PDF ou Word. Il est lu par une intelligence artificielle et n'est pas enregistré à cette étape.")}
@@ -167,15 +192,17 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, full_name: e.target.value })}
             />
           </Field>
-          <Field label="E-mail">
-            <TextInput
-              type="email"
-              required
-              autoComplete="email"
-              value={account.email}
-              onChange={(e) => setAccount({ ...account, email: e.target.value })}
-            />
-          </Field>
+          {google ? null : (
+            <Field label="E-mail">
+              <TextInput
+                type="email"
+                required
+                autoComplete="email"
+                value={account.email}
+                onChange={(e) => setAccount({ ...account, email: e.target.value })}
+              />
+            </Field>
+          )}
           <Field label={t("Téléphone (facultatif)")}>
             <TextInput
               type="tel"
@@ -184,16 +211,18 @@ export function RegisterPage() {
               onChange={(e) => setAccount({ ...account, phone: e.target.value })}
             />
           </Field>
-          <Field label={t("Mot de passe")} hint={t("8 caractères minimum")}>
-            <TextInput
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={account.password}
-              onChange={(e) => setAccount({ ...account, password: e.target.value })}
-            />
-          </Field>
+          {google ? null : (
+            <Field label={t("Mot de passe")} hint={t("8 caractères minimum")}>
+              <TextInput
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={account.password}
+                onChange={(e) => setAccount({ ...account, password: e.target.value })}
+              />
+            </Field>
+          )}
           <Field label={t("Langue des CV, des lettres et des e-mails")} hint={t("Vous pourrez la changer dans votre profil.")}>
             <Select
               value={letterLanguage}

@@ -271,6 +271,11 @@
       <input id="email" type="email" autocomplete="username" required />
       <label for="password">Mot de passe</label>
       <input id="password" type="password" autocomplete="current-password" required />
+      <div id="otp-step" class="hidden">
+        <label for="otp">Code à 6 chiffres</label>
+        <input id="otp" autocomplete="one-time-code" maxlength="40" />
+        <small style="color:var(--muted)">Il s’affiche dans votre application de codes. Téléphone perdu ? Entrez un code de secours.</small>
+      </div>
       <button class="primary" type="submit">Accéder au dashboard</button>
     </form>
   </div>
@@ -290,10 +295,16 @@
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
+        <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
         <a class="ghost" href="/" id="back-link">Retour à l’app</a>
         <button type="button" class="ghost" id="logout-btn">Se déconnecter</button>
       </div>
     </header>
+
+    <div id="two-factor-reminder" class="card hidden" style="margin-top:1rem;display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <span><strong>Votre espace n’est protégé que par un mot de passe.</strong> Ajoutez un code sur votre téléphone à chaque connexion.</span>
+      <button type="button" class="primary" id="two-factor-open">Activer la double authentification</button>
+    </div>
 
     <section id="tab-overview">
       <div class="kpis">
@@ -424,6 +435,13 @@
         <button type="button" class="ghost" id="modal-cancel">Annuler</button>
         <button type="button" class="danger" id="modal-confirm">Supprimer définitivement</button>
       </div>
+    </div>
+  </div>
+
+  <div id="two-factor-modal" class="modal-bg hidden">
+    <div class="modal" style="max-height:92vh;overflow:auto">
+      <h3 style="margin:0 0 .8rem">Double authentification</h3>
+      <form id="two-factor-form" class="login" style="width:auto;padding:0;border:0;box-shadow:none;border-radius:0;animation:none"></form>
     </div>
   </div>
 
@@ -583,6 +601,7 @@
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
+        if (c.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetCompanyTwoFactor(c)]);
         actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
         if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
           const btn = document.createElement("button");
@@ -1018,7 +1037,9 @@
       try { body = await res.json(); } catch (e) { body = null; }
       if (!res.ok) {
         const detail = body && (body.detail || body.message);
-        throw new Error(typeof detail === "string" ? detail : "Erreur " + res.status);
+        const error = new Error(typeof detail === "string" ? detail : "Erreur " + res.status);
+        error.status = res.status;
+        throw error;
       }
       return body;
     }
@@ -1026,7 +1047,115 @@
     async function loadFromApi() {
       const data = await api("/api/admin/overview");
       renderApp(data);
-      await loadStats();
+      await Promise.all([loadStats(), loadTwoFactor()]);
+    }
+
+    function saveToken(token) {
+      state.token = token;
+      localStorage.setItem("dowsonbost_admin_token", token);
+    }
+
+    // --- Double authentification de l'administrateur ---
+
+    const TWO_FACTOR = "/api/admin/two-factor";
+
+    async function loadTwoFactor() {
+      try {
+        state.twoFactor = await api(TWO_FACTOR);
+      } catch (_err) {
+        state.twoFactor = null;
+      }
+      show($("two-factor-reminder"), !!state.twoFactor && !state.twoFactor.enabled);
+    }
+
+    /** Remplit la fenêtre. `submit` renvoie une promesse ; son erreur s'affiche sous les champs. */
+    function drawTwoFactor(html, label, submit) {
+      const form = $("two-factor-form");
+      form.innerHTML = html
+        + '<div class="error hidden" style="margin-top:.8rem"></div>'
+        + '<div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.2rem">'
+        + '<button type="button" class="ghost">Fermer</button>'
+        + (label ? '<button type="submit" class="primary" style="width:auto;margin:0">' + escapeHtml(label) + '</button>' : "")
+        + '</div>';
+      form.querySelector(".ghost").addEventListener("click", () => {
+        show($("two-factor-modal"), false);
+        form.innerHTML = "";
+      });
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        const error = form.querySelector(".error");
+        show(error, false);
+        try {
+          await submit();
+        } catch (err) {
+          error.textContent = err.message || String(err);
+          show(error, true);
+        }
+      };
+      show($("two-factor-modal"), true);
+      const first = form.querySelector("input");
+      if (first) first.focus();
+    }
+
+    const send = (step, body) => api(TWO_FACTOR + step, { method: "POST", body: JSON.stringify(body) });
+    const PASSWORD_INPUT = '<label for="tf-password">Mot de passe administrateur</label>'
+      + '<input id="tf-password" type="password" autocomplete="current-password" required />';
+    const CODE_INPUT = '<label for="tf-code">Code à 6 chiffres</label>'
+      + '<input id="tf-code" autocomplete="one-time-code" maxlength="40" required />';
+
+    async function openTwoFactor() {
+      await loadTwoFactor();
+      if (!state.twoFactor) return;
+      if (state.twoFactor.enabled) {
+        drawTwoFactor(
+          '<p>Activée. Codes de secours restants : ' + Number(state.twoFactor.recovery_left)
+            + '. Pour en obtenir de nouveaux ou changer de téléphone, désactivez puis réactivez.</p>' + PASSWORD_INPUT + CODE_INPUT,
+          "Désactiver",
+          async () => {
+            await send("/disable", { password: $("tf-password").value, code: $("tf-code").value });
+            await openTwoFactor();
+          },
+        );
+        return;
+      }
+      drawTwoFactor(
+        '<p>À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Un mot de passe volé ne suffit plus.</p>'
+          + '<p>Il faut une application de codes gratuite, par exemple Google Authenticator, Microsoft Authenticator ou 2FAS.</p>'
+          + PASSWORD_INPUT,
+        "Continuer",
+        async () => scanTwoFactor(await send("/setup", { password: $("tf-password").value })),
+      );
+    }
+
+    function scanTwoFactor(key) {
+      drawTwoFactor(
+        '<p>Scannez ce QR code avec votre application de codes, puis entrez le code affiché.</p>'
+          + '<img src="' + escapeHtml(key.qr) + '" alt="QR code à scanner" width="200" height="200" style="display:block;margin:0 auto" />'
+          + '<p style="margin-top:.6rem"><a href="' + escapeHtml(key.uri) + '">Sur ce téléphone : ouvrir l’application</a></p>'
+          + '<p>Sans appareil photo, entrez cette clé : <code style="overflow-wrap:anywhere">'
+          + escapeHtml(key.secret.replace(/(.{4})(?=.)/g, "$1 ")) + '</code></p>' + CODE_INPUT,
+        "Vérifier et activer",
+        async () => {
+          const done = await send("/enable", { code: $("tf-code").value });
+          saveToken(done.access_token);
+          await loadTwoFactor();
+          drawTwoFactor(
+            '<p><strong>La double authentification est activée.</strong></p>'
+              + '<p>Gardez ces codes de secours en lieu sûr, hors de votre téléphone. Chacun remplace une fois le code de l’application. Ils ne seront plus affichés.</p>'
+              + '<pre style="margin:0;padding:.8rem;background:#F3F4F6;border-radius:10px;line-height:1.7;user-select:all">'
+              + escapeHtml(done.recovery_codes.join("\n")) + '</pre>',
+          );
+        },
+      );
+    }
+
+    async function resetCompanyTwoFactor(company) {
+      if (!confirm("Désactiver la double authentification de " + company.name
+        + " ? Vérifiez d'abord au téléphone que la demande vient bien de l'entreprise.")) return;
+      state.data.companies = (await api("/api/admin/companies/" + Number(company.user_id) + "/two-factor/reset", {
+        method: "POST",
+      })).companies;
+      renderCompanies();
     }
 
     /* Keeps the overview up to date while it is on screen, without touching a page that is being used. */
@@ -1070,14 +1199,19 @@
       try {
         const body = await api("/api/admin/login", {
           method: "POST",
-          body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+          body: JSON.stringify({ email: $("email").value, password: $("password").value, otp: $("otp").value }),
         });
-        state.token = body.access_token;
-        localStorage.setItem("dowsonbost_admin_token", state.token);
+        saveToken(body.access_token);
         await loadFromApi();
       } catch (err) {
+        const codeNeeded = err.status === 428;
+        if (codeNeeded) show($("otp-step"), true);
+        if (!$("otp-step").classList.contains("hidden")) {
+          $("otp").value = "";
+          $("otp").focus();
+        }
         error.textContent = err.message || "Connexion impossible.";
-        show(error, true);
+        show(error, !codeNeeded);
       }
     });
 
@@ -1103,6 +1237,8 @@
       try { await loadFromApi(); } catch (err) { alert(err.message); }
     });
     $("logout-btn").addEventListener("click", logout);
+    $("two-factor-btn").addEventListener("click", openTwoFactor);
+    $("two-factor-open").addEventListener("click", openTwoFactor);
     $("alerts-read-all").addEventListener("click", () => {
       markAlertsRead({ all_unread: true }).catch((err) => alert(err.message));
     });

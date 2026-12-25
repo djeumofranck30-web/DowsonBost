@@ -97,6 +97,7 @@ it("switches the page to English without losing what was typed, and remembers it
 
   await userEvent.type(screen.getByLabelText("Password"), "Secret123!");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)["X-DowsonBost-Lang"]).toBe("en");
+  const login = () => fetchMock.mock.calls.find(([url]) => url === "/api/auth/login");
+  await waitFor(() => expect(login()).toBeDefined());
+  expect((login()![1]?.headers as Record<string, string>)["X-DowsonBost-Lang"]).toBe("en");
 });

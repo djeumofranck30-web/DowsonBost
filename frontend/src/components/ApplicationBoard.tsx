@@ -58,11 +58,9 @@ export function ApplicationBoard({ applications, statuses }: { applications: App
                     setOver("");
                   }}
                 >
-                  <div className="board-head">
-                    <div>
-                      <h4>{entry.job.title || t("Offre")}</h4>
-                      <p className="muted small">{entry.job.company}</p>
-                    </div>
+                  <h4>{entry.job.title || t("Offre")}</h4>
+                  <div className="board-line">
+                    <p className="muted small">{entry.job.company}</p>
                     <ScoreBadge score={entry.score} />
                   </div>
                   <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />

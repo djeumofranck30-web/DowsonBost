@@ -8,8 +8,12 @@ interface AuthState {
   loading: boolean;
   /** The service could not be reached when the page opened: the person stays connected. */
   unreachable: string;
-  /** Throws a 403 `ApiError` while a new account has not given the e-mailed `code`. */
-  login: (email: string, password: string, code?: string) => Promise<void>;
+  /**
+   * Throws an `ApiError`: 403 while a new account has not given the e-mailed `code`,
+   * 428 while an account with two-factor authentication has not given `otp`.
+   */
+  login: (email: string, password: string, code?: string, otp?: string) => Promise<void>;
+  openSession: (response: LoginResponse) => Promise<void>;
   logout: () => void;
   setUser: (user: User) => void;
 }
@@ -53,13 +57,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("dowsonbost:logout", onExpired);
   }, [queryClient]);
 
-  const login = useCallback(async (email: string, password: string, code?: string) => {
-    const response = await post<LoginResponse>("/auth/login", { email, password, code });
+  const openSession = useCallback(async (response: LoginResponse) => {
     setToken(response.access_token);
     setUser(response.user ?? (await get<User>("/users/me")));
   }, []);
 
-  const value = useMemo(() => ({ user, loading, unreachable, login, logout, setUser }), [user, loading, unreachable, login, logout]);
+  const login = useCallback(async (email: string, password: string, code?: string, otp?: string) => {
+    await openSession(await post<LoginResponse>("/auth/login", { email, password, code, otp }));
+  }, [openSession]);
+
+  const value = useMemo(
+    () => ({ user, loading, unreachable, login, openSession, logout, setUser }),
+    [user, loading, unreachable, login, openSession, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

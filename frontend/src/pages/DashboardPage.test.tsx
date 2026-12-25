@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext";
@@ -63,4 +63,28 @@ it("dismisses an offer and can undo it", async () => {
 it("invites a new candidate to import a CV", async () => {
   open({ "/api/me/workspace": workspace([]), "/api/me/today": { offers: [], followups: [] } });
   expect(await screen.findByRole("link", { name: "Analyser mon CV" })).toBeInTheDocument();
+});
+
+it("saves or dismisses an offer pushed with a finger, not with the mouse", async () => {
+  const fetchMock = open({
+    "/api/me/workspace": workspace(analyses),
+    "/api/me/today": { offers: [offer(1, "Dev Python")], followups: [] },
+  });
+  const sent = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(String(init?.body)).status);
+  const card = async () => (await screen.findByText("Dev Python")).closest("article") as HTMLElement;
+  const push = async (to: number, pointerType = "touch") => {
+    const element = await card();
+    fireEvent.pointerDown(element, { pointerType, clientX: 200 });
+    fireEvent.pointerMove(element, { pointerType, clientX: to });
+    fireEvent.pointerUp(element, { pointerType, clientX: to });
+  };
+  await push(20, "mouse");
+  await push(150); // too short
+  expect(sent()).toEqual([]);
+
+  await push(340);
+  await waitFor(() => expect(sent()).toEqual(["saved"]));
+  await push(20);
+  expect(await screen.findByRole("button", { name: "Annuler" })).toBeInTheDocument();
+  expect(sent()).toEqual(["saved", "archived"]);
 });

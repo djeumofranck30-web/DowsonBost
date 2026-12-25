@@ -10,6 +10,7 @@ import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { GoogleReturnPage } from "./pages/GoogleReturnPage";
 import { LegalPage } from "./pages/LegalPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MatchingOfferPage, MatchingOffersPage } from "./pages/MatchingOffersPage";
@@ -72,6 +73,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<LoginPage />} />
+      <Route path="/connexion/google" element={<GoogleReturnPage />} />
       <Route path="/inscription" element={<RegisterPage />} />
       <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
       <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />

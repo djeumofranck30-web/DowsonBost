@@ -75,6 +75,43 @@ Remplissez enfin `PRIVACY_OPERATOR_NAME` et `PRIVACY_CONTACT_EMAIL` : ils sont a
 aux candidats sur la page `/confidentialite`. `LEGAL_ADDRESS`, `LEGAL_PHONE` et `LEGAL_HOST`
 complètent la page `/mentions-legales`, obligatoire : une ligne vide n'y apparaît pas.
 
+### Double authentification
+
+Dès la mise en ligne, ouvrez `/dashboard` et cliquez sur **Activer la double
+authentification** : un code affiché par votre téléphone s'ajoute au mot de passe. Les
+entreprises l'activent depuis **Mon entreprise**. Gardez les codes de secours hors du
+téléphone.
+
+- Une entreprise a perdu son téléphone et ses codes : `/dashboard`, onglet
+  **Entreprises**, bouton **Téléphone perdu**.
+- Vous avez perdu les vôtres, sur le serveur :
+  `docker compose exec api python scripts/reset_two_factor.py VOTRE_ADMIN_EMAIL`
+
+`JWT_SECRET` doit être défini et ne plus changer : sinon les codes des téléphones ne
+marchent plus. Les codes de secours et la commande ci-dessus marchent encore.
+
+### Continuer avec Google
+
+Facultatif et gratuit. Tant que les deux réglages sont vides, le bouton n'apparaît pas.
+Google exige une adresse définitive en `https://` avec un nom de domaine.
+
+1. Ouvrez [Google Auth Platform](https://console.cloud.google.com/auth/overview), créez un
+   projet « DowsonBost », puis renseignez le nom de l'appli et vos e-mails de contact.
+2. **Audience** : choisissez **Externe**, puis publiez l'appli (**En production**). En mode
+   test, seules les adresses que vous ajoutez à la main peuvent se connecter.
+3. **Clients** → **Créer un client** → **Application Web**. Dans **URI de redirection
+   autorisés**, mettez exactement votre `APP_BASE_URL` suivie de `/connexion/google`, par
+   exemple `https://dowsonbost.votre-domaine.fr/connexion/google`.
+4. Copiez l'identifiant et le code secret (affiché une seule fois) dans `GOOGLE_CLIENT_ID`
+   et `GOOGLE_CLIENT_SECRET`, puis `docker compose up -d`. Google peut mettre de 5 minutes
+   à quelques heures à prendre l'adresse en compte.
+
+Le nom « DowsonBost » ne s'affiche chez Google qu'après la vérification de la marque, à demander
+dans **Branding** avec l'adresse du site et celle de `/confidentialite`. Le bouton marche déjà avant.
+
+Google transmet seulement le nom, l'e-mail et un numéro de compte. Les entreprises gardent
+l'e-mail et le mot de passe.
+
 ## 4. Copier les données depuis Supabase (une seule fois)
 
 ```bash

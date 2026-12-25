@@ -10,7 +10,7 @@ from pydantic import BaseModel, EmailStr, Field
 from api.deps import current_admin
 from api.security import create_admin_token
 from api.throttle import LoginAttempt
-from auth import authenticate_admin, get_user_by_id
+from auth import authenticate_admin, get_user_by_id, require_code
 from services.admin import (
     admin_delete_user,
     list_registered_users,
@@ -18,9 +18,15 @@ from services.admin import (
     platform_statistics,
     public_user_record,
 )
-from services.admin_events import list_admin_alerts, list_admin_events, mark_admin_events_read
+from services.admin_events import (
+    list_admin_alerts,
+    list_admin_events,
+    mark_admin_events_read,
+    record_two_factor_change,
+)
 from services.company_registry import look_up_siret, same_name
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
+from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
     admin_support_thread,
@@ -37,6 +43,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 class AdminLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
+    otp: str = Field(default="", max_length=40)
 
 
 class AdminTokenResponse(BaseModel):
@@ -63,8 +70,9 @@ def admin_login(body: AdminLoginRequest, request: Request) -> AdminTokenResponse
     ok, message, admin = authenticate_admin(body.email, body.password)
     if not ok or not admin:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
+    protected = require_code(admin_account(str(admin["email"])), body.otp, str(admin["email"]))
     attempt.accepted()
-    token = create_admin_token(str(admin["email"]), int(admin.get("id") or 0))
+    token = create_admin_token(str(admin["email"]), int(admin.get("id") or 0), two_factor=protected)
     return AdminTokenResponse(access_token=token)
 
 
@@ -143,6 +151,20 @@ def admin_company_status(
     if company["status"] != before and company["status"] != STATUS_PENDING:
         background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
     return {"company": company}
+
+
+@router.post("/companies/{company_id}/two-factor/reset")
+def admin_reset_company_two_factor(
+    company_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    """The company lost its phone and its recovery codes."""
+    company = get_company(int(company_id))
+    if not company or not disable(user_account(company_id)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
+    owner = get_user_by_id(int(company_id)) or {}
+    record_two_factor_change(user_id=int(company_id), email=str(owner.get("email") or ""), enabled=False, by_admin=True)
+    background.add_task(notify, int(company_id), "two_factor_off", "/profil")
+    return {"companies": list_companies()}
 
 
 @router.get("/support/conversations")

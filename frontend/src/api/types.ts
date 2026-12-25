@@ -39,6 +39,7 @@ export interface PrivacyFacts {
   operator_name: string;
   contact_email: string;
   ai_services: string[];
+  google_sign_in: boolean;
   analysis_retention_months: number;
   company_retention_months: number;
   ai_cache_days: number;
@@ -49,6 +50,9 @@ export interface User {
   id: number;
   full_name: string;
   email: string;
+  /** False for an account opened with Google. */
+  has_password?: boolean;
+  two_factor?: boolean;
   phone?: string | null;
   created_at?: string;
   home_city?: string;

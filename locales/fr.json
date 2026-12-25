@@ -1010,5 +1010,17 @@
   "cv.section.certifications": "CERTIFICATIONS",
   "cv.section.projects": "PROJETS",
   "cv.section.publications": "PUBLICATIONS",
-  "cv.section.interests": "CENTRES D'INTÉRÊT"
+  "cv.section.interests": "CENTRES D'INTÉRÊT",
+  "auth.google.company": "Cette adresse est celle d'un compte entreprise. Connectez-vous avec son mot de passe.",
+  "auth.google.expired": "La connexion avec Google a expiré. Recommencez.",
+  "auth.google.failed": "La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre e-mail et votre mot de passe.",
+  "auth.google.no_password": "Ce compte n'a pas de mot de passe : utilisez « Continuer avec Google », ou créez un mot de passe avec « Mot de passe oublié ? ».",
+  "two_factor.code_needed": "Entrez le code à 6 chiffres affiché par votre application.",
+  "two_factor.wrong_code": "Code incorrect ou déjà utilisé. Attendez le code suivant, puis réessayez.",
+  "two_factor.already_on": "La double authentification est déjà activée.",
+  "two_factor.not_started": "Recommencez l'activation de la double authentification.",
+  "two_factor.server_secret": "La double authentification n'est pas disponible : JWT_SECRET n'est pas défini sur le serveur.",
+  "two_factor.sign_in_again": "La double authentification est activée : reconnectez-vous.",
+  "company.mail.two_factor_off_subject": "Double authentification désactivée",
+  "company.mail.two_factor_off_text": "La double authentification de votre compte DowsonBost vient d'être désactivée. Si vous ne l'avez pas demandé, changez votre mot de passe et prévenez l'administrateur."
 }

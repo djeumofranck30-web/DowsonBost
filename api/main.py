@@ -32,13 +32,17 @@ from api.meta import router as meta_router
 from api.applying import router as applying_router
 from api.cv_prefill import router as cv_prefill_router
 from api.deps import current_user
+from api.google import router as google_router
+from api.schemas import RegisterRequest, TokenResponse
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
 from api.support import router as support_router
+from api.two_factor import router as two_factor_router
 from services.admin import ADMIN_INDEX_PATH
 from services.companies import CompanyError
+from services.two_factor import TwoFactorError
 
 setup_logging()
 logger = get_logger(__name__)
@@ -71,10 +75,13 @@ app.include_router(meta_router)
 app.include_router(applying_router)
 app.include_router(company_router)
 app.include_router(cv_prefill_router)
+app.include_router(google_router)
+app.include_router(two_factor_router)
 
 
 @app.exception_handler(CompanyError)
-def company_error(_request: Request, exc: CompanyError) -> JSONResponse:
+@app.exception_handler(TwoFactorError)
+def refused_request(_request: Request, exc: CompanyError | TwoFactorError) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 
@@ -83,40 +90,8 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1)
     # Only for a new account: the code that proves the address.
     code: str = Field(default="", max_length=32)
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    user: dict[str, Any] | None = None
-
-
-class RegisterRequest(BaseModel):
-    full_name: str = Field(min_length=2)
-    email: EmailStr
-    password: str = Field(min_length=8)
-    home_city: str = ""
-    postal_code: str = ""
-    admin_regions: list[str] | None = None
-    selected_departments: list[dict[str, Any]] | None = None
-    selected_cities: list[str] | None = None
-    all_cities: bool = False
-    admin_region: str = ""
-    department_code: str = ""
-    department_name: str = ""
-    country: str = "France"
-    contract_type: str = "CDI"
-    geo_filter_mode: str = "departement"
-    search_radius_km: int = 20
-    experience_level: str = "confirme"
-    target_sectors: list[str] | None = None
-    target_job_title: str = ""
-    job_max_age_days: int = 7
-    selected_countries: list[str] | None = None
-    geo_by_country: dict[str, dict[str, Any]] | None = None
-    preferred_language: str = "fr"
-    phone: str = ""
-    skills_text: str = Field(default="", max_length=4000)
+    # Only with two-factor authentication: the code of the phone app, or a recovery code.
+    otp: str = Field(default="", max_length=40)
 
 
 class PasswordResetCodeRequest(BaseModel):
@@ -168,33 +143,7 @@ def admin_dashboard_page() -> FileResponse:
     dependencies=[Depends(check_public_form_limit)],
 )
 def register(body: RegisterRequest) -> MessageResponse:
-    ok, message = register_user(
-        body.full_name,
-        str(body.email),
-        body.password,
-        home_city=body.home_city,
-        postal_code=body.postal_code,
-        admin_regions=body.admin_regions,
-        selected_departments=body.selected_departments,
-        selected_cities=body.selected_cities,
-        all_cities=body.all_cities,
-        admin_region=body.admin_region,
-        department_code=body.department_code,
-        department_name=body.department_name,
-        country=body.country,
-        contract_type=body.contract_type,
-        geo_filter_mode=body.geo_filter_mode,
-        search_radius_km=body.search_radius_km,
-        experience_level=body.experience_level,
-        target_sectors=body.target_sectors,
-        target_job_title=body.target_job_title,
-        job_max_age_days=body.job_max_age_days,
-        selected_countries=body.selected_countries,
-        geo_by_country=body.geo_by_country,
-        preferred_language=body.preferred_language,
-        phone=body.phone,
-        skills_text=body.skills_text,
-    )
+    ok, message = register_user(**body.model_dump())
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
     return MessageResponse(message=message)
@@ -202,16 +151,18 @@ def register(body: RegisterRequest) -> MessageResponse:
 
 @app.post("/auth/login", response_model=TokenResponse)
 def login(body: LoginRequest, request: Request) -> TokenResponse:
-    """403 means the password is right but the address must be confirmed with ``code``."""
+    """403 means the password is right but the address must be confirmed with ``code``,
+    428 that the account also asks for ``otp``.
+    """
     attempt = LoginAttempt(request, str(body.email))
     try:
-        ok, message, user = authenticate_user(body.email, body.password, body.code)
+        ok, message, user = authenticate_user(body.email, body.password, body.code, body.otp)
     except EmailNotConfirmed as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     if not ok or not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
     attempt.accepted()
-    token = create_access_token(int(user["id"]), user["email"])
+    token = create_access_token(int(user["id"]), user["email"], two_factor=user["two_factor"])
     return TokenResponse(access_token=token, user=public_user(user))
 
 
