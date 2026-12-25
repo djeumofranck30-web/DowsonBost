@@ -11,6 +11,7 @@ import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { GoogleReturnPage } from "./pages/GoogleReturnPage";
+import { HomePage } from "./pages/HomePage";
 import { LegalPage } from "./pages/LegalPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MatchingOfferPage, MatchingOffersPage } from "./pages/MatchingOffersPage";
@@ -72,6 +73,7 @@ export function App() {
   const company = user?.account_type === "company";
   return (
     <Routes>
+      {user ? null : <Route index element={<HomePage />} />}
       <Route path="/connexion" element={<LoginPage />} />
       <Route path="/connexion/google" element={<GoogleReturnPage />} />
       <Route path="/inscription" element={<RegisterPage />} />
