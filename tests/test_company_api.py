@@ -680,3 +680,118 @@ def test_vat_number_is_compared_with_the_european_register(client, admin, monkey
     found = admin("GET", f"/api/admin/companies/{company.user['id']}/registry")
     assert (found["state"], found["same_name"]) == expected
     assert asked[0].endswith("/ms/BE/vat/0403170701")
+
+
+def picture(size=(2400, 1800), mode="RGB", kind="JPEG", **options) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    output = BytesIO()
+    Image.new(mode, size, "orange").save(output, format=kind, **options)
+    return output.getvalue()
+
+
+def send_picture(session, method: str, path: str, data: bytes, code: int = 200):
+    answer = session.client.request(method, path, files={"file": ("a.jpg", data)}, headers=session.headers)
+    assert answer.status_code == code, answer.text
+    return answer.json()
+
+
+def stored_pictures() -> int:
+    from database import connect
+
+    with connect() as conn:
+        return conn.execute("SELECT COUNT(*) AS n FROM company_images").fetchone()["n"]
+
+
+def test_logo_and_offer_image_reach_the_candidate(client, approved, candidate):
+    from io import BytesIO
+
+    from PIL import Image
+
+    logo = send_picture(approved, "PUT", "/company/logo", picture((900, 300), "RGBA", "PNG"))["logo"]
+    exif = Image.Exif()
+    exif[0x0112], exif[0x010F] = 6, "Phone"  # taken sideways
+    image = send_picture(approved, "POST", "/company/offer-images", picture(exif=exif))["image"]
+    offer = approved("POST", "/company/offers", {**OFFER, "image": image})
+    assert (offer["image"], approved("GET", "/company")["company"]["logo"]) == (image, logo)
+
+    seen = candidate("GET", "/company-offers")["offers"][0]
+    assert (seen["image"], seen["company"]["logo"]) == (image, logo)
+    answer = client.get(f"/company-images/{image}")
+    assert answer.headers["content-type"] == "image/webp"
+    shown = Image.open(BytesIO(answer.content))
+    assert (shown.format, shown.size, dict(shown.getexif())) == ("WEBP", (1200, 1600), {})
+    assert Image.open(BytesIO(client.get(f"/company-images/{logo}").content)).size == (320, 107)
+
+
+def test_replaced_and_removed_images_are_deleted(client, approved):
+    first, second = (send_picture(approved, "POST", "/company/offer-images", picture())["image"] for _ in "ab")
+    offer = approved("POST", "/company/offers", {**OFFER, "image": first})
+    path = f"/company/offers/{offer['id']}"
+    assert approved("PUT", path, {**OFFER, "status": "closed"})["image"] == first  # not mentioned: kept
+    assert approved("PUT", path, {**OFFER, "image": second})["image"] == second
+    assert client.get(f"/company-images/{first}").status_code == 404
+    approved("PUT", path, {**OFFER, "image": first}, code=400)
+    assert approved("PUT", path, {**OFFER, "image": ""})["image"] == ""
+    assert stored_pictures() == 0
+
+    last = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
+    approved("PUT", path, {**OFFER, "image": last})
+    for _ in range(8):  # never saved with an offer
+        send_picture(approved, "POST", "/company/offer-images", picture((20, 20)))
+    assert stored_pictures() == 6
+    approved("DELETE", path)
+    assert client.get(f"/company-images/{last}").status_code == 404
+
+    send_picture(approved, "PUT", "/company/logo", picture())
+    before = stored_pictures()
+    send_picture(approved, "PUT", "/company/logo", picture())
+    assert stored_pictures() == before
+    assert approved("DELETE", "/company/logo")["logo"] == ""
+    assert stored_pictures() == before - 1
+
+
+@pytest.mark.parametrize("data", [b"", b"<svg onload='alert(1)'/>", picture()[:400], picture((40, 40), "P", "GIF"),
+                                  picture((6000, 5000), "1", "PNG"), b"0" * (10 * 1024 * 1024 + 1)])
+def test_unsuitable_image_files_are_refused(approved, data):
+    send_picture(approved, "POST", "/company/offer-images", data, code=400)
+    send_picture(approved, "PUT", "/company/logo", data, code=400)
+    assert stored_pictures() == 0
+
+
+def test_image_of_another_company_or_from_a_candidate(client, approved, candidate):
+    image = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
+    send_picture(candidate, "POST", "/company/offer-images", picture(), code=403)
+    assert client.post("/auth/register-company", json={**COMPANY, "email": "autre@acme.fr"}).status_code == 200
+    Session(client, "autre@acme.fr")("POST", "/company/offers", {**OFFER, "image": image}, code=400)
+
+
+def test_administrator_takes_an_image_down(client, admin, approved, monkeypatch):
+    from services import companies
+
+    sent = []
+    monkeypatch.setattr(companies, "_send_mail", lambda *values: sent.append(values))
+    logo = send_picture(approved, "PUT", "/company/logo", picture())["logo"]
+    image = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
+    offer = approved("POST", "/company/offers", {**OFFER, "image": image})
+    shown = admin("GET", "/api/admin/companies")["companies"][0]["images"]
+    assert shown == [{"token": logo, "title": ""}, {"token": image, "title": OFFER["title"]}]
+
+    approved("DELETE", f"/api/admin/company-images/{image}", code=403)
+    left = admin("DELETE", f"/api/admin/company-images/{image}")["companies"][0]["images"]
+    assert [item["token"] for item in left] == [logo]
+    assert [mail[3] for mail in sent] == ["image_removed"]
+    assert approved("GET", f"/company/offers/{offer['id']}")["image"] == ""
+    assert client.get(f"/company-images/{image}").status_code == 404
+    admin("DELETE", f"/api/admin/company-images/{logo}")
+    assert approved("GET", "/company")["company"]["logo"] == ""
+
+
+def test_images_go_away_with_the_account(approved):
+    from auth import delete_user_account
+
+    send_picture(approved, "PUT", "/company/logo", picture())
+    assert delete_user_account(approved.user["id"])[0]
+    assert stored_pictures() == 0

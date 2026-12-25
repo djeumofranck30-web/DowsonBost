@@ -38,6 +38,8 @@ export interface OfferContent extends Criteria {
   salary_min: number;
   salary_max: number;
   closes_on: string;
+  /** Token of its picture, or empty. */
+  image: string;
 }
 
 export type OfferStatus = "draft" | "published" | "closed";
@@ -70,7 +72,7 @@ export interface CompanyDetails {
 }
 
 export interface CompanyHome {
-  company: CompanyDetails & { status: "pending" | "approved" | "refused"; email: string };
+  company: CompanyDetails & { status: "pending" | "approved" | "refused"; email: string; logo: string };
   offers: CompanyOffer[];
   unread: number;
   support_unread: number;
@@ -135,7 +137,7 @@ export interface ApplicationFile extends Application {
 
 /** An offer as the candidate sees it. */
 export interface MatchingOffer extends CompanyOffer {
-  company: { id: number; name: string; sector: string; size: string; city: string; country: string; website: string; description: string };
+  company: { id: number; name: string; sector: string; size: string; city: string; country: string; website: string; description: string; logo: string };
   match: OfferMatch;
   application_status?: string;
   /** The company asked this candidate to apply. */
@@ -252,6 +254,7 @@ export const EMPTY_OFFER: OfferContent = {
   salary_min: 0,
   salary_max: 0,
   closes_on: "",
+  image: "",
   required_skills: [],
   preferred_skills: [],
   min_experience_years: 0,

@@ -754,5 +754,16 @@
   "Chaque offre reçoit une note sur 100, avec ce qui colle à votre profil et ce qui manque. Vous savez en un coup d'œil où mettre votre énergie.": "Each job gets a score out of 100, with what fits your profile and what is missing. You see at a glance where to put your energy.",
   "Vous recrutez ? Parlez aux bons profils": "Hiring? Talk to the right people",
   "Chaque entreprise est vérifiée avant que ses offres soient visibles.": "Every company is checked before its jobs are visible.",
-  "Vous gardez la main": "You stay in control"
+  "Vous gardez la main": "You stay in control",
+  "Image de l'offre {title}": "Image of the job {title}",
+  "Changer l'image": "Change the image",
+  "Choisir une image": "Choose an image",
+  "L'image dépasse 10 Mo.": "The image is over 10 MB.",
+  "Logo": "Logo",
+  "Choisir le logo": "Choose the logo",
+  "Il s'affiche sur toutes vos offres. JPG, PNG ou WebP, 10 Mo au maximum.": "It is shown on all your jobs. JPG, PNG or WebP, 10 MB at most.",
+  "Image de l'offre": "Job image",
+  "Choisir l'image de l'offre": "Choose the job image",
+  "Facultatif : l'équipe, les locaux ou une affiche. JPG, PNG ou WebP, 10 Mo au maximum. Gardez les informations du poste dans la description : le texte d'une image n'est pas lu.": "Optional: the team, the premises or a poster. JPG, PNG or WebP, 10 MB at most. Keep the job details in the description: text inside an image is not read.",
+  "Aperçu pour les candidats": "Preview for candidates"
 }

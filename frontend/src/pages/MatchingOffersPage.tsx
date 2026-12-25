@@ -8,6 +8,7 @@ import { CompanyApplications } from "../components/CompanyApplications";
 import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
+import { OfferBanner } from "../components/OfferImage";
 import { ScoreBadge } from "../components/Score";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
@@ -85,6 +86,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const { company } = offer;
   return (
     <article className="job">
+      <OfferBanner offer={offer} company={company} whole={open} />
       <div className="job-head">
         <ScoreBadge score={offer.match.score} />
         <div className="job-main">

@@ -253,6 +253,12 @@
       .kpis, .stats-grid { grid-template-columns: 1fr; }
       .shell { padding: .85rem .75rem 1.5rem; }
     }
+    .company-images { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+    .company-images:empty { display: none; }
+    .company-images figure { margin: 0; width: 104px; }
+    .company-images img { display: block; width: 104px; height: 66px; object-fit: contain; background: #f1f2f7; border-radius: 8px; }
+    .company-images figcaption { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .company-images button { font-size: .75rem; padding: .2rem .55rem; min-height: 0; margin-top: .25rem; }
   </style>
 </head>
 <body>
@@ -591,11 +597,29 @@
             <small style="display:block">${check}${site}</small>
             ${(c.same_number || []).length ? `<small style="display:block;color:#b42318;font-weight:600">Même numéro que : ${escapeHtml(c.same_number.join(", "))}</small>` : ""}
             <small class="registry" style="display:block"></small>
-            <small style="display:block;color:var(--muted)">${escapeHtml([c.address, c.postal_code, c.city, c.country].filter(Boolean).join(", "))}</small></td>
+            <small style="display:block;color:var(--muted)">${escapeHtml([c.address, c.postal_code, c.city, c.country].filter(Boolean).join(", "))}</small>
+            <div class="company-images"></div></td>
           <td>${escapeHtml(c.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([c.contact_role, c.email, c.phone].filter(Boolean).join(" · "))}</small></td>
           <td>${fmt.format(c.offers || 0)} offre(s)<small style="display:block;color:var(--muted)">${fmt.format(c.applications || 0)} candidature(s)</small></td>
           <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
           <td style="white-space:nowrap"></td>`;
+        (c.images || []).forEach((image) => {
+          const label = image.title ? "Offre : " + image.title : "Logo";
+          const url = "/api/company-images/" + encodeURIComponent(image.token);
+          const figure = document.createElement("figure");
+          figure.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${escapeHtml(label)}" loading="lazy" /></a>
+            <figcaption title="${escapeHtml(label)}">${escapeHtml(label)}</figcaption>`;
+          if (!(state.data && state.data.embedded)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ghost";
+            btn.textContent = "Retirer";
+            btn.setAttribute("aria-label", "Retirer l'image : " + label);
+            btn.addEventListener("click", () => removeCompanyImage(c, image, label).catch((err) => alert(err.message || String(err))));
+            figure.appendChild(btn);
+          }
+          tr.querySelector(".company-images").appendChild(figure);
+        });
         const actions = [];
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
@@ -1152,6 +1176,12 @@
           );
         },
       );
+    }
+
+    async function removeCompanyImage(company, image, label) {
+      if (!confirm("Retirer cette image de " + company.name + " (" + label + ") ? L'entreprise sera prévenue par e-mail.")) return;
+      state.data.companies = (await api("/api/admin/company-images/" + encodeURIComponent(image.token), { method: "DELETE" })).companies;
+      renderCompanies();
     }
 
     async function resetCompanyTwoFactor(company) {

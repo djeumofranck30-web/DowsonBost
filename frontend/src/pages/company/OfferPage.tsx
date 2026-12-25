@@ -139,7 +139,7 @@ export function OfferPage() {
     enabled: status === "approved",
   });
   const change = useMutation({
-    mutationFn: (next: OfferStatus) => put(`/company/offers/${id}`, { ...offerQuery.data, status: next }),
+    mutationFn: (next: OfferStatus) => put(`/company/offers/${id}`, { ...offerQuery.data, status: next, image: undefined }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
   });
   const remove = useMutation({

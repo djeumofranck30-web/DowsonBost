@@ -95,7 +95,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "notification_settings_v3",
     "admin_events_v2",
     "ai_cache_v1",
-    "companies_v3",
+    "companies_v4",
     "two_factor_v1",
     "application_sendings_v1",
 )
@@ -806,6 +806,7 @@ def init_persistence_tables() -> None:
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
         from services.companies import ensure_company_tables
+        from services.company_images import ensure_company_image_table
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
         from services.two_factor import ensure_two_factor_table
@@ -813,6 +814,7 @@ def init_persistence_tables() -> None:
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
         ensure_company_tables(conn)
+        ensure_company_image_table(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_two_factor_table(conn)

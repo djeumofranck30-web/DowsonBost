@@ -280,6 +280,27 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .jobs > :nth-child(3), .app-list > :nth-child(3) { animation-delay: .1s; }
 .jobs > :nth-child(4), .app-list > :nth-child(4) { animation-delay: .15s; }
 .jobs > :nth-child(n + 5), .app-list > :nth-child(n + 5) { animation-delay: .2s; }
+/* Picture of an offer, and logo of its company */
+.offer-banner { position: relative; height: 168px; margin: -1.25rem -1.4rem 1.2rem; }
+.offer-frame, .offer-default { display: block; width: 100%; height: 100%; border-radius: var(--radius) var(--radius) 0 0; }
+.offer-frame { position: relative; overflow: hidden; background: var(--primary-soft); }
+.offer-picture { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; }
+.offer-frame-poster .offer-picture { object-fit: contain; }
+.offer-backdrop { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(18px) brightness(.8); }
+.offer-banner-whole { height: auto; }
+.offer-banner-whole .offer-picture { height: auto; max-height: 60vh; object-fit: contain; }
+.offer-default-blue { background: var(--primary); --sky: var(--sun); --stair: #fff; }
+.offer-default-sun { background: var(--sun); --sky: #fff; --stair: var(--primary); }
+.offer-default-night { background: var(--text); --sky: var(--sun); --stair: var(--primary); }
+.offer-default circle { fill: var(--sky); }
+.offer-default rect { fill: var(--stair); }
+.company-logo { display: inline-grid; place-items: center; flex: none; padding: 4px; border-radius: 22%; border: 1px solid var(--border); background: var(--surface); color: var(--primary); object-fit: contain; font-family: var(--title); font-weight: 750; line-height: 1; }
+.offer-banner .company-logo { position: absolute; left: 1.4rem; bottom: -1.2rem; box-shadow: var(--shadow); }
+.offer-thumb { width: 92px; height: 60px; border-radius: 10px; object-fit: cover; flex: none; }
+.logo-editor { display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap; }
+.logo-editor > .stack { flex: 1 1 260px; }
+.preview-label { margin: 0 0 .5rem; }
+@media (max-width: 760px) { .offer-banner { height: 130px; } .offer-thumb { width: 64px; height: 48px; } }
 .job-head { display: flex; gap: 1.1rem; align-items: flex-start; }
 .job-main { flex: 1; min-width: 0; }
 .job-main h3 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
