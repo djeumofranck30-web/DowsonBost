@@ -648,5 +648,10 @@
   "two_factor.server_secret": "La autenticación en dos pasos no está disponible: JWT_SECRET no está definido en el servidor.",
   "two_factor.sign_in_again": "La autenticación en dos pasos está activada: vuelve a iniciar sesión.",
   "company.mail.two_factor_off_subject": "Autenticación en dos pasos desactivada",
-  "company.mail.two_factor_off_text": "Se acaba de desactivar la autenticación en dos pasos de tu cuenta DowsonBost. Si no lo has pedido, cambia tu contraseña y avisa al administrador."
+  "company.mail.two_factor_off_text": "Se acaba de desactivar la autenticación en dos pasos de tu cuenta DowsonBost. Si no lo has pedido, cambia tu contraseña y avisa al administrador.",
+  "company.error.offer_not_open": "Esta oferta no está publicada o su fecha límite ha pasado.",
+  "company.error.candidate_applied": "Este candidato ya se ha postulado a esta oferta.",
+  "company.error.already_invited": "Ya ha invitado a este candidato para esta oferta.",
+  "company.mail.invitation_subject": "{sender} te invita a postularte: {title}",
+  "company.mail.invitation_text": "{sender} se ha fijado en tu perfil y te invita a postularte a «{title}». Eres libre de responder o no."
 }

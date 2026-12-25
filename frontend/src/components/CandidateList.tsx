@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { availabilityText } from "../api/background";
-import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type CandidateCard } from "../api/company";
+import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, useCompanyHome, type CandidateCard, type CompanyOffer } from "../api/company";
 import { post } from "../api/client";
 import { t } from "../i18n";
 import { BackgroundView, hasBackground } from "./BackgroundView";
@@ -10,7 +10,7 @@ import { Collapse } from "./Collapse";
 import { MatchSummary } from "./Match";
 import { ScoreBadge } from "./Score";
 import { useFormOptions } from "./SearchFields";
-import { Alert, Button } from "./ui";
+import { Alert, Button, Field, Select, TextArea } from "./ui";
 
 /** Opens the conversation with a candidate, created the first time. */
 export function WriteButton({ candidateId, offerId, label }: { candidateId: number; offerId?: number; label: string }) {
@@ -26,6 +26,53 @@ export function WriteButton({ candidateId, offerId, label }: { candidateId: numb
       </Button>
       <Alert>{start.error instanceof Error ? start.error.message : ""}</Alert>
     </>
+  );
+}
+
+/** Asks the candidate to apply to an offer: they get the message and an e-mail. */
+function InviteForm({ candidate, offers, onDone }: { candidate: CandidateCard; offers: CompanyOffer[]; onDone: (offerId: number) => void }) {
+  const text = (offer: CompanyOffer) =>
+    t("Bonjour {name}, votre profil correspond à notre offre « {title} ». Souhaitez-vous postuler ?", {
+      name: candidate.name.split(" ")[0],
+      title: offer.title,
+    });
+  const [offerId, setOfferId] = useState(offers[0].id);
+  const [message, setMessage] = useState(() => text(offers[0]));
+  const send = useMutation({
+    mutationFn: () => post(`/company/candidates/${candidate.id}/invite`, { offer_id: offerId, message }),
+    onSuccess: () => onDone(offerId),
+  });
+  return (
+    <div className="confirm stack">
+      {offers.length > 1 ? (
+        <Field label={t("Pour quelle offre ?")}>
+          <Select
+            value={offerId}
+            onChange={(e) => {
+              const chosen = offers.find((offer) => offer.id === Number(e.target.value))!;
+              const before = offers.find((offer) => offer.id === offerId)!;
+              setOfferId(chosen.id);
+              if (message === text(before)) setMessage(text(chosen)); // a rewritten message stays
+            }}
+          >
+            {offers.map((offer) => (
+              <option key={offer.id} value={offer.id}>
+                {offer.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      <Field label={t("Votre message")}>
+        <TextArea rows={4} maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </Field>
+      <div>
+        <Button type="button" busy={send.isPending} disabled={!message.trim()} onClick={() => send.mutate()}>
+          {t("Envoyer l'invitation")}
+        </Button>
+      </div>
+      <Alert>{send.error instanceof Error ? send.error.message : ""}</Alert>
+    </div>
   );
 }
 
@@ -49,6 +96,13 @@ export function CandidateList({ candidates, offerId }: { candidates: CandidateCa
 function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?: number }) {
   const levels = useFormOptions().data?.experience_levels ?? [];
   const [open, setOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [sent, setSent] = useState<number[]>([]);
+  const offers = (useCompanyHome().data?.offers ?? []).filter(
+    (offer) => offer.status === "published" && !offer.expired && (!offerId || offer.id === offerId),
+  );
+  const invited = [...candidate.invited_offers, ...sent];
+  const free = offers.filter((offer) => !invited.includes(offer.id) && !candidate.applied_offers.includes(offer.id));
   return (
     <article className="job">
       <div className="job-head">
@@ -92,9 +146,29 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
         <WriteButton
           candidateId={candidate.id}
           offerId={offerId}
-          label={candidate.conversation_id ? t("Reprendre la conversation") : t("Écrire")}
+          label={candidate.conversation_id || sent.length > 0 ? t("Reprendre la conversation") : t("Écrire")}
         />
+        {free.length > 0 ? (
+          <Button type="button" className="btn btn-secondary btn-small" aria-expanded={inviting} onClick={() => setInviting((v) => !v)}>
+            {inviting ? t("Annuler") : t("Inviter à postuler")}
+          </Button>
+        ) : null}
+        {offers.some((offer) => candidate.applied_offers.includes(offer.id)) ? (
+          <span className="tag">{t("A déjà postulé")}</span>
+        ) : offers.some((offer) => invited.includes(offer.id)) ? (
+          <span className="tag">{t("Déjà invité")}</span>
+        ) : null}
       </div>
+      {inviting && free.length > 0 ? (
+        <InviteForm
+          candidate={candidate}
+          offers={free}
+          onDone={(id) => {
+            setSent((current) => [...current, id]);
+            setInviting(false);
+          }}
+        />
+      ) : null}
       <Collapse open={open}>
         <div className="detail stack">
           <BackgroundView value={candidate.profile} />

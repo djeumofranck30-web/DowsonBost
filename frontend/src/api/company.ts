@@ -18,8 +18,19 @@ export interface Criteria {
   min_experience_years: number;
   min_diploma: string;
   languages: string[];
+  /** Asked for in each of these languages; empty when any level will do. */
+  language_level: string;
+  certifications: string[];
   min_score: number;
   strict_filters: boolean;
+}
+
+/** Free search: with the filters an offer does not have. */
+export interface CandidateSearch extends Criteria {
+  /** Last day by which the candidate can start. */
+  available_by: string;
+  /** Leaves out the profiles where one of the filters could not be read. */
+  confirmed_only: boolean;
 }
 
 export interface OfferContent extends Criteria {
@@ -72,6 +83,7 @@ export interface OfferMatch {
   preferred_found: string[];
   preferred_missing: string[];
   missing_languages: string[];
+  missing_certifications?: string[];
   failed: string[];
   unknown: string[];
 }
@@ -91,6 +103,9 @@ export interface CandidateCard {
   profile: Background;
   match: OfferMatch;
   conversation_id: number | null;
+  /** Offers of this company, by id. */
+  invited_offers: number[];
+  applied_offers: number[];
 }
 
 export interface Application {
@@ -123,6 +138,8 @@ export interface MatchingOffer extends CompanyOffer {
   company: { id: number; name: string; sector: string; size: string; city: string; country: string; website: string; description: string };
   match: OfferMatch;
   application_status?: string;
+  /** The company asked this candidate to apply. */
+  invited?: boolean;
 }
 
 export interface MyApplication {
@@ -240,6 +257,8 @@ export const EMPTY_OFFER: OfferContent = {
   min_experience_years: 0,
   min_diploma: "none",
   languages: [],
+  language_level: "",
+  certifications: [],
   min_score: 50,
   strict_filters: false,
 };

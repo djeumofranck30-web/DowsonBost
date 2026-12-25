@@ -648,5 +648,10 @@
   "two_factor.server_secret": "Die Zwei-Faktor-Authentifizierung ist nicht verfügbar: JWT_SECRET ist auf dem Server nicht gesetzt.",
   "two_factor.sign_in_again": "Die Zwei-Faktor-Authentifizierung ist aktiviert: Bitte melden Sie sich erneut an.",
   "company.mail.two_factor_off_subject": "Zwei-Faktor-Authentifizierung deaktiviert",
-  "company.mail.two_factor_off_text": "Die Zwei-Faktor-Authentifizierung Ihres DowsonBost-Kontos wurde soeben deaktiviert. Falls Sie das nicht veranlasst haben, ändern Sie Ihr Passwort und informieren Sie den Administrator."
+  "company.mail.two_factor_off_text": "Die Zwei-Faktor-Authentifizierung Ihres DowsonBost-Kontos wurde soeben deaktiviert. Falls Sie das nicht veranlasst haben, ändern Sie Ihr Passwort und informieren Sie den Administrator.",
+  "company.error.offer_not_open": "Diese Stelle ist nicht veröffentlicht oder die Frist ist abgelaufen.",
+  "company.error.candidate_applied": "Diese Person hat sich bereits auf diese Stelle beworben.",
+  "company.error.already_invited": "Sie haben diese Person bereits zu dieser Stelle eingeladen.",
+  "company.mail.invitation_subject": "{sender} lädt Sie ein, sich zu bewerben: {title}",
+  "company.mail.invitation_text": "{sender} hat Ihr Profil bemerkt und lädt Sie ein, sich auf „{title}“ zu bewerben. Sie entscheiden frei, ob Sie antworten."
 }

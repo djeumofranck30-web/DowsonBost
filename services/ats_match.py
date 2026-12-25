@@ -12,6 +12,7 @@ from typing import Any
 from job_filters import normalize_contract_type, normalize_experience_level, normalize_text, normalize_work_mode
 from services.candidate_profile import (
     DIPLOMA_LEVELS,
+    LANGUAGE_LEVELS,
     best_diploma,
     clean_background,
     experience_headers,
@@ -41,7 +42,7 @@ _TITLE_NOISE = frozenset(
 )
 
 # Another job, or an offer against the wishes of the candidate: never proposed.
-_ALWAYS_BLOCKING = ("job", "contract", "location", "work_mode", "salary")
+_ALWAYS_BLOCKING = ("job", "contract", "location", "work_mode", "salary", "availability")
 _RELATED_TITLE = 40
 
 _WEIGHTS = {"skills": 0.40, "experience": 0.25, "title": 0.20, "location": 0.15}
@@ -196,6 +197,18 @@ def _experience(min_years: int, years: tuple[int, int] | None) -> tuple[int, str
     return round(60 * high / min_years), "failed"
 
 
+def _language_level(offer: dict[str, Any], user: dict[str, Any]) -> str:
+    """Level asked for in the languages the candidate has: one that is not named is already "unknown"."""
+    wanted = str(offer.get("language_level") or "")
+    if wanted not in LANGUAGE_LEVELS:
+        return ""
+    spoken = {item["name"]: item["level"] for item in (user.get("background") or {}).get("languages") or []}
+    levels = [spoken.get(name, "") for name in offer.get("languages") or []]
+    if any(level and LANGUAGE_LEVELS.index(level) < LANGUAGE_LEVELS.index(wanted) for level in levels):
+        return "failed"
+    return "" if all(levels) else "unknown"
+
+
 def _is_related(title: int | None, candidate: dict[str, Any], skills: dict[str, list[str]]) -> bool:
     """Same kind of job, or at least two required skills and half of them.
 
@@ -258,6 +271,21 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
         # A CV that does not name a language does not prove it is not spoken.
         unknown.append("languages")
 
+    missing_certifications = [
+        name for name in offer.get("certifications") or [] if not mentions(candidate["text"], name)
+    ]
+    if missing_certifications:
+        unknown.append("certifications")
+    problem = _language_level(offer, user)
+    if problem:
+        (failed if problem == "failed" else unknown).append("language_level")
+    if offer.get("available_by"):
+        available = (user.get("background") or {}).get("available_from") or ""
+        if not available:
+            unknown.append("availability")
+        elif available != "now" and available > offer["available_by"]:
+            failed.append("availability")
+
     location = location_score(offer, user)
     failed.extend(refused_wishes(offer, user, location))
 
@@ -277,7 +305,10 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
         "parts": parts,
         **skill_details,
         "missing_languages": missing_languages,
+        "missing_certifications": missing_certifications,
         "failed": failed,
         "unknown": unknown,
-        "eligible": not blocking and score >= int(offer.get("min_score") or 0),
+        "eligible": not blocking
+        and not (unknown and offer.get("confirmed_only"))
+        and score >= int(offer.get("min_score") or 0),
     }

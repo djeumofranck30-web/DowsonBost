@@ -462,7 +462,6 @@
   "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Une offre déposée par une entreprise s'affiche seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "A pontuação de uma vaga é calculada automaticamente. É uma ajuda: só você decide se vai se candidatar. Uma vaga publicada por uma empresa aparece somente se você atingir a pontuação mínima definida por ela, e as empresas veem essa pontuação se você se candidatar ou se aceitar ficar visível.",
   "Poste recherché": "Cargo procurado",
   "Filtres ATS": "Filtros ATS",
-  "Compétences, expérience, diplôme, langues et score minimum": "Competências, experiência, diploma, idiomas e pontuação mínima",
   "Candidats trouvés : {count}": "Candidatos encontrados: {count}",
   "Votre nom complet": "Seu nome completo",
   "Votre fonction (facultatif)": "Sua função (opcional)",
@@ -711,5 +710,19 @@
   "À choisir avant la première analyse": "A escolher antes da primeira análise",
   "Mon parcours": "Minha trajetória",
   "Moins d'une minute. Vous compléterez votre profil quand vous voudrez.": "Menos de um minuto. Você completa seu perfil quando quiser.",
-  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Seu endereço {email} foi confirmado pelo Google. Confira seu nome e pronto."
+  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Seu endereço {email} foi confirmado pelo Google. Confira seu nome e pronto.",
+  "Niveau minimum dans ces langues": "Nível mínimo nesses idiomas",
+  "Certifications et permis demandés (facultatif)": "Certificações e habilitações exigidas (opcional)",
+  "ex. CACES R489, Permis B": "ex. CACES R489, Permis B",
+  "Niveau de langue": "Nível de idioma",
+  "Écarter aussi les profils où une information demandée est absente": "Excluir também os perfis em que falta uma informação pedida",
+  "Disponible au plus tard le": "Disponível no máximo até",
+  "Compétences, expérience, diplôme, langues, certifications et score minimum": "Competências, experiência, diploma, idiomas, certificações e pontuação mínima",
+  "Bonjour {name}, votre profil correspond à notre offre « {title} ». Souhaitez-vous postuler ?": "Olá, {name}! Seu perfil combina com a nossa vaga \"{title}\". Gostaria de se candidatar?",
+  "Pour quelle offre ?": "Para qual vaga?",
+  "Envoyer l'invitation": "Enviar convite",
+  "Inviter à postuler": "Convidar a se candidatar",
+  "A déjà postulé": "Já se candidatou",
+  "Déjà invité": "Já convidado",
+  "Vous êtes invité à postuler": "Você foi convidado a se candidatar"
 }

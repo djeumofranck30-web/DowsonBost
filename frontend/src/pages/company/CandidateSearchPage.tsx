@@ -1,14 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useCompanyHome, type CandidateCard, type Criteria } from "../../api/company";
+import { useCompanyHome, type CandidateCard, type CandidateSearch } from "../../api/company";
 import { post } from "../../api/client";
 import { CandidateList } from "../../components/CandidateList";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
-import { Alert, Button, Card, Field, FoldCard, TextInput } from "../../components/ui";
+import { Alert, Button, Card, Checkbox, Field, FoldCard, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
 import { StatusNotice } from "./CompanyHomePage";
 
-const START: Criteria = {
+const START: CandidateSearch = {
   title: "",
   contract_type: "",
   work_mode: "",
@@ -21,14 +21,18 @@ const START: Criteria = {
   min_experience_years: 0,
   min_diploma: "none",
   languages: [],
+  language_level: "",
+  certifications: [],
   min_score: 60,
   strict_filters: false,
+  available_by: "",
+  confirmed_only: false,
 };
 
 export function CandidateSearchPage() {
   const status = useCompanyHome().data?.company.status;
-  const [value, setValue] = useState<Criteria>(START);
-  const set = (change: Partial<Criteria>) => setValue((current) => ({ ...current, ...change }));
+  const [value, setValue] = useState<CandidateSearch>(START);
+  const set = (change: Partial<CandidateSearch>) => setValue((current) => ({ ...current, ...change }));
   const search = useMutation({
     mutationFn: () => post<{ candidates: CandidateCard[] }>("/company/candidates/search", value).then((r) => r.candidates),
   });
@@ -58,11 +62,21 @@ export function CandidateSearchPage() {
             <div className="grid-2">
               <ContractField any value={value.contract_type} onChange={(contract_type) => set({ contract_type })} />
               <WorkModeField any value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
+              <Field label={t("Disponible au plus tard le")}>
+                <TextInput type="date" value={value.available_by} onChange={(e) => set({ available_by: e.target.value })} />
+              </Field>
             </div>
           </div>
         </Card>
-        <FoldCard title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues et score minimum")}>
-          <AtsFields value={value} onChange={set} />
+        <FoldCard title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>
+          <div className="stack">
+            <AtsFields value={value} onChange={set} />
+            <Checkbox
+              label={t("Écarter aussi les profils où une information demandée est absente")}
+              checked={value.confirmed_only}
+              onChange={(e) => set({ confirmed_only: e.target.checked })}
+            />
+          </div>
         </FoldCard>
         <Alert>{search.error instanceof Error ? search.error.message : ""}</Alert>
         <div>

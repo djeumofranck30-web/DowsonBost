@@ -1,3 +1,4 @@
+import { languageLevel } from "../api/background";
 import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type Criteria, type OfferMatch } from "../api/company";
 import { msg, t } from "../i18n";
 
@@ -8,6 +9,8 @@ const CRITERIA: Record<string, string> = {
   contract: msg("Contrat"),
   work_mode: msg("Télétravail"),
   salary: msg("Salaire"),
+  language_level: msg("Niveau de langue"),
+  availability: msg("Disponibilité"),
 };
 
 const names = (codes: string[]) => codes.filter((code) => CRITERIA[code]).map((code) => t(CRITERIA[code]));
@@ -19,7 +22,10 @@ export function MatchSummary({ match }: { match: OfferMatch }) {
     [t("Compétences manquantes"), match.missing],
     [t("Atouts absents"), match.preferred_missing],
     [t("Critères non remplis"), names(match.failed)],
-    [t("À vérifier"), [...names(match.unknown), ...match.missing_languages.map((name) => t(LANGUAGE_NAMES[name] ?? name))]],
+    [
+      t("À vérifier"),
+      [...names(match.unknown), ...match.missing_languages.map((name) => t(LANGUAGE_NAMES[name] ?? name)), ...(match.missing_certifications ?? [])],
+    ],
   ];
   return (
     <dl className="facts small">
@@ -57,7 +63,13 @@ export function Requirements({ offer }: { offer: Criteria }) {
     [t("Atouts"), offer.preferred_skills.join(", ")],
     [t("Expérience"), offer.min_experience_years ? t("{count} an(s) minimum", { count: offer.min_experience_years }) : ""],
     [t("Diplôme"), offer.min_diploma === "none" ? "" : t(DIPLOMAS[offer.min_diploma] ?? "")],
-    [t("Langues"), offer.languages.map((name) => t(LANGUAGE_NAMES[name] ?? name)).join(", ")],
+    [
+      t("Langues"),
+      [offer.languages.map((name) => t(LANGUAGE_NAMES[name] ?? name)).join(", "), offer.languages.length && offer.language_level ? `(${languageLevel(offer.language_level)})` : ""]
+        .filter(Boolean)
+        .join(" "),
+    ],
+    [t("Certifications et permis"), offer.certifications.join(", ")],
   ];
   return (
     <dl className="facts small">

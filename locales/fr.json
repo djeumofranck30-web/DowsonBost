@@ -1028,5 +1028,10 @@
   "two_factor.server_secret": "La double authentification n'est pas disponible : JWT_SECRET n'est pas défini sur le serveur.",
   "two_factor.sign_in_again": "La double authentification est activée : reconnectez-vous.",
   "company.mail.two_factor_off_subject": "Double authentification désactivée",
-  "company.mail.two_factor_off_text": "La double authentification de votre compte DowsonBost vient d'être désactivée. Si vous ne l'avez pas demandé, changez votre mot de passe et prévenez l'administrateur."
+  "company.mail.two_factor_off_text": "La double authentification de votre compte DowsonBost vient d'être désactivée. Si vous ne l'avez pas demandé, changez votre mot de passe et prévenez l'administrateur.",
+  "company.error.offer_not_open": "Cette offre n'est pas publiée ou sa date limite est passée.",
+  "company.error.candidate_applied": "Ce candidat a déjà postulé à cette offre.",
+  "company.error.already_invited": "Vous avez déjà invité ce candidat pour cette offre.",
+  "company.mail.invitation_subject": "{sender} vous invite à postuler : {title}",
+  "company.mail.invitation_text": "{sender} a remarqué votre profil et vous invite à postuler à l'offre « {title} ». Vous êtes libre de répondre ou non."
 }
