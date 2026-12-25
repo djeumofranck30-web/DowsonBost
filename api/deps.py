@@ -10,8 +10,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from auth import get_user_by_id
 from i18n import t
 from api.security import decode_access_token
+from services.two_factor import admin_account, is_enabled
 
 bearer = HTTPBearer(auto_error=False)
+
+
+def _require_second_factor(payload: dict[str, Any], enabled: bool) -> None:
+    """Sessions opened with the password alone end when two-factor authentication is turned on."""
+    if enabled and not payload.get("mfa"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t("two_factor.sign_in_again"))
 
 
 def current_user(
@@ -25,6 +32,7 @@ def current_user(
     user = get_user_by_id(int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    _require_second_factor(payload, user["two_factor"])
     return user
 
 
@@ -59,6 +67,7 @@ def current_admin(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Accès réservé aux administrateurs.",
         )
+    _require_second_factor(payload, is_enabled(admin_account(str(payload.get("email") or ""))))
     try:
         user_id = int(payload.get("sub") or 0)
     except (TypeError, ValueError):

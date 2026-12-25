@@ -55,6 +55,8 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "selected_countries",
             "home_city",
             "preferred_language",
+            "google_linked",
+            "two_factor",
         )
         if key in user or user.get(key) is not None
     }

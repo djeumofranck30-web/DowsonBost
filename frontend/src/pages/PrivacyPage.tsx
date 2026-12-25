@@ -45,6 +45,9 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       <h2>{t("Ce que nous gardons")}</h2>
       <ul>
         <li>{t("Votre compte : nom, e-mail, mot de passe (brouillé, personne ne peut le lire) et, si vous les donnez, téléphone et photo.")}</li>
+        {facts.google_sign_in ? (
+          <li>{t("Si vous utilisez « Continuer avec Google » : votre nom, votre e-mail et le numéro de votre compte Google. Nous ne recevons ni votre mot de passe Google, ni vos messages.")}</li>
+        ) : null}
         <li>{t("Votre recherche : métier, contrat, expérience et lieux souhaités.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
         <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
@@ -72,6 +75,9 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Un recruteur reçoit votre candidature seulement quand vous la lui envoyez.")}</li>
         <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, compétences, niveau) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
         <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.")}</li>
+        {facts.google_sign_in ? (
+          <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
+        ) : null}
         <li>{t("Nos prestataires d'hébergement et d'envoi d'e-mails traitent les données pour notre compte.")}</li>
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>

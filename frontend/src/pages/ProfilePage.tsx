@@ -12,7 +12,7 @@ import { SearchFields, useFormOptions, type SearchValues } from "../components/S
 import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
 import { downloadText } from "../lib/download";
-import { msg, t } from "../i18n";
+import { msg, rich, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
 
 function searchValuesFrom(user: User): SearchValues {
@@ -244,6 +244,7 @@ function PhotoAndLanguageCard({ user }: { user: User }) {
 }
 
 export function PasswordCard() {
+  const { user } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const change = useMutation({
@@ -253,6 +254,17 @@ export function PasswordCard() {
       setNext("");
     },
   });
+  if (user?.has_password === false) {
+    return (
+      <FoldCard title={t("Mot de passe")} summary={t("Vous vous connectez avec Google")}>
+        <p>
+          {rich("Votre compte n'a pas de mot de passe. Pour vous connecter aussi avec votre e-mail, {link}.", {
+            link: <Link to="/mot-de-passe-oublie">{t("créez un mot de passe")}</Link>,
+          })}
+        </p>
+      </FoldCard>
+    );
+  }
   return (
     <FoldCard title={t("Mot de passe")}>
       <form

@@ -630,5 +630,17 @@
   "cv.section.certifications": "CERTIFICAÇÕES",
   "cv.section.projects": "PROJETOS",
   "cv.section.publications": "PUBLICAÇÕES",
-  "cv.section.interests": "INTERESSES"
+  "cv.section.interests": "INTERESSES",
+  "auth.google.company": "Este endereço é de uma conta de empresa. Entre com a senha dela.",
+  "auth.google.expired": "O login com o Google expirou. Comece de novo.",
+  "auth.google.failed": "O login com o Google não funcionou. Tente de novo ou use seu e-mail e sua senha.",
+  "auth.google.no_password": "Esta conta não tem senha: use «Continuar com o Google» ou crie uma senha em «Esqueceu a senha?».",
+  "two_factor.code_needed": "Digite o código de 6 dígitos mostrado pelo seu aplicativo.",
+  "two_factor.wrong_code": "Código incorreto ou já usado. Espere o próximo código e tente de novo.",
+  "two_factor.already_on": "A autenticação em dois fatores já está ativada.",
+  "two_factor.not_started": "Comece de novo a ativação da autenticação em dois fatores.",
+  "two_factor.server_secret": "A autenticação em dois fatores não está disponível: JWT_SECRET não está definido no servidor.",
+  "two_factor.sign_in_again": "A autenticação em dois fatores está ativada: entre novamente.",
+  "company.mail.two_factor_off_subject": "Autenticação em dois fatores desativada",
+  "company.mail.two_factor_off_text": "A autenticação em dois fatores da sua conta DowsonBost acabou de ser desativada. Se você não pediu isso, altere sua senha e avise o administrador."
 }

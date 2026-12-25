@@ -94,6 +94,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "admin_events_v2",
     "ai_cache_v1",
     "companies_v3",
+    "two_factor_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -787,12 +788,14 @@ def init_persistence_tables() -> None:
         from services.companies import ensure_company_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
+        from services.two_factor import ensure_two_factor_table
 
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
         ensure_company_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
+        ensure_two_factor_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 

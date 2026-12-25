@@ -42,6 +42,7 @@ KIND_LABELS: dict[str, str] = {
     "apply.failed": "Candidature en échec",
     "support.message": "Message support",
     "company.register": "Inscription entreprise",
+    "user.two_factor": "Double authentification",
 }
 
 KIND_GROUPS: dict[str, tuple[str, ...]] = {
@@ -54,7 +55,7 @@ KIND_GROUPS: dict[str, tuple[str, ...]] = {
         "apply.failed",
         "user.login_failed",
     ),
-    "comptes": ("user.register", "company.register", "user.login", "user.profile_update"),
+    "comptes": ("user.register", "company.register", "user.login", "user.profile_update", "user.two_factor"),
     "analyse": (
         "analysis.started",
         "analysis.completed",
@@ -575,6 +576,19 @@ def record_user_login_failed(*, email: str, reason: str = "") -> None:
         user_email=email,
         source="auth",
         payload={"reason": reason},
+    )
+
+
+def record_two_factor_change(*, user_id: int | None, email: str, enabled: bool, by_admin: bool = False) -> None:
+    done = "activée" if enabled else "désactivée"
+    record_admin_event(
+        "user.two_factor",
+        title=f"Double authentification {done}",
+        message=f"Double authentification {done}{' par un administrateur' if by_admin else ''}.",
+        user_id=user_id,
+        user_email=email,
+        source="auth",
+        dedupe=False,
     )
 
 

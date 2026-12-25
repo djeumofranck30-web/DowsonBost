@@ -362,7 +362,8 @@ def list_companies() -> list[dict[str, Any]]:
             SELECT c.*, u.full_name AS contact_name, u.email, u.phone, u.last_login_at, u.email_verified,
                 (SELECT COUNT(*) FROM company_offers o
                  WHERE o.user_id = c.user_id AND o.status = 'published') AS offers,
-                (SELECT COUNT(*) FROM company_applications a WHERE a.company_id = c.user_id) AS applications
+                (SELECT COUNT(*) FROM company_applications a WHERE a.company_id = c.user_id) AS applications,
+                (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = c.user_id AND f.enabled = 1) AS two_factor
             FROM companies c JOIN users u ON u.id = c.user_id
             ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC
             """
