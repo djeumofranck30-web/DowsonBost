@@ -199,7 +199,6 @@
   "Tarif journalier (€)": "Daily rate (€)",
   "Facultatif": "Optional",
   "Salaire minimum (€ brut par an)": "Minimum salary (€ gross per year)",
-  "Facultatif. Les offres sans salaire affiché restent visibles.": "Optional. Jobs that show no salary stay visible.",
   "Zone de recherche": "Search area",
   "Parcours": "Background",
   "Compétences, diplômes et expériences pour vos lettres et le CV adapté": "Skills, degrees and experience for your letters and adapted CV",
@@ -210,9 +209,6 @@
   "Enregistrer le profil": "Save my profile",
   "Photo et langue": "Photo and language",
   "Langue de l'interface": "Interface language",
-  "Langue des lettres et des e-mails": "Language of letters and e-mails",
-  "Langue des prochaines lettres de motivation, des préparations d'entretien et des e-mails. Le CV adapté reste en français.": "Language of your next cover letters, interview preparations and e-mails. The adapted CV stays in French.",
-  "Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette langue.": "Your cover letters stay in French: the PDF cannot yet show every character of this language.",
   "Mot de passe actuel": "Current password",
   "Changer le mot de passe": "Change the password",
   "Mes données": "My data",
@@ -574,5 +570,9 @@
   "Texte du CV": "CV text",
   "Télécharger le CV (PDF)": "Download the CV (PDF)",
   "Télécharger le CV (Word)": "Download the CV (Word)",
-  "Message du candidat": "Message from the candidate"
+  "Message du candidat": "Message from the candidate",
+  "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Optional. Jobs that show no salary stay visible. Salaries in other currencies are converted to euros.",
+  "Langue des CV, des lettres et des e-mails": "Language of CVs, letters and e-mails",
+  "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Language of your next adapted CVs, cover letters, interview preparations and e-mails.",
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Few of our job sites cover this country: expect fewer results."
 }

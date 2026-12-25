@@ -447,5 +447,15 @@
   "email.alerts_disabled": "Uyarılar devre dışı bırakıldı.",
   "email.service_not_configured": "E-posta hizmeti yapılandırılmadı.",
   "email.below_threshold": "Uyarı eşiğinin üzerinde teklif yok.",
-  "email.default_job": "Teklif"
+  "email.default_job": "Teklif",
+  "cv.section.profile": "PROFİL",
+  "cv.section.skills": "BECERİLER",
+  "cv.section.experience": "İŞ DENEYİMİ",
+  "cv.section.education": "EĞİTİM",
+  "cv.section.languages": "DİLLER",
+  "cv.section.certifications": "SERTİFİKALAR",
+  "cv.section.projects": "PROJELER",
+  "cv.section.publications": "YAYINLAR",
+  "cv.section.interests": "İLGİ ALANLARI",
+  "letter.confirmed_skills": "İlanınızda istenen şu becerilere de sahibim: {skills}."
 }

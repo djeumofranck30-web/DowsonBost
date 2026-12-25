@@ -447,5 +447,15 @@
   "email.service_not_configured": "Имейл услугата не е конфигурирана.",
   "email.alerts_disabled": "Сигналите са деактивирани.",
   "email.sent_resend": "Имейлът е изпратен чрез Повторно изпращане.",
-  "email.default_job": "Оферта"
+  "email.default_job": "Оферта",
+  "cv.section.profile": "ПРОФИЛ",
+  "cv.section.skills": "УМЕНИЯ",
+  "cv.section.experience": "ПРОФЕСИОНАЛЕН ОПИТ",
+  "cv.section.education": "ОБРАЗОВАНИЕ",
+  "cv.section.languages": "ЕЗИЦИ",
+  "cv.section.certifications": "СЕРТИФИКАТИ",
+  "cv.section.projects": "ПРОЕКТИ",
+  "cv.section.publications": "ПУБЛИКАЦИИ",
+  "cv.section.interests": "ИНТЕРЕСИ",
+  "letter.confirmed_skills": "Притежавам и уменията, които изисквате в обявата си: {skills}."
 }

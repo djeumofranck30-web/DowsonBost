@@ -18,8 +18,8 @@ FastAPI. En local, sans `DATABASE_URL`, l'API utilise SQLite. Les scripts lisent
 le fichier `.env` à la racine (voir `deploy/.env.example`).
 
 Les CV et les lettres de motivation sont composés en LaTeX (`latex_engine.py`) : il faut
-`pdflatex` et la police Latin Modern. Les images Docker les contiennent. En local :
-`apt install texlive-latex-base lmodern` (Linux), MacTeX (macOS) ou MiKTeX (Windows).
+`pdflatex` avec la police Latin Modern, et `xelatex` avec les polices Noto pour les autres alphabets. Les images Docker les contiennent. En local :
+`apt install texlive-latex-base lmodern texlive-xetex fonts-noto-core fonts-noto-cjk` (Linux), MacTeX (macOS) ou MiKTeX (Windows).
 
 ```bash
 pip install -r requirements.txt

@@ -199,7 +199,6 @@
   "Tarif journalier (€)": "Tarifa diaria (€)",
   "Facultatif": "Opcional",
   "Salaire minimum (€ brut par an)": "Salario mínimo (€ brutos al año)",
-  "Facultatif. Les offres sans salaire affiché restent visibles.": "Opcional. Las ofertas sin salario indicado siguen visibles.",
   "Zone de recherche": "Zona de búsqueda",
   "Parcours": "Trayectoria",
   "Compétences, diplômes et expériences pour vos lettres et le CV adapté": "Competencias, títulos y experiencia para tus cartas y el CV adaptado",
@@ -210,9 +209,6 @@
   "Enregistrer le profil": "Guardar el perfil",
   "Photo et langue": "Foto e idioma",
   "Langue de l'interface": "Idioma de la interfaz",
-  "Langue des lettres et des e-mails": "Idioma de las cartas y los correos",
-  "Langue des prochaines lettres de motivation, des préparations d'entretien et des e-mails. Le CV adapté reste en français.": "Idioma de las próximas cartas de presentación, preparaciones de entrevista y correos. El CV adaptado sigue en francés.",
-  "Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette langue.": "Tus cartas de presentación siguen en francés: el PDF aún no puede mostrar todos los caracteres de este idioma.",
   "Mot de passe actuel": "Contraseña actual",
   "Changer le mot de passe": "Cambiar la contraseña",
   "Mes données": "Mis datos",
@@ -574,5 +570,9 @@
   "Texte du CV": "Texto del CV",
   "Télécharger le CV (PDF)": "Descargar el CV (PDF)",
   "Télécharger le CV (Word)": "Descargar el CV (Word)",
-  "Message du candidat": "Mensaje del candidato"
+  "Message du candidat": "Mensaje del candidato",
+  "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Opcional. Las ofertas sin salario indicado siguen visibles. Los salarios en otras monedas se convierten a euros.",
+  "Langue des CV, des lettres et des e-mails": "Idioma de los CV, las cartas y los correos",
+  "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Idioma de los próximos CV adaptados, cartas de presentación, preparaciones de entrevista y correos.",
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Pocos de nuestros sitios de ofertas cubren este país: espera menos resultados."
 }

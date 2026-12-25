@@ -9,6 +9,7 @@ from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from currencies import COUNTRY_CURRENCY, EURO_RATES, take_foreign_salaries
 from france_geo import (
     find_region_for_department_code,
     profile_all_cities,
@@ -25,7 +26,7 @@ from freelance_platforms import (
     profile_search_mode,
     tag_freelance_mission,
 )
-from job_providers import WTTJ_CONTRACT_MAP
+from job_providers import WTTJ_CONTRACT_MAP, city_names, country_code, plain_words, stated_country_code
 from i18n import experience_label, job_age_label, published_label, sector_label, t
 
 CONTRACT_TYPES = (
@@ -608,26 +609,31 @@ def _salary_token_to_int(token: str) -> int | None:
     return amount
 
 
-def parse_annual_salary_eur(text: str) -> int | None:
-    """Lowest annual salary mentioned in free text, in euros, or None."""
-    blob = str(text or "")
+def parse_annual_salary_eur(text: str, country: str = "") -> int | None:
+    """Lowest annual salary mentioned in free text, in euros, or None.
+
+    ``country`` is the ISO code of the offer's country: its currency is the one meant
+    when an amount names none.
+    """
+    foreign, blob = take_foreign_salaries(str(text or ""), country)
     if not blob.strip():
-        return None
-    amounts: list[int] = []
-    for match in _SALARY_RANGE_RE.finditer(blob):
-        left = _salary_token_to_int(match.group(1))
-        right = _salary_token_to_int(match.group(2))
-        for item in (left, right):
-            if item and 15_000 <= item <= 400_000:
-                amounts.append(item)
-    for match in _SALARY_K_RE.finditer(blob):
-        amount = int(match.group(1)) * 1000
-        if 15_000 <= amount <= 400_000:
-            amounts.append(amount)
+        return min(foreign) if foreign else None
+    rate = EURO_RATES[COUNTRY_CURRENCY.get(country, "EUR")]
+    amounts = list(foreign)
+
+    def _add(amount: float | None) -> None:
+        if amount and 15_000 <= amount <= 400_000:
+            amounts.append(round(amount))
+
     for match in _SALARY_EURO_RE.finditer(blob):
-        parsed = _salary_token_to_int(match.group(1))
-        if parsed and 15_000 <= parsed <= 400_000:
-            amounts.append(parsed)
+        _add(_salary_token_to_int(match.group(1)))
+    if rate != 1:
+        blob = _SALARY_EURO_RE.sub(" ", blob)
+    for match in _SALARY_RANGE_RE.finditer(blob):
+        for token in match.groups():
+            _add((_salary_token_to_int(token) or 0) / rate)
+    for match in _SALARY_K_RE.finditer(blob):
+        _add(int(match.group(1)) * 1000 / rate)
     return min(amounts) if amounts else None
 
 
@@ -652,7 +658,9 @@ def infer_job_work_mode(job: dict[str, Any]) -> str | None:
     return None
 
 
-def infer_job_salary_min(job: dict[str, Any]) -> int | None:
+def infer_job_salary_min(job: dict[str, Any], country: str = "") -> int | None:
+    """Lowest yearly salary of an offer, in euros. ``country``: where the candidate searches."""
+    code = stated_country_code(str(job.get("location") or "")) or country_code(country)
     for field in ("salary_min", "salary", "compensation"):
         raw = job.get(field)
         if raw in (None, ""):
@@ -662,11 +670,11 @@ def infer_job_salary_min(job: dict[str, Any]) -> int | None:
             if amount < 1000:
                 amount *= 1000
             return amount
-        parsed = parse_annual_salary_eur(str(raw))
+        parsed = parse_annual_salary_eur(str(raw), code)
         if parsed:
             return parsed
     return parse_annual_salary_eur(
-        " ".join(str(job.get(field) or "") for field in ("title", "description"))
+        " ".join(str(job.get(field) or "") for field in ("title", "description")), code
     )
 
 
@@ -1233,12 +1241,12 @@ def job_matches_work_mode(job: dict[str, Any], user_mode: str) -> bool:
     return inferred == expected
 
 
-def job_matches_salary(job: dict[str, Any], salary_min: int) -> bool:
+def job_matches_salary(job: dict[str, Any], salary_min: int, country: str = "") -> bool:
     """Keep offers without a published salary; drop those below the floor."""
     floor = normalize_salary_min(salary_min)
     if floor <= 0:
         return True
-    listed = infer_job_salary_min(job)
+    listed = infer_job_salary_min(job, country)
     if listed is None:
         return True
     return listed >= floor
@@ -1260,7 +1268,11 @@ def _location_mentions_other_country(location: str, allowed_country: str) -> boo
                 continue
             if token in loc:
                 return True
-    return False
+    # "Lyon, Rhône" names no country, yet it is not in Poland.
+    places = {plain_words(part) for part in re.split(r"[,;|/()]", location)}
+    return allowed != "France" and bool(places & city_names("FR")) and not (
+        places & city_names(country_code(allowed).upper())
+    )
 
 
 def job_matches_country(job: dict[str, Any], expected_country: str) -> bool:
@@ -1464,13 +1476,13 @@ def job_matches_geography(
     return False
 
 
-def _enrich_filtered_job(job: dict[str, Any]) -> dict[str, Any]:
+def _enrich_filtered_job(job: dict[str, Any], country: str = "") -> dict[str, Any]:
     enriched = dict(job)
     enriched["inferred_contract"] = infer_job_contract(job)
     enriched["inferred_experience"] = infer_job_experience_level(job)
     enriched["inferred_sector"] = infer_job_sector(job)
     enriched["inferred_work_mode"] = infer_job_work_mode(job)
-    enriched["inferred_salary_min"] = infer_job_salary_min(job)
+    enriched["inferred_salary_min"] = infer_job_salary_min(job, country)
     if str(job.get("listing_kind") or "") == "mission" or str(
         job.get("contract_type") or ""
     ).lower() == "freelance":
@@ -1509,6 +1521,9 @@ def apply_strict_job_filters(
     max_age_days = normalize_job_max_age_days(profile.get("job_max_age_days"))
     work_mode = normalize_work_mode(profile.get("work_mode"))
     salary_min = normalize_salary_min(profile.get("salary_min"))
+    # An offer that names no country is only known to be there when there is one choice.
+    searched = profile_countries(profile)
+    salary_country = searched[0] if len(searched) == 1 else ""
     daily_rate = int(profile.get("daily_rate") or 0)
 
     filtered: list[dict[str, Any]] = []
@@ -1550,7 +1565,7 @@ def apply_strict_job_filters(
             if not job_matches_budget(job, daily_rate):
                 stats["rejected_budget"] += 1
                 continue
-        elif not job_matches_salary(job, salary_min):
+        elif not job_matches_salary(job, salary_min, salary_country):
             stats["rejected_salary"] += 1
             continue
         if not job_matches_publication_age(job, max_age_days):
@@ -1559,7 +1574,7 @@ def apply_strict_job_filters(
         kept_job = dict(job)
         if freelance or str(job.get("listing_kind") or "") == "mission":
             kept_job = tag_freelance_mission(kept_job)
-        filtered.append(_enrich_filtered_job(kept_job))
+        filtered.append(_enrich_filtered_job(kept_job, salary_country))
 
     stats["kept_strict"] = len(filtered)
     stats["kept"] = len(filtered)

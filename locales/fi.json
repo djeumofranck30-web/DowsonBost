@@ -448,5 +448,14 @@
   "email.service_not_configured": "Sähköpostipalvelua ei ole määritetty.",
   "email.default_job": "Tarjous",
   "email.below_threshold": "Ei varoitusrajan ylittäviä tarjouksia.",
-  "letter.confirmed_skills": "Minulla on myös nämä ilmoituksessanne pyydetyt taidot: {skills}."
+  "letter.confirmed_skills": "Minulla on myös nämä ilmoituksessanne pyydetyt taidot: {skills}.",
+  "cv.section.profile": "PROFIILI",
+  "cv.section.skills": "OSAAMINEN",
+  "cv.section.experience": "TYÖKOKEMUS",
+  "cv.section.education": "KOULUTUS",
+  "cv.section.languages": "KIELITAITO",
+  "cv.section.certifications": "SERTIFIKAATIT",
+  "cv.section.projects": "PROJEKTIT",
+  "cv.section.publications": "JULKAISUT",
+  "cv.section.interests": "HARRASTUKSET"
 }

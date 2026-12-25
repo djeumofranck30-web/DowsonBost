@@ -343,5 +343,15 @@
   "filter.rejected_geo": "புவியியல் இடைவெளி",
   "filter.rejected_experience": "அனுபவம் இடைவெளி",
   "filter.rejected_sector": "துறை இடைவெளி",
-  "filter.rejected_age": "வெளியீட்டு தேதி வேறுபாடு"
+  "filter.rejected_age": "வெளியீட்டு தேதி வேறுபாடு",
+  "cv.section.profile": "சுயவிவரம்",
+  "cv.section.skills": "திறன்கள்",
+  "cv.section.experience": "பணி அனுபவம்",
+  "cv.section.education": "கல்வி",
+  "cv.section.languages": "மொழிகள்",
+  "cv.section.certifications": "சான்றிதழ்கள்",
+  "cv.section.projects": "திட்டங்கள்",
+  "cv.section.publications": "வெளியீடுகள்",
+  "cv.section.interests": "ஆர்வங்கள்",
+  "letter.confirmed_skills": "உங்கள் அறிவிப்பில் கேட்கப்பட்ட இந்தத் திறன்களும் என்னிடம் உள்ளன: {skills}."
 }

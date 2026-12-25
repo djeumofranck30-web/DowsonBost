@@ -5,7 +5,7 @@ import { emptyIntlGeo } from "../api/profile";
 import type { CountryGeo, IntlGeo, SearchArea } from "../api/types";
 import { GeoPicker } from "./GeoPicker";
 import { useFormOptions } from "./SearchFields";
-import { Button, Checkbox, Field, Select, TextInput } from "./ui";
+import { Alert, Button, Checkbox, Field, Select, TextInput } from "./ui";
 import { getLanguage, t } from "../i18n";
 
 const countryPath = (country: string) => `/geo/countries/${encodeURIComponent(country)}`;
@@ -34,7 +34,9 @@ interface Props {
 
 /** Countries to search in, then the area inside each one. */
 export function AreaPicker({ value, onChange }: Props) {
-  const options = useFormOptions().data?.countries ?? [];
+  const formOptions = useFormOptions().data;
+  const options = formOptions?.countries ?? [];
+  const fewOffers = formOptions?.countries_with_few_offers ?? [];
   const [toAdd, setToAdd] = useState("");
   const addable = options
     .filter((country) => !value.countries.includes(country))
@@ -85,6 +87,9 @@ export function AreaPicker({ value, onChange }: Props) {
       {value.countries.map((country) => (
         <fieldset key={country} className="country-area">
           <legend>{t(country)}</legend>
+          {fewOffers.includes(country) ? (
+            <Alert kind="info">{t("Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.")}</Alert>
+          ) : null}
           {country === "France" ? (
             <GeoPicker value={value.france} onChange={(france) => onChange({ ...value, france })} />
           ) : (

@@ -13,6 +13,7 @@ from cv_layout import (
     cv_text_for_candidate,
     detect_job_family,
     is_french_letter,
+    is_translation,
     labeled_cv_text,
     normalize_cover_letter,
     parse_adapted_cv,
@@ -709,29 +710,23 @@ def _locked_experience_block(cv_text: str) -> str:
     return serialize_locked_experiences(source.experiences)
 
 
-# Languages a letter can be written in: the fonts of the PDF print their alphabet.
+# Languages of the letters and CVs, named as in the instructions given to the AI.
 LETTER_LANGUAGES = {
-    "fr": "français",
-    "en": "anglais",
-    "es": "espagnol",
-    "de": "allemand",
-    "it": "italien",
-    "pt": "portugais",
-    "nl": "néerlandais",
-    "sv": "suédois",
-    "da": "danois",
-    "no": "norvégien",
-    "fi": "finnois",
-    "ca": "catalan",
-    "id": "indonésien",
-    "ms": "malais",
+    "fr": "français", "en": "anglais", "es": "espagnol", "de": "allemand", "it": "italien",
+    "pt": "portugais", "nl": "néerlandais", "sv": "suédois", "da": "danois", "no": "norvégien",
+    "fi": "finnois", "ca": "catalan", "id": "indonésien", "ms": "malais", "pl": "polonais",
+    "cs": "tchèque", "sk": "slovaque", "sl": "slovène", "hr": "croate", "hu": "hongrois",
+    "ro": "roumain", "et": "estonien", "lv": "letton", "lt": "lituanien", "tr": "turc",
+    "vi": "vietnamien", "el": "grec", "ru": "russe", "uk": "ukrainien", "bg": "bulgare",
+    "ar": "arabe", "fa": "persan", "ur": "ourdou", "he": "hébreu", "hi": "hindi",
+    "bn": "bengali", "ta": "tamoul", "th": "thaï", "zh": "chinois simplifié", "ja": "japonais",
+    "ko": "coréen",
 }
 
 
 def letter_language(user_profile: dict[str, Any] | None) -> str:
-    """Language of the candidate's letters; French when the PDF cannot print theirs."""
-    code = normalize_locale(str((user_profile or {}).get("preferred_language") or "fr"))
-    return code if code in LETTER_LANGUAGES else "fr"
+    """Language of the candidate's letters and adapted CVs."""
+    return normalize_locale(str((user_profile or {}).get("preferred_language") or "fr"))
 
 
 def _profile_facts_block(user_profile: dict[str, Any]) -> str:
@@ -889,12 +884,14 @@ def _generate_aligned_document(
     return honest_text() if refused(text) else text
 
 
-def _restore_experience_anchors(generated_text: str, original_cv: str) -> str:
+def _restore_experience_anchors(generated_text: str, original_cv: str, *, language: str = "fr") -> str:
     """Force original experience dates, locations and dropped missions back onto the CV."""
     cleaned = cv_text_for_candidate(generated_text)
     generated = parse_adapted_cv(cleaned)
     original = parse_adapted_cv(original_cv)
-    restored = restore_experience_dates_locations(generated, original)
+    restored = restore_experience_dates_locations(
+        generated, original, translated=language != "fr" and is_translation(generated, original)
+    )
     return labeled_cv_text(restored, fallback=cleaned) or cleaned
 
 
@@ -1139,6 +1136,10 @@ def generate_adapted_cv(
     """Rewrite the CV for one offer using the matching profession template."""
     report = match
     match = honest_match(cv_text, job, match, user_profile, confirmed_skills)
+    lang = letter_language(user_profile)
+    if lang != "fr":
+        # The report is in French, its title too.
+        match = {**match, "titre_cv_recommande": str(job.get("title") or "")}
     family = detect_job_family(job, match)
     alignment = collect_alignment_terms(cv_text, job, match)
     user_prompt = (
@@ -1160,13 +1161,31 @@ def generate_adapted_cv(
         "N'ajoute aucune section listant les modifications : le CV s'arrête après les rubriques métier."
     )
 
+    system_prompt = ADAPTED_CV_SYSTEM_PROMPT + build_cv_system_addon(family)
+    required = None
+    if lang != "fr":
+        language = LETTER_LANGUAGES[lang]
+        system_prompt += (
+            f"\nLANGUE OBLIGATOIRE : tout le contenu du CV est rédigé en {language} : profil, "
+            "missions, titres de poste (traduction fidèle, sans les embellir), diplômes (nom "
+            "d'origine, puis sa traduction entre parenthèses), mois et mots des périodes (mêmes "
+            "dates), langues parlées. Le champ TITRE reste l'intitulé exact de l'offre. Les noms "
+            "d'entreprises et d'écoles et les compétences techniques ne se traduisent pas.\n"
+            "Les ÉTIQUETTES restent celles du modèle, en français, car un programme les lit : "
+            "NOM:, TITRE:, EMAIL:, TELEPHONE:, VILLE:, POSTE:, ENTREPRISE:, PERIODE:, LIEU:, "
+            "DIPLOME:, ETABLISSEMENT: et les titres ## (## PROFIL, ## COMPETENCES, ## EXPERIENCE, "
+            "## FORMATION, ## LANGUES…). Elles sont traduites ensuite dans le PDF."
+        )
+        # The wording of the report, in French, cannot be looked for in this CV.
+        required = {"title": alignment.get("title")}
+
     def _original_cv() -> str:
         return fallback_adapted_cv(cv_text, job, report, user_profile, confirmed_skills)
 
     try:
         generated = _generate_aligned_document(
             kind="cv",
-            system_prompt=ADAPTED_CV_SYSTEM_PROMPT + build_cv_system_addon(family),
+            system_prompt=system_prompt,
             base_user_prompt=user_prompt,
             llm_call=llm_call,
             alignment=alignment,
@@ -1174,6 +1193,7 @@ def generate_adapted_cv(
             postprocess=lambda text: _force_offer_title(
                 _without_refused_skills(cv_text_for_candidate(text), match), job, match
             ),
+            required=required,
             refused=lambda text: _refused_mentions(text, job, match),
             honest_text=_original_cv,
         )
@@ -1184,7 +1204,7 @@ def generate_adapted_cv(
             _mark_document_fallback(str(exc))
             return _original_cv()
         raise
-    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text), match)
+    return _cv_with_confirmed_skills(_restore_experience_anchors(generated, cv_text, language=lang), match)
 
 
 def generate_followup_message(

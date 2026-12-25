@@ -447,5 +447,15 @@
   "email.service_not_configured": "שירות הדואר האלקטרוני לא מוגדר.",
   "email.not_configured": "אימייל לא מוגדר (RESEND_API_KEY או SMTP_HOST/SMTP_USER).",
   "email.below_threshold": "אין הצעות מעל סף ההתראה.",
-  "email.default_job": "הַצָעָה"
+  "email.default_job": "הַצָעָה",
+  "cv.section.profile": "פרופיל",
+  "cv.section.skills": "מיומנויות",
+  "cv.section.experience": "ניסיון תעסוקתי",
+  "cv.section.education": "השכלה",
+  "cv.section.languages": "שפות",
+  "cv.section.certifications": "הסמכות",
+  "cv.section.projects": "פרויקטים",
+  "cv.section.publications": "פרסומים",
+  "cv.section.interests": "תחומי עניין",
+  "letter.confirmed_skills": "יש לי גם את הכישורים הנדרשים במודעה שלכם: {skills}."
 }

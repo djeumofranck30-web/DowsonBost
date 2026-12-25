@@ -22,7 +22,11 @@ function Harness() {
 
 it("adds a foreign country, its zones and cities", async () => {
   const fetchMock = mockApi({
-    "/api/meta/options": { countries: ["France", "Allemagne", "Suisse"], languages: [] },
+    "/api/meta/options": {
+      countries: ["France", "Allemagne", "Suisse"],
+      countries_with_few_offers: ["Suisse"],
+      languages: [],
+    },
     "/api/geo/fr/regions": [],
     "/api/geo/countries/Allemagne/cities": ["Augsburg", "München"],
     "/api/geo/countries/Allemagne": {
@@ -50,4 +54,29 @@ it("adds a foreign country, its zones and cities", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Retirer France" }));
   expect(latest?.countries).toEqual(["Allemagne"]);
+});
+
+it("warns about a country that few job sites cover", async () => {
+  const country = { level1_label: "", level1_options: [], level2_label: "", level2_options: [] };
+  mockApi({
+    "/api/meta/options": {
+      countries: ["France", "Allemagne", "Sénégal"],
+      countries_with_few_offers: ["Sénégal"],
+      languages: [],
+    },
+    "/api/geo/fr/regions": [],
+    "/api/geo/countries/Allemagne": { country: "Allemagne", ...country },
+    "/api/geo/countries/S%C3%A9n%C3%A9gal": { country: "Sénégal", ...country },
+  });
+  renderPage(<Harness />);
+  const warning = /Peu de nos sites d'offres couvrent ce pays/;
+
+  await screen.findByRole("option", { name: "Sénégal" });
+  await userEvent.selectOptions(screen.getByLabelText("Pays à ajouter"), "Allemagne");
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+  expect(screen.queryByText(warning)).toBeNull();
+
+  await userEvent.selectOptions(screen.getByLabelText("Pays à ajouter"), "Sénégal");
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+  expect(screen.getByText(warning)).toBeTruthy();
 });

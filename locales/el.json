@@ -447,5 +447,15 @@
   "email.not_configured": "Το email δεν έχει διαμορφωθεί (RESEND_API_KEY ή SMTP_HOST/SMTP_USER).",
   "email.service_not_configured": "Η υπηρεσία email δεν έχει διαμορφωθεί.",
   "email.below_threshold": "Δεν υπάρχουν προσφορές πάνω από το όριο ειδοποίησης.",
-  "email.default_job": "Προσφορά"
+  "email.default_job": "Προσφορά",
+  "cv.section.profile": "ΠΡΟΦΙΛ",
+  "cv.section.skills": "ΔΕΞΙΟΤΗΤΕΣ",
+  "cv.section.experience": "ΕΠΑΓΓΕΛΜΑΤΙΚΗ ΕΜΠΕΙΡΙΑ",
+  "cv.section.education": "ΕΚΠΑΙΔΕΥΣΗ",
+  "cv.section.languages": "ΓΛΩΣΣΕΣ",
+  "cv.section.certifications": "ΠΙΣΤΟΠΟΙΗΣΕΙΣ",
+  "cv.section.projects": "ΕΡΓΑ",
+  "cv.section.publications": "ΔΗΜΟΣΙΕΥΣΕΙΣ",
+  "cv.section.interests": "ΕΝΔΙΑΦΕΡΟΝΤΑ",
+  "letter.confirmed_skills": "Διαθέτω επίσης τις δεξιότητες που ζητάτε στην αγγελία σας: {skills}."
 }

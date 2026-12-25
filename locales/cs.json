@@ -447,5 +447,15 @@
   "email.sent_smtp": "E-mail odeslán přes SMTP.",
   "email.service_not_configured": "E-mailová služba není nakonfigurována.",
   "email.below_threshold": "Žádné nabídky nad prahem výstrahy.",
-  "pipeline.publication_filter": "Filtr publikace: **{age}**."
+  "pipeline.publication_filter": "Filtr publikace: **{age}**.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "DOVEDNOSTI",
+  "cv.section.experience": "PRACOVNÍ ZKUŠENOSTI",
+  "cv.section.education": "VZDĚLÁNÍ",
+  "cv.section.languages": "JAZYKY",
+  "cv.section.certifications": "CERTIFIKÁTY",
+  "cv.section.projects": "PROJEKTY",
+  "cv.section.publications": "PUBLIKACE",
+  "cv.section.interests": "ZÁJMY",
+  "letter.confirmed_skills": "Mám také dovednosti, které ve své nabídce požadujete: {skills}."
 }

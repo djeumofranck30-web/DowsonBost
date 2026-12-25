@@ -447,5 +447,15 @@
   "email.below_threshold": "没有报价高于警报阈值。",
   "email.default_job": "提供",
   "email.service_not_configured": "未配置电子邮件服务。",
-  "email.footer": "登录 DowsonBost 查看详细分析和应用跟踪。"
+  "email.footer": "登录 DowsonBost 查看详细分析和应用跟踪。",
+  "cv.section.profile": "个人简介",
+  "cv.section.skills": "专业技能",
+  "cv.section.experience": "工作经历",
+  "cv.section.education": "教育背景",
+  "cv.section.languages": "语言能力",
+  "cv.section.certifications": "证书",
+  "cv.section.projects": "项目经历",
+  "cv.section.publications": "发表作品",
+  "cv.section.interests": "兴趣爱好",
+  "letter.confirmed_skills": "我还具备贵公司招聘启事中要求的以下技能：{skills}。"
 }

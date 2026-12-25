@@ -447,5 +447,15 @@
   "email.default_job": "يعرض",
   "email.below_threshold": "لا توجد عروض أعلى من عتبة التنبيه.",
   "email.alerts_disabled": "تم تعطيل التنبيهات.",
-  "email.service_not_configured": "لم يتم تكوين خدمة البريد الإلكتروني."
+  "email.service_not_configured": "لم يتم تكوين خدمة البريد الإلكتروني.",
+  "cv.section.profile": "الملف الشخصي",
+  "cv.section.skills": "المهارات",
+  "cv.section.experience": "الخبرة المهنية",
+  "cv.section.education": "التعليم",
+  "cv.section.languages": "اللغات",
+  "cv.section.certifications": "الشهادات المهنية",
+  "cv.section.projects": "المشاريع",
+  "cv.section.publications": "المنشورات",
+  "cv.section.interests": "الاهتمامات",
+  "letter.confirmed_skills": "أمتلك أيضًا المهارات المطلوبة في إعلانكم: {skills}."
 }

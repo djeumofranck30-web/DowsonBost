@@ -199,7 +199,6 @@
   "Tarif journalier (€)": "Tagessatz (€)",
   "Facultatif": "Freiwillig",
   "Salaire minimum (€ brut par an)": "Mindestgehalt (€ brutto pro Jahr)",
-  "Facultatif. Les offres sans salaire affiché restent visibles.": "Freiwillig. Stellen ohne Gehaltsangabe bleiben sichtbar.",
   "Zone de recherche": "Suchgebiet",
   "Parcours": "Werdegang",
   "Compétences, diplômes et expériences pour vos lettres et le CV adapté": "Kenntnisse, Abschlüsse und Erfahrung für Ihre Anschreiben und den angepassten Lebenslauf",
@@ -210,9 +209,6 @@
   "Enregistrer le profil": "Profil speichern",
   "Photo et langue": "Foto und Sprache",
   "Langue de l'interface": "Sprache der Oberfläche",
-  "Langue des lettres et des e-mails": "Sprache der Anschreiben und E-Mails",
-  "Langue des prochaines lettres de motivation, des préparations d'entretien et des e-mails. Le CV adapté reste en français.": "Sprache der nächsten Anschreiben, Gesprächsvorbereitungen und E-Mails. Der angepasste Lebenslauf bleibt auf Französisch.",
-  "Vos lettres de motivation restent en français : le PDF ne sait pas encore afficher tous les caractères de cette langue.": "Ihre Anschreiben bleiben auf Französisch: Das PDF kann noch nicht alle Zeichen dieser Sprache darstellen.",
   "Mot de passe actuel": "Aktuelles Passwort",
   "Changer le mot de passe": "Passwort ändern",
   "Mes données": "Meine Daten",
@@ -574,5 +570,9 @@
   "Texte du CV": "Text des Lebenslaufs",
   "Télécharger le CV (PDF)": "Lebenslauf herunterladen (PDF)",
   "Télécharger le CV (Word)": "Lebenslauf herunterladen (Word)",
-  "Message du candidat": "Nachricht des Kandidaten"
+  "Message du candidat": "Nachricht des Kandidaten",
+  "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Freiwillig. Stellen ohne Gehaltsangabe bleiben sichtbar. Gehälter in anderen Währungen werden in Euro umgerechnet.",
+  "Langue des CV, des lettres et des e-mails": "Sprache der Lebensläufe, Anschreiben und E-Mails",
+  "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Sprache der nächsten angepassten Lebensläufe, Anschreiben, Gesprächsvorbereitungen und E-Mails.",
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Nur wenige unserer Jobportale decken dieses Land ab: Rechnen Sie mit weniger Ergebnissen."
 }

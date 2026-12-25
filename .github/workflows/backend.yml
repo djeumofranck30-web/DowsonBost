@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       # Same LaTeX as the Dockerfile: the tests read real PDFs.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lmodern texlive-latex-base
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lmodern texlive-latex-base texlive-xetex fonts-noto-core fonts-noto-cjk
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
 
@@ -38,7 +38,7 @@ jobs:
           docker run --rm --cpus 2 --memory 1g dowsonbost-app python -c "
           import time
           from cv_layout import application_document
-          for kind, text in (('cv', 'NOM: Élodie Œuvrard\n\n## COMPETENCES\nCI/CD | C#'), ('letter', 'Madame, Monsieur,\n\nÀ bientôt.')):
+          for kind, text in (('cv', 'NOM: Élodie Œuvrard\n\n## COMPETENCES\nCI/CD | C#'), ('letter', 'Madame, Monsieur,\n\nÀ bientôt.'), ('letter', 'السيدة، السيد،\n\n数据分析师')):
               start = time.monotonic()
               name, pdf, _ = application_document(kind, text, job={'title': 'Développeuse'})
               assert pdf.startswith(b'%PDF')

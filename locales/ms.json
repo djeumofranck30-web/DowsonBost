@@ -448,5 +448,14 @@
   "email.default_job": "Tawaran",
   "email.not_configured": "E-mel tidak dikonfigurasikan (RESEND_API_KEY atau SMTP_HOST/SMTP_USER).",
   "email.below_threshold": "Tiada tawaran melebihi ambang amaran.",
-  "letter.confirmed_skills": "Saya juga mempunyai kemahiran yang diminta dalam tawaran ini: {skills}."
+  "letter.confirmed_skills": "Saya juga mempunyai kemahiran yang diminta dalam tawaran ini: {skills}.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "KEMAHIRAN",
+  "cv.section.experience": "PENGALAMAN KERJA",
+  "cv.section.education": "PENDIDIKAN",
+  "cv.section.languages": "BAHASA",
+  "cv.section.certifications": "PENSIJILAN",
+  "cv.section.projects": "PROJEK",
+  "cv.section.publications": "PENERBITAN",
+  "cv.section.interests": "MINAT"
 }

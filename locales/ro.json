@@ -447,5 +447,15 @@
   "email.not_configured": "E-mail neconfigurat (RESEND_API_KEY sau SMTP_HOST/SMTP_USER).",
   "email.alerts_disabled": "Alerte dezactivate.",
   "email.below_threshold": "Nicio ofertă peste pragul de alertă.",
-  "email.service_not_configured": "Serviciul de e-mail nu este configurat."
+  "email.service_not_configured": "Serviciul de e-mail nu este configurat.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "COMPETENȚE",
+  "cv.section.experience": "EXPERIENȚĂ PROFESIONALĂ",
+  "cv.section.education": "EDUCAȚIE",
+  "cv.section.languages": "LIMBI STRĂINE",
+  "cv.section.certifications": "CERTIFICĂRI",
+  "cv.section.projects": "PROIECTE",
+  "cv.section.publications": "PUBLICAȚII",
+  "cv.section.interests": "INTERESE",
+  "letter.confirmed_skills": "Dețin și competențele cerute în oferta dumneavoastră: {skills}."
 }

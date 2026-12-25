@@ -447,5 +447,15 @@
   "email.sent_resend": "ইমেল রিসেন্ডের মাধ্যমে পাঠানো হয়েছে।",
   "email.sent_smtp": "SMTP এর মাধ্যমে ইমেল পাঠানো হয়েছে।",
   "email.alerts_disabled": "সতর্কতা নিষ্ক্রিয়।",
-  "email.service_not_configured": "ইমেল পরিষেবা কনফিগার করা হয়নি।"
+  "email.service_not_configured": "ইমেল পরিষেবা কনফিগার করা হয়নি।",
+  "cv.section.profile": "প্রোফাইল",
+  "cv.section.skills": "দক্ষতা",
+  "cv.section.experience": "কর্ম অভিজ্ঞতা",
+  "cv.section.education": "শিক্ষা",
+  "cv.section.languages": "ভাষা",
+  "cv.section.certifications": "সনদপত্র",
+  "cv.section.projects": "প্রকল্প",
+  "cv.section.publications": "প্রকাশনা",
+  "cv.section.interests": "আগ্রহ",
+  "letter.confirmed_skills": "আপনার বিজ্ঞাপনে চাওয়া এই দক্ষতাগুলোও আমার আছে: {skills}।"
 }

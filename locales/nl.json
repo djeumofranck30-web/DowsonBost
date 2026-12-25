@@ -448,5 +448,14 @@
   "email.service_not_configured": "E-mailservice niet geconfigureerd.",
   "email.default_job": "Aanbod",
   "email.below_threshold": "Geen aanbiedingen boven de waarschuwingsdrempel.",
-  "letter.confirmed_skills": "Ik beschik ook over deze vaardigheden die u in de vacature vraagt: {skills}."
+  "letter.confirmed_skills": "Ik beschik ook over deze vaardigheden die u in de vacature vraagt: {skills}.",
+  "cv.section.profile": "PROFIEL",
+  "cv.section.skills": "VAARDIGHEDEN",
+  "cv.section.experience": "WERKERVARING",
+  "cv.section.education": "OPLEIDING",
+  "cv.section.languages": "TALEN",
+  "cv.section.certifications": "CERTIFICATEN",
+  "cv.section.projects": "PROJECTEN",
+  "cv.section.publications": "PUBLICATIES",
+  "cv.section.interests": "INTERESSES"
 }

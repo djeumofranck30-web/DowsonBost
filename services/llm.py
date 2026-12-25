@@ -26,6 +26,7 @@ from config import (
 )
 from constants import (
     ATS_MATCH_MAX_TOKENS,
+    GROQ_ONLY_KEY_WAIT_SEC,
     GROQ_RATE_LIMIT_RETRY_SEC,
     LLM_HEDGE_DELAY_SEC,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
@@ -539,6 +540,12 @@ def build_groq_model_priority(
     return [m for m in ordered if m and not (m in seen or seen.add(m))]
 
 
+class GroqHttpError(RuntimeError):
+    """Refusal by Groq, with the seconds it asks to wait when the key is over its limit."""
+
+    retry_after: float | None = None
+
+
 def _groq_chat_raw(
     model: str,
     system_prompt: str,
@@ -571,7 +578,10 @@ def _groq_chat_raw(
         timeout=90,
     )
     if not response.ok:
-        raise RuntimeError(f"HTTP {response.status_code} — {response.text[:250]}")
+        error = GroqHttpError(f"HTTP {response.status_code} — {response.text[:250]}")
+        with contextlib.suppress(TypeError, ValueError):
+            error.retry_after = float(response.headers.get("retry-after"))
+        raise error
 
     data = response.json()
     content = data["choices"][0]["message"]["content"]
@@ -627,7 +637,11 @@ def call_groq_text(
     """Call Groq — uses live account models, caches the first working one."""
     if api_key:
         model = get_secret("GROQ_MODEL") or session_state().get("groq_working_model") or GROQ_MODEL
-        for attempt in range(2):
+        # Several analyses share the key. Without another key to turn to, waiting for
+        # the next minute is better than an offer scored without AI.
+        only_key = len(collect_parallel_llm_slots()) <= 1
+        attempts, patience = (4, GROQ_ONLY_KEY_WAIT_SEC) if only_key else (2, GROQ_RATE_LIMIT_RETRY_SEC)
+        for attempt in range(attempts):
             try:
                 return _groq_chat_raw(
                     model,
@@ -637,10 +651,12 @@ def call_groq_text(
                     max_tokens=max_tokens,
                 )
             except Exception as exc:  # noqa: BLE001
-                if _is_groq_rate_limit(exc) and attempt == 0:
-                    time.sleep(GROQ_RATE_LIMIT_RETRY_SEC)
-                    continue
-                raise
+                if not _is_groq_rate_limit(exc) or attempt == attempts - 1:
+                    raise
+                asked = getattr(exc, "retry_after", None) or GROQ_RATE_LIMIT_RETRY_SEC
+                if asked > GROQ_ONLY_KEY_WAIT_SEC:
+                    raise  # the limit of the day
+                time.sleep(min(asked, patience))
         raise RuntimeError("Appel Groq échoué avec la clé fournie.")
 
     format_ok, format_msg = validate_groq_api_key()

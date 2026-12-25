@@ -1001,5 +1001,14 @@
   "email.company_offers_subject": "[DowsonBost] {count} nouvelle(s) offre(s) pour votre profil",
   "email.company_offers_intro": "{count} offre(s) déposée(s) par des entreprises sur DowsonBost correspondent à votre profil :",
   "email.company_offers_link": "Voir toutes les offres des entreprises",
-  "email.company_offers_stop": "Ne plus recevoir ces e-mails"
+  "email.company_offers_stop": "Ne plus recevoir ces e-mails",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "COMPÉTENCES",
+  "cv.section.experience": "EXPÉRIENCE PROFESSIONNELLE",
+  "cv.section.education": "FORMATION",
+  "cv.section.languages": "LANGUES",
+  "cv.section.certifications": "CERTIFICATIONS",
+  "cv.section.projects": "PROJETS",
+  "cv.section.publications": "PUBLICATIONS",
+  "cv.section.interests": "CENTRES D'INTÉRÊT"
 }

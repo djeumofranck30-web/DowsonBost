@@ -447,5 +447,15 @@
   "email.default_job": "Ponudba",
   "email.alerts_disabled": "Opozorila onemogočena.",
   "email.subject": "[DowsonBost] {count} nova ponudba(e) — {title}",
-  "email.below_threshold": "Ni ponudb nad opozorilnim pragom."
+  "email.below_threshold": "Ni ponudb nad opozorilnim pragom.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "KOMPETENCE",
+  "cv.section.experience": "DELOVNE IZKUŠNJE",
+  "cv.section.education": "IZOBRAZBA",
+  "cv.section.languages": "JEZIKI",
+  "cv.section.certifications": "CERTIFIKATI",
+  "cv.section.projects": "PROJEKTI",
+  "cv.section.publications": "PUBLIKACIJE",
+  "cv.section.interests": "INTERESI",
+  "letter.confirmed_skills": "Imam tudi znanja, ki jih zahtevate v oglasu: {skills}."
 }

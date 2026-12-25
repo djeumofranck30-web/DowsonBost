@@ -11,8 +11,11 @@ WORKDIR /app
 # LaTeX draws the CVs and the cover letters (latex_engine.py).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
+        fonts-noto-cjk \
+        fonts-noto-core \
         lmodern \
         texlive-latex-base \
+        texlive-xetex \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

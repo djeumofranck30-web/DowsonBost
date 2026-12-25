@@ -447,5 +447,15 @@
   "email.default_job": "Lời đề nghị",
   "email.service_not_configured": "Dịch vụ email chưa được cấu hình.",
   "email.alerts_disabled": "Cảnh báo bị vô hiệu hóa.",
-  "email.below_threshold": "Không có ưu đãi nào vượt quá ngưỡng cảnh báo."
+  "email.below_threshold": "Không có ưu đãi nào vượt quá ngưỡng cảnh báo.",
+  "cv.section.profile": "HỒ SƠ",
+  "cv.section.skills": "KỸ NĂNG",
+  "cv.section.experience": "KINH NGHIỆM LÀM VIỆC",
+  "cv.section.education": "HỌC VẤN",
+  "cv.section.languages": "NGÔN NGỮ",
+  "cv.section.certifications": "CHỨNG CHỈ",
+  "cv.section.projects": "DỰ ÁN",
+  "cv.section.publications": "ẤN PHẨM",
+  "cv.section.interests": "SỞ THÍCH",
+  "letter.confirmed_skills": "Tôi cũng có các kỹ năng mà tin tuyển dụng yêu cầu: {skills}."
 }

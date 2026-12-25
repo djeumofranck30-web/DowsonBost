@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 
 from auth import authenticate_user, register_user
 from persistence import get_analysis, init_persistence_tables
@@ -317,3 +318,57 @@ def test_wake_without_url_or_worker_is_harmless(monkeypatch):
     worker.wake_analysis_worker()
     monkeypatch.setenv("ANALYSIS_WORKER_IDLE_SECONDS", "900")
     assert worker.idle_seconds_from_env() == 900
+
+
+def test_two_analyses_run_at_the_same_time(monkeypatch):
+    import threading
+
+    import services.analysis_worker as worker
+
+    together = threading.Barrier(2)
+    met = threading.Event()
+    stop = threading.Event()
+
+    def fake_process() -> bool:
+        if stop.is_set():
+            raise SystemExit
+        together.wait(timeout=5)  # only passes when both loops are inside an analysis
+        met.set()
+        stop.wait(5)
+        return True
+
+    monkeypatch.setattr(worker, "process_next_analysis_job", fake_process)
+    before = set(threading.enumerate())
+    threading.Thread(
+        target=worker.run_analysis_worker_forever, kwargs={"idle_sleep": 60, "concurrency": 2}, daemon=True
+    ).start()
+    try:
+        assert met.wait(5)
+    finally:
+        stop.set()
+        worker._wake_event.set()
+        for loop in set(threading.enumerate()) - before:
+            loop.join(timeout=5)
+    assert not set(threading.enumerate()) - before
+
+
+def test_a_claimed_ticket_wakes_the_idle_loops(monkeypatch):
+    import services.analysis_worker as worker
+
+    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda: {"id": 1, "user_id": 1})
+    monkeypatch.setattr(worker, "_run_claimed_job", lambda _job: None)
+    worker._wake_event.clear()
+    assert worker.process_next_analysis_job()
+    assert worker._wake_event.is_set()
+    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda: None)
+    worker._wake_event.clear()
+    assert not worker.process_next_analysis_job()
+    assert not worker._wake_event.is_set()
+
+
+@pytest.mark.parametrize(("value", "expected"), [("", 1), ("2", 2), ("0", 1), ("500", 8), ("deux", 1)])
+def test_number_of_simultaneous_analyses(monkeypatch, value, expected):
+    import services.analysis_worker as worker
+
+    monkeypatch.setenv("ANALYSIS_WORKER_CONCURRENCY", value)
+    assert worker.concurrency_from_env() == expected

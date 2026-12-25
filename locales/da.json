@@ -448,5 +448,14 @@
   "email.service_not_configured": "E-mail-tjenesten er ikke konfigureret.",
   "email.below_threshold": "Ingen tilbud over varslingsgrænsen.",
   "email.default_job": "Tilbud",
-  "letter.confirmed_skills": "Jeg har også disse kompetencer, som I efterspørger i opslaget: {skills}."
+  "letter.confirmed_skills": "Jeg har også disse kompetencer, som I efterspørger i opslaget: {skills}.",
+  "cv.section.profile": "PROFIL",
+  "cv.section.skills": "KOMPETENCER",
+  "cv.section.experience": "ERHVERVSERFARING",
+  "cv.section.education": "UDDANNELSE",
+  "cv.section.languages": "SPROG",
+  "cv.section.certifications": "CERTIFICERINGER",
+  "cv.section.projects": "PROJEKTER",
+  "cv.section.publications": "PUBLIKATIONER",
+  "cv.section.interests": "INTERESSER"
 }

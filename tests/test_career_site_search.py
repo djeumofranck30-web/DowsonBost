@@ -294,13 +294,13 @@ def test_merge_career_site_results_appends_once(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_serpapi_gl_follows_selected_country() -> None:
-    from job_providers import _serpapi_country_gl
+    from job_providers import country_code
 
-    assert _serpapi_country_gl("Canada") == "ca"
-    assert _serpapi_country_gl("États-Unis") == "us"
-    assert _serpapi_country_gl("Côte d’Ivoire") == "ci"
-    assert _serpapi_country_gl("Kenya") == "ke"
-    assert _serpapi_country_gl("Nigeria") == "ng"
-    assert _serpapi_country_gl("Rwanda") == "rw"
-    assert _serpapi_country_gl("Suède") == "se"
-    assert _serpapi_country_gl("Afrique du Sud") == "za"
+    assert country_code("Canada") == "ca"
+    assert country_code("États-Unis") == "us"
+    assert country_code("Côte d’Ivoire") == "ci"
+    assert country_code("Kenya") == "ke"
+    assert country_code("Nigeria") == "ng"
+    assert country_code("Rwanda") == "rw"
+    assert country_code("Suède") == "se"
+    assert country_code("Afrique du Sud") == "za"
