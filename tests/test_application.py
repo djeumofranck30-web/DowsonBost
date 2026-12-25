@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from services.application import (
     auto_apply_readiness,
     build_application_profile,
     enrich_application_profile,
     extract_apply_email,
+    find_apply_email,
     format_application_autofill_text,
     format_application_profile_text,
     job_listing_open_script,
@@ -41,7 +44,8 @@ def test_auto_apply_readiness_lists_missing_secrets(
 ) -> None:
     status = auto_apply_readiness()
     assert status["ready"] is False
-    assert "HUNTER_API_KEY" in status["missing"]
+    # The address can also come from the offer: Hunter is not required.
+    assert not any("HUNTER" in item for item in status["missing"])
     assert any("SMTP" in item or "BREVO" in item for item in status["missing"])
 
 
@@ -51,6 +55,35 @@ def test_extract_apply_email_prefers_recruitment_address():
         "url": "",
     }
     assert extract_apply_email(job) == "recrutement@acme.fr"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Envoyez votre CV à recrutement@hooli.fr. Merci de préciser vos disponibilités.", "recrutement@hooli.fr"),
+        ("Envoyez votre CV à rh@acme.fr.\nLe poste", "rh@acme.fr"),
+        ("rh@acme.fr.Merci", "rh@acme.fr"),
+        ("rh@acme.frPostulez", "rh@acme.fr"),
+        ("rh@emploi.acme.co.uk, avant lundi", "rh@emploi.acme.co.uk"),
+        ("RH@ACME.FR", "rh@acme.fr"),
+        ("rh(at)acme.fr. Merci", "rh@acme.fr"),
+        ("rh [arobase] acme [point] fr. Merci", "rh@acme.fr"),
+        ("You will join the product team at Vandelay. You will write Python.", None),
+        ("Look at the dot. Our team is based at Acme.com", None),
+        ('<img src="logo@2x.png">', None),
+    ],
+)
+def test_extract_apply_email_does_not_take_the_words_around(text, expected):
+    assert extract_apply_email({"description": text}) == expected
+
+
+def test_an_address_misread_by_an_older_version_is_read_again():
+    job = {
+        "description": "CV à rh@acme.fr. Merci",
+        "recruiter_email": "rh@acme.fr.merci",
+        "recruiter_email_source": "listing",
+    }
+    assert find_apply_email(job) == ("rh@acme.fr", "listing")
 
 
 def test_extract_apply_email_ignores_noreply():

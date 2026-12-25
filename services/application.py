@@ -29,12 +29,18 @@ from cv_layout import (
     public_cv_text,
 )
 
-_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}")
 _MAILTO_RE = re.compile(r"mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", re.I)
+# "rh [at] acme [dot] fr" or "rh(at)acme.fr". The brackets are required: "our team at Acme. You will"
+# is a sentence, and a dot followed by a space ends one.
 _OBFUSCATED_EMAIL_RE = re.compile(
-    r"([a-zA-Z0-9._%+-]+)\s*(?:\[at\]|\(at\)|@|\s+at\s+)\s*([a-zA-Z0-9.-]+)\s*(?:\[dot\]|\(dot\)|\.|\s+dot\s+)\s*([a-zA-Z]{2,})",
+    r"([a-zA-Z0-9._%+-]+)\s*[\[(]\s*(?:at|arobase)\s*[\])]\s*"
+    r"([a-zA-Z0-9-]+(?:(?:\.|\s*[\[(]\s*(?:dot|point)\s*[\])]\s*)[a-zA-Z0-9-]+)+)",
     re.I,
 )
+_BRACKET_DOT_RE = re.compile(r"\s*[\[(]\s*(?:dot|point)\s*[\])]\s*", re.I)
+# "logo@2x.png" in the code of a page is a picture.
+_NOT_A_MAILBOX_RE = re.compile(r"\.(?:png|jpe?g|gif|svg|webp|css|js)$|(?:^|\.)sentry\.io$", re.I)
 _IGNORE_LOCAL_PARTS = ("noreply", "no-reply", "donotreply", "mailer-daemon", "postmaster")
 _PRIORITY_LOCAL_HINTS = (
     "recrutement",
@@ -91,15 +97,16 @@ def llm_keys_configured() -> bool:
 
 
 def auto_apply_readiness() -> dict[str, Any]:
-    """What server settings are in place for automatic e-mail apply."""
+    """What server settings are in place for automatic e-mail apply.
+
+    Hunter is a plus: without it, the address comes from the offer or from its web page.
+    """
     from services.hunter import hunter_configured
 
     hunter = hunter_configured()
     mail = email_configured()
     llm = llm_keys_configured()
     missing: list[str] = []
-    if not hunter:
-        missing.append("HUNTER_API_KEY")
     if not mail:
         missing.append("SMTP Gmail (SMTP_HOST / SMTP_USER / SMTP_PASSWORD) ou BREVO_API_KEY")
     if not llm:
@@ -108,7 +115,7 @@ def auto_apply_readiness() -> dict[str, Any]:
         "hunter": hunter,
         "email": mail,
         "llm": llm,
-        "ready": bool(hunter and mail and llm),
+        "ready": bool(mail and llm),
         "missing": missing,
     }
 
@@ -123,12 +130,23 @@ def _normalize_job_text(job: dict[str, Any]) -> str:
     return html.unescape("\n".join(chunks))
 
 
+def _without_next_word(email: str) -> str:
+    """Cut a word stuck to the address by the text of a web page: "rh@acme.fr.Merci", "rh@acme.frMerci"."""
+    local, _, host = email.partition("@")
+    labels = host.split(".")
+    if len(labels) > 2 and labels[-2].islower() and re.fullmatch(r"[A-Z][a-z]+", labels[-1]):
+        labels.pop()
+    elif glued := re.match(r"([a-z]{2,})[A-Z]", labels[-1]):
+        labels[-1] = glued.group(1)
+    return f"{local}@{'.'.join(labels)}"
+
+
 def _collect_email_candidates(text: str) -> list[str]:
     candidates: list[str] = []
     seen: set[str] = set()
 
     def _add(raw: str) -> None:
-        email = raw.lower().strip().strip(".;,)")
+        email = _without_next_word(raw.strip()).lower().strip(".;,)")
         local = email.split("@", 1)[0]
         host = email.split("@", 1)[-1] if "@" in email else ""
         if not email or "@" not in email or email in seen:
@@ -137,17 +155,17 @@ def _collect_email_candidates(text: str) -> list[str]:
             return
         from services.hunter import is_job_board_or_ats_host
 
-        if is_job_board_or_ats_host(host):
+        if is_job_board_or_ats_host(host) or _NOT_A_MAILBOX_RE.search(host):
             return
         seen.add(email)
         candidates.append(email)
 
     for match in _MAILTO_RE.finditer(text):
         _add(match.group(1))
-    for match in _OBFUSCATED_EMAIL_RE.finditer(text):
-        _add(f"{match.group(1)}@{match.group(2)}.{match.group(3)}")
     for match in _EMAIL_RE.finditer(text):
         _add(match.group(0))
+    for match in _OBFUSCATED_EMAIL_RE.finditer(text):
+        _add(f"{match.group(1)}@{_BRACKET_DOT_RE.sub('.', match.group(2))}")
 
     return candidates
 
@@ -287,8 +305,10 @@ def find_apply_email(
     attach_inferred_company_url(job)
     if not refresh:
         stored = stored_recruiter_email(job)
-        if stored:
-            return stored, str(job.get("recruiter_email_source") or "")
+        source = str(job.get("recruiter_email_source") or "")
+        # An address read in the offer is read again: older versions could misread it.
+        if stored and source != "listing":
+            return stored, source
     listed = extract_apply_email(job)
     if listed:
         return listed, "listing"
@@ -965,13 +985,7 @@ def submit_application_automatically(
             email_from=sender_email,
         )
 
-    from services.hunter import hunter_configured
-
-    missing = (
-        t("job.apply_auto_hunter_missing", locale=locale)
-        if not hunter_configured()
-        else t("job.apply_auto_no_recruiter", locale=locale)
-    )
+    missing = t("job.apply_auto_no_recruiter", locale=locale)
     pack_ok, copy_detail = send_application_email(
         to_email=sender_email,
         subject=subject,

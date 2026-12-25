@@ -88,9 +88,9 @@ it("does not offer to send an application twice", async () => {
 
 it("explains what is missing when the server cannot send e-mails", async () => {
   mockApi({
-    "/api/apply/readiness": { hunter: false, email: true, llm: true, ready: false, missing: ["HUNTER_API_KEY"] },
+    "/api/apply/readiness": { hunter: true, email: false, llm: true, ready: false, missing: ["BREVO_API_KEY"] },
   });
   renderPage(<ApplyPanel result={RESULT} />);
-  expect(await screen.findByText(/Il manque : HUNTER_API_KEY/)).toBeInTheDocument();
+  expect(await screen.findByText(/Il manque : BREVO_API_KEY/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Postuler automatiquement/ })).not.toBeInTheDocument();
 });

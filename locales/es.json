@@ -488,6 +488,7 @@
   "api.cv.text_too_short": "El archivo de texto del CV es demasiado corto.",
   "api.application_note": "Candidatura enviada a {email} el {date}",
   "api.already_applied": "Ya ha postulado a esta oferta. DowsonBost no envía dos veces la misma candidatura.",
+  "api.daily_applications_limit": "Ha alcanzado el límite de {limit} candidaturas por correo electrónico en 24 horas. Vuelva a intentarlo más tarde o postule en el sitio de la oferta.",
   "api.documents_missing": "Prepare y relea la carta y el CV antes de enviar la candidatura.",
   "api.skills_not_confirmed": "Indique primero qué competencias de la oferta tiene de verdad y vuelva a generar los documentos.",
   "api.recipient_changed": "La dirección del reclutador ha cambiado. Compruébela y confirme de nuevo.",
