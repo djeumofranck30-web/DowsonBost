@@ -6,8 +6,9 @@ import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { MyCvFile } from "../components/CvFile";
-import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../components/Match";
-import { Alert, Button, Card, Checkbox, Field, TextArea } from "../components/ui";
+import { MatchSummary, placeLine, Requirements } from "../components/Match";
+import { ScoreBadge } from "../components/Score";
+import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 
@@ -164,7 +165,7 @@ export function MatchingOffersPage() {
     queryKey: ["company-offers"],
     queryFn: () => get<MatchingOffers>("/company-offers"),
   });
-  if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (isLoading) return <Loading />;
   return (
     <div className="page">
       <h1>{t("Offres des entreprises")}</h1>

@@ -1,10 +1,5 @@
 import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type Criteria, type OfferMatch } from "../api/company";
 import { msg, t } from "../i18n";
-import { scoreTone } from "../lib/format";
-
-export function ScoreBadge({ score }: { score: number }) {
-  return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
-}
 
 const CRITERIA: Record<string, string> = {
   experience: msg("Expérience"),

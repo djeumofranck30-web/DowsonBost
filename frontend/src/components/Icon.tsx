@@ -1,0 +1,29 @@
+/** Line icons, 24 × 24, drawn in the colour of the text. */
+const PATHS = {
+  home: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
+  scan: "M7 3.5h7l4 4V20a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8V4.3A.8.8 0 0 1 7 3.5zM14 3.5V8h4M9 12.5h6M9 16h4",
+  briefcase: "M4 8.5h16V19H4zM9 8.5V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M4 13h16M12 12v2",
+  send: "M20.5 3.5 10.5 13.5M20.5 3.5 14.5 20.5l-4-7-7-4z",
+  bell: "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5h4",
+  chat: "M4 5.5h16v11h-8.5L7 20v-3.5H4zM8 9.5h8M8 12.5h5",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.8-1.1 1.8M12 16.6v.1",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.6-3.8 3.6-5.5 7.5-5.500s6.9 1.7 7.5 5.5",
+  search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.500l5 5",
+  building: "M5 20.500v-16h9v16M14 9.500h5v11M3 20.500h18M8 8h3M8 11.500h3M8 15h3",
+  exit: "M14 4.500H5.500v15H14M10 12h10.500M17 8.500l3.5 3.5-3.5 3.5",
+  upload: "M12 15.500v-11M7.5 9 12 4.5 16.5 9M4.5 15v4.500h15V15",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2",
+  reply: "M9.5 6 4 11.5 9.5 17M4 11.500h10a6 6 0 0 1 6 6v1",
+  close: "M6 6l12 12M18 6 6 18",
+  menu: "M4 7h16M4 12h16M4 17h16",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
-import { Alert, Card } from "../../components/ui";
+import { Stats } from "../../components/Stats";
+import { Alert, Card, Loading } from "../../components/ui";
 import { t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 
@@ -49,20 +51,28 @@ export function StatusNotice({ status }: { status: string | undefined }) {
 
 export function CompanyHomePage() {
   const { data, isLoading, error } = useCompanyHome();
-  if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (isLoading) return <Loading />;
   if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  const total = (count: (offer: CompanyOffer) => number | undefined) => data.offers.reduce((sum, offer) => sum + (count(offer) ?? 0), 0);
   return (
     <div className="page">
-      <h1>{data.company.name}</h1>
+      <Hero title={data.company.name}>
+        <Link className="btn btn-primary" to="/offres/nouvelle">
+          {t("Déposer une offre")}
+        </Link>
+      </Hero>
       <StatusNotice status={data.company.status} />
-      <Card
-        title={t("Mes offres")}
-        actions={
-          <Link className="btn btn-primary" to="/offres/nouvelle">
-            {t("Déposer une offre")}
-          </Link>
-        }
-      >
+      {data.offers.length > 0 ? (
+        <Stats
+          items={[
+            { icon: "briefcase", value: data.offers.filter((o) => o.status === "published" && !o.expired).length, label: t("offres en ligne") },
+            { icon: "user", value: total((o) => o.applications), label: t("candidatures reçues") },
+            { icon: "bell", value: total((o) => o.new_applications), label: t("à lire") },
+            { icon: "chat", value: data.unread, label: t("messages non lus") },
+          ]}
+        />
+      ) : null}
+      <Card title={t("Mes offres")}>
         {data.offers.length === 0 ? (
           <p className="muted">{t("Aucune offre pour le moment. Déposez la première : seuls les candidats qui correspondent la verront.")}</p>
         ) : (

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { get, api } from "../api/client";
 import type { AnalysisOptions, ApplyReadiness, NotificationSettings } from "../api/types";
-import { Alert, Button, Card, Checkbox, Field, Select, TextInput } from "../components/ui";
+import { Alert, Button, Card, Checkbox, Field, Loading, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { localToUtcHour, utcToLocalHour } from "../lib/time";
 import { msg, t } from "../i18n";
@@ -56,7 +56,7 @@ export function AlertsPage() {
     },
   });
 
-  if (settings.isLoading || !form) return <p className="muted">{t("Chargement…")}</p>;
+  if (settings.isLoading || !form) return <Loading />;
   if (settings.error) return <Alert>{(settings.error as Error).message}</Alert>;
 
   const set = <K extends keyof NotificationSettings>(key: K, value: NotificationSettings[K]) =>

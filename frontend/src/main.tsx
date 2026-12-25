@@ -6,6 +6,8 @@ import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { ErrorBoundary } from "./components/Problem";
 import { loadLanguage } from "./i18n";
+import "@fontsource-variable/figtree";
+import "@fontsource-variable/schibsted-grotesk";
 import "./styles.css";
 
 const queryClient = new QueryClient({

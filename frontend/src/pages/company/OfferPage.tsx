@@ -14,8 +14,9 @@ import {
 import { del, get, patch, put } from "../../api/client";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { DownloadCv } from "../../components/CvFile";
-import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../../components/Match";
-import { Alert, Button, Card, FoldCard, Select } from "../../components/ui";
+import { MatchSummary, placeLine, Requirements } from "../../components/Match";
+import { ScoreBadge } from "../../components/Score";
+import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
 import { t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
@@ -34,7 +35,7 @@ function ApplicationDetail({ id }: { id: number }) {
     queryClient.invalidateQueries({ queryKey: ["company", "applications"] });
   }, [opened, queryClient]);
   if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
-  if (!data) return <p className="muted">{t("Chargement…")}</p>;
+  if (!data) return <Loading />;
   const texts: Array<[string, string]> = [
     [t("Compétences"), data.skills_text],
     [t("Expériences"), data.experiences_text],

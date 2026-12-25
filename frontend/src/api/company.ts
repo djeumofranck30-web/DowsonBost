@@ -168,7 +168,7 @@ export interface ChatMessage {
 }
 
 export const useCompanyHome = () =>
-  useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company") });
+  useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company"), refetchInterval: 60_000 });
 
 export const useCompanyOptions = () =>
   useQuery({

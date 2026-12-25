@@ -4,8 +4,9 @@ import { Link, useParams } from "react-router-dom";
 import { get } from "../api/client";
 import type { DashboardResult } from "../api/types";
 import { JobCard } from "../components/JobCard";
-import { Alert, Button, Card, Field, Select, TextInput } from "../components/ui";
+import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
+import { useSlidingList } from "../lib/motion";
 import { t } from "../i18n";
 
 const PAGE_SIZE = 20;
@@ -38,6 +39,7 @@ export function AnalysisResultsPage() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("score");
   const [withSetAside, setWithSetAside] = useState(false);
+  const list = useSlidingList<HTMLDivElement>();
   const [shown, setShown] = useState(PAGE_SIZE);
 
   const setAside = (data ?? []).filter(isSetAside).length;
@@ -58,7 +60,7 @@ export function AnalysisResultsPage() {
     return sorted;
   }, [data, minScore, query, sort, withSetAside]);
 
-  if (isLoading) return <p className="muted">{t("Chargement des offres…")}</p>;
+  if (isLoading) return <Loading />;
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   const first = data?.[0];
   if (page?.status === "") {
@@ -119,7 +121,7 @@ export function AnalysisResultsPage() {
             : t("Aucune offre ne correspond à ces filtres.")}
         </p>
       ) : (
-        <div className="jobs">
+        <div className="jobs" ref={list}>
           {visible.slice(0, shown).map((r) => (
             <JobCard key={r.result_id} result={r} />
           ))}

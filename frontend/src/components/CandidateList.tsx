@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type CandidateCard } from "../api/company";
 import { post } from "../api/client";
 import { t } from "../i18n";
-import { MatchSummary, ScoreBadge } from "./Match";
+import { MatchSummary } from "./Match";
+import { ScoreBadge } from "./Score";
 import { useFormOptions } from "./SearchFields";
 import { Alert, Button } from "./ui";
 

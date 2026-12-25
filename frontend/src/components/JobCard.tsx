@@ -4,21 +4,11 @@ import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { ApplyPanel } from "./ApplyPanel";
 import { InterviewPanel } from "./InterviewPanel";
+import { ScoreBadge } from "./Score";
 import { StatusSelect } from "./StatusSelect";
-import { Alert, Button } from "./ui";
+import { Alert, Button, Loading } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 import { t } from "../i18n";
-
-function ScoreBadge({ score, pending }: { score: number; pending?: boolean }) {
-  if (pending) {
-    return (
-      <span className="score score-pending" role="img" aria-label={t("Pas encore notée")} title={t("Pas encore notée")}>
-        …
-      </span>
-    );
-  }
-  return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
-}
 
 function SubScores({ result }: { result: DashboardResult }) {
   const m = result.match;
@@ -58,7 +48,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-  if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (isLoading) return <Loading rows={1} />;
   if (error || !data) return <Alert>{t("Impossible de charger le détail.")}</Alert>;
   const m = (pending && report.data?.match) || data.match;
   const sections: Array<[string, string[]]> = [
@@ -136,7 +126,7 @@ export function JobCard({ result }: { result: DashboardResult }) {
   const link = job.apply_url || job.url;
   if (dismissed) {
     return (
-      <article className="job job-dismissed">
+      <article className="job job-dismissed" data-key={result.result_id}>
         <span className="muted">{t("« {title} » ne vous sera plus proposée.", { title: job.title || t("Offre") })}</span>
         <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
           {t("Annuler")}
@@ -145,17 +135,22 @@ export function JobCard({ result }: { result: DashboardResult }) {
     );
   }
   return (
-    <article className="job">
+    <article className="job" data-key={result.result_id}>
       <div className="job-head">
         <ScoreBadge score={result.score} pending={result.match.score_pending} />
         <div className="job-main">
           <h3>{job.title || t("Offre sans titre")}</h3>
           <p className="muted">
-            {[job.company, job.location, job.contract_type || job.inferred_contract, job.source]
-              .filter(Boolean)
-              .join(" · ")}
+            {[job.company, job.location].filter(Boolean).join(" · ")}
             {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
           </p>
+          <div className="chips">
+            {[job.contract_type || job.inferred_contract, job.source].filter(Boolean).map((text) => (
+              <span className="tag tag-flat" key={text}>
+                {text}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
       <div className="row links">

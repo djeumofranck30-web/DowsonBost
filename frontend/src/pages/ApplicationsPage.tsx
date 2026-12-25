@@ -8,6 +8,7 @@ import { CompanyApplications } from "../components/CompanyApplications";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
+import { Stats } from "../components/Stats";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
 import { downloadText } from "../lib/download";
@@ -128,6 +129,9 @@ export function ApplicationsPage() {
     () => (applications.data ?? []).filter((a) => statusFilter === "all" || a.application_status === statusFilter),
     [applications.data, statusFilter],
   );
+  const steps = statuses
+    .map((s) => ({ ...s, count: (applications.data ?? []).filter((a) => a.application_status === s.value).length }))
+    .filter((s) => s.count > 0);
   const followupIds = new Set((followups.data ?? []).map((a) => a.result_id));
 
   async function exportCsv() {
@@ -146,24 +150,14 @@ export function ApplicationsPage() {
       <h1>{t("Candidatures")}</h1>
 
       {c ? (
-        <div className="stats">
-          <div className="stat">
-            <span className="stat-value">{c.applied}</span>
-            <span className="stat-label">{t("candidatures envoyées")}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-value">{c.waiting}</span>
-            <span className="stat-label">{t("en attente de réponse")}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-value">{t("{rate} %", { rate: c.response_rate })}</span>
-            <span className="stat-label">{t("taux de réponse")}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-value">{c.followup}</span>
-            <span className="stat-label">{t("à relancer")}</span>
-          </div>
-        </div>
+        <Stats
+          items={[
+            { icon: "send", value: c.applied, label: t("candidatures envoyées") },
+            { icon: "clock", value: c.waiting, label: t("en attente de réponse") },
+            { icon: "chat", value: c.response_rate, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
+            { icon: "reply", value: c.followup, label: t("à relancer") },
+          ]}
+        />
       ) : null}
 
       <Card
@@ -185,6 +179,22 @@ export function ApplicationsPage() {
         }
       >
         <Alert>{csvError}</Alert>
+        {steps.length > 1 ? (
+          <div className="pipeline" role="group" aria-label={t("Répartition par statut")}>
+            {steps.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                className={`pipeline-step status-${s.value}`}
+                style={{ flexGrow: s.count }}
+                aria-pressed={statusFilter === s.value}
+                onClick={() => setStatusFilter(statusFilter === s.value ? "all" : s.value)}
+              >
+                <strong>{s.count}</strong> <span>{s.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {applications.isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
         {applications.error ? <Alert>{(applications.error as Error).message}</Alert> : null}
         {applications.data && visible.length === 0 ? (
