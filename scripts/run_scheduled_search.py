@@ -32,6 +32,7 @@ def main() -> int:
         log_scheduled_run,
         mark_alert_sent,
         mark_auto_search_completed,
+        postpone_auto_search,
         save_analysis,
         upsert_active_cv_document,
     )
@@ -53,6 +54,8 @@ def main() -> int:
 
     for row in due_users:
         user_id = int(row["user_id"])
+        weekday, hour = row.get("auto_search_weekday", "daily"), int(row.get("auto_search_hour", 8))
+        postpone_auto_search(user_id, weekday, hour)
         user = get_user_by_id(user_id)
         if not user:
             continue
@@ -127,11 +130,7 @@ def main() -> int:
                 if sent:
                     mark_alert_sent(user_id)
 
-            mark_auto_search_completed(
-                user_id,
-                row.get("auto_search_weekday", "daily"),
-                int(row.get("auto_search_hour", 8)),
-            )
+            mark_auto_search_completed(user_id, weekday, hour)
             log_scheduled_run(
                 user_id,
                 "success",

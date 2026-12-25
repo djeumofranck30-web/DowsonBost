@@ -6,6 +6,13 @@
 #
 # Guide complet (DNS, copie des données depuis Supabase, sauvegardes) : deploy/README.md
 
+# Journaux limités à 30 Mo par conteneur : sans limite, ils finissent par remplir le disque.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-app: &app
   build: .
   image: dowsonbost-app
@@ -22,6 +29,7 @@ x-app: &app
     db:
       condition: service_healthy
   restart: unless-stopped
+  logging: *logging
 
 services:
   db:
@@ -39,6 +47,7 @@ services:
       retries: 20
     # Aucun port publié : la base n'est joignable que depuis les conteneurs.
     restart: unless-stopped
+    logging: *logging
 
   api:
     <<: *app
@@ -58,10 +67,17 @@ services:
     build: ./frontend
     image: dowsonbost-frontend
     restart: unless-stopped
+    logging: *logging
 
   # Recherche automatique planifiée (remplace l'ancien workflow GitHub Actions).
   scheduler:
     <<: *app
+    environment:
+      <<: *app-env
+      # Prévient ADMIN_EMAIL quand la sauvegarde échoue.
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups:ro
     command: ["python", "scripts/run_scheduler.py"]
 
   # Sauvegarde quotidienne de la base dans ./backups (14 jours gardés par défaut).
@@ -81,6 +97,7 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   # HTTPS automatique (Let's Encrypt) devant l'interface et l'API.
   caddy:
@@ -100,6 +117,7 @@ services:
       - api
       - frontend
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   pgdata:

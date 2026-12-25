@@ -34,7 +34,7 @@ from api.cv_prefill import router as cv_prefill_router
 from api.deps import current_user
 from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
-from api.throttle import LoginAttempt
+from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
 from api.support import router as support_router
 from services.admin import ADMIN_INDEX_PATH
@@ -162,7 +162,11 @@ def admin_dashboard_page() -> FileResponse:
     return FileResponse(ADMIN_INDEX_PATH, media_type="text/html")
 
 
-@app.post("/auth/register", response_model=MessageResponse)
+@app.post(
+    "/auth/register",
+    response_model=MessageResponse,
+    dependencies=[Depends(check_public_form_limit)],
+)
 def register(body: RegisterRequest) -> MessageResponse:
     ok, message = register_user(
         body.full_name,
@@ -211,7 +215,11 @@ def login(body: LoginRequest, request: Request) -> TokenResponse:
     return TokenResponse(access_token=token, user=public_user(user))
 
 
-@app.post("/auth/password-reset/code", response_model=MessageResponse)
+@app.post(
+    "/auth/password-reset/code",
+    response_model=MessageResponse,
+    dependencies=[Depends(check_public_form_limit)],
+)
 def password_reset_code(body: PasswordResetCodeRequest) -> MessageResponse:
     ok, message, _expires = request_password_reset_code(str(body.email), body.full_name)
     if not ok:
@@ -227,7 +235,11 @@ def password_reset_verify(body: PasswordResetVerifyRequest) -> dict[str, Any]:
     return {"message": message, "reset_token": reset_token}
 
 
-@app.post("/auth/password-reset/request", response_model=MessageResponse)
+@app.post(
+    "/auth/password-reset/request",
+    response_model=MessageResponse,
+    dependencies=[Depends(check_public_form_limit)],
+)
 def password_reset_request(body: PasswordResetRequest) -> MessageResponse:
     ok, message = request_password_reset_email(body.email)
     if not ok:

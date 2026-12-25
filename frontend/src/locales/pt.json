@@ -574,5 +574,9 @@
   "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Opcional. As vagas sem salário informado continuam visíveis. Os salários em outras moedas são convertidos em euros.",
   "Langue des CV, des lettres et des e-mails": "Idioma dos CVs, das cartas e dos e-mails",
   "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Idioma dos próximos CVs adaptados, cartas de apresentação, preparações de entrevista e e-mails.",
-  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Poucos dos nossos sites de vagas cobrem este país: espere menos resultados."
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Poucos dos nossos sites de vagas cobrem este país: espere menos resultados.",
+  "Connexion au service impossible. Vérifiez votre accès à internet, puis réessayez.": "Não foi possível contactar o serviço. Verifique a ligação à internet e tente de novo.",
+  "DowsonBost est momentanément indisponible. Réessayez dans une minute.": "O DowsonBost está temporariamente indisponível. Tente de novo dentro de um minuto.",
+  "Cette page a rencontré un problème.": "Ocorreu um problema nesta página.",
+  "Recharger la page": "Recarregar a página"
 }

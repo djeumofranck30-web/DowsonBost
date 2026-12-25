@@ -12,11 +12,13 @@ set -eu
 
 : "${SOURCE_DATABASE_URL:?Définissez SOURCE_DATABASE_URL (URL de l ancienne base, mot de passe inclus)}"
 
-if [ -f .env ]; then
-  set -a
-  . ./.env
-  set +a
-fi
+# Lit une seule ligne de .env : le fichier est écrit pour Docker, pas pour le shell.
+env_value() {
+  [ -f .env ] || return 0
+  sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r' | sed -e "s/^'\(.*\)'\$/\1/" -e 's/^"\(.*\)"$/\1/'
+}
+POSTGRES_USER="${POSTGRES_USER:-$(env_value POSTGRES_USER)}"
+POSTGRES_DB="${POSTGRES_DB:-$(env_value POSTGRES_DB)}"
 TARGET_USER="${POSTGRES_USER:-dowsonbost}"
 TARGET_DB="${POSTGRES_DB:-dowsonbost}"
 

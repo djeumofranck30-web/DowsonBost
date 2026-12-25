@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { MessagesPage } from "./components/Chat";
 import { CompanyLayout, Layout } from "./components/Layout";
+import { Problem } from "./components/Problem";
 import { AlertsPage } from "./pages/AlertsPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
@@ -63,9 +64,10 @@ const COMPANY_ROUTES = (
 
 export function App() {
   useLanguage(); // draws every page again when the language changes
-  const { user, loading } = useAuth();
+  const { user, loading, unreachable } = useAuth();
   // The routes depend on the kind of account: wait before following a deep link.
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
+  if (unreachable && !user) return <Problem message={unreachable} />;
   const company = user?.account_type === "company";
   return (
     <Routes>

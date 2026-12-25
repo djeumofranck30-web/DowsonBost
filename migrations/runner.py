@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from database import adapt_sql, connect, database_backend
+from database import adapt_sql, connect, database_backend, lock_schema_changes
 from observability import get_logger
 
 logger = get_logger(__name__)
@@ -47,6 +47,7 @@ def run_migrations() -> list[str]:
 
     migration_files = sorted(MIGRATIONS_DIR.glob("*.sql"))
     with connect() as conn:
+        lock_schema_changes(conn)
         _ensure_migration_table(conn)
         done = _applied_versions(conn)
         for path in migration_files:

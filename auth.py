@@ -22,7 +22,7 @@ from constants import (
     PASSWORD_RESET_TOKEN_TTL_HOURS,
     PASSWORD_RESET_VERIFIED_TTL_SECONDS,
 )
-from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
+from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation, lock_schema_changes
 from i18n import normalize_locale, t
 from france_geo import (
     parse_admin_regions,
@@ -716,6 +716,7 @@ def init_db() -> None:
     if _db_initialized_for == _DB_SCHEMA_KEY:
         return
     with _connect() as conn:
+        lock_schema_changes(conn)
         _create_users_table(conn)
         _migrate_users(conn)
         _create_password_reset_tokens_table(conn)

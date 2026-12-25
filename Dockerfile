@@ -23,6 +23,10 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
+# The app writes nothing outside /tmp: no need for root.
+RUN useradd --create-home app
+USER app
+
 EXPOSE 8000
 
 CMD ["python", "scripts/run_api.py"]

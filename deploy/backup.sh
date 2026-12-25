@@ -4,6 +4,7 @@
 # Base distante (Neon) : BACKUP_DATABASE_URL=postgresql://… (prioritaire).
 # Restaurer (base vide) :
 #   gunzip -c backups/FICHIER.sql.gz | docker compose exec -T db psql -U dowsonbost dowsonbost
+# En cas d'échec : fichier /backups/ECHEC (l'appli prévient ADMIN_EMAIL) et nouvel essai après 1 heure.
 set -eu
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 INTERVAL="${BACKUP_INTERVAL_SECONDS:-86400}"
@@ -21,11 +22,15 @@ while true; do
     && gzip -c "${FILE}.sql.part" > "${FILE}.part"; then
     rm -f "${FILE}.sql.part"
     mv "${FILE}.part" "${FILE}"
+    rm -f /backups/ECHEC
+    PAUSE="${INTERVAL}"
     echo "Sauvegarde OK : ${FILE}"
   else
-    rm -f "${FILE}.sql.part"
-    echo "Sauvegarde ÉCHOUÉE (fichier partiel : ${FILE}.part)" >&2
+    rm -f "${FILE}.sql.part" "${FILE}.part"
+    touch /backups/ECHEC
+    PAUSE=3600
+    echo "Sauvegarde ÉCHOUÉE" >&2
   fi
   find /backups -name 'dowsonbost-*.sql.gz*' -mtime "+${KEEP_DAYS}" -delete
-  sleep "${INTERVAL}"
+  sleep "${PAUSE}"
 done

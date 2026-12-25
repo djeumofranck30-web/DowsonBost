@@ -126,12 +126,15 @@ seulement avec une offre payante, ou avec une clé Gemini en plus (`GEMINI_API_K
 
 - Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse
   `ADMIN_EMAIL` reçoit un e-mail récapitulatif, au plus toutes les 6 heures.
+- Une recherche automatique qui échoue est retentée le lendemain, pas à chaque passage.
 - Les analyses de plus de 3 mois sont supprimées automatiquement, sauf celles qui
   contiennent une candidature suivie ou une note.
 
 ### Sauvegardes et restauration
 
 Une sauvegarde par jour dans `./backups` (14 jours gardés, `BACKUP_KEEP_DAYS`).
+Si elle échoue, un nouvel essai a lieu toutes les heures et `ADMIN_EMAIL` reçoit un
+e-mail (réglages e-mail nécessaires), comme quand la dernière copie a plus de 36 heures.
 Copiez ce dossier hors du serveur de temps en temps (par exemple avec `rsync`
 vers votre PC ou un stockage objet).
 
