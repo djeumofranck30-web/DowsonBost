@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
 import secrets
 from contextlib import contextmanager
@@ -24,6 +25,7 @@ from constants import (
 )
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation, lock_schema_changes
 from i18n import normalize_locale, t
+from services.candidate_profile import clean_background, load_background, text_fields
 from services.two_factor import TwoFactorError, check_code, is_enabled, user_account
 from france_geo import (
     parse_admin_regions,
@@ -111,6 +113,8 @@ _USER_COLUMNS = [
     ("visible_to_companies", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
     # Google account linked to a candidate ("" without one).
     ("google_sub", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # Detailed profile (see ``services.candidate_profile``), "" until it is saved once.
+    ("background_json", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -768,7 +772,7 @@ def _validate_profile_fields(
     contract_type: str,
     geo_filter_mode: str,
     search_radius_km: int,
-    experience_level: str = "confirme",
+    experience_level: str = "",
     target_sectors: list[str] | None = None,
     admin_regions: list[str] | None = None,
     selected_departments: list[dict[str, str]] | None = None,
@@ -780,8 +784,11 @@ def _validate_profile_fields(
     selected_countries: list[str] | None = None,
     geo_by_country: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[bool, str]:
+    """Everything can be left empty: the search is only needed for an analysis
+    (``job_filters.profile_ready_for_matching``). What is filled in must be right.
+    """
     title = " ".join(target_job_title.strip().split())
-    if len(title) < 2:
+    if title and len(title) < 2:
         return False, t("auth.validation.job_title")
     if home_city.strip() and len(home_city.strip()) < 2:
         return False, t("auth.validation.home_city")
@@ -795,7 +802,13 @@ def _validate_profile_fields(
         if str(c).strip()
     ]
     geo_map = geo_by_country or {}
-    if geo_map and countries:
+    no_place = countries in ([], ["France"]) and not (
+        admin_regions or admin_region.strip() or selected_departments or department_code.strip()
+        or selected_cities or home_city.strip() or all_cities
+    )
+    if no_place:
+        pass
+    elif geo_map and countries:
         ok, msg = validate_profile_countries_geo(countries, geo_map)
         if not ok:
             return False, msg
@@ -824,7 +837,7 @@ def _validate_profile_fields(
     if normalize_geo_filter_mode(geo_filter_mode) not in GEO_FILTER_MODES:
         return False, t("auth.validation.geo_mode")
     level = normalize_experience_level(experience_level)
-    if level not in EXPERIENCE_LEVELS:
+    if level and level not in EXPERIENCE_LEVELS:
         return False, t("auth.validation.experience")
     if target_sectors:
         invalid = [s for s in target_sectors if s not in SECTOR_OPTIONS]
@@ -843,7 +856,7 @@ _USER_SELECT_SQL = """
     target_job_title, job_max_age_days, preferred_language, phone,
     is_admin, last_login_at, work_mode, salary_min, skills_text,
     diplomas_text, experiences_text, daily_rate, portfolio_url,
-    account_type, visible_to_companies
+    account_type, visible_to_companies, background_json
 """
 
 # How the person signs in: for one account at a time, not for lists of candidates.
@@ -989,6 +1002,7 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "google_linked": _row_flag(row, "google_linked"),
         "two_factor": _row_flag(row, "two_factor"),
     }
+    user["background"] = load_background(_row_text(row, "background_json"), user)
     if include_created:
         user["created_at"] = row["created_at"]
     return user
@@ -1123,7 +1137,7 @@ def register_user(
     contract_type: str = "CDI",
     geo_filter_mode: str = "departement",
     search_radius_km: int = 20,
-    experience_level: str = "confirme",
+    experience_level: str = "",
     target_sectors: list[str] | None = None,
     target_job_title: str = "",
     job_max_age_days: int = 7,
@@ -1412,6 +1426,16 @@ def link_google_account(user_id: int, google_sub: str) -> None:
         conn.execute(adapt_sql("UPDATE users SET google_sub = ? WHERE id = ?"), (google_sub, user_id))
 
 
+def _save_background(conn: Any, user_id: int, background: dict[str, Any]) -> None:
+    clean = clean_background(background)
+    texts = text_fields(clean)
+    assignments = ", ".join(f"{name} = ?" for name in texts)
+    conn.execute(
+        adapt_sql(f"UPDATE users SET background_json = ?, {assignments} WHERE id = ?"),
+        (json.dumps(clean, ensure_ascii=False), *texts.values(), user_id),
+    )
+
+
 def update_user_profile(
     user_id: int,
     full_name: str,
@@ -1425,7 +1449,7 @@ def update_user_profile(
     contract_type: str,
     geo_filter_mode: str,
     search_radius_km: int,
-    experience_level: str = "confirme",
+    experience_level: str = "",
     target_sectors: list[str] | None = None,
     target_job_title: str = "",
     job_max_age_days: int = 7,
@@ -1434,13 +1458,10 @@ def update_user_profile(
     phone: str | None = None,
     work_mode: str = "tous",
     salary_min: int = 0,
-    skills_text: str = "",
-    diplomas_text: str = "",
-    experiences_text: str = "",
     daily_rate: int = 0,
-    portfolio_url: str = "",
+    background: dict[str, Any] | None = None,
 ) -> tuple[bool, str, dict | None]:
-    """Update user profile and job-matching preferences."""
+    """Update user profile and job-matching preferences. Without ``background``, the detailed profile stays."""
     full_name = preserve_person_name(full_name)
     phone_clean = " ".join(phone.strip().split()) if phone is not None else None
     home_city = " ".join(home_city.strip().split())
@@ -1587,23 +1608,19 @@ def update_user_profile(
             adapt_sql(
                 """
                 UPDATE users
-                SET work_mode = ?, salary_min = ?, skills_text = ?,
-                    diplomas_text = ?, experiences_text = ?,
-                    daily_rate = ?, portfolio_url = ?
+                SET work_mode = ?, salary_min = ?, daily_rate = ?
                 WHERE id = ?
                 """
             ),
             (
                 normalize_work_mode(work_mode),
                 normalize_salary_min(salary_min),
-                " ".join(str(skills_text or "").split()),
-                str(diplomas_text or "").strip(),
-                str(experiences_text or "").strip(),
                 max(0, min(5000, int(daily_rate or 0))),
-                str(portfolio_url or "").strip()[:500],
                 user_id,
             ),
         )
+        if background is not None:
+            _save_background(conn, user_id, background)
 
         row = conn.execute(
             adapt_sql(

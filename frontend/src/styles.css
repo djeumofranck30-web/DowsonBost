@@ -382,6 +382,19 @@ a.btn { text-decoration: none; display: inline-block; }
 .fold > summary h2 { flex: none; }
 .fold-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .fold[open] .fold-summary { display: none; }
+/* Detailed profile: each job, diploma or project folds under its title. */
+.page > h2 { margin-top: .5rem; }
+.entry { border: 1px solid var(--border); border-radius: 12px; }
+.entry > summary { cursor: pointer; padding: .7rem .9rem; font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.entry > .stack { padding: .25rem .9rem .9rem; }
+.month { display: grid; grid-template-columns: 1.4fr 1fr; gap: .5rem; }
+.levelled { list-style: none; margin: 0 0 .25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: .4rem 1.5rem; }
+.levelled li { display: grid; grid-template-columns: minmax(0, 1fr) 172px auto; gap: .6rem; align-items: center; overflow-wrap: anywhere; }
+.levelled .input { padding: .35rem .6rem; font-size: .9rem; }
+.adder { display: flex; gap: .5rem; }
+.meter-profile { background: var(--primary); transition: width .5s var(--ease); }
+.entry-view + .entry-view { margin-top: .5rem; }
+.entry-view p, .detail .small { margin: .15rem 0 0; }
 .advanced summary { cursor: pointer; color: var(--muted); font-size: .95rem; }
 .advanced[open] summary { margin-bottom: .75rem; }
 .fold-body { padding: .25rem 1.25rem 1.25rem; }

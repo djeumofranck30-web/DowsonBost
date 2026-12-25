@@ -7,6 +7,7 @@ import unicodedata
 from typing import Any, Callable, Sequence
 
 from i18n import normalize_locale, t
+from services.candidate_profile import certification_lines, clean_background, language_lines, project_lines
 from cv_layout import (
     build_cv_system_addon,
     cover_letter_blocks,
@@ -346,6 +347,7 @@ def skills_to_confirm(
                     str((user_profile or {}).get(field) or "")
                     for field in ("skills_text", "diplomas_text", "experiences_text")
                 ),
+                *certification_lines((user_profile or {}).get("background") or clean_background({})),
                 *_as_terms(skills.get("presentes")),
             ]
         )
@@ -741,6 +743,15 @@ def _profile_facts_block(user_profile: dict[str, Any]) -> str:
         )
         if (text := str(user_profile.get(field) or "").strip())
     ]
+    background = user_profile.get("background") or {}
+    if background:
+        for label, lines in (
+            ("Langues", language_lines(background)),
+            ("Certifications et permis", certification_lines(background)),
+            ("Projets et bénévolat", project_lines(background)),
+        ):
+            if lines:
+                facts.append(f"{label} : {' ; '.join(lines)[:1500]}")
     if not facts:
         return ""
     return (

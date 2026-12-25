@@ -1,4 +1,4 @@
-/** CV chosen during sign-up, kept until the first analysis (in memory only). */
+/** CV that filled in the profile, kept until the first analysis (in memory only). */
 let pending: { email: string; file: File } | null = null;
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

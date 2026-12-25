@@ -10,13 +10,18 @@ import re
 from typing import Any
 
 from job_filters import normalize_contract_type, normalize_experience_level, normalize_text, normalize_work_mode
+from services.candidate_profile import (
+    DIPLOMA_LEVELS,
+    best_diploma,
+    clean_background,
+    experience_headers,
+    matching_text,
+)
 from services.experience import years_worked
 from services.job_titles import compare_jobs
 from services.matching import normalize_score
 from services.skills import LANGUAGES, mentions
 from world_geo import normalize_country_name, profile_countries
-
-DIPLOMA_LEVELS = ("none", "cap", "bac", "bac2", "bac3", "bac5", "bac8")
 
 # Highest first. Applied to normalized text (lowercase, no accents).
 _DIPLOMA_PATTERNS = (
@@ -58,11 +63,20 @@ def build_candidate(user: dict[str, Any], cv: dict[str, Any] | None = None) -> d
     ]
     cv_text = str(cv.get("extracted_text") or "")
     typed = [str(user.get(key) or "") for key in ("skills_text", "diplomas_text", "experiences_text")]
-    text = normalize_text("\n".join([*typed, cv_text, " ; ".join(lists)]))
+    background = user.get("background") or clean_background({})
+    text = normalize_text("\n".join([*typed, matching_text(background), cv_text, " ; ".join(lists)]))
 
     stated = [int(years) for years in _YEARS.findall(text) if int(years) <= 50]
-    dated = years_worked(str(user.get("experiences_text") or ""), cv_text)
+    headers = "\n".join(experience_headers(background)).strip()
+    dated = years_worked(headers or str(user.get("experiences_text") or ""), cv_text)
     proven = max([*stated, dated or 0])
+    spoken = [
+        name
+        for name, words in LANGUAGES.items()
+        if any(mentions(text, word) for word in words)
+        or (name == "Français" and user.get("preferred_language") == "fr")
+    ]
+    listed = [item.strip() for item in lists if item.strip()]
     level = _LEVEL_YEARS.get(normalize_experience_level(str(user.get("experience_level") or "")))
     return {
         "user": user,
@@ -71,14 +85,9 @@ def build_candidate(user: dict[str, Any], cv: dict[str, Any] | None = None) -> d
         "titles": [str(user.get("target_job_title") or ""), str(criteria.get("metier") or "")],
         # A CV may leave jobs out: the level chosen in the profile can only raise the upper bound.
         "years": (proven, max(proven, level[0] if level else 0)) if stated or dated is not None else level,
-        "diploma": diploma_level(text),
-        "languages": [
-            name
-            for name, words in LANGUAGES.items()
-            if any(mentions(text, word) for word in words)
-            or (name == "Français" and user.get("preferred_language") == "fr")
-        ],
-        "skills": list(dict.fromkeys(item.strip() for item in lists if item.strip())),
+        "diploma": best_diploma(background) or diploma_level(text),
+        "languages": list(dict.fromkeys([*(item["name"] for item in background["languages"]), *spoken])),
+        "skills": list(dict.fromkeys([*(item["name"] for item in background["skills"]), *listed])),
     }
 
 
@@ -206,7 +215,9 @@ def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | 
     if (location_score(offer, user) if location is None else location) < 50:
         failed.append("location")
     contract = str(offer.get("contract_type") or "")
-    if contract and contract != normalize_contract_type(str(user.get("contract_type") or "")):
+    # Before the search is filled in, the contract is only the default one: not a wish.
+    chosen = bool(str(user.get("target_job_title") or "").strip())
+    if contract and chosen and contract != normalize_contract_type(str(user.get("contract_type") or "")):
         failed.append("contract")
     wish = normalize_work_mode(user.get("work_mode"))
     mode = str(offer.get("work_mode") or "")

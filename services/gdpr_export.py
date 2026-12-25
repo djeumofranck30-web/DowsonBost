@@ -52,6 +52,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "experiences_text",
             "daily_rate",
             "portfolio_url",
+            "background",
             "selected_countries",
             "home_city",
             "preferred_language",

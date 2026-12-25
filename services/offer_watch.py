@@ -14,7 +14,7 @@ from config import get_app_base_url
 from constants import OFFER_WATCH_MAX_AGE_DAYS, OFFER_WATCH_MAX_NEW_OFFERS
 from email_service import build_alert_html, email_configured, send_alert_email
 from i18n import set_locale, t
-from job_filters import apply_strict_job_filters, normalize_job_max_age_days
+from job_filters import apply_strict_job_filters, normalize_job_max_age_days, profile_ready_for_matching
 from observability import get_logger
 from persistence import (
     claim_offer_watch,
@@ -114,7 +114,7 @@ def watch_offers_for_user(row: dict[str, Any]) -> str:
     user_id = int(row["user_id"])
     user = get_user_by_id(user_id)
     cv = get_active_cv_document(user_id)
-    if not user or not cv or not str(user.get("target_job_title") or "").strip():
+    if not user or not cv or not profile_ready_for_matching(user)[0]:
         return "skipped"
     locale = set_locale(str(user.get("preferred_language") or "fr"))
     title = str(user["target_job_title"]).strip()

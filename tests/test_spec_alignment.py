@@ -263,11 +263,13 @@ def test_duplicate_offer_csv_gdpr_and_control_rates(sqlite_db) -> None:
         phone="0600000000",
         work_mode="remote",
         salary_min=45000,
-        skills_text="Python, Django",
-        diplomas_text="Master info",
-        experiences_text="3 ans backend",
         daily_rate=500,
-        portfolio_url="https://github.com/jane",
+        background={
+            "skills": [{"name": "Python"}, {"name": "Django"}],
+            "education": [{"degree": "Master info"}],
+            "experiences": [{"description": "3 ans backend"}],
+            "links": {"github": "https://github.com/jane"},
+        },
     )
     assert ok, message
     assert updated["work_mode"] == "remote"

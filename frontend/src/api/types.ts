@@ -1,3 +1,5 @@
+import type { Background } from "./background";
+
 export interface Department {
   code: string;
   name: string;
@@ -75,10 +77,8 @@ export interface User {
   work_mode?: string;
   salary_min?: number;
   daily_rate?: number;
-  skills_text?: string;
-  diplomas_text?: string;
-  experiences_text?: string;
-  portfolio_url?: string;
+  /** Detailed profile of a candidate. */
+  background?: Background;
   is_admin?: boolean | number;
   account_type?: "candidate" | "company" | string;
   visible_to_companies?: boolean;
@@ -150,13 +150,6 @@ export interface FranceGeo {
   selected_departments: Department[];
   selected_cities: string[];
   all_cities: boolean;
-}
-
-/** What the server read in a CV during sign-up; empty when unknown. */
-export interface CvPrefill {
-  target_job_title: string;
-  experience_level: string;
-  skills_text: string;
 }
 
 export interface AnalysisOptions {

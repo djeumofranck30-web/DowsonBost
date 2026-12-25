@@ -62,11 +62,8 @@ def test_update_user_profile_roundtrip_until_next_change(sqlite_db) -> None:
         phone="0611223344",
         work_mode="hybrid",
         salary_min=60000,
-        skills_text="Python, FastAPI",
-        diplomas_text=user.get("diplomas_text") or "",
-        experiences_text=user.get("experiences_text") or "",
         daily_rate=0,
-        portfolio_url="",
+        background={"skills": [{"name": "Python"}, {"name": "FastAPI"}]},
     )
     assert ok, message
     stored = get_user_by_id(user_id)

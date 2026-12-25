@@ -12,6 +12,7 @@ from database import adapt_sql, connect
 from job_filters import CONTRACT_TYPES, WORK_MODES
 from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
+from services.candidate_profile import application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
@@ -385,6 +386,7 @@ def _candidate_card(candidate: dict[str, Any], match: dict[str, Any]) -> dict[st
         "diploma": candidate["diploma"],
         "languages": candidate["languages"],
         "skills": candidate["skills"][:12],
+        "profile": company_view(user["background"]),
         "match": match,
     }
 
@@ -475,7 +477,7 @@ def _application_from_row(row: Any) -> dict[str, Any]:
 
 _APPLICATIONS_SQL = """
     SELECT a.*, o.title, u.full_name, u.email, u.phone, u.portfolio_url, u.target_job_title,
-        u.skills_text, u.diplomas_text, u.experiences_text, f.kind AS cv_file
+        u.skills_text, u.diplomas_text, u.experiences_text, u.background_json, f.kind AS cv_file
     FROM company_applications a
     LEFT JOIN cv_files f ON f.id = a.cv_file_id AND f.user_id = a.user_id
     JOIN company_offers o ON o.id = a.offer_id
@@ -507,6 +509,7 @@ def get_application(company_id: int, application_id: int) -> dict[str, Any]:
     return {
         **_application_from_row(row),
         **{key: row[key] or "" for key in details},
+        "background": application_view(load_background(row["background_json"], dict(row))),
         "match": json.loads(row["match_json"] or "{}"),
     }
 

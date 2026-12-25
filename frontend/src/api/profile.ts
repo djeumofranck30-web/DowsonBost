@@ -96,6 +96,16 @@ export function validateSearchArea(area: SearchArea, schemas: Record<string, Cou
   return null;
 }
 
+/** Nothing chosen yet: France is only the country shown at the start. */
+export function areaIsBlank({ countries, france }: SearchArea): boolean {
+  const { admin_regions, selected_departments, selected_cities, all_cities } = france;
+  return String(countries) === "France" && !all_cities && !admin_regions.length && !selected_departments.length && !selected_cities.length;
+}
+
+/** An account starts without a search: an analysis needs a job title and places. */
+export const searchReady = (user: User): boolean =>
+  Boolean(user.target_job_title?.trim()) && validateSearchArea(searchAreaFromUser(user)) === null;
+
 const noFrance: FranceGeo = { admin_regions: [], selected_departments: [], selected_cities: [], all_cities: false };
 
 /** Country and area fields of the sign-up and profile forms, as the server expects them. */
@@ -144,17 +154,15 @@ export function profilePayload(user: User, changes: Partial<User> & { area?: Sea
     ...geoFields,
     contract_type: merged.contract_type ?? "CDI",
     search_radius_km: merged.search_radius_km ?? 20,
-    experience_level: merged.experience_level ?? "confirme",
+    experience_level: merged.experience_level ?? "",
     target_sectors: asList<string>(merged.target_sectors),
     target_job_title: merged.target_job_title ?? "",
     job_max_age_days: merged.job_max_age_days ?? 7,
     phone: merged.phone ?? "",
     work_mode: merged.work_mode ?? "tous",
     salary_min: merged.salary_min ?? 0,
-    skills_text: merged.skills_text ?? "",
-    diplomas_text: merged.diplomas_text ?? "",
-    experiences_text: merged.experiences_text ?? "",
     daily_rate: merged.daily_rate ?? 0,
-    portfolio_url: merged.portfolio_url ?? "",
+    // Absent: the server keeps the one it has.
+    background: changes.background,
   };
 }

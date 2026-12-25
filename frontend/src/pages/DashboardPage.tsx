@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { EMPTY_BACKGROUND, profileProgress } from "../api/background";
 import { get } from "../api/client";
+import { searchReady } from "../api/profile";
 import type { AnalysisSummary, ApplicationEntry, Today } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { FollowupPanel } from "../components/FollowupPanel";
@@ -9,6 +11,7 @@ import { Hero } from "../components/Hero";
 import { JobCard } from "../components/JobCard";
 import { isActive, JobProgress } from "../components/JobProgress";
 import { useWorkspace } from "../components/Layout";
+import { ProfileMeter } from "../components/ProfileProgress";
 import { Stats } from "../components/Stats";
 import { Alert, Card, Loading } from "../components/ui";
 import { formatDate } from "../lib/format";
@@ -81,6 +84,14 @@ export function DashboardPage() {
   if (isLoading || today.isLoading) return <Loading />;
   if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
 
+  const person = user ?? data.profile;
+  const progress = profileProgress(person, person.background ?? EMPTY_BACKGROUND);
+  const ready = searchReady(person);
+  const analyse = (
+    <Link className={`btn ${ready ? "btn-primary" : "btn-secondary"}`} to="/analyse">
+      {t("Analyser mon CV")}
+    </Link>
+  );
   const job = data.latest_job;
   const counts = data.control_center;
   const offers = today.data?.offers ?? [];
@@ -158,11 +169,25 @@ export function DashboardPage() {
               ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {
                   title: data.profile.target_job_title,
                 })
-              : t("Importez votre CV : nous cherchons les offres qui vous correspondent.")}
+              : t("Importez votre CV : il remplit votre profil, puis nous cherchons les offres qui vous correspondent.")}
           </p>
-          <Link className="btn btn-primary" to="/analyse">
-            {t("Analyser mon CV")}
-          </Link>
+          <div className="stack">
+            {progress.next ? (
+              <div className="stack">
+                <strong>{t("Profil complet à {percent} %", { percent: progress.percent })}</strong>
+                <ProfileMeter percent={progress.percent} />
+              </div>
+            ) : null}
+            <div className="row">
+              {ready ? analyse : null}
+              {progress.next ? (
+                <Link className={`btn ${ready ? "btn-secondary" : "btn-primary"}`} to="/profil">
+                  {t("Compléter mon profil")}
+                </Link>
+              ) : null}
+              {ready ? null : analyse}
+            </div>
+          </div>
         </Card>
       )}
     </div>

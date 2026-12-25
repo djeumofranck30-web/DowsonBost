@@ -34,7 +34,7 @@ export function VisibilityCard() {
           onChange={(e) => change.mutate(e.target.checked)}
         />
         <p className="muted small">
-          {t("Elles voient votre prénom, l'initiale de votre nom, le métier visé, vos lieux de recherche, vos compétences et votre niveau. Jamais votre e-mail, votre téléphone ni votre CV, sauf si vous postulez. Vous pouvez changer d'avis à tout moment.")}
+          {t("Elles voient votre prénom, l'initiale de votre nom, le métier visé, vos lieux de recherche, votre niveau, vos compétences, vos langues, votre disponibilité et les rubriques du profil que vous choisissez de montrer. Jamais votre e-mail, votre téléphone, vos liens ni votre CV, sauf si vous postulez. Vous pouvez changer d'avis à tout moment.")}
         </p>
         <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
       </div>

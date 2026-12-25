@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError, get, post } from "../api/client";
+import { searchReady } from "../api/profile";
 import type { ActiveCv, AnalysisJob, AnalysisOptions } from "../api/types";
 import { isActive, JobProgress } from "../components/JobProgress";
+import { SearchSetup } from "../components/SearchSetup";
 import { Alert, Button, Card, Field, FileDrop, Select } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
@@ -33,7 +35,7 @@ export function AnalysisPage() {
 
   const [source, setSource] = useState<"upload" | "current">("upload");
   const { user } = useAuth();
-  // Chosen during sign-up: no need to look for the file again.
+  // Already chosen to fill in the profile: no need to look for the file again.
   const [file, setFile] = useState<File | null>(() => pendingCvFor(user?.email ?? ""));
   const [provider, setProvider] = useState("");
   const [depth, setDepth] = useState("standard");
@@ -126,7 +128,8 @@ export function AnalysisPage() {
         </Alert>
       ) : null}
 
-      {!running ? (
+      {!running && user && !searchReady(user) ? <SearchSetup user={user} /> : null}
+      {!running && user && searchReady(user) ? (
         <Card title={t("Nouvelle analyse")}>
           <form className="stack" onSubmit={onSubmit}>
             {activeCv.data?.extracted_text ? (

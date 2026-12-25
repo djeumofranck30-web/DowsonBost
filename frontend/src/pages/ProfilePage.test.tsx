@@ -1,6 +1,8 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { EMPTY_BACKGROUND, fillEmptyParts, profileProgress } from "../api/background";
+import type { User } from "../api/types";
 import { mockApi, renderPage } from "../test/utils";
 import { ProfilePage } from "./ProfilePage";
 
@@ -9,6 +11,7 @@ const user = {
   email: "jane@example.com",
   full_name: "Jane Doe",
   target_job_title: "Dev Python",
+  experience_level: "junior",
   contract_type: "CDI",
   country: "France",
   selected_countries: ["France"],
@@ -23,8 +26,9 @@ const user = {
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user, setUser: vi.fn(), logout: vi.fn() }) }));
 afterEach(() => vi.unstubAllGlobals());
 
-function setup() {
+function setup(more = {}) {
   const fetchMock = mockApi({
+    ...more,
     "/api/users/me": { message: "Profil enregistré.", user },
     "/api/meta/options": { contract_types: ["CDI", "Freelance"], countries: ["France"] },
     "/api/geo": [],
@@ -56,4 +60,57 @@ it("asks a freelancer for a daily rate instead, and an empty box removes it", as
   await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
   await screen.findByText("Profil enregistré.");
   expect(saved()).toMatchObject({ contract_type: "Freelance", daily_rate: 0 });
+});
+
+it("saves the detailed profile with the rest", async () => {
+  const saved = setup();
+  await userEvent.type(screen.getByLabelText("Ajouter : Compétences"), "Python, SQL{Enter}");
+  await userEvent.type(screen.getByLabelText("Ajouter : Langues"), "Anglais{Enter}");
+  await userEvent.selectOptions(screen.getByLabelText("Niveau : Anglais"), "B2");
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter une expérience" }));
+  await userEvent.type(screen.getByLabelText("Poste"), "Développeuse");
+  await userEvent.type(screen.getByLabelText("Début : année"), "2021");
+  await userEvent.selectOptions(screen.getByLabelText("Début : mois"), "03");
+  await userEvent.click(screen.getByLabelText("J'y travaille encore"));
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+  await screen.findByText("Profil enregistré.");
+  expect(saved().background).toMatchObject({
+    skills: [{ name: "Python", level: "" }, { name: "SQL", level: "" }],
+    languages: [{ name: "Anglais", level: "B2" }],
+    experiences: [{ title: "Développeuse", start: "2021-03", end: "", current: true }],
+  });
+});
+
+it("fills in the profile from the CV, for the candidate to check before saving", async () => {
+  const found = { ...EMPTY_BACKGROUND, headline: "Développeuse Python", skills: [{ name: "Docker", level: "" }] };
+  const saved = setup({ "/api/me/background/from-cv": { background: found, target_job_title: "Autre métier", experience_level: "senior" } });
+  await userEvent.upload(screen.getByLabelText("CV à lire"), new File(["%PDF"], "cv.pdf", { type: "application/pdf" }));
+  expect(await screen.findByText(/Votre CV est lu/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Titre du profil")).toHaveValue("Développeuse Python");
+  expect(screen.getByLabelText("Poste visé")).toHaveValue("Dev Python");
+  expect(saved()).toBeUndefined();
+});
+
+it("never replaces what the candidate wrote", () => {
+  const mine = { ...EMPTY_BACKGROUND, headline: "Moi", links: { linkedin: "https://a.example", github: "", portfolio: "" } };
+  const found = {
+    ...EMPTY_BACKGROUND,
+    headline: "CV",
+    summary: "Résumé",
+    hidden: ["summary" as const],
+    links: { linkedin: "https://b.example", github: "https://c.example", portfolio: "" },
+  };
+  expect(fillEmptyParts(mine, found)).toMatchObject({
+    headline: "Moi",
+    summary: "Résumé",
+    hidden: [],
+    links: { linkedin: "https://a.example", github: "https://c.example" },
+  });
+});
+
+it("counts a project as much as a job in the progress", () => {
+  const nobody = {} as User;
+  expect(profileProgress(nobody, EMPTY_BACKGROUND)).toMatchObject({ percent: 0, next: { card: "search" } });
+  const project = { ...EMPTY_BACKGROUND, projects: [{ name: "Site", description: "", url: "" }] };
+  expect(profileProgress(user as unknown as User, project)).toMatchObject({ percent: 40, next: { card: "skills" } });
 });

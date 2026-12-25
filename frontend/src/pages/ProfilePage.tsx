@@ -2,28 +2,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
 import { del, get, patch, post } from "../api/client";
-import { asList, profilePayload, searchAreaFromUser, validateSearchArea } from "../api/profile";
+import { EMPTY_BACKGROUND, fillEmptyParts, type Background, type CvReading } from "../api/background";
+import { areaIsBlank, profilePayload, searchAreaFromUser, searchReady, validateSearchArea } from "../api/profile";
 import type { SearchArea, User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
+import { BackgroundFields } from "../components/BackgroundFields";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
-import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
-import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
+import { ProfileProgress } from "../components/ProfileProgress";
+import { SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
+import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
 import { downloadText } from "../lib/download";
 import { msg, rich, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
-
-function searchValuesFrom(user: User): SearchValues {
-  return {
-    target_job_title: user.target_job_title ?? "",
-    contract_type: user.contract_type ?? "CDI",
-    experience_level: user.experience_level ?? "confirme",
-    target_sectors: asList<string>(user.target_sectors),
-    job_max_age_days: user.job_max_age_days ?? 7,
-  };
-}
 
 const WORK_MODES: Array<[string, string]> = [
   ["tous", msg("Peu importe")],
@@ -62,16 +55,11 @@ function ProfileForm({ user }: { user: User }) {
   const [identity, setIdentity] = useState({
     full_name: user.full_name ?? "",
     phone: user.phone ?? "",
-    portfolio_url: user.portfolio_url ?? "",
   });
   const [search, setSearch] = useState<SearchValues>(() => searchValuesFrom(user));
   const [area, setArea] = useState<SearchArea>(() => searchAreaFromUser(user));
   const schemas = useCountrySchemas(area.countries);
-  const [details, setDetails] = useState({
-    skills_text: user.skills_text ?? "",
-    diplomas_text: user.diplomas_text ?? "",
-    experiences_text: user.experiences_text ?? "",
-  });
+  const [background, setBackground] = useState<Background>(user.background ?? EMPTY_BACKGROUND);
   // Kept as text so that an empty box means "no minimum".
   const [filters, setFilters] = useState({
     work_mode: user.work_mode || "tous",
@@ -79,6 +67,16 @@ function ProfileForm({ user }: { user: User }) {
     daily_rate: user.daily_rate ? String(user.daily_rate) : "",
   });
   const [error, setError] = useState("");
+  const searchLater = !searchReady(user);
+
+  function onRead(found: CvReading) {
+    setBackground((current) => fillEmptyParts(current, found.background));
+    setSearch((current) => ({
+      ...current,
+      target_job_title: current.target_job_title || found.target_job_title,
+      experience_level: current.experience_level || found.experience_level,
+    }));
+  }
 
   const save = useMutation({
     mutationFn: () =>
@@ -87,7 +85,7 @@ function ProfileForm({ user }: { user: User }) {
         profilePayload(user, {
           ...identity,
           ...search,
-          ...details,
+          background,
           work_mode: filters.work_mode,
           salary_min: Number(filters.salary_min) || 0,
           daily_rate: Number(filters.daily_rate) || 0,
@@ -102,13 +100,16 @@ function ProfileForm({ user }: { user: User }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const geoError = validateSearchArea(area, schemas);
+    // The search can wait; once it is there, it stays complete.
+    const geoError = searchLater && areaIsBlank(area) ? null : validateSearchArea(area, schemas);
     setError(geoError ?? "");
     if (!geoError) save.mutate();
   }
 
   return (
-    <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="stack">
+    <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="page">
+      <ProfileProgress user={user} background={background} onRead={onRead} />
+
       <FoldCard title={t("Identité")} summary={shorten([identity.full_name, user.email, identity.phone])}>
         <div className="grid-2">
           <Field label={t("Nom complet")}>
@@ -125,18 +126,11 @@ function ProfileForm({ user }: { user: User }) {
           <Field label={t("Téléphone")}>
             <TextInput value={identity.phone} onChange={(e) => setIdentity({ ...identity, phone: e.target.value })} />
           </Field>
-          <Field label={t("Portfolio / LinkedIn")}>
-            <TextInput
-              type="url"
-              value={identity.portfolio_url}
-              onChange={(e) => setIdentity({ ...identity, portfolio_url: e.target.value })}
-            />
-          </Field>
         </div>
       </FoldCard>
 
-      <FoldCard title={t("Recherche")} open>
-        <SearchFields value={search} onChange={setSearch}>
+      <FoldCard id="search" title={t("Recherche")} open>
+        <SearchFields value={search} onChange={setSearch} optional={searchLater}>
           <Field label={t("Télétravail")}>
             <Select value={filters.work_mode} onChange={(e) => setFilters({ ...filters, work_mode: e.target.value })}>
               {WORK_MODES.map(([value, label]) => (
@@ -170,29 +164,12 @@ function ProfileForm({ user }: { user: User }) {
         </SearchFields>
       </FoldCard>
 
-      <FoldCard title={t("Zone de recherche")} summary={areaSummary(area)}>
+      <FoldCard id="area" title={t("Zone de recherche")} summary={searchLater && areaIsBlank(area) ? t("À choisir avant la première analyse") : areaSummary(area)}>
         <AreaPicker value={area} onChange={setArea} />
       </FoldCard>
 
-      <FoldCard title={t("Parcours")} summary={t("Compétences, diplômes et expériences pour vos lettres et le CV adapté")}>
-        <div className="stack">
-          <Field label={t("Compétences")}>
-            <TextArea value={details.skills_text} onChange={(e) => setDetails({ ...details, skills_text: e.target.value })} />
-          </Field>
-          <Field label={t("Diplômes")}>
-            <TextArea
-              value={details.diplomas_text}
-              onChange={(e) => setDetails({ ...details, diplomas_text: e.target.value })}
-            />
-          </Field>
-          <Field label={t("Expériences")}>
-            <TextArea
-              value={details.experiences_text}
-              onChange={(e) => setDetails({ ...details, experiences_text: e.target.value })}
-            />
-          </Field>
-        </div>
-      </FoldCard>
+      <h2>{t("Mon parcours")}</h2>
+      <BackgroundFields value={background} onChange={(change) => setBackground((current) => ({ ...current, ...change }))} />
 
       <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
       <Alert kind="success">{save.isSuccess ? save.data.message || t("Profil enregistré.") : ""}</Alert>

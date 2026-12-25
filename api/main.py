@@ -30,7 +30,7 @@ from api.admin import router as admin_router
 from api.candidate import router as candidate_router
 from api.meta import router as meta_router
 from api.applying import router as applying_router
-from api.cv_prefill import router as cv_prefill_router
+from api.background import router as background_router
 from api.deps import current_user
 from api.google import router as google_router
 from api.schemas import RegisterRequest, TokenResponse
@@ -74,7 +74,7 @@ app.include_router(candidate_router)
 app.include_router(meta_router)
 app.include_router(applying_router)
 app.include_router(company_router)
-app.include_router(cv_prefill_router)
+app.include_router(background_router)
 app.include_router(google_router)
 app.include_router(two_factor_router)
 
