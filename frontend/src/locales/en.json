@@ -578,5 +578,9 @@
   "Pas encore notée": "Not rated yet",
   "Cette analyse n'est plus disponible.": "This analysis is no longer available.",
   "Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.": "First ranking, without the scores. The AI then rates each offer: {done} of {total}. The page updates by itself.",
-  "Voir les premières offres": "See the first offers"
+  "Voir les premières offres": "See the first offers",
+  "Connexion au service impossible. Vérifiez votre accès à internet, puis réessayez.": "Cannot reach the service. Check your internet connection, then try again.",
+  "DowsonBost est momentanément indisponible. Réessayez dans une minute.": "DowsonBost is temporarily unavailable. Try again in a minute.",
+  "Cette page a rencontré un problème.": "This page ran into a problem.",
+  "Recharger la page": "Reload the page"
 }

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from constants import OFFER_WATCH_INTERVAL_HOURS
-from database import adapt_sql, connect, database_backend, existing_columns
+from database import adapt_sql, connect, database_backend, existing_columns, lock_schema_changes
 
 APPLICATION_STATUSES = (
     "new",
@@ -766,6 +766,7 @@ def init_persistence_tables() -> None:
     if _persistence_initialized_for == _PERSISTENCE_SCHEMA_KEY:
         return
     with connect() as conn:
+        lock_schema_changes(conn)
         _create_analyses_table(conn)
         _create_analysis_results_table(conn)
         _migrate_analysis_results_columns(conn)
@@ -2497,6 +2498,16 @@ def mark_auto_search_completed(user_id: int, weekday: str, hour: int) -> None:
                 """
             ),
             (now, next_run, user_id),
+        )
+
+
+def postpone_auto_search(user_id: int, weekday: str, hour: int) -> None:
+    """Before the search: one that fails is tried again a day later at the soonest, not at each check."""
+    tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).replace(microsecond=0).isoformat()
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE user_notification_settings SET next_auto_search_at = ? WHERE user_id = ?"),
+            (min(tomorrow, compute_next_auto_search_at(weekday, hour)), user_id),
         )
 
 

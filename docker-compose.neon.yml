@@ -6,6 +6,13 @@
 #
 # Guide : deploy/README.md, section « Base Neon ».
 
+# Journaux limités à 30 Mo par conteneur : sans limite, ils finissent par remplir le disque.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-app: &app
   build: .
   image: dowsonbost-app
@@ -19,6 +26,7 @@ x-app: &app
     DATABASE_POOL_MODE: pool
     APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
   restart: unless-stopped
+  logging: *logging
 
 services:
   api:
@@ -45,6 +53,7 @@ services:
     build: ./frontend
     image: dowsonbost-frontend
     restart: unless-stopped
+    logging: *logging
 
   # Recherche automatique planifiée : toutes les heures par défaut avec Neon.
   scheduler:
@@ -52,6 +61,9 @@ services:
     environment:
       <<: *app-env
       SCHEDULED_SEARCH_INTERVAL_MINUTES: ${SCHEDULED_SEARCH_INTERVAL_MINUTES:-60}
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups:ro
     command: ["python", "scripts/run_scheduler.py"]
 
   # Copie quotidienne de la base Neon dans ./backups, en plus des sauvegardes de Neon.
@@ -65,6 +77,7 @@ services:
       - ./deploy/backup.sh:/backup.sh:ro
     entrypoint: ["sh", "/backup.sh"]
     restart: unless-stopped
+    logging: *logging
 
   caddy:
     image: caddy:2-alpine
@@ -83,6 +96,7 @@ services:
       - api
       - frontend
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   caddy_data:

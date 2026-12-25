@@ -2,7 +2,24 @@
 # Caddy obtient et renouvelle seul les certificats HTTPS.
 # En local : APP_DOMAIN=localhost et API_DOMAIN=api.localhost.
 
+(protection) {
+	header {
+		# Le navigateur n'utilise plus que HTTPS pour ce domaine.
+		Strict-Transport-Security "max-age=31536000"
+		# Aucun autre site ne peut afficher DowsonBost dans une de ses pages.
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	# Le plus gros envoi accepté par l'appli est un CV de 10 Mo.
+	request_body {
+		max_size 12MB
+	}
+}
+
 {$APP_DOMAIN} {
+	import protection
 	encode zstd gzip
 
 	# Espace administrateur (page servie par l'API, qui appelle /api/admin/...).
@@ -25,6 +42,7 @@
 }
 
 {$API_DOMAIN} {
+	import protection
 	encode zstd gzip
 	reverse_proxy api:8000
 }

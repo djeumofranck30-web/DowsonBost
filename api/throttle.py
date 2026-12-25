@@ -1,4 +1,4 @@
-"""Limits on refused logins and on CVs read without an account.
+"""Limits on refused logins, and on sign-ups, password resets and CVs read without an account.
 
 Kept in memory: the API runs as a single process, and an attack must not wake
 or fill the database.
@@ -20,12 +20,14 @@ from constants import (
     LOGIN_MAX_FAILURES_PER_ACCOUNT,
     LOGIN_MAX_FAILURES_PER_IP,
     LOGIN_WINDOW_SECONDS,
+    PUBLIC_FORM_MAX_PER_IP,
 )
 from i18n import t
 
 _lock = threading.Lock()
 _failures: dict[str, list[float]] = {}
 _cv_readings: list[tuple[float, str]] = []
+_public_forms: list[tuple[float, str]] = []
 
 
 def client_ip(request: Request) -> str:
@@ -76,6 +78,21 @@ class LoginAttempt:
                 _failures.pop(self._ip, None)
 
 
+def check_public_form_limit(request: Request) -> None:
+    """Sign-up and password reset: each one creates an account or sends an e-mail."""
+    ip, now = client_ip(request), time.monotonic()
+    with _lock:
+        _public_forms[:] = [r for r in _public_forms if now - r[0] < LOGIN_WINDOW_SECONDS]
+        own = [at for at, sender in _public_forms if sender == ip]
+        if len(own) >= PUBLIC_FORM_MAX_PER_IP:
+            wait = LOGIN_WINDOW_SECONDS - (now - own[0])
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
+            )
+        _public_forms.append((now, ip))
+
+
 def check_cv_reading_limit(request: Request) -> None:
     """Refuse with 429 past the limit of this visitor, or of all visitors together."""
     ip, now = client_ip(request), time.monotonic()
@@ -93,3 +110,4 @@ def reset_login_attempts() -> None:
     with _lock:
         _failures.clear()
         _cv_readings.clear()
+        _public_forms.clear()

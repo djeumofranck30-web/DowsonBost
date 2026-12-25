@@ -51,13 +51,22 @@ async function request(method: Method, path: string, body?: unknown): Promise<Re
     payload = JSON.stringify(body);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
+  } catch {
+    throw new ApiError(0, t("Connexion au service impossible. Vérifiez votre accès à internet, puis réessayez."));
+  }
   if (!response.ok) {
     if (response.status === 401 && token) {
       setToken(null);
       window.dispatchEvent(new Event("dowsonbost:logout"));
     }
-    throw new ApiError(response.status, errorMessage(await readBody(response), t("Erreur {status}", { status: response.status })));
+    // Without a message from the API, the proxy answered: the site is being updated.
+    const fallback = [502, 503, 504].includes(response.status)
+      ? t("DowsonBost est momentanément indisponible. Réessayez dans une minute.")
+      : t("Erreur {status}", { status: response.status });
+    throw new ApiError(response.status, errorMessage(await readBody(response), fallback));
   }
   return response;
 }

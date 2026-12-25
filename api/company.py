@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Response, UploadF
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, current_candidate, current_company
+from api.throttle import check_public_form_limit
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES
 from persistence import get_notification_settings
 from services import companies, company_chat, company_offer_alerts, company_offers, cv_files
@@ -123,7 +124,7 @@ def _cv_response(data: bytes, kind: str, name: str) -> Response:
     )
 
 
-@router.post("/auth/register-company")
+@router.post("/auth/register-company", dependencies=[Depends(check_public_form_limit)])
 def register_company(body: CompanyRegistration, background: BackgroundTasks) -> dict[str, str]:
     message = companies.register_company(
         email=str(body.email),

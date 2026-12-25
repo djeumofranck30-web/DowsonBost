@@ -249,3 +249,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .facts dt::after { content: " :"; }
 .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .tag-flat { margin-left: 0; }
+
+/* Whole page replaced by a message (service unreachable, page in error). */
+.problem {
+  max-width: 420px;
+  margin: 15vh auto 0;
+  padding: 0 16px;
+}

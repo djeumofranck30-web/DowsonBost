@@ -578,5 +578,9 @@
   "Pas encore notée": "Noch nicht bewertet",
   "Cette analyse n'est plus disponible.": "Diese Analyse ist nicht mehr verfügbar.",
   "Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.": "Erste Rangliste, noch ohne Punktzahlen. Die KI bewertet danach jedes Angebot: {done} von {total}. Die Seite aktualisiert sich von selbst.",
-  "Voir les premières offres": "Erste Angebote ansehen"
+  "Voir les premières offres": "Erste Angebote ansehen",
+  "Connexion au service impossible. Vérifiez votre accès à internet, puis réessayez.": "Der Dienst ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+  "DowsonBost est momentanément indisponible. Réessayez dans une minute.": "DowsonBost ist vorübergehend nicht verfügbar. Versuchen Sie es in einer Minute erneut.",
+  "Cette page a rencontré un problème.": "Auf dieser Seite ist ein Problem aufgetreten.",
+  "Recharger la page": "Seite neu laden"
 }

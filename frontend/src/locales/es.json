@@ -578,5 +578,9 @@
   "Pas encore notée": "Aún sin puntuar",
   "Cette analyse n'est plus disponible.": "Este análisis ya no está disponible.",
   "Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.": "Primera clasificación, sin las puntuaciones. La IA puntúa después cada oferta: {done} de {total}. La página se actualiza sola.",
-  "Voir les premières offres": "Ver las primeras ofertas"
+  "Voir les premières offres": "Ver las primeras ofertas",
+  "Connexion au service impossible. Vérifiez votre accès à internet, puis réessayez.": "No se puede conectar con el servicio. Comprueba tu conexión a internet y vuelve a intentarlo.",
+  "DowsonBost est momentanément indisponible. Réessayez dans une minute.": "DowsonBost no está disponible por el momento. Vuelve a intentarlo en un minuto.",
+  "Cette page a rencontré un problème.": "Esta página ha tenido un problema.",
+  "Recharger la page": "Recargar la página"
 }

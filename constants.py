@@ -96,6 +96,8 @@ EMAIL_CONFIRM_CODE_TTL_SECONDS = 1800
 LOGIN_WINDOW_SECONDS = 900
 LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
+# Sign-ups and password resets sent by one visitor in the same window.
+PUBLIC_FORM_MAX_PER_IP = 40
 # CV read during sign-up, before any account exists: each reading is a paid AI call.
 CV_PREFILL_WINDOW_SECONDS = 3600
 CV_PREFILL_MAX_PER_IP = 5

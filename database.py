@@ -31,6 +31,10 @@ _pool_idle: list[tuple[Any, float]] = []
 _pool_reaper: threading.Thread | None = None
 
 
+# Any number, as long as every process uses the same.
+_SCHEMA_LOCK_ID = 7304
+
+
 class DatabaseConfigError(ValueError):
     """Invalid DATABASE_URL configuration."""
 
@@ -546,6 +550,16 @@ def format_database_exception(exc: BaseException) -> str:
         if text and text not in parts[0]:
             parts.append(text)
     return "\n".join(parts)
+
+
+def lock_schema_changes(conn: Any) -> None:
+    """One process at a time creates the tables: the containers all start together.
+
+    ``CREATE TABLE IF NOT EXISTS`` fails in PostgreSQL when two processes run it at once.
+    The lock is released at the end of the transaction.
+    """
+    if database_backend() == "postgres":
+        conn.execute(f"SELECT pg_advisory_xact_lock({_SCHEMA_LOCK_ID})")
 
 
 @contextmanager

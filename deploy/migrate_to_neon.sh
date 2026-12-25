@@ -13,11 +13,12 @@ set -eu
 
 : "${SOURCE_DATABASE_URL:?Définissez SOURCE_DATABASE_URL (URL de l ancienne base, mot de passe inclus)}"
 
-if [ -f .env ]; then
-  set -a
-  . ./.env
-  set +a
-fi
+# Lit une seule ligne de .env : le fichier est écrit pour Docker, pas pour le shell.
+env_value() {
+  [ -f .env ] || return 0
+  sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r' | sed -e "s/^'\(.*\)'\$/\1/" -e 's/^"\(.*\)"$/\1/'
+}
+DATABASE_URL="${DATABASE_URL:-$(env_value DATABASE_URL)}"
 : "${DATABASE_URL:?DATABASE_URL (adresse Neon) manquant dans .env}"
 
 with_ssl() {
