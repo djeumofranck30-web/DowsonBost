@@ -146,7 +146,7 @@ def test_search_jobs_career_sites_parses_ats_and_skips_job_boards() -> None:
     assert stripe["company"] == "Stripe"
     assert stripe["title"] == "Développeur Python"
     assert stripe["source"] == "Site carrière entreprise"
-    assert stripe["location"] == "Paris"
+    assert stripe["location"] == "Paris, France"
     sg = next(job for job in jobs if "societegenerale" in job["url"])
     assert sg["company"] == "Société Générale"
 

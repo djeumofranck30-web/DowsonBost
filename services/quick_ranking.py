@@ -63,14 +63,14 @@ def _cv_text(ticket: dict[str, Any]) -> str:
 
 def _areas(profile: dict[str, Any]) -> list[str]:
     """French departments searched, or none when the search is wider."""
-    from france_travail import departments_for
-    from job_filters import build_profile_search_locations
-    from world_geo import profile_countries
+    from france_geo import resolve_multi_geo_from_profile
+    from world_geo import merge_profile_geo, profile_countries, sync_france_legacy_fields
 
     if profile_countries(profile) != ["France"]:
         return []
-    found = [departments_for(place) for place in build_profile_search_locations(profile, max_locations=24)]
-    return sorted({code for codes in found for code in codes}) if found and all(found) else []
+    france = merge_profile_geo(profile)["France"]
+    _regions, departments = resolve_multi_geo_from_profile(sync_france_legacy_fields(profile, france))
+    return sorted({item["code"] for item in departments})
 
 
 def quick_analysis(
@@ -78,7 +78,12 @@ def quick_analysis(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """(analysis without results, offers from the most to the least promising)."""
     from job_filters import apply_strict_job_filters
-    from job_providers import DIRECT_ATS_PER_BOARD, known_country_codes, title_word_groups
+    from job_providers import (
+        DIRECT_ATS_PER_BOARD,
+        board_offer_in_countries,
+        known_country_codes,
+        title_word_groups,
+    )
     from persistence import HANDLED_STATUSES, SeenOffers
     from services.offer_store import find_offers
     from services.pipeline import add_profile_skills, rank_jobs_for_cv, stored_criteria
@@ -86,9 +91,12 @@ def quick_analysis(
 
     title = str(profile.get("target_job_title") or "").strip()
     user_id = profile.get("id")
-    found = find_offers(
-        title_word_groups(title), known_country_codes(profile_countries(profile)), _areas(profile)
-    )
+    codes = known_country_codes(profile_countries(profile))
+    found = find_offers(title_word_groups(title), codes, _areas(profile))
+    if codes:
+        # « Remote » or « Mountain View » alone: nothing says that it is in these countries.
+        wanted = frozenset(code.upper() for code in codes)
+        found = [job for job in found if board_offer_in_countries(job, wanted)]
     criteria = dict(stored_criteria(user_id, cv_text))
     add_profile_skills(criteria, profile)
     jobs, filter_stats = apply_strict_job_filters(found, profile, cv_profile=criteria, min_keep=0)
