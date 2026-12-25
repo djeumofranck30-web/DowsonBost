@@ -41,10 +41,10 @@ it("explains in plain words that there is no network", async () => {
   expect(getToken()).toBe("token");
 });
 
-it("goes back to the login page when the session has expired", async () => {
+it("goes back to the public home page when the session has expired", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response('{"detail":"Invalid token"}', { status: 401 })));
   open();
-  expect(await screen.findByRole("heading", { name: "Connexion" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Se connecter" })).toBeInTheDocument();
   expect(getToken()).toBeNull();
 });
 
