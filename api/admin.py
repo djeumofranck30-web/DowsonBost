@@ -25,6 +25,7 @@ from services.admin_events import (
     record_two_factor_change,
 )
 from services.company_registry import look_up_siret, same_name
+from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
@@ -131,11 +132,17 @@ def admin_companies(user: dict[str, Any] = Depends(current_admin)) -> dict[str, 
 
 @router.get("/companies/{company_id}/registry")
 def admin_company_registry(company_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    """Compare a French company with the official register."""
-    company = get_company(int(company_id))
-    if not company or company["country"] != "France":
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entreprise française introuvable.")
-    found = look_up_siret(company["registration_number"])
+    """Compare a company with the French register, or with VIES for the rest of the European Union."""
+    company = get_company(int(company_id)) or {"country": "", "vat_number": ""}
+    vat_number = clean_vat_number(company["vat_number"], company["country"])
+    if company["country"] == "France":
+        found = look_up_siret(company["registration_number"])
+    elif vat_number:
+        found = look_up_vat(vat_number)
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Aucun numéro SIRET ou de TVA européen à vérifier."
+        )
     return {**found, "same_name": same_name(company["name"], found.get("name", ""))}
 
 

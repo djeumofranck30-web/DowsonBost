@@ -15,6 +15,7 @@ from constants import ANALYSIS_JOB_MAX_PDF_BYTES
 from persistence import get_notification_settings
 from services import companies, company_chat, company_offer_alerts, company_offers, cv_files
 from services.ats_match import DIPLOMA_LEVELS
+from services.eu_vat import VAT_PREFIXES
 from services.skills import LANGUAGES
 from services.support import user_support_unread
 
@@ -142,6 +143,7 @@ def register_company(body: CompanyRegistration, background: BackgroundTasks) -> 
 def company_options() -> dict[str, Any]:
     return {
         "sizes": list(companies.COMPANY_SIZES),
+        "vat_prefixes": VAT_PREFIXES,
         "diplomas": list(DIPLOMA_LEVELS),
         "languages": list(LANGUAGES),
     }

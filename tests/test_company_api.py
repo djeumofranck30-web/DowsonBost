@@ -597,3 +597,86 @@ def test_offers_are_announced_again_when_no_email_could_leave(approved, candidat
         patch.setattr(company_offer_alerts, "send_alert_email", lambda *a, **k: (False, "down"))
         assert company_offer_alerts.run_due_company_offer_alerts()["failed"] == 1
     assert company_offer_alerts.run_due_company_offer_alerts()["sent"] == 1
+
+
+BELGIAN = {**COMPANY, "email": "hr@acme.be", "country": "Belgique", "registration_number": "", "vat_number": "be 0403.170.701"}
+
+
+def test_every_country_of_the_european_union_has_its_vat_format():
+    from services.eu_vat import VAT_PREFIXES, clean_vat_number
+    from world_geo import COUNTRY_OPTIONS
+
+    assert len(VAT_PREFIXES) == 27 and set(VAT_PREFIXES) <= set(COUNTRY_OPTIONS)
+    assert clean_vat_number("EL 094259216", "Grece") == "EL094259216"
+    assert clean_vat_number("NL 004495445 B01", "Pays-Bas") == "NL004495445B01"
+    assert clean_vat_number("DE123456789", "Belgique") == ""
+    assert clean_vat_number("123", "Suisse") == ""
+
+
+def test_a_company_of_the_union_signs_up_with_its_vat_number(client):
+    assert client.post("/auth/register-company", json=BELGIAN).status_code == 200
+    company = Session(client, "hr@acme.be")
+    assert company("GET", "/company")["company"]["vat_number"] == "BE0403170701"
+
+
+@pytest.mark.parametrize(
+    "change,code",
+    [
+        ({"vat_number": "DE123456789"}, 400),
+        ({"vat_number": ""}, 400),
+        ({"vat_number": "", "registration_number": "0403.170.701"}, 200),
+        ({"country": "Suisse", "vat_number": "BE0403170701"}, 400),
+    ],
+)
+def test_vat_or_registration_number_is_needed_outside_france(client, change, code):
+    assert client.post("/auth/register-company", json={**BELGIAN, **change}).status_code == code
+
+
+def test_changing_the_vat_number_needs_a_new_approval(client, admin):
+    client.post("/auth/register-company", json=BELGIAN)
+    company = Session(client, "hr@acme.be")
+    admin("POST", f"/api/admin/companies/{company.user['id']}/status", {"status": "approved"})
+    details = {key: value for key, value in BELGIAN.items() if key not in ("email", "password")}
+    assert company("PUT", "/company", details)["status"] == "approved"
+    assert company("PUT", "/company", {**details, "vat_number": "BE0202239951"})["status"] == "pending"
+
+
+def test_administrator_sees_companies_with_the_same_vat_number(client, admin):
+    client.post("/auth/register-company", json=BELGIAN)
+    client.post("/auth/register-company", json={**BELGIAN, "email": "x@rival.be", "name": "Faux Acme"})
+    # Two companies without a VAT number have nothing in common.
+    for name in ("Sans TVA 1", "Sans TVA 2"):
+        client.post(
+            "/auth/register-company",
+            json={**BELGIAN, "email": f"{name[-1]}@petit.be", "name": name, "vat_number": "", "registration_number": f"RC{name}"},
+        )
+    listed = {item["name"]: item for item in admin("GET", "/api/admin/companies")["companies"]}
+    assert listed["Acme"]["same_number"] == ["Faux Acme"] and listed["Acme"]["can_check"]
+    assert listed["Sans TVA 1"]["same_number"] == [] and not listed["Sans TVA 1"]["can_check"]
+
+
+@pytest.mark.parametrize(
+    "answer,expected",
+    [
+        ({"isValid": True, "userError": "VALID", "name": "NV ACME", "address": "RUE 1\n1000 BRUXELLES"}, ("found", True)),
+        ({"isValid": True, "userError": "VALID", "name": "---", "address": "---"}, ("found", False)),
+        ({"isValid": False, "userError": "INVALID"}, ("missing", False)),
+        ({"isValid": False, "userError": "MS_UNAVAILABLE"}, ("unavailable", False)),
+    ],
+)
+def test_vat_number_is_compared_with_the_european_register(client, admin, monkeypatch, answer, expected):
+    client.post("/auth/register-company", json=BELGIAN)
+    company = Session(client, "hr@acme.be")
+    asked = []
+
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return answer
+
+    monkeypatch.setattr("services.eu_vat.requests.get", lambda url, **_k: asked.append(url) or Answer())
+    found = admin("GET", f"/api/admin/companies/{company.user['id']}/registry")
+    assert (found["state"], found["same_name"]) == expected
+    assert asked[0].endswith("/ms/BE/vat/0403170701")

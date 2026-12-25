@@ -52,6 +52,7 @@ from constants import (
     SEARCH_LOCATION_MAX_WORKERS,
     SEARCH_PROVIDER_MAX_WORKERS,
 )
+import public_job_services
 from france_travail import (
     CONTRACT_CODES as FRANCE_TRAVAIL_CONTRACTS,
     MAX_OFFERS as FRANCE_TRAVAIL_MAX_OFFERS,
@@ -75,6 +76,7 @@ from job_providers import (
     JOB_PROVIDER_TALENT,
     JOB_PROVIDER_FRANCE_TRAVAIL,
     JOB_PROVIDER_FREELANCE,
+    JOB_PROVIDER_PUBLIC_SERVICES,
     JOB_PROVIDER_WTTJ,
     configured_providers,
     country_code,
@@ -143,6 +145,7 @@ def cached_search_jobs(
     refresh_key: str = "",
     skill_queries: tuple[str, ...] = (),
     target_count: int = 0,
+    local_titles: tuple[tuple[str, str], ...] = (),
 ) -> dict[str, Any]:
     # refresh_key is unused in the body: the cache includes it in the key
     # so each analysis launch can refetch instead of reusing the 24 h snapshot.
@@ -167,6 +170,7 @@ def cached_search_jobs(
         skill_queries=list(boosted_skills),
         target_count=target_count,
         progress=_active_search_progress.get(),
+        local_titles=dict(local_titles),
     )
 
 
@@ -550,8 +554,12 @@ def search_jobs_for_profile(
     skill_queries: list[str] | None = None,
     target_count: int = 0,
     progress: ProgressReporter | None = None,
+    local_titles: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Search title first, then similar titles, then CV skills/missions, and merge."""
+    """Search title first, then similar titles, then CV skills/missions, and merge.
+
+    ``local_titles``: country -> title in its language, asked there before the title of the profile.
+    """
     reset_serpapi_quota_state()
     max_age_days = normalize_job_max_age_days(profile.get("job_max_age_days"))
     countries = profile_countries(profile) or [country or "France"]
@@ -668,38 +676,39 @@ def search_jobs_for_profile(
                         query=queries[0] if queries else query,
                     ),
                 )
-                for q_try in queries:
+                searches = [(q_try, name) for q_try in queries for name in countries]
+                if phase_name == SEARCH_PHASE_TITLE:
+                    local = [(local_titles[name], name) for name in countries if name in (local_titles or {})]
+                    searches = [*local, *(search for search in searches if search not in local)]
+                for q_try, search_country in searches:
                     if matching >= enough:
                         break
-                    for search_country in countries:
-                        if matching >= enough:
-                            break
-                        country_locations = country_locations_map.get(search_country) or [""]
-                        result = _search_jobs_at_country_locations(
-                            board_provider,
-                            q_try,
-                            search_country,
-                            country_locations,
-                            q_try,
-                            contract_type,
-                            None,
+                    country_locations = country_locations_map.get(search_country) or [""]
+                    result = _search_jobs_at_country_locations(
+                        board_provider,
+                        q_try,
+                        search_country,
+                        country_locations,
+                        q_try,
+                        contract_type,
+                        None,
+                        max_age_days,
+                        late=late,
+                    )
+                    batch = tag_jobs_search_phase(
+                        _keep_jobs_within_profile_age(
+                            result.get("jobs") or [],
                             max_age_days,
-                            late=late,
-                        )
-                        batch = tag_jobs_search_phase(
-                            _keep_jobs_within_profile_age(
-                                result.get("jobs") or [],
-                                max_age_days,
-                            ),
-                            phase_name,
-                        )
-                        if batch:
-                            merged = merge_job_lists([merged, batch])
-                            matching = _profile_match_count(merged, profile)
-                            query_used = result.get("query_used") or q_try or query_used
-                            providers_used.extend(result.get("providers_used") or [])
-                            strategies.append(f"{phase_name}:{q_try}")
-                        _add_late_offers(0)
+                        ),
+                        phase_name,
+                    )
+                    if batch:
+                        merged = merge_job_lists([merged, batch])
+                        matching = _profile_match_count(merged, profile)
+                        query_used = result.get("query_used") or q_try or query_used
+                        providers_used.extend(result.get("providers_used") or [])
+                        strategies.append(f"{phase_name}:{q_try}")
+                    _add_late_offers(0)
             _add_late_offers(SEARCH_LATE_ENGINES_WAIT_SEC)
     finally:
         site_executor.shutdown(wait=True)
@@ -1173,6 +1182,13 @@ def search_jobs(
             )
         return _finish(
             search_jobs_france_travail(query, location, country, serp_key)
+        )
+
+    if provider == JOB_PROVIDER_PUBLIC_SERVICES:
+        return _finish(
+            public_job_services.search_offers(
+                query, location, country_code(country), max_age_days=max_age_days
+            )
         )
 
     if provider == JOB_PROVIDER_FREELANCE:

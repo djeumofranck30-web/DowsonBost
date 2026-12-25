@@ -173,7 +173,7 @@ export const useCompanyHome = () =>
 export const useCompanyOptions = () =>
   useQuery({
     queryKey: ["meta", "company"],
-    queryFn: () => get<{ sizes: string[]; diplomas: string[]; languages: string[] }>("/meta/company"),
+    queryFn: () => get<{ sizes: string[]; vat_prefixes: Record<string, string>; diplomas: string[]; languages: string[] }>("/meta/company"),
     staleTime: Infinity,
   });
 
