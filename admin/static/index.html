@@ -751,7 +751,7 @@
       show($("alerts-read-all"), unread.length > 0);
       $("alerts-feed").innerHTML = unread.length
         ? unread.map(renderEventCard).join("")
-        : emptyInsight("Aucune panne à traiter", "Les analyses en échec et les limites de l’IA apparaîtront ici.");
+        : emptyInsight("Aucune panne à traiter", "Les analyses en échec, les limites de l’IA et les e-mails non partis apparaîtront ici.");
       show($("alerts-read"), read.length > 0);
       $("alerts-read-feed").innerHTML = read.map(renderEventCard).join("");
     }

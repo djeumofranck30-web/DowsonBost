@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from auth import authenticate_user, init_db, register_user
 from database import connect
+from email_service import send_email_confirmation_code
 from persistence import log_scheduled_run
-from services.admin_events import record_admin_event, record_llm_quota
+from services.admin_events import list_admin_events, record_admin_event, record_llm_quota
 from services.data_retention import purge_old_data
 from services.incident_alerts import run_due_incident_alerts
 
@@ -152,6 +154,68 @@ def test_refused_email_is_tried_again(outbox, monkeypatch):
         patch.setattr("services.incident_alerts.send_alert_email", lambda *a, **k: (False, "refus"))
         assert run_due_incident_alerts() == "failed"
     assert run_due_incident_alerts() == "sent"
+
+
+@pytest.fixture()
+def mail_service(user_id, monkeypatch) -> dict:
+    """Real sending code, with the mail server and the notification service replaced."""
+    state: dict = {"down": True, "sent": [], "pushed": []}
+
+    def _send(**mail):
+        if state["down"]:
+            return False, "535 refused for jane@example.com"
+        state["sent"].append((mail["to_email"], mail["subject"]))
+        return True, "ok"
+
+    def _push(url, data, **_options):
+        state["pushed"].append((url, data.decode()))
+        return SimpleNamespace(raise_for_status=lambda: None)
+
+    for name in ("RESEND_API_KEY", "BREVO_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in (("SMTP_HOST", "mail"), ("SMTP_USER", "u"), ("SMTP_PASSWORD", "p")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("ALERT_PUSH_URL", "https://ntfy.example/secret")
+    monkeypatch.setattr("email_service._send_via_smtp", _send)
+    monkeypatch.setattr("services.incident_alerts.requests.post", _push)
+    monkeypatch.setattr("services.incident_alerts.get_admin_accounts", lambda: [("admin@example.com", "x")])
+    return state
+
+
+def _failures() -> list[dict]:
+    return list_admin_events(kinds=["email.failed"])
+
+
+def test_email_outage_reaches_the_phone_then_ends(mail_service):
+    for _ in range(3):
+        assert send_email_confirmation_code("jane@example.com", "ABCD2345", locale="fr")[0] is False
+    [event] = _failures()
+    assert event["unread"] and "535 refused" in event["message"]
+
+    assert run_due_incident_alerts() == "failed"
+    assert run_due_incident_alerts() == "failed"
+    [(url, text)] = mail_service["pushed"]
+    assert url == "https://ntfy.example/secret"
+    assert "ne partent plus" in text and "jane@example.com" not in text
+
+    mail_service["down"] = False
+    assert run_due_incident_alerts() == "sent"
+    assert mail_service["sent"] == [("admin@example.com", "[DowsonBost] Un e-mail n'est pas parti")]
+    assert run_due_incident_alerts() == "nothing"
+
+
+def test_one_lost_email_does_not_ring_the_phone(mail_service):
+    send_email_confirmation_code("jane@example.com", "ABCD2345", locale="fr")
+    mail_service["down"] = False
+    assert run_due_incident_alerts() == "sent"
+    assert mail_service["pushed"] == []
+
+
+def test_outage_without_push_address_stays_in_the_dashboard(mail_service, monkeypatch):
+    monkeypatch.delenv("ALERT_PUSH_URL")
+    send_email_confirmation_code("jane@example.com", "ABCD2345", locale="fr")
+    assert run_due_incident_alerts() == "failed"
+    assert mail_service["pushed"] == [] and len(_failures()) == 1
 
 
 def test_ordinary_events_do_not_send_an_email(outbox):
