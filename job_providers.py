@@ -22,6 +22,7 @@ from company_boards import (
     SMARTRECRUITERS_BOARDS,
     direct_board_companies,
 )
+import public_job_services
 from observability import get_logger
 from priority_employers import (
     career_company_names,
@@ -53,6 +54,7 @@ JOB_PROVIDER_MONSTER = "monster"
 JOB_PROVIDER_TALENT = "talent"
 JOB_PROVIDER_CAREER_SITES = "career_sites"
 JOB_PROVIDER_FRANCE_TRAVAIL = "france_travail"
+JOB_PROVIDER_PUBLIC_SERVICES = "public_services"
 JOB_PROVIDER_FREELANCE = "freelance"
 JOB_PROVIDER_ALL = "all"
 
@@ -71,6 +73,7 @@ JOB_PROVIDER_LABELS: dict[str, str] = {
     JOB_PROVIDER_MONSTER: "Monster — entreprises & offres (Apify / SerpApi)",
     JOB_PROVIDER_TALENT: "Talent.com — entreprises & offres (Apify / SerpApi)",
     JOB_PROVIDER_FRANCE_TRAVAIL: "France Travail (Pôle Emploi)",
+    JOB_PROVIDER_PUBLIC_SERVICES: "Services publics de l'emploi (Belgique, Suède)",
     JOB_PROVIDER_FREELANCE: "Freelance.com — missions",
     JOB_PROVIDER_SERPAPI: "Google Jobs / SerpApi (agrégateur)",
 }
@@ -108,6 +111,7 @@ JOB_PROVIDER_SIDEBAR_ORDER = (
     JOB_PROVIDER_MONSTER,
     JOB_PROVIDER_TALENT,
     JOB_PROVIDER_FRANCE_TRAVAIL,
+    JOB_PROVIDER_PUBLIC_SERVICES,
     JOB_PROVIDER_FREELANCE,
     JOB_PROVIDER_SERPAPI,
 )
@@ -478,6 +482,8 @@ def engine_covers_country(engine: str, country: str) -> bool:
         return code in CAREERJET_LOCALES
     if engine in (JOB_PROVIDER_FRANCE_TRAVAIL, JOB_PROVIDER_HELLOWORK):
         return code == "fr"
+    if engine == JOB_PROVIDER_PUBLIC_SERVICES:
+        return code in public_job_services.COUNTRIES
     return True
 
 
@@ -495,6 +501,7 @@ def countries_with_few_offers(secrets: dict[str, str]) -> list[str]:
             JOB_PROVIDER_JOOBLE,
             JOB_PROVIDER_OPTIONCARRIERE,
             JOB_PROVIDER_FRANCE_TRAVAIL,
+            JOB_PROVIDER_PUBLIC_SERVICES,
         )
         if engine in engines
     ]
@@ -2922,6 +2929,8 @@ def configured_providers(
         available.append(JOB_PROVIDER_JOBTEASER)
     if secrets is not None and has_official_france_travail(secrets):
         available.append(JOB_PROVIDER_FRANCE_TRAVAIL)
+    if secrets is not None:  # no key needed
+        available.append(JOB_PROVIDER_PUBLIC_SERVICES)
     if has_jooble:
         available.append(JOB_PROVIDER_JOOBLE)
     if has_careerjet:

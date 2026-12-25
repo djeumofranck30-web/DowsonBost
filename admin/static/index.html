@@ -583,7 +583,7 @@
         const number = escapeHtml(c.registration_number);
         const check = french
           ? `<a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${encodeURIComponent(c.registration_number)}" target="_blank" rel="noopener noreferrer">SIRET ${number}</a>`
-          : "N° " + number;
+          : [number && "N° " + number, c.vat_number && "TVA " + escapeHtml(c.vat_number)].filter(Boolean).join(" · ");
         const site = /^https?:\/\//i.test(c.website || "")
           ? ` · <a href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">site</a>` : "";
         tr.innerHTML = `
@@ -597,7 +597,7 @@
           <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
           <td style="white-space:nowrap"></td>`;
         const actions = [];
-        if (french) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
+        if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
@@ -623,13 +623,18 @@
         found = await api("/api/admin/companies/" + Number(company.user_id) + "/registry");
       } catch (_err) { /* shown as unavailable */ }
       const official = [found.name, found.address].filter(Boolean).join(", ");
+      const french = company.country === "France";
+      const register = french ? "Annuaire officiel" : "Registre européen de la TVA";
+      const where = french ? "l'annuaire officiel" : "le registre européen de la TVA";
       const [ok, text] = {
         found: found.same_name
-          ? [true, "Annuaire officiel : " + official]
-          : [false, "Nom différent dans l'annuaire officiel : " + official],
-        closed: [false, "Établissement fermé dans l'annuaire officiel : " + official],
-        missing: [false, "SIRET absent de l'annuaire officiel."],
-        unavailable: [false, "Annuaire officiel injoignable. Réessayez plus tard."],
+          ? [true, register + " : " + official]
+          : found.name
+            ? [false, "Nom différent dans " + where + " : " + official]
+            : [false, "Numéro de TVA valide, mais ce pays ne donne pas le nom. Vérifiez-le sur le site de l'entreprise."],
+        closed: [false, "Établissement fermé dans " + where + " : " + official],
+        missing: [false, french ? "SIRET absent de l'annuaire officiel." : "Numéro de TVA absent du registre européen."],
+        unavailable: [false, register + " injoignable. Réessayez plus tard."],
       }[found.state];
       target.textContent = text;
       target.style.color = ok ? "#067647" : "#b42318";

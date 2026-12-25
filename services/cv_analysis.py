@@ -17,6 +17,7 @@ from france_geo import (
 )
 from job_filters import (
     normalize_job_search_plan,
+    normalize_text,
 )
 from world_cities import (
     country_geo_all_cities,
@@ -173,28 +174,61 @@ Retourne UNIQUEMENT un objet JSON valide avec :
 Exemple pour « Développeur Python » :
 {{"metier":"Développeur Python","query_recherche":"Développeur Python","variantes":["Ingénieur logiciel Python","Développeur backend","Software engineer Python","Ingénieur développement Python"]}}"""
 
+LOCAL_TITLES_PROMPT = """
 
-def build_job_search_plan(target_job_title: str) -> dict[str, Any]:
-    """Use IA to derive search queries and similar titles from the user's target role."""
+Ajoute aussi la clé locaux : un objet dont chaque clé est un des pays ci-dessous et chaque valeur
+l'intitulé le plus courant de ce métier dans les offres d'emploi de ce pays, dans la langue indiquée.
+{countries}
+
+Exemple pour « Comptable » en Suède : "locaux":{{"Suède":"Redovisningsekonom"}}"""
+
+
+
+def build_job_search_plan(
+    target_job_title: str, languages: tuple[tuple[str, str], ...] = ()
+) -> dict[str, Any]:
+    """Use IA to derive search queries and similar titles from the user's target role.
+
+    ``languages``: (country, its language), to also get the title used in these countries.
+    """
     title = " ".join(target_job_title.strip().split())
     if not title:
         return normalize_job_search_plan({}, "")
 
     system_prompt = "Tu réponds uniquement en JSON valide, sans markdown."
     user_prompt = JOB_SEARCH_PLAN_PROMPT.format(title=title)
+    if languages:
+        countries = "\n".join(f"- {country} : {language}" for country, language in languages)
+        user_prompt += LOCAL_TITLES_PROMPT.format(countries=countries)
     try:
         raw = call_llm(system_prompt, user_prompt)
         parsed = _parse_json_response(raw)
         if isinstance(parsed, dict):
-            return normalize_job_search_plan(parsed, title)
+            plan = normalize_job_search_plan(parsed, title)
+            found = parsed.get("locaux")
+            if languages and isinstance(found, dict):
+                # The AI may write « Suède » for « Suede ».
+                titles = {
+                    normalize_text(name): " ".join(local.split())[:100]
+                    for name, local in found.items()
+                    if isinstance(local, str) and local.strip()
+                }
+                plan["locaux"] = {
+                    country: titles[normalize_text(country)]
+                    for country, _language in languages
+                    if normalize_text(country) in titles
+                }
+            return plan
     except Exception:  # noqa: BLE001
         pass
     return normalize_job_search_plan({"metier": title, "query_recherche": title}, title)
 
 
 @cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def cached_build_job_search_plan(target_job_title: str) -> dict[str, Any]:
-    return build_job_search_plan(target_job_title)
+def cached_build_job_search_plan(
+    target_job_title: str, languages: tuple[tuple[str, str], ...] = ()
+) -> dict[str, Any]:
+    return build_job_search_plan(target_job_title, languages)
 
 
 def criteria_looks_like_placeholder(criteria: dict[str, Any]) -> bool:

@@ -54,8 +54,12 @@ export function ContactFields({ value, onChange }: Props) {
 export function CompanyFields({ value, onChange }: Props) {
   const set = (change: Partial<CompanyDetails>) => onChange({ ...value, ...change });
   const form = useFormOptions().data;
-  const sizes = useCompanyOptions().data?.sizes ?? [];
+  const options = useCompanyOptions().data;
+  const sizes = options?.sizes ?? [];
   const france = value.country === "France";
+  // Elsewhere in the European Union, the VAT number replaces the registration number.
+  const vatPrefix = france ? undefined : options?.vat_prefixes[value.country];
+  const vatFirst = Boolean(vatPrefix);
   return (
     <>
       <Field label={t("Nom de l'entreprise")}>
@@ -71,11 +75,33 @@ export function CompanyFields({ value, onChange }: Props) {
             ))}
           </Select>
         </Field>
+        {vatFirst ? (
+          <Field
+            label={t("Numéro de TVA européen")}
+            hint={t("Commence par {prefix}. Laissez vide si l'entreprise n'en a pas.", { prefix: vatPrefix ?? "" })}
+          >
+            <TextInput
+              required={!value.registration_number}
+              value={value.vat_number}
+              onChange={(e) => set({ vat_number: e.target.value })}
+            />
+          </Field>
+        ) : null}
         <Field
-          label={france ? t("Numéro SIRET") : t("Numéro d'immatriculation")}
+          label={
+            france
+              ? t("Numéro SIRET")
+              : vatFirst && value.vat_number
+                ? t("Numéro d'immatriculation (facultatif)")
+                : t("Numéro d'immatriculation")
+          }
           hint={france ? t("14 chiffres") : t("Registre du commerce de votre pays")}
         >
-          <TextInput required value={value.registration_number} onChange={(e) => set({ registration_number: e.target.value })} />
+          <TextInput
+            required={!(vatFirst && value.vat_number)}
+            value={value.registration_number}
+            onChange={(e) => set({ registration_number: e.target.value })}
+          />
         </Field>
         <Field label={t("Secteur")}>
           <Select required value={value.sector} onChange={(e) => set({ sector: e.target.value })}>
@@ -108,9 +134,11 @@ export function CompanyFields({ value, onChange }: Props) {
         <Field label={t("Ville")}>
           <TextInput required autoComplete="address-level2" value={value.city} onChange={(e) => set({ city: e.target.value })} />
         </Field>
-        <Field label={t("Numéro de TVA (facultatif)")}>
-          <TextInput value={value.vat_number} onChange={(e) => set({ vat_number: e.target.value })} />
-        </Field>
+        {vatFirst ? null : (
+          <Field label={t("Numéro de TVA (facultatif)")}>
+            <TextInput value={value.vat_number} onChange={(e) => set({ vat_number: e.target.value })} />
+          </Field>
+        )}
         <Field label={t("Site internet (facultatif)")}>
           <TextInput value={value.website} onChange={(e) => set({ website: e.target.value })} />
         </Field>

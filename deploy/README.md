@@ -173,6 +173,11 @@ Le conteneur `scheduler` relit toutes les 4 heures :
   `FRANCE_TRAVAIL_CLIENT_SECRET`, accès gratuit) : les postes visés par les candidats
   et les recherches déjà faites.
 
+Deux services publics de l'emploi sont interrogés en direct, sans clé ni réglage : Le Forem
+(Belgique, données ouvertes CC BY-SA 4.0) et Arbetsförmedlingen (Suède). Le serveur doit
+pouvoir joindre `leforem-digitalwallonia.opendatasoft.com` et `jobsearch.api.jobtechdev.se`,
+ainsi que `ec.europa.eu` pour vérifier les numéros de TVA des entreprises européennes.
+
 Une offre retirée par le site disparaît à la lecture suivante. Les autres moteurs
 restent interrogés en direct, parce que leurs conditions interdisent de garder leurs
 offres ou ne l'autorisent pas clairement : ne les ajoutez pas sans leur accord.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 
@@ -56,6 +57,23 @@ _NOISE = frozenset(
     " junior senior confirme debutant experimente stagiaire alternant apprenti".split()
 )
 _FEMININE = (("euse", "eur"), ("trice", "teur"), ("iere", "ier"), ("ienne", "ien"), ("ive", "if"), ("elle", "el"))
+
+# Language of most offers in the European Union, where it is not French.
+_OFFER_LANGUAGES = {
+    "AT": "allemand", "BE": "néerlandais", "BG": "bulgare", "CY": "grec", "CZ": "tchèque",
+    "DE": "allemand", "DK": "danois", "EE": "estonien", "ES": "espagnol", "FI": "finnois",
+    "GR": "grec", "HR": "croate", "HU": "hongrois", "IE": "anglais", "IT": "italien",
+    "LT": "lituanien", "LV": "letton", "MT": "anglais", "NL": "néerlandais", "PL": "polonais",
+    "PT": "portugais", "RO": "roumain", "SE": "suédois", "SI": "slovène", "SK": "slovaque",
+}
+
+
+def offer_languages(countries: Iterable[str]) -> tuple[tuple[str, str], ...]:
+    """(country, language of its offers): « Comptable » finds nothing in Sweden."""
+    from world_geo import COUNTRY_NAME_TO_CODE
+
+    codes = ((country, COUNTRY_NAME_TO_CODE.get(country, "")) for country in countries)
+    return tuple((country, _OFFER_LANGUAGES[code]) for country, code in codes if code in _OFFER_LANGUAGES)
 
 
 def _stem(word: str) -> str:

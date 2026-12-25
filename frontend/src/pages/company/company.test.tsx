@@ -1,11 +1,12 @@
 import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthContext";
 import { mockApi, renderPage } from "../../test/utils";
 import { CandidateSearchPage } from "./CandidateSearchPage";
 import { EMPTY_OFFER } from "../../api/company";
-import { EMPTY_COMPANY } from "./CompanyFields";
+import { CompanyFields, EMPTY_COMPANY } from "./CompanyFields";
 import { OfferFormPage } from "./OfferFormPage";
 import { OfferPage } from "./OfferPage";
 import { RegisterCompanyPage } from "./RegisterCompanyPage";
@@ -13,8 +14,8 @@ import { RegisterCompanyPage } from "./RegisterCompanyPage";
 afterEach(() => vi.unstubAllGlobals());
 
 const META = {
-  "/api/meta/company": { sizes: ["10-49"], diplomas: ["none", "bac3"], languages: ["Anglais"] },
-  "/api/meta/options": { countries: ["France"], sectors: [{ value: "Informatique", label: "Informatique" }], contract_types: ["CDI", "CDD"], experience_levels: [] },
+  "/api/meta/company": { sizes: ["10-49"], vat_prefixes: { France: "FR", Belgique: "BE" }, diplomas: ["none", "bac3"], languages: ["Anglais"] },
+  "/api/meta/options": { countries: ["France", "Belgique", "Suisse"], sectors: [{ value: "Informatique", label: "Informatique" }], contract_types: ["CDI", "CDD"], experience_levels: [] },
   "/api/geo/fr/regions": [{ name: "Île-de-France", departments: [{ code: "75", name: "Paris" }] }],
   "/api/geo/fr/departments/75/communes": ["Paris"],
 };
@@ -55,6 +56,25 @@ it("registers a company in two steps", async () => {
     sector: "Informatique",
     size: "10-49",
   });
+});
+
+it("asks companies of the European Union for their VAT number", async () => {
+  mockApi(META);
+  const Form = () => {
+    const [company, setCompany] = useState(EMPTY_COMPANY);
+    return <CompanyFields value={company} onChange={setCompany} />;
+  };
+  renderPage(<Form />);
+  await screen.findByRole("option", { name: "Belgique" });
+  await screen.findByRole("option", { name: "10-49" });
+  type("Pays", "Belgique");
+  expect(screen.queryByLabelText(/SIRET/)).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/^Numéro d'immatriculation/)).toBeRequired();
+  type(/^Numéro de TVA européen/, "BE0403170701");
+  expect(screen.getByLabelText(/^Numéro d'immatriculation/)).not.toBeRequired();
+  type("Pays", "Suisse");
+  expect(screen.getByLabelText(/^Numéro d'immatriculation/)).toBeRequired();
+  expect(screen.getByLabelText("Numéro de TVA (facultatif)")).toBeInTheDocument();
 });
 
 it("publishes an offer with its own ATS filters", async () => {

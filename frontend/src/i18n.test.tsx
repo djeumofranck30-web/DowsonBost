@@ -101,3 +101,14 @@ it("switches the page to English without losing what was typed, and remembers it
   await waitFor(() => expect(login()).toBeDefined());
   expect((login()![1]?.headers as Record<string, string>)["X-DowsonBost-Lang"]).toBe("en");
 });
+
+it.each([
+  [["de-AT", "en"], "de"],
+  [["pl-PL", "it"], "it"],
+  [["pl-PL"], "en"],
+  [["fr-BE"], "fr"],
+])("greets a browser set to %s", (languages, expected) => {
+  localStorage.clear();
+  vi.stubGlobal("navigator", { languages });
+  expect(getLanguage()).toBe(expected);
+});

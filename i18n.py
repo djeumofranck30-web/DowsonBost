@@ -175,6 +175,7 @@ def job_provider_label(provider: str) -> str:
         "talent": "provider.talent",
         "career_sites": "provider.career_sites",
         "france_travail": "provider.france_travail",
+        "public_services": "provider.public_services",
         "freelance": "provider.freelance",
         "serpapi": "provider.serpapi",
     }

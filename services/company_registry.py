@@ -42,5 +42,7 @@ def look_up_siret(siret: str) -> dict[str, Any]:
 def same_name(declared: str, official: str) -> bool:
     """"Acme" and "ACME SAS (ACME)" are the same company."""
     left, right = (set(normalize_text(name).replace("(", " ").replace(")", " ").split()) for name in (declared, official))
-    legal_forms = {"sas", "sasu", "sarl", "eurl", "sa", "sci", "snc"}
+    legal_forms = set(
+        "sas sasu sarl eurl sa sci snc srl bv nv gmbh ag ug kg spa sl slu lda ab oy oyj aps as doo sro ltd".split()
+    )
     return bool(left - legal_forms) and left - legal_forms <= right

@@ -45,6 +45,7 @@ from constants import (
 from persistence import HANDLED_STATUSES, SeenOffers
 from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
+from services.job_titles import offer_languages
 from services.live_results import LiveResults
 from services.application import (
     prefetch_recruiter_emails_for_results,
@@ -359,13 +360,23 @@ def cap_results_to_requested_best(
     return ranked[: max(0, limit)]
 
 
-def _search_plan_for(user_id: int | None, target_title: str) -> dict[str, Any]:
+def _search_plan_for(
+    user_id: int | None, target_title: str, countries: list[str] | tuple[str, ...] = ()
+) -> dict[str, Any]:
     """Search plan of this title, reused from an earlier analysis when possible."""
-    key = ai_cache_key("plan_v1", target_title)
+    languages = offer_languages(countries)
+    if languages:
+        key = ai_cache_key("plan_v2", target_title, json.dumps(languages, ensure_ascii=False))
+    else:
+        key = ai_cache_key("plan_v1", target_title)
     stored = load_ai_answers(user_id, [key]).get(key)
     if stored:
         return stored
-    plan = cached_build_job_search_plan(target_title)
+    plan = (
+        cached_build_job_search_plan(target_title, languages)
+        if languages
+        else cached_build_job_search_plan(target_title)
+    )
     if plan.get("variantes"):  # without variants the AI did not answer
         save_ai_answers(user_id, {key: plan})
     return plan
@@ -448,7 +459,11 @@ def run_cv_analysis_pipeline(
     with ThreadPoolExecutor(max_workers=1) as executor:
         # The plan only needs the target title: write it while the CV is read.
         plan_future = executor.submit(
-            contextvars.copy_context().run, _search_plan_for, user_id, target_title
+            contextvars.copy_context().run,
+            _search_plan_for,
+            user_id,
+            target_title,
+            profile_countries(user_profile),
         )
         if cv_text_override:
             cv_text, method = cv_text_override, extraction_method_override
@@ -503,6 +518,7 @@ def run_cv_analysis_pipeline(
             refresh_key=search_refresh_key,
             skill_queries=skill_queries,
             target_count=pool_size,
+            local_titles=tuple(sorted((search_plan.get("locaux") or {}).items())),
         )
     finally:
         _job_search._active_search_progress.reset(reporter)

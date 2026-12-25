@@ -3,6 +3,7 @@ import { Fragment, useSyncExternalStore, type ReactNode } from "react";
 /**
  * Interface texts are written in French in the code; `locales/<language>.json` translates each one.
  * To add a language: its two files in `locales/` and a line in `LANGUAGES`.
+ * Until a choice is made, the language of the browser is used.
  * The choice is kept in the browser, so that it also applies before signing in.
  * It is separate from `preferred_language`, the language of the letters and e-mails.
  */
@@ -23,7 +24,16 @@ let texts: Record<string, string> = {};
 
 export function getLanguage(): Language {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return LANGUAGES.find(({ value }) => value === saved)?.value ?? "fr";
+  return LANGUAGES.find(({ value }) => value === saved)?.value ?? browserLanguage();
+}
+
+/** First language of the browser that has a translation; English for the others, such as Polish. */
+function browserLanguage(): Language {
+  for (const wanted of navigator.languages) {
+    const found = LANGUAGES.find(({ value }) => value === wanted.slice(0, 2).toLowerCase());
+    if (found) return found.value;
+  }
+  return "en";
 }
 
 /** Downloads the texts of one language only. */

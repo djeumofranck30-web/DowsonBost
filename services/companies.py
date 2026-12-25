@@ -22,6 +22,7 @@ from database import adapt_sql, connect, database_backend, existing_columns, is_
 from i18n import normalize_locale, t
 from job_filters import SECTOR_OPTIONS
 from observability import get_logger
+from services.eu_vat import VAT_PREFIXES, clean_vat_number
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
 logger = get_logger(__name__)
@@ -198,6 +199,14 @@ def _clean_details(details: dict[str, Any]) -> dict[str, str]:
         clean["registration_number"] = re.sub(r"\D", "", clean["registration_number"])
         if not valid_siret(clean["registration_number"]):
             raise CompanyError("company.error.siret")
+    elif clean["country"] in VAT_PREFIXES:
+        # Small companies may have no VAT number: the one of the national register is enough.
+        if clean["vat_number"]:
+            clean["vat_number"] = clean_vat_number(clean["vat_number"], clean["country"])
+            if not clean["vat_number"]:
+                raise CompanyError("company.error.vat", prefix=VAT_PREFIXES[clean["country"]])
+        elif len(clean["registration_number"]) < 3:
+            raise CompanyError("company.error.vat_or_registration")
     elif len(clean["registration_number"]) < 3:
         raise CompanyError("company.error.registration")
     if not (clean["address"] and clean["postal_code"] and clean["city"]):
@@ -324,8 +333,9 @@ def update_company(user_id: int, *, contact_name: str, phone: str, details: dict
     contact_name, phone = _clean_contact(contact_name, phone)
     clean = _clean_details(details)
     status = current["status"]
+    checked = _CHECKED_FIELDS if clean["country"] == "France" else (*_CHECKED_FIELDS, "vat_number")
     # A refused company corrects its details here: they are looked at again.
-    if status == STATUS_REFUSED or any(clean[key] != current[key] for key in _CHECKED_FIELDS):
+    if status == STATUS_REFUSED or any(clean[key] != current[key] for key in checked):
         status = STATUS_PENDING
     assignments = ", ".join(f"{name} = ?" for name in clean)
     with connect() as conn:
@@ -369,13 +379,19 @@ def list_companies() -> list[dict[str, Any]]:
             """
         ).fetchall()
     companies = [dict(row) for row in rows]
-    owners: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    owners: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for company in companies:
-        number = re.sub(r"[\W_]", "", company["registration_number"]).lower()
-        owners.setdefault((company["country"], number), []).append(company)
+        french = company["country"] == "France"
+        company["same_number"] = []
+        company["can_check"] = french or bool(clean_vat_number(company["vat_number"], company["country"]))
+        for field in ("registration_number",) if french else ("registration_number", "vat_number"):
+            number = re.sub(r"[\W_]", "", company[field]).lower()
+            if number:
+                owners.setdefault((company["country"], field, number), []).append(company)
     for same in owners.values():
         for company in same:
-            company["same_number"] = [other["name"] for other in same if other is not company]
+            others = [other["name"] for other in same if other is not company]
+            company["same_number"] = list(dict.fromkeys([*company["same_number"], *others]))
     return companies
 
 

@@ -81,5 +81,5 @@ def test_candidates_are_warned_about_countries_no_key_covers():
     assert {"Cameroun", "Portugal"} <= set(few)
     assert not {"France", "Pologne", "Belgique"} & set(few)
     assert countries_with_few_offers({"serpapi_api_key": "key"}) == []
-    assert "Belgique" in countries_with_few_offers({})
+    assert "Pologne" in countries_with_few_offers({})
     assert engine_covers_country("wttj", "Cameroun")
