@@ -275,7 +275,16 @@ def _send_via_smtp(
         return False, str(exc)
 
 
-def _deliver_email(
+def _deliver_email(to_email: str, subject: str, **options: Any) -> tuple[bool, str]:
+    sent, detail = _send(to_email, subject, **options)
+    if not sent and email_configured():
+        from services.incident_alerts import record_email_failure
+
+        record_email_failure(detail)
+    return sent, detail
+
+
+def _send(
     to_email: str,
     subject: str,
     *,

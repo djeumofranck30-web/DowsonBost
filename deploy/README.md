@@ -188,6 +188,15 @@ nombre d'offres gardées (80 000 par défaut). Ces offres ne sont pas dans les s
 
 - Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse
   `ADMIN_EMAIL` reçoit un e-mail récapitulatif, au plus toutes les 6 heures.
+- Quand un e-mail ne part pas, l'incident s'affiche dans `/dashboard`. Le serveur
+  essaie ensuite d'écrire à `ADMIN_EMAIL`. Si cet e-mail échoue aussi, il prévient votre
+  téléphone, au plus toutes les 6 heures, à condition d'avoir fait ceci une fois :
+  1. Installez l'application gratuite ntfy (Android ou iPhone).
+  2. Abonnez-vous à un sujet au nom impossible à deviner, par exemple celui que donne
+     `python3 -c "import secrets; print('dowsonbost-' + secrets.token_urlsafe(16))"`.
+     Toute personne qui connaît ce nom peut lire les alertes. Elles ne citent personne.
+  3. Mettez `ALERT_PUSH_URL=https://ntfy.sh/VOTRE_SUJET` dans `.env`, puis
+     `docker compose up -d`.
 - Une recherche automatique qui échoue est retentée le lendemain, pas à chaque passage.
 - Les analyses de plus de 3 mois sont supprimées automatiquement, sauf celles qui
   contiennent une candidature suivie ou une note.
