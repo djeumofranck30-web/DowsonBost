@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from auth import authenticate_user, register_user
-from persistence import get_analysis_result, list_dashboard_results, save_analysis
+from persistence import connect, get_analysis_result, list_dashboard_results, save_analysis
 
 
 def _setup(email: str) -> tuple[TestClient, dict, int]:
@@ -165,6 +165,38 @@ def test_two_requests_at_once_send_one_application(sqlite_db):
     assert not claim_application_sending(user_id, result_id)
     release_application_sending(user_id, result_id)
     assert claim_application_sending(user_id, result_id)
+
+
+def test_applications_by_email_are_limited_per_candidate_and_per_day(monkeypatch, sqlite_db):
+    import api.applying as applying
+    from persistence import count_daily_sendings, reserve_daily_sending
+
+    sent = _capture_applications(monkeypatch)
+    monkeypatch.setenv("DAILY_APPLICATIONS_LIMIT", "2")
+    client, user_id, result_id = _ready_to_send("limit@example.com")
+    url = f"/results/{result_id}"
+
+    # A sending that fails does not count.
+    _capture_applications(monkeypatch, success=False)
+    assert client.post(f"{url}/apply", json=SCREEN).json()["success"] is False
+    assert count_daily_sendings(user_id) == 0
+
+    assert reserve_daily_sending(user_id, 2) and reserve_daily_sending(user_id, 2)
+    assert reserve_daily_sending(user_id, 2) is None
+    sent = _capture_applications(monkeypatch)
+    monkeypatch.setattr(applying, "find_apply_email", lambda *a, **k: ("rh@acme.fr", "page"))
+    for path in ("recipient", "apply"):
+        refused = client.post(f"{url}/{path}", json=SCREEN)
+        assert refused.status_code == 429 and "2 candidatures" in refused.json()["detail"]
+    assert sent == []
+
+    # Someone else is not blocked, and the refused offer can be sent the next day.
+    other, other_id, other_result = _ready_to_send("limit2@example.com")
+    assert other.post(f"/results/{other_result}/apply", json=SCREEN).status_code == 200
+    with connect() as conn:
+        conn.execute("UPDATE application_sendings SET sent_at = '2020-01-01' WHERE user_id = ?", (user_id,))
+    assert client.post(f"{url}/apply", json=SCREEN).status_code == 200
+    assert count_daily_sendings(user_id) == count_daily_sendings(other_id) == 1
 
 
 def test_nothing_is_sent_without_documents_reread_and_skills_confirmed(monkeypatch, sqlite_db):

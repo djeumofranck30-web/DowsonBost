@@ -488,6 +488,7 @@
   "api.cv.text_too_short": "Die Textdatei des Lebenslaufs ist zu kurz.",
   "api.application_note": "Bewerbung an {email} gesendet am {date}",
   "api.already_applied": "Sie haben sich bereits auf diese Stelle beworben. DowsonBost sendet eine Bewerbung nie zweimal.",
+  "api.daily_applications_limit": "Sie haben das Limit von {limit} Bewerbungen per E-Mail in 24 Stunden erreicht. Versuchen Sie es später erneut oder bewerben Sie sich auf der Website der Stelle.",
   "api.documents_missing": "Erstellen und lesen Sie Anschreiben und Lebenslauf, bevor Sie die Bewerbung senden.",
   "api.skills_not_confirmed": "Geben Sie zuerst an, welche der verlangten Kenntnisse Sie wirklich haben, und erstellen Sie die Dokumente dann neu.",
   "api.recipient_changed": "Die Adresse hat sich geändert. Bitte prüfen und erneut bestätigen.",

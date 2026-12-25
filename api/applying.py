@@ -7,6 +7,7 @@ found on the listing or through Hunter, and record it.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -31,13 +32,16 @@ from persistence import (
     already_applied_to_company,
     already_applied_to_offer,
     applications_needing_followup,
+    cancel_daily_sending,
     claim_application_sending,
+    count_daily_sendings,
     get_active_cv_document,
     get_analysis_apply_context,
     get_analysis_result,
     record_application,
     record_followup,
     release_application_sending,
+    reserve_daily_sending,
     save_confirmed_skills,
     save_generated_documents,
     save_interview_prep,
@@ -62,6 +66,25 @@ logger = get_logger(__name__)
 
 # Statuses that say the recruiter already has this application.
 _SENT_STATUSES = ("applied", "interview", "offer", "rejected")
+
+
+# Every application is two e-mails from the address of the platform, whose provider has a quota.
+DAILY_APPLICATIONS_LIMIT = 20
+
+
+def _daily_limit() -> int:
+    """``DAILY_APPLICATIONS_LIMIT`` of the server; 0 stops the automatic applications."""
+    try:
+        return max(0, int(os.getenv("DAILY_APPLICATIONS_LIMIT", "") or DAILY_APPLICATIONS_LIMIT))
+    except ValueError:
+        return DAILY_APPLICATIONS_LIMIT
+
+
+def _limit_reached() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=t("api.daily_applications_limit", limit=_daily_limit()),
+    )
 
 
 class DocumentsRequest(BaseModel):
@@ -263,13 +286,14 @@ def read_recipient(result_id: int, user: dict[str, Any] = Depends(current_candid
     user_id = int(user["id"])
     result, _, _ = _load(user, result_id)
     _refuse_second_sending(user_id, result)
+    if count_daily_sendings(user_id) >= _daily_limit():
+        raise _limit_reached()
     job = dict(result.get("job") or {})
     email, source = find_apply_email(
         job, skip_job_boards=True, page_timeout=5, hunter_max_queries=3, hunter_timeout=8
     )
     email = stored_recruiter_email({"recruiter_email": email or ""}) or ""
-    if email:
-        save_result_recruiter_email(user_id, int(result_id), email, source)
+    save_result_recruiter_email(user_id, int(result_id), email, source)
     same_company = already_applied_to_company(
         user_id, str(job.get("company") or ""), exclude_result_id=int(result_id)
     )
@@ -302,7 +326,12 @@ def apply_automatically(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.recipient_changed"))
     if not claim_application_sending(user_id, int(result_id)):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api.already_applied"))
+    sending_id = None
+    sent = False
     try:
+        sending_id = reserve_daily_sending(user_id, _daily_limit())
+        if not sending_id:
+            raise _limit_reached()
         outcome = dict(
             submit_application_automatically(
                 cv_text,
@@ -316,12 +345,17 @@ def apply_automatically(
                 locale=str(user.get("preferred_language") or "fr"),
             )
         )
-        if outcome.get("success"):
+        sent = bool(outcome.get("success"))
+        if sent:
             _record_sending(user_id, result, outcome, letter, adapted)
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001 — keep the error readable in the interface
         logger.warning("Automatic application failed for result %s: %s", result_id, exc)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=exc)) from exc
     finally:
+        if sending_id and not sent:
+            cancel_daily_sending(sending_id)
         release_application_sending(user_id, int(result_id))
     return {
         "success": bool(outcome.get("success")),

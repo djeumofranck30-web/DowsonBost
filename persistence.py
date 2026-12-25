@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import unicodedata
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -76,6 +77,7 @@ _USER_OWNED_TABLES = (
     "user_profile_photos",
     "analysis_jobs",
     "ai_cache",
+    "application_sendings",
 )
 
 _PERSISTENCE_SCHEMA_KEY = (
@@ -95,6 +97,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "ai_cache_v1",
     "companies_v3",
     "two_factor_v1",
+    "application_sendings_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -640,6 +643,22 @@ def _create_user_profile_photos_table(conn: Any) -> None:
     )
 
 
+def _create_application_sendings_table(conn: Any) -> None:
+    """Applications e-mailed in the last 24 hours, to limit them. Older rows are deleted."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS application_sendings (
+            id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            sent_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS application_sendings_user_idx ON application_sendings (user_id, sent_at)"
+    )
+
+
 def _migrate_analysis_results_columns(conn: Any) -> None:
     cols = existing_columns(conn, "analysis_results")
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
@@ -780,6 +799,7 @@ def init_persistence_tables() -> None:
         _create_support_messages_table(conn)
         _migrate_support_conversations(conn)
         _create_user_profile_photos_table(conn)
+        _create_application_sendings_table(conn)
         _create_analysis_jobs_table(conn)
         _migrate_analysis_jobs_columns(conn)
         _create_ai_cache_table(conn)
@@ -2175,7 +2195,7 @@ def save_result_recruiter_email(
     email: str | None,
     source: str = "",
 ) -> bool:
-    """Stamp a recruiter mailbox onto the stored offer so the card can show it."""
+    """Stamp a recruiter mailbox onto the stored offer; an empty one replaces a former address."""
     init_persistence_tables()
     cleaned = str(email or "").strip()
     with connect() as conn:
@@ -2195,6 +2215,7 @@ def save_result_recruiter_email(
             job["recruiter_email_source"] = source or job.get("recruiter_email_source") or "lookup"
             job["recruiter_email_resolved"] = True
         else:
+            job.pop("recruiter_email", None)
             job["recruiter_email_resolved"] = True
             if source:
                 job["recruiter_email_source"] = source
@@ -2271,6 +2292,47 @@ def release_application_sending(user_id: int, result_id: int) -> None:
             adapt_sql("UPDATE analysis_results SET sending_at = NULL WHERE id = ? AND user_id = ?"),
             (int(result_id), int(user_id)),
         )
+
+
+def count_daily_sendings(user_id: int) -> int:
+    """Applications e-mailed for this candidate in the last 24 hours."""
+    init_persistence_tables()
+    since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql("SELECT COUNT(*) AS total FROM application_sendings WHERE user_id = ? AND sent_at >= ?"),
+            (int(user_id), since),
+        ).fetchone()
+    return int(row["total"])
+
+
+def reserve_daily_sending(user_id: int, limit: int) -> str | None:
+    """Count one more e-mailed application, or None once ``limit`` is reached.
+
+    Written before it is counted: requests made at the same moment cannot pass the limit together.
+    """
+    init_persistence_tables()
+    now = datetime.now(timezone.utc)
+    sending_id = uuid.uuid4().hex
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("DELETE FROM application_sendings WHERE sent_at < ?"),
+            ((now - timedelta(days=1)).isoformat(),),
+        )
+        conn.execute(
+            adapt_sql("INSERT INTO application_sendings (id, user_id, sent_at) VALUES (?, ?, ?)"),
+            (sending_id, int(user_id), now.isoformat()),
+        )
+    if count_daily_sendings(user_id) > limit:
+        cancel_daily_sending(sending_id)
+        return None
+    return sending_id
+
+
+def cancel_daily_sending(sending_id: str) -> None:
+    """The e-mail did not leave: it does not count."""
+    with connect() as conn:
+        conn.execute(adapt_sql("DELETE FROM application_sendings WHERE id = ?"), (sending_id,))
 
 
 def save_generated_documents(
