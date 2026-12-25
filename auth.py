@@ -13,6 +13,7 @@ from typing import Any, Iterator
 
 import bcrypt
 
+from config import get_jwt_secret
 from constants import (
     EMAIL_CONFIRM_CODE_TTL_SECONDS,
     PASSWORD_RESET_CODE_ALPHABET,
@@ -745,6 +746,11 @@ def _hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
+def _password_mark(password_hash: str) -> str:
+    """Changes with the password. Sessions carry it, so a new password closes the ones opened before."""
+    return hmac.new(get_jwt_secret().encode(), password_hash.encode(), hashlib.sha256).hexdigest()[:16]
+
+
 def _verify_password(password: str, password_hash: str) -> bool:
     # Accounts opened with Google have no password.
     return bool(password_hash) and bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
@@ -861,7 +867,7 @@ _USER_SELECT_SQL = """
 
 # How the person signs in: for one account at a time, not for lists of candidates.
 _ACCOUNT_SELECT_SQL = f"""
-    {_USER_SELECT_SQL},
+    {_USER_SELECT_SQL}, password_hash,
     CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
     CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
     (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor
@@ -1003,6 +1009,8 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "two_factor": _row_flag(row, "two_factor"),
     }
     user["background"] = load_background(_row_text(row, "background_json"), user)
+    if _row_has(row, "password_hash"):
+        user["password_mark"] = _password_mark(row["password_hash"])
     if include_created:
         user["created_at"] = row["created_at"]
     return user
@@ -1356,7 +1364,7 @@ def authenticate_user(
         row = conn.execute(
             adapt_sql(
                 f"""
-                SELECT password_hash, email_verified, confirm_code_hash, confirm_expires_at,
+                SELECT email_verified, confirm_code_hash, confirm_expires_at,
                     confirm_sent_at, confirm_attempts, {_ACCOUNT_SELECT_SQL}
                 FROM users WHERE LOWER(email) = LOWER(?)
                 """

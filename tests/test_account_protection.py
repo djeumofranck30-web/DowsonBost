@@ -182,3 +182,37 @@ def test_forged_forwarded_header_is_ignored():
 
     assert ip("172.18.0.5", "1.2.3.4, 203.0.113.9") == "203.0.113.9"
     assert ip("8.8.8.8", "1.2.3.4") == "8.8.8.8"
+
+
+def _profile(client, token):
+    return client.get("/users/me", headers={"Authorization": f"Bearer {token}"}).status_code
+
+
+def test_a_new_password_closes_the_other_sessions(client):
+    _register(client)
+    here, elsewhere = (_login(client).json()["access_token"] for _ in range(2))
+    headers = {"Authorization": f"Bearer {here}"}
+    change = {"current_password": "Secret123!", "new_password": "Another456!"}
+
+    refused = client.post("/users/me/password", headers=headers, json={**change, "current_password": "nope"})
+    assert refused.status_code == 400
+    assert _profile(client, elsewhere) == 200
+
+    renewed = client.post("/users/me/password", headers=headers, json=change).json()["access_token"]
+    assert [_profile(client, token) for token in (elsewhere, here, renewed)] == [401, 401, 200]
+    answer = _login(client, password="Another456!").json()
+    assert _profile(client, answer["access_token"]) == 200
+    assert "password_mark" not in answer["user"]
+
+
+def test_a_forgotten_password_closes_every_session(client, codes):
+    _register(client)
+    _login(client)  # sends the confirmation code
+    token = _login(client, code=codes[0][1]).json()["access_token"]
+    person = {"email": "jane@example.com", "full_name": "Jane Doe"}
+    assert client.post("/auth/password-reset/code", json=person).status_code == 200
+    proof = client.post("/auth/password-reset/verify", json={**person, "code": codes[-1][1]}).json()
+    assert _profile(client, token) == 200
+    body = {"token": proof["reset_token"], "new_password": "Another456!"}
+    assert client.post("/auth/password-reset/confirm", json=body).status_code == 200
+    assert _profile(client, token) == 401

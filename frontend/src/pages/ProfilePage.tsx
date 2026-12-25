@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
-import { del, get, patch, post } from "../api/client";
+import { del, get, patch, post, setToken } from "../api/client";
 import { EMPTY_BACKGROUND, fillEmptyParts, type Background, type CvReading } from "../api/background";
 import { areaIsBlank, profilePayload, searchAreaFromUser, searchReady, validateSearchArea } from "../api/profile";
 import type { SearchArea, User } from "../api/types";
@@ -225,8 +225,9 @@ export function PasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const change = useMutation({
-    mutationFn: () => post<{ message: string }>("/users/me/password", { current_password: current, new_password: next }),
-    onSuccess: () => {
+    mutationFn: () => post<{ message: string; access_token: string }>("/users/me/password", { current_password: current, new_password: next }),
+    onSuccess: (answer) => {
+      setToken(answer.access_token); // every session opened with the old password has just been closed
       setCurrent("");
       setNext("");
     },

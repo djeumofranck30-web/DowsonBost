@@ -38,7 +38,7 @@ class GoogleLink(BaseModel):
 def _signed_in(user: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": "signed_in",
-        "access_token": create_access_token(int(user["id"]), user["email"]),
+        "access_token": create_access_token(user),
         "user": public_user(user),
     }
 

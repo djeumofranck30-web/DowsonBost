@@ -32,6 +32,8 @@ def current_user(
     user = get_user_by_id(int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if payload.get("pwd") != user["password_mark"]:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t("auth.session.password_changed"))
     _require_second_factor(payload, user["two_factor"])
     return user
 

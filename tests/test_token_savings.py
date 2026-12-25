@@ -235,11 +235,12 @@ def test_full_report_is_written_once_and_keeps_the_scores(sqlite_db, fake_ai, mo
 
     from api.main import app
     from api.security import create_access_token
+    from auth import get_user_by_id
 
     email = "jane.report@example.com"
     user_id = _user(email)
     result_id = _stored_offer(user_id, monkeypatch)
-    headers = {"Authorization": f"Bearer {create_access_token(user_id, email)}"}
+    headers = {"Authorization": f"Bearer {create_access_token(get_user_by_id(user_id))}"}
     client = TestClient(app)
 
     reports = {"n": 0, "down": True}
@@ -276,5 +277,5 @@ def test_full_report_is_written_once_and_keeps_the_scores(sqlite_db, fake_ai, mo
     assert again[0]["match"]["modifications_cv"] == ["Ajouter Spark"]
 
     other = _user("john.report@example.com")
-    stranger = {"Authorization": f"Bearer {create_access_token(other, 'john.report@example.com')}"}
+    stranger = {"Authorization": f"Bearer {create_access_token(get_user_by_id(other))}"}
     assert client.post(f"/results/{result_id}/analysis", headers=stranger).status_code == 404
