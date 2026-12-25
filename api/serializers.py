@@ -26,6 +26,7 @@ def public_user(user: dict[str, Any] | None) -> dict[str, Any]:
         return {}
     payload = dict(user)
     payload.pop("password_hash", None)
+    payload.pop("password_mark", None)
     payload.pop("admin_authenticated", None)
     return _json_safe(payload)
 

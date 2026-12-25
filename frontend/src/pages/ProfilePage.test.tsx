@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { EMPTY_BACKGROUND, fillEmptyParts, profileProgress } from "../api/background";
+import { getToken, setToken } from "../api/client";
 import type { User } from "../api/types";
 import { mockApi, renderPage } from "../test/utils";
 import { ProfilePage } from "./ProfilePage";
@@ -113,4 +114,15 @@ it("counts a project as much as a job in the progress", () => {
   expect(profileProgress(nobody, EMPTY_BACKGROUND)).toMatchObject({ percent: 0, next: { card: "search" } });
   const project = { ...EMPTY_BACKGROUND, projects: [{ name: "Site", description: "", url: "" }] };
   expect(profileProgress(user as unknown as User, project)).toMatchObject({ percent: 40, next: { card: "skills" } });
+});
+
+it("keeps this session open after a new password", async () => {
+  setToken("old");
+  setup({ "/api/users/me/password": { message: "Mot de passe modifié.", access_token: "new" } });
+  await userEvent.click(await screen.findByText("Mot de passe"));
+  await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "Secret123!");
+  await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), "Another456!{Enter}");
+  expect(await screen.findByText("Mot de passe modifié.")).toBeInTheDocument();
+  expect(getToken()).toBe("new");
+  setToken(null);
 });

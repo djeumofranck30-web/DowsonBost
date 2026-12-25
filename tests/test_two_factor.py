@@ -79,6 +79,14 @@ def test_company_signs_in_with_password_and_code(client, company, clock):  # noq
     assert client.post("/auth/login", json={**LOGIN, "otp": code}).status_code == 401
 
 
+def test_a_new_password_keeps_the_second_step(company, clock):
+    _turn_on(company, clock)
+    change = {"current_password": COMPANY["password"], "new_password": "Another456!"}
+    renewed = company("POST", "/users/me/password", change)["access_token"]
+    company.headers = {"Authorization": f"Bearer {renewed}"}
+    assert company("GET", "/users/me")["two_factor"] is True
+
+
 def test_recovery_code_works_once(client, company, clock):  # noqa: F811
     _phone_key, codes = _turn_on(company, clock)
     assert len(set(codes)) == 10

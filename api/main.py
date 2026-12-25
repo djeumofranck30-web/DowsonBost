@@ -162,7 +162,7 @@ def login(body: LoginRequest, request: Request) -> TokenResponse:
     if not ok or not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
     attempt.accepted()
-    token = create_access_token(int(user["id"]), user["email"], two_factor=user["two_factor"])
+    token = create_access_token(user, two_factor=user["two_factor"])
     return TokenResponse(access_token=token, user=public_user(user))
 
 

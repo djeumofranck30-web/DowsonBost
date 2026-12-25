@@ -37,7 +37,7 @@ def company_owner(user: dict[str, Any] = Depends(current_company)) -> Owner:
         email=email,
         user_id=user_id,
         password_matches=lambda password: user_password_matches(user_id, password),
-        new_token=lambda: create_access_token(user_id, email, two_factor=True),
+        new_token=lambda: create_access_token(user, two_factor=True),
     )
 
 

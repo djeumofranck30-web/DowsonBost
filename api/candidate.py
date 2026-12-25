@@ -14,9 +14,11 @@ from api.serializers import (
     public_job_account,
     public_user,
 )
+from api.security import create_access_token
 from auth import (
     change_password,
     delete_user_account,
+    get_user_by_id,
     update_user_preferred_language,
     update_user_profile,
 )
@@ -291,11 +293,14 @@ def post_password(
     body: PasswordChangeRequest,
     user: dict[str, Any] = Depends(current_user),
 ) -> dict[str, str]:
+    """The other open sessions are closed; ``access_token`` replaces the one of this session."""
     ok, message = change_password(
         int(user["id"]), body.current_password, body.new_password
     )
     _http_error(ok, message)
-    return {"message": message}
+    renewed = get_user_by_id(int(user["id"])) or user
+    # Two-factor sessions only get here after a code.
+    return {"message": message, "access_token": create_access_token(renewed, two_factor=user["two_factor"])}
 
 
 @router.get("/me/notifications")
