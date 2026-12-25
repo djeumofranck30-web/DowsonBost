@@ -111,6 +111,10 @@ export interface ApplicationFile extends Application {
   diplomas_text: string;
   experiences_text: string;
   cv_text: string;
+  /** Written by the candidate when applying. */
+  message: string;
+  /** Kind of the file sent; empty when only the text was. */
+  cv_file: "" | "pdf" | "docx";
   match: OfferMatch;
 }
 
@@ -136,6 +140,13 @@ export interface MatchingOffers {
   /** False without a CV nor a background in the profile: the score is then unfair. */
   profile_ready: boolean;
   visible: boolean;
+  /** E-mail when a new offer matches. */
+  alerts: boolean;
+}
+
+export interface CvFileInfo {
+  kind: "pdf" | "docx";
+  uploaded_at: string;
 }
 
 export interface Conversation {

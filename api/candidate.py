@@ -114,6 +114,7 @@ class NotificationSettingsRequest(BaseModel):
     watch_enabled: bool = False
     watch_min_score: int = 75
     watch_interval_hours: int = 24
+    company_offers_enabled: bool = False
 
 
 class ApplicationRecordRequest(BaseModel):

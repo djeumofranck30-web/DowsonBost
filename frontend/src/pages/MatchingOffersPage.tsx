@@ -5,8 +5,9 @@ import type { MatchingOffer, MatchingOffers } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
+import { MyCvFile } from "../components/CvFile";
 import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../components/Match";
-import { Alert, Button, Card, Checkbox } from "../components/ui";
+import { Alert, Button, Card, Checkbox, Field, TextArea } from "../components/ui";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 
@@ -38,12 +39,38 @@ export function VisibilityCard() {
   );
 }
 
+function OfferAlertsCard({ enabled }: { enabled: boolean }) {
+  const queryClient = useQueryClient();
+  const change = useMutation({
+    mutationFn: (value: boolean) => put("/me/company-alerts", { enabled: value }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["notifications"] });
+      return queryClient.invalidateQueries({ queryKey: ["company-offers"] });
+    },
+  });
+  return (
+    <Card title={t("Être prévenu des nouvelles offres")}>
+      <div className="stack">
+        <Checkbox
+          label={t("M'envoyer un e-mail quand une entreprise dépose une offre qui me correspond")}
+          checked={enabled}
+          disabled={change.isPending}
+          onChange={(e) => change.mutate(e.target.checked)}
+        />
+        <p className="muted small">{t("Un e-mail par jour au maximum, et jamais deux fois la même offre.")}</p>
+        <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+      </div>
+    </Card>
+  );
+}
+
 function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; open?: boolean }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(startOpen);
   const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState("");
   const apply = useMutation({
-    mutationFn: () => post(`/company-offers/${offer.id}/apply`),
+    mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message }),
     onSuccess: () => {
       setConfirming(false);
       for (const key of [["company-applications"], ["control-center"], ["workspace"]]) queryClient.invalidateQueries({ queryKey: key });
@@ -76,12 +103,16 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
         )}
       </div>
       {confirming && !applied ? (
-        <div className="confirm">
+        <div className="confirm stack">
           <p>
-            {t("{company} recevra votre nom, votre e-mail, votre téléphone, votre parcours, le texte de votre CV et votre score. Vous pourrez retirer votre candidature.", {
+            {t("{company} recevra votre nom, votre e-mail, votre téléphone, votre parcours, votre CV et votre score. Vous pourrez retirer votre candidature.", {
               company: company.name,
             })}
           </p>
+          <MyCvFile />
+          <Field label={t("Message à l'entreprise")} hint={t("Facultatif : pourquoi ce poste, votre date de disponibilité.")}>
+            <TextArea rows={4} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
+          </Field>
           <div className="row">
             <Button type="button" busy={apply.isPending} onClick={() => apply.mutate()}>
               {t("Envoyer ma candidature")}
@@ -151,6 +182,7 @@ export function MatchingOffersPage() {
           <p className="muted">{t("Aucune offre ne correspond à votre profil pour le moment.")}</p>
         ) : null}
       </div>
+      {data ? <OfferAlertsCard enabled={data.alerts} /> : null}
       <VisibilityCard />
     </div>
   );

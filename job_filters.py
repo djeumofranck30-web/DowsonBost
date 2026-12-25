@@ -548,7 +548,8 @@ def _job_matches_international_geo(
 def normalize_text(value: str) -> str:
     """Lowercase, accent-free text. Cached: each offer is normalized by every filter."""
     text = unicodedata.normalize("NFKD", value or "")
-    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    # No accent mark below U+0300: whole CVs go through here.
+    text = "".join(ch for ch in text if ch < "\u0300" or not unicodedata.combining(ch))
     return re.sub(r"\s+", " ", text.strip().lower())
 
 

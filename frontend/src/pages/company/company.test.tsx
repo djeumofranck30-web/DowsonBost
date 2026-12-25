@@ -4,8 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthContext";
 import { mockApi, renderPage } from "../../test/utils";
 import { CandidateSearchPage } from "./CandidateSearchPage";
+import { EMPTY_OFFER } from "../../api/company";
 import { EMPTY_COMPANY } from "./CompanyFields";
 import { OfferFormPage } from "./OfferFormPage";
+import { OfferPage } from "./OfferPage";
 import { RegisterCompanyPage } from "./RegisterCompanyPage";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -100,4 +102,36 @@ it("keeps the search closed while the company waits for approval", async () => {
   renderPage(<CandidateSearchPage />);
   expect(await screen.findByText(/attend la validation de l'administrateur/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Rechercher" })).toBeDisabled();
+});
+
+it("counts the candidates who pass the filters while the offer is written", async () => {
+  const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/candidates/count": { count: 12 } });
+  renderPage(<OfferFormPage />);
+  await screen.findByRole("option", { name: "75 · Paris" });
+  type("Intitulé du poste", "Développeur Python");
+  type(/Compétences obligatoires/, "Python");
+  expect(await screen.findByText("Candidats visibles qui passent ces filtres : 12", {}, { timeout: 3000 })).toBeInTheDocument();
+  // Only once typing has stopped.
+  const counts = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/count"));
+  expect(JSON.parse(counts.at(-1)![1]!.body as string)).toMatchObject({ title: "Développeur Python", required_skills: ["Python"] });
+  expect(counts).toHaveLength(1);
+});
+
+it("shows the message and the CV file of an applicant", async () => {
+  const application = { id: 4, offer_id: 3, offer_title: "Dev", candidate_id: 7, name: "Jeanne Martin", status: "received", score: 82, seen: false, created_at: "2026-12-20T10:00:00Z" };
+  mockApi({
+    ...META,
+    "/api/company": home("approved"),
+    "/api/company/offers/": { ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "", applications: [application], candidates: [] },
+    "/api/company/applications/4": {
+      ...application, email: "jeanne@example.com", phone: "", portfolio_url: "", skills_text: "", diplomas_text: "", experiences_text: "",
+      cv_text: "Python", message: "Disponible en janvier.", cv_file: "pdf",
+      match: { score: 82, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
+    },
+  });
+  renderPage(<OfferPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Voir le CV et les coordonnées" }));
+  expect(await screen.findByText("Disponible en janvier.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Télécharger le CV (PDF)" })).toBeInTheDocument();
+  expect(screen.getByText("Texte du CV")).toBeInTheDocument();
 });

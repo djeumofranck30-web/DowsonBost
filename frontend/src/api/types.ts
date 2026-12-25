@@ -313,6 +313,8 @@ export interface NotificationSettings {
   watch_min_score: number;
   watch_interval_hours: number;
   next_watch_at?: string | null;
+  /** Offers posted by companies on DowsonBost. */
+  company_offers_enabled: boolean;
 }
 
 export interface ApplyReadiness {

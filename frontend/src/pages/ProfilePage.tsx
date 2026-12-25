@@ -10,6 +10,7 @@ import { LanguageSelect } from "../components/LanguageSelect";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { SearchFields, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, FoldCard, Select, TextArea, TextInput } from "../components/ui";
+import { MyCvFile } from "../components/CvFile";
 import { downloadText } from "../lib/download";
 import { msg, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
@@ -350,6 +351,9 @@ export function ProfilePage() {
       <VisibilityCard />
       <PhotoAndLanguageCard user={user} />
       <PasswordCard />
+      <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
+        <MyCvFile removable />
+      </FoldCard>
       <DataCard />
     </div>
   );

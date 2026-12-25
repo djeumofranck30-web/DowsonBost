@@ -1,11 +1,39 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { EMPTY_OFFER, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
+import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
 import { Alert, Button, Card, Field, TextArea, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
+
+/** How many visible candidates pass the filters, while they are being written. */
+function CandidateCount({ offer }: { offer: OfferContent }) {
+  const approved = useCompanyHome().data?.company.status === "approved";
+  const { description: _description, closes_on: _closesOn, ...filters } = offer;
+  const typed = JSON.stringify(filters);
+  const [settled, setSettled] = useState(typed);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(typed), 700);
+    return () => clearTimeout(timer);
+  }, [typed]);
+  const body = JSON.parse(settled) as typeof filters;
+  const { data } = useQuery({
+    queryKey: ["company", "count", settled],
+    queryFn: () => post<{ count: number }>("/company/candidates/count", body).then((r) => r.count),
+    enabled: approved && body.title.trim().length >= 2,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  if (data === undefined || offer.title.trim().length < 2) return null;
+  return (
+    <Alert kind="info">
+      {data === 0
+        ? t("Aucun candidat visible ne passe ces filtres pour le moment. Vous pouvez en retirer un ou baisser le score minimum.")
+        : t("Candidats visibles qui passent ces filtres : {count}", { count: data })}
+    </Alert>
+  );
+}
 
 function OfferForm({ offer }: { offer?: CompanyOffer }) {
   const navigate = useNavigate();
@@ -70,6 +98,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
             {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
           </p>
           <AtsFields forOffer value={value} onChange={set} />
+          <CandidateCount offer={value} />
         </div>
       </Card>
 

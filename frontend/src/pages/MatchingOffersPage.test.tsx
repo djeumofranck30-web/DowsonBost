@@ -28,6 +28,7 @@ it("sends the application only after the candidate has read what is shared", asy
       status = "received";
       return { message: "ok" };
     },
+    "/api/me/cv-file": { file: { kind: "pdf", uploaded_at: "2026-12-20T10:00:00Z" } },
     "/api/company-offers": () => ({ offers: [{ ...offer, application_status: status }], applications: [], profile_ready: true, visible: false }),
   });
   const applied = () => fetchMock.mock.calls.some(([url]) => String(url).endsWith("/apply"));
@@ -41,9 +42,12 @@ it("sends the application only after the candidate has read what is shared", asy
   expect(screen.getByText(/Acme recevra votre nom, votre e-mail/)).toBeInTheDocument();
   expect(applied()).toBe(false);
 
+  expect(await screen.findByText(/Votre CV \(PDF\) ajouté le/)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText(/Message à l'entreprise/), "Disponible en janvier.");
   await userEvent.click(screen.getByRole("button", { name: "Envoyer ma candidature" }));
   expect(await screen.findByText("Candidature envoyée")).toBeInTheDocument();
-  expect(applied()).toBe(true);
+  const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/apply"))![1]!;
+  expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier." });
 });
 
 it("lets the candidate block a company, but not the other way round", async () => {
@@ -74,4 +78,36 @@ it("lets the candidate block a company, but not the other way round", async () =
   renderPage(<MessagesPage side="company" />);
   expect(await screen.findByText("Votre profil nous plaît.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /loquer/ })).toBeNull();
+});
+
+it("attaches a CV file when none is kept yet, and turns the offer e-mails on", async () => {
+  let file: unknown = null;
+  let alerts = false;
+  const fetchMock = mockApi({
+    "/api/me/cv-file": (init?: RequestInit) => {
+      if (init?.method === "PUT") file = { kind: "pdf", uploaded_at: "2026-12-20T10:00:00Z" };
+      return { file };
+    },
+    "/api/me/company-alerts": () => {
+      alerts = true;
+      return { enabled: true };
+    },
+    "/api/company-offers": () => ({ offers: [offer], applications: [], profile_ready: true, visible: false, alerts }),
+  });
+  renderPage(
+    <AuthProvider>
+      <MatchingOffersPage />
+    </AuthProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Postuler" }));
+  expect(await screen.findByText(/pas encore enregistré/)).toBeInTheDocument();
+  await userEvent.upload(screen.getByLabelText("Fichier CV"), new File(["%PDF-1.4"], "cv.pdf", { type: "application/pdf" }));
+  expect(await screen.findByRole("button", { name: "Voir mon CV" })).toBeInTheDocument();
+  const upload = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")![1]!;
+  expect((upload.body as FormData).get("file")).toBeInstanceOf(File);
+
+  const toggle = screen.getByLabelText(/M'envoyer un e-mail quand une entreprise/);
+  expect(toggle).not.toBeChecked();
+  await userEvent.click(toggle);
+  await vi.waitFor(() => expect(toggle).toBeChecked());
 });
