@@ -5,6 +5,7 @@ import { get, put } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { LanguageSelect } from "../../components/LanguageSelect";
+import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
 import { t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
@@ -60,6 +61,7 @@ export function CompanyProfilePage() {
           <LanguageSelect />
         </Field>
       </FoldCard>
+      <TwoFactorCard />
       <PasswordCard />
       <DataCard />
     </div>

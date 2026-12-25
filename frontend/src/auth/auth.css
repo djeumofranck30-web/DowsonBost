@@ -1,0 +1,21 @@
+/* Sign-in with Google and two-factor authentication. */
+.google-button {
+  display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%;
+  min-height: 44px; padding: .6rem 1rem; border: 1px solid #747775; border-radius: 8px;
+  background: #fff; color: #1f1f1f; font: inherit; font-weight: 500; cursor: pointer;
+}
+.google-button:hover:not(:disabled) { background: #f7f8f8; }
+.google-button:disabled { opacity: .55; cursor: not-allowed; }
+.google-button svg { flex: none; }
+.or-line { display: flex; align-items: center; gap: .75rem; color: #646b85; font-size: .85rem; }
+.or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid #e1e4ee; }
+
+.two-factor-key { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.two-factor-key img { width: 200px; height: 200px; background: #fff; border-radius: 8px; }
+.two-factor-key > div { flex: 1 1 220px; min-width: 0; }
+.two-factor-key p { margin: 0 0 .5rem; }
+.two-factor-key code { overflow-wrap: anywhere; }
+.recovery-codes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .35rem 1rem;
+  margin: 0; padding: 0; list-style: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

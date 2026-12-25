@@ -1010,5 +1010,17 @@
   "cv.section.certifications": "CERTIFICATIONS",
   "cv.section.projects": "PROJECTS",
   "cv.section.publications": "PUBLICATIONS",
-  "cv.section.interests": "INTERESTS"
+  "cv.section.interests": "INTERESTS",
+  "auth.google.company": "This address belongs to a company account. Sign in with its password.",
+  "auth.google.expired": "The Google sign-in has expired. Please start again.",
+  "auth.google.failed": "The Google sign-in did not work. Try again, or use your e-mail and password.",
+  "auth.google.no_password": "This account has no password: use “Continue with Google”, or create a password with “Forgot password?”.",
+  "two_factor.code_needed": "Enter the 6-digit code shown by your app.",
+  "two_factor.wrong_code": "Wrong or already used code. Wait for the next code, then try again.",
+  "two_factor.already_on": "Two-factor authentication is already on.",
+  "two_factor.not_started": "Start turning on two-factor authentication again.",
+  "two_factor.server_secret": "Two-factor authentication is not available: JWT_SECRET is not set on the server.",
+  "two_factor.sign_in_again": "Two-factor authentication is on: please sign in again.",
+  "company.mail.two_factor_off_subject": "Two-factor authentication turned off",
+  "company.mail.two_factor_off_text": "Two-factor authentication has just been turned off for your DowsonBost account. If you did not ask for this, change your password and tell the administrator."
 }

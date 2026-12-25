@@ -630,5 +630,17 @@
   "cv.section.certifications": "CERTIFICACIONES",
   "cv.section.projects": "PROYECTOS",
   "cv.section.publications": "PUBLICACIONES",
-  "cv.section.interests": "INTERESES"
+  "cv.section.interests": "INTERESES",
+  "auth.google.company": "Esta dirección es de una cuenta de empresa. Inicia sesión con su contraseña.",
+  "auth.google.expired": "El inicio de sesión con Google ha caducado. Vuelve a empezar.",
+  "auth.google.failed": "El inicio de sesión con Google no ha funcionado. Inténtalo de nuevo o usa tu correo y tu contraseña.",
+  "auth.google.no_password": "Esta cuenta no tiene contraseña: usa «Continuar con Google» o crea una con «¿Has olvidado tu contraseña?».",
+  "two_factor.code_needed": "Introduce el código de 6 cifras que muestra tu aplicación.",
+  "two_factor.wrong_code": "Código incorrecto o ya utilizado. Espera al siguiente código e inténtalo de nuevo.",
+  "two_factor.already_on": "La autenticación en dos pasos ya está activada.",
+  "two_factor.not_started": "Vuelve a empezar la activación de la autenticación en dos pasos.",
+  "two_factor.server_secret": "La autenticación en dos pasos no está disponible: JWT_SECRET no está definido en el servidor.",
+  "two_factor.sign_in_again": "La autenticación en dos pasos está activada: vuelve a iniciar sesión.",
+  "company.mail.two_factor_off_subject": "Autenticación en dos pasos desactivada",
+  "company.mail.two_factor_off_text": "Se acaba de desactivar la autenticación en dos pasos de tu cuenta DowsonBost. Si no lo has pedido, cambia tu contraseña y avisa al administrador."
 }

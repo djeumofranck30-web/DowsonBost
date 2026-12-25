@@ -17,6 +17,7 @@ from constants import (
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
 )
+from services.google_sign_in import google_configured
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
 from job_providers import (
     JOB_PROVIDER_ALL,
@@ -95,6 +96,11 @@ def _backup_keep_days() -> int:
         return 14
 
 
+@router.get("/meta/sign-in")
+def sign_in_options() -> dict[str, bool]:
+    return {"google": google_configured()}
+
+
 @router.get("/meta/privacy")
 def privacy_facts() -> dict[str, Any]:
     """What the privacy page must say about this server: who runs it, services used, durations."""
@@ -105,6 +111,7 @@ def privacy_facts() -> dict[str, Any]:
         "ai_services": [
             name for name, provider in ai_services.items() if collect_raw_provider_api_keys(provider)
         ],
+        "google_sign_in": google_configured(),
         "analysis_retention_months": ANALYSIS_RETENTION_MONTHS,
         "company_retention_months": COMPANY_RETENTION_MONTHS,
         "ai_cache_days": AI_CACHE_DAYS,

@@ -4,7 +4,8 @@ Plateforme de recherche d'emploi et matching CV par intelligence artificielle.
 
 ## Fonctionnalités
 
-- Connexion / inscription avec profil de recherche
+- Connexion / inscription avec profil de recherche, ou avec Google pour les candidats
+- Double authentification pour les entreprises et l'administrateur
 - Analyse de CV (PDF) et matching ATS avec les offres
 - Tableau de bord candidatures et historique
 - Recherche automatique planifiée (cron)
@@ -40,7 +41,9 @@ Documentation : http://localhost:8000/docs
 
 Routes utiles pour l'UI :
 
-- `POST /auth/login` — jeton JWT + profil
+- `POST /auth/login` — jeton JWT + profil (428 : il faut aussi le code du téléphone, champ `otp`)
+- `POST /auth/google/start`, puis `/auth/google/return` — connexion avec Google
+- `/me/two-factor` et `/api/admin/two-factor` — double authentification
 - `GET /me/workspace` — profil, analyses, compteur candidatures (1 aller-retour)
 - `GET /analyses/{id}/dashboard` — cartes d'offres
 - `POST /results/{id}/analysis` — rapport détaillé d'une offre (écrit par l'IA à la première ouverture)

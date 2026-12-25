@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
+import { AuthCode, needsAuthCode } from "../components/AuthCode";
 import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
+import { GoogleButton } from "../components/GoogleButton";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { t } from "../i18n";
 
@@ -14,6 +16,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [codeNotice, setCodeNotice] = useState("");
+  const [codeAsked, setCodeAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const notice = (location.state as { notice?: string } | null)?.notice;
 
@@ -28,6 +31,7 @@ export function LoginPage() {
       navigate("/", { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
+      else if (needsAuthCode(err)) setCodeAsked(true);
       else setError(err instanceof Error ? err.message : t("Connexion impossible."));
     } finally {
       setBusy(false);
@@ -42,9 +46,18 @@ export function LoginPage() {
     );
   }
 
+  if (codeAsked) {
+    return (
+      <AuthLayout title={t("Double authentification")}>
+        <AuthCode email={email.trim()} password={password} onBack={() => setCodeAsked(false)} />
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout title={t("Connexion")} subtitle={t("Votre recherche d'emploi, analysée par l'IA.")}>
       <Alert kind="success">{notice}</Alert>
+      <GoogleButton />
       <form onSubmit={onSubmit} className="stack">
         <Field label="E-mail">
           <TextInput type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

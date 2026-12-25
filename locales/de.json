@@ -630,5 +630,17 @@
   "cv.section.certifications": "ZERTIFIKATE",
   "cv.section.projects": "PROJEKTE",
   "cv.section.publications": "PUBLIKATIONEN",
-  "cv.section.interests": "INTERESSEN"
+  "cv.section.interests": "INTERESSEN",
+  "auth.google.company": "Diese Adresse gehört zu einem Unternehmenskonto. Melden Sie sich mit dessen Passwort an.",
+  "auth.google.expired": "Die Anmeldung mit Google ist abgelaufen. Bitte beginnen Sie erneut.",
+  "auth.google.failed": "Die Anmeldung mit Google ist fehlgeschlagen. Versuchen Sie es erneut oder nutzen Sie E-Mail und Passwort.",
+  "auth.google.no_password": "Dieses Konto hat kein Passwort: Nutzen Sie „Weiter mit Google“ oder legen Sie über „Passwort vergessen?“ eines fest.",
+  "two_factor.code_needed": "Geben Sie den 6-stelligen Code aus Ihrer App ein.",
+  "two_factor.wrong_code": "Falscher oder bereits verwendeter Code. Warten Sie auf den nächsten Code und versuchen Sie es erneut.",
+  "two_factor.already_on": "Die Zwei-Faktor-Authentifizierung ist bereits aktiviert.",
+  "two_factor.not_started": "Beginnen Sie die Aktivierung der Zwei-Faktor-Authentifizierung erneut.",
+  "two_factor.server_secret": "Die Zwei-Faktor-Authentifizierung ist nicht verfügbar: JWT_SECRET ist auf dem Server nicht gesetzt.",
+  "two_factor.sign_in_again": "Die Zwei-Faktor-Authentifizierung ist aktiviert: Bitte melden Sie sich erneut an.",
+  "company.mail.two_factor_off_subject": "Zwei-Faktor-Authentifizierung deaktiviert",
+  "company.mail.two_factor_off_text": "Die Zwei-Faktor-Authentifizierung Ihres DowsonBost-Kontos wurde soeben deaktiviert. Falls Sie das nicht veranlasst haben, ändern Sie Ihr Passwort und informieren Sie den Administrator."
 }

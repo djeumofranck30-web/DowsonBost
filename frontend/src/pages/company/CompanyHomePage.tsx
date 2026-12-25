@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { useAuth } from "../../auth/AuthContext";
 import { placeLine } from "../../components/Match";
 import { Alert, Card } from "../../components/ui";
 import { t } from "../../i18n";
@@ -49,12 +50,19 @@ export function StatusNotice({ status }: { status: string | undefined }) {
 
 export function CompanyHomePage() {
   const { data, isLoading, error } = useCompanyHome();
+  const { user } = useAuth();
   if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
   if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   return (
     <div className="page">
       <h1>{data.company.name}</h1>
       <StatusNotice status={data.company.status} />
+      {data.company.status === "approved" && user?.two_factor === false ? (
+        <Alert kind="info">
+          {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}
+          <Link to="/profil">{t("Activer la double authentification")}</Link>
+        </Alert>
+      ) : null}
       <Card
         title={t("Mes offres")}
         actions={

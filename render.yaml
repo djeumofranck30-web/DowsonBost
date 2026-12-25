@@ -30,6 +30,11 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Optional: « Continuer avec Google » (deploy/README.md).
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: PRIVACY_OPERATOR_NAME
         sync: false
       - key: PRIVACY_CONTACT_EMAIL
