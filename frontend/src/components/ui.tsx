@@ -1,4 +1,6 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { t } from "../i18n";
+import { Icon } from "./Icon";
 
 interface FieldProps {
   label: string;
@@ -56,7 +58,18 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger"; busy?: boolean }) {
   return (
     <button className={`btn btn-${variant}`} disabled={busy || props.disabled} {...props}>
-      {busy ? "…" : children}
+      {busy ? (
+        <>
+          <span className="sr-only">{children}</span>
+          <span className="dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
@@ -104,5 +117,35 @@ export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputEleme
       <input type="checkbox" {...props} />
       <span>{label}</span>
     </label>
+  );
+}
+
+/** Grey shapes shown while a page loads. */
+export function Loading({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="loading" role="status">
+      <span className="sr-only">{t("Chargement…")}</span>
+      {Array.from({ length: rows }, (_, index) => (
+        <span className="skeleton" key={index} />
+      ))}
+    </div>
+  );
+}
+
+/** File field on which a file can also be dropped. */
+export function FileDrop({ text, ...props }: InputHTMLAttributes<HTMLInputElement> & { text: string }) {
+  const [over, setOver] = useState(false);
+  return (
+    <span className={`drop ${over ? "drop-over" : ""}`}>
+      <Icon name="upload" size={28} />
+      <span>{text}</span>
+      <input
+        type="file"
+        {...props}
+        onDragEnter={() => setOver(true)}
+        onDragLeave={() => setOver(false)}
+        onDrop={() => setOver(false)}
+      />
+    </span>
   );
 }

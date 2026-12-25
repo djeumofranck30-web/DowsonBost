@@ -5,9 +5,12 @@ import { get } from "../api/client";
 import type { AnalysisSummary, ApplicationEntry, Today } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { FollowupPanel } from "../components/FollowupPanel";
+import { Hero } from "../components/Hero";
 import { JobCard } from "../components/JobCard";
+import { isActive, JobProgress } from "../components/JobProgress";
 import { useWorkspace } from "../components/Layout";
-import { Alert, Card } from "../components/ui";
+import { Stats } from "../components/Stats";
+import { Alert, Card, Loading } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { t } from "../i18n";
 
@@ -39,7 +42,7 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
 function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
   const [all, setAll] = useState(false);
   return (
-    <Card title={t("Mes analyses")} actions={<Link to="/analyse">{t("Nouvelle analyse")}</Link>}>
+    <Card title={t("Mes analyses")}>
       <table className="table">
         <thead>
           <tr>
@@ -75,28 +78,52 @@ export function DashboardPage() {
   const { data, isLoading, error } = useWorkspace();
   const today = useQuery({ queryKey: ["today"], queryFn: () => get<Today>("/me/today") });
 
-  if (isLoading || today.isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (isLoading || today.isLoading) return <Loading />;
   if (error || !data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
 
   const job = data.latest_job;
+  const counts = data.control_center;
   const offers = today.data?.offers ?? [];
   const followups = today.data?.followups ?? [];
 
   return (
     <div className="page">
-      <h1>{t("Bonjour {name}", { name: user?.full_name?.split(" ")[0] ?? "" })}</h1>
+      <Hero
+        title={t("Bonjour {name}", { name: user?.full_name?.split(" ")[0] ?? "" })}
+        text={
+          offers.length > 0
+            ? t("Vos meilleures offres sont prêtes.")
+            : followups.length > 0
+              ? t("Une relance peut faire avancer vos candidatures.")
+              : ""
+        }
+        progress={job && isActive(job) ? job.progress_percent : undefined}
+      >
+        {data.analyses.length > 0 ? (
+          <Link className="btn btn-primary" to="/analyse">
+            {t("Nouvelle analyse")}
+          </Link>
+        ) : null}
+      </Hero>
 
-      {job?.status === "queued" || job?.status === "running" ? (
-        <Alert kind="info">
-          {t("Une analyse est en cours.")} <Link to="/analyse">{t("Suivre l'analyse")}</Link>
-        </Alert>
-      ) : null}
+      {job && isActive(job) ? <JobProgress job={job} /> : null}
       {job?.status === "failed" ? (
         <Alert>
           {t("La dernière analyse n'a pas abouti.")} <Link to="/analyse">{t("Voir pourquoi")}</Link>
         </Alert>
       ) : null}
       <Alert>{today.error instanceof Error ? today.error.message : ""}</Alert>
+
+      {counts?.found ? (
+        <Stats
+          items={[
+            { icon: "briefcase", value: counts.found, label: t("offres trouvées") },
+            { icon: "send", value: counts.applied ?? 0, label: t("candidatures envoyées") },
+            { icon: "clock", value: counts.waiting ?? 0, label: t("en attente de réponse") },
+            { icon: "chat", value: counts.response_rate ?? 0, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
+          ]}
+        />
+      ) : null}
 
       {followups.length > 0 ? (
         <Card
@@ -133,7 +160,9 @@ export function DashboardPage() {
                 })
               : t("Importez votre CV : nous cherchons les offres qui vous correspondent.")}
           </p>
-          <Link to="/analyse">{t("Analyser mon CV")}</Link>
+          <Link className="btn btn-primary" to="/analyse">
+            {t("Analyser mon CV")}
+          </Link>
         </Card>
       )}
     </div>

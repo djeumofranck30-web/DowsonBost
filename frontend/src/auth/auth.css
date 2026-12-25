@@ -1,7 +1,7 @@
 /* Sign-in with Google and two-factor authentication. */
 .google-button {
   display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%;
-  min-height: 44px; padding: .6rem 1rem; border: 1px solid #747775; border-radius: 8px;
+  min-height: 44px; padding: .6rem 1rem; border: 1px solid #747775; border-radius: 10px;
   background: #fff; color: #1f1f1f; font: inherit; font-weight: 500; cursor: pointer;
 }
 .google-button:hover:not(:disabled) { background: #f7f8f8; }

@@ -3,37 +3,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError, get, post } from "../api/client";
 import type { ActiveCv, AnalysisJob, AnalysisOptions } from "../api/types";
-import { Alert, Button, Card, Field, Select } from "../components/ui";
+import { isActive, JobProgress } from "../components/JobProgress";
+import { Alert, Button, Card, Field, FileDrop, Select } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
 import { keepPendingCv, pendingCvFor } from "../lib/pendingCv";
 import { t } from "../i18n";
-
-const ACTIVE = new Set(["queued", "running"]);
 
 function useLatestJob() {
   return useQuery({
     queryKey: ["analysis-job", "latest"],
     queryFn: () => get<{ job: AnalysisJob | null }>("/analysis-jobs/latest").then((r) => r.job),
     // Poll while the worker is on it.
-    refetchInterval: (query) => (query.state.data && ACTIVE.has(query.state.data.status) ? 2000 : false),
+    refetchInterval: (query) => (isActive(query.state.data) ? 2000 : false),
   });
-}
-
-function JobProgress({ job }: { job: AnalysisJob }) {
-  const percent = Math.max(3, Math.min(100, Math.round(job.progress_percent || 0)));
-  return (
-    <Card title={t("Analyse en cours")}>
-      <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-        <div className="progress-bar" style={{ width: `${percent}%` }} />
-      </div>
-      <p className="muted">
-        {t(job.progress_label) || (job.status === "queued" ? t("En file d'attente…") : t("Analyse en cours…"))} ({percent} %)
-      </p>
-      {job.analysis_id ? <Link to={`/analyse/${job.analysis_id}`}>{t("Voir les premières offres")}</Link> : null}
-      <p className="muted small">{t("Vous pouvez quitter cette page : l'analyse continue sur le serveur.")}</p>
-    </Card>
-  );
 }
 
 export function AnalysisPage() {
@@ -92,6 +75,7 @@ export function AnalysisPage() {
       keepPendingCv("", null);
       if (res.job_id) setLaunchedId(res.job_id);
       queryClient.invalidateQueries({ queryKey: ["analysis-job", "latest"] });
+      queryClient.invalidateQueries({ queryKey: ["workspace"] }); // the menu then follows the analysis too
     },
   });
 
@@ -105,7 +89,7 @@ export function AnalysisPage() {
     launch.mutate();
   }
 
-  const running = job && ACTIVE.has(job.status);
+  const running = isActive(job);
   const launchError =
     launch.error instanceof ApiError && launch.error.message === "missing_cv"
       ? t("CV manquant : importez votre CV.")
@@ -124,7 +108,7 @@ export function AnalysisPage() {
         {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
 
-      {running ? <JobProgress job={job} /> : null}
+      {job && running ? <JobProgress job={job} scene /> : null}
 
       {job && !running && job.status === "failed" ? (
         <Alert>
@@ -170,9 +154,8 @@ export function AnalysisPage() {
                     </button>
                   </span>
                 ) : (
-                  <input
-                    className="input"
-                    type="file"
+                  <FileDrop
+                    text={t("Déposez votre CV ici ou cliquez pour le choisir")}
                     accept=".pdf,.docx"
                     onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                   />

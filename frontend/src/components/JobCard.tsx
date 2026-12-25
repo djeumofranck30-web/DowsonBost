@@ -1,24 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
+import { useSwipe } from "../lib/swipe";
 import { ApplyPanel } from "./ApplyPanel";
+import { Collapse } from "./Collapse";
 import { InterviewPanel } from "./InterviewPanel";
-import { StatusSelect } from "./StatusSelect";
-import { Alert, Button } from "./ui";
+import { ScoreBadge } from "./Score";
+import { StatusSelect, useStatusChange } from "./StatusSelect";
+import { Alert, Button, Loading } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 import { t } from "../i18n";
-
-function ScoreBadge({ score, pending }: { score: number; pending?: boolean }) {
-  if (pending) {
-    return (
-      <span className="score score-pending" role="img" aria-label={t("Pas encore notée")} title={t("Pas encore notée")}>
-        …
-      </span>
-    );
-  }
-  return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
-}
 
 function SubScores({ result }: { result: DashboardResult }) {
   const m = result.match;
@@ -58,7 +50,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-  if (isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (isLoading) return <Loading rows={1} />;
   if (error || !data) return <Alert>{t("Impossible de charger le détail.")}</Alert>;
   const m = (pending && report.data?.match) || data.match;
   const sections: Array<[string, string[]]> = [
@@ -132,11 +124,20 @@ export function JobCard({ result }: { result: DashboardResult }) {
     },
   });
   const canDismiss = ["new", "saved"].includes(result.application_status);
+  const save = useStatusChange([["analysis-results", result.analysis_id]]);
+  const card = useRef<HTMLElement>(null);
+  const swipe = useSwipe({
+    onLeft: canDismiss ? () => dismiss.mutate(true, { onError: () => swipe.reset(card.current) }) : undefined,
+    onRight:
+      result.application_status === "new"
+        ? () => save.mutate({ resultId: result.result_id, status: "new", notes: result.notes, next: "saved" })
+        : undefined,
+  });
   const job = result.job;
   const link = job.apply_url || job.url;
   if (dismissed) {
     return (
-      <article className="job job-dismissed">
+      <article className="job job-dismissed" data-key={result.result_id}>
         <span className="muted">{t("« {title} » ne vous sera plus proposée.", { title: job.title || t("Offre") })}</span>
         <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
           {t("Annuler")}
@@ -145,44 +146,59 @@ export function JobCard({ result }: { result: DashboardResult }) {
     );
   }
   return (
-    <article className="job">
-      <div className="job-head">
-        <ScoreBadge score={result.score} pending={result.match.score_pending} />
-        <div className="job-main">
-          <h3>{job.title || t("Offre sans titre")}</h3>
-          <p className="muted">
-            {[job.company, job.location, job.contract_type || job.inferred_contract, job.source]
-              .filter(Boolean)
-              .join(" · ")}
-            {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
-          </p>
+    <div className="swipe" data-key={result.result_id}>
+      <span className="swipe-hint swipe-save" aria-hidden="true">
+        {t("Enregistrer")}
+      </span>
+      <span className="swipe-hint swipe-away" aria-hidden="true">
+        {t("Pas intéressé")}
+      </span>
+      <article className="job" ref={card} {...swipe.handlers}>
+        <div className="job-head">
+          <ScoreBadge score={result.score} pending={result.match.score_pending} />
+          <div className="job-main">
+            <h3>{job.title || t("Offre sans titre")}</h3>
+            <p className="muted">
+              {[job.company, job.location].filter(Boolean).join(" · ")}
+              {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
+            </p>
+            <div className="chips">
+              {[job.contract_type || job.inferred_contract, job.source].filter(Boolean).map((text) => (
+                <span className="tag tag-flat" key={text}>
+                  {text}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="row links">
-        <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          {open ? t("Masquer l'analyse") : t("Voir l'analyse")}
-        </button>
-        {link ? (
-          <a href={link} target="_blank" rel="noopener noreferrer">
-            {t("Voir l'offre")}
-          </a>
-        ) : null}
-        {canDismiss ? (
-          <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
-            {t("Pas intéressé")}
+        <div className="row links">
+          <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            {open ? t("Masquer l'analyse") : t("Voir l'analyse")}
           </button>
-        ) : null}
-        <div className="job-status">
-          <StatusSelect
-            resultId={result.result_id}
-            status={result.application_status}
-            notes={result.notes}
-            invalidate={[["analysis-results", result.analysis_id]]}
-          />
+          {link ? (
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              {t("Voir l'offre")}
+            </a>
+          ) : null}
+          {canDismiss ? (
+            <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
+              {t("Pas intéressé")}
+            </button>
+          ) : null}
+          <div className="job-status">
+            <StatusSelect
+              resultId={result.result_id}
+              status={result.application_status}
+              notes={result.notes}
+              invalidate={[["analysis-results", result.analysis_id]]}
+            />
+          </div>
         </div>
-      </div>
-      <Alert>{dismiss.error instanceof Error ? dismiss.error.message : ""}</Alert>
-      {open ? <ResultDetail resultId={result.result_id} /> : null}
-    </article>
+        <Alert>{[dismiss.error, save.error].map((error) => (error instanceof Error ? error.message : "")).join("")}</Alert>
+        <Collapse open={open}>
+          <ResultDetail resultId={result.result_id} />
+        </Collapse>
+      </article>
+    </div>
   );
 }

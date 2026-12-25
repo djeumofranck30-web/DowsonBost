@@ -1,84 +1,147 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
 import { useCompanyHome } from "../api/company";
-import type { Workspace } from "../api/types";
+import type { AnalysisJob, Workspace } from "../api/types";
+import { Icon, type IconName } from "./Icon";
+import { isActive } from "./JobProgress";
+import { Logo } from "./Logo";
+import { Notices } from "./Notices";
 import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
 
-const NAV = [
-  { to: "/", label: msg("Accueil"), end: true },
-  { to: "/analyse", label: msg("Analyse de CV") },
-  { to: "/offres", label: msg("Offres des entreprises") },
-  { to: "/candidatures", label: msg("Candidatures") },
-  { to: "/alertes", label: msg("Alertes") },
-  { to: "/messages", label: msg("Messages") },
-  { to: "/support", label: msg("Support") },
-  { to: "/profil", label: msg("Profil") },
+interface NavItem {
+  icon: IconName;
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+const NAV: NavItem[] = [
+  { icon: "home", to: "/", label: msg("Accueil"), end: true },
+  { icon: "scan", to: "/analyse", label: msg("Analyse de CV") },
+  { icon: "briefcase", to: "/offres", label: msg("Offres des entreprises") },
+  { icon: "send", to: "/candidatures", label: msg("Candidatures") },
+  { icon: "bell", to: "/alertes", label: msg("Alertes") },
+  { icon: "chat", to: "/messages", label: msg("Messages") },
+  { icon: "help", to: "/support", label: msg("Support") },
+  { icon: "user", to: "/profil", label: msg("Profil") },
 ];
 
-const COMPANY_NAV = [
-  { to: "/", label: msg("Mes offres"), end: true },
-  { to: "/candidats", label: msg("Rechercher des candidats") },
-  { to: "/messages", label: msg("Messages") },
-  { to: "/support", label: msg("Administrateur") },
-  { to: "/profil", label: msg("Mon entreprise") },
+const COMPANY_NAV: NavItem[] = [
+  { icon: "briefcase", to: "/", label: msg("Mes offres"), end: true },
+  { icon: "search", to: "/candidats", label: msg("Rechercher des candidats") },
+  { icon: "chat", to: "/messages", label: msg("Messages") },
+  { icon: "help", to: "/support", label: msg("Administrateur") },
+  { icon: "building", to: "/profil", label: msg("Mon entreprise") },
 ];
 
+/** While an analysis runs the figures move quickly; otherwise once a minute is enough. */
 export function useWorkspace() {
-  return useQuery({ queryKey: ["workspace"], queryFn: () => get<Workspace>("/me/workspace") });
+  return useQuery({
+    queryKey: ["workspace"],
+    queryFn: () => get<Workspace>("/me/workspace"),
+    refetchInterval: (query) => (isActive(query.state.data?.latest_job) ? 4000 : 60_000),
+  });
 }
 
 export function Layout() {
   const { data } = useWorkspace();
-  return <Shell nav={NAV} unread={{ "/support": data?.support_unread ?? 0, "/messages": data?.company_unread ?? 0 }} />;
+  const queryClient = useQueryClient();
+  const analyses = data?.analyses.length;
+  const status = data?.latest_job?.status;
+  // A finished analysis brings new offers to the home page.
+  useEffect(() => {
+    if (status === "completed") queryClient.invalidateQueries({ queryKey: ["today"] });
+  }, [status, analyses, queryClient]);
+  const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.company_unread ?? 0 }, [data]);
+  return <Shell nav={NAV} unread={unread} job={data?.latest_job} />;
 }
 
 export function CompanyLayout() {
   const { data } = useCompanyHome();
-  return <Shell nav={COMPANY_NAV} unread={{ "/support": data?.support_unread ?? 0, "/messages": data?.unread ?? 0 }} />;
+  const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.unread ?? 0 }, [data]);
+  return <Shell nav={COMPANY_NAV} unread={unread} />;
 }
 
-function Shell({ nav, unread }: { nav: typeof NAV; unread: Record<string, number> }) {
+/** Yellow mark that slides behind the current page of the menu. */
+function useMarker(pathname: string) {
+  const nav = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState({ top: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = nav.current;
+    if (!element) return;
+    const measure = () => {
+      const current = element.querySelector<HTMLElement>('[aria-current="page"]');
+      const next = { top: current?.offsetTop ?? 0, height: current?.offsetHeight ?? 0 };
+      setPlace((last) => (last.top === next.top && last.height === next.height ? last : next));
+    };
+    measure();
+    if (typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(measure); // menu opened on a phone, other language…
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [pathname]);
+  return { nav, place };
+}
+
+function Shell({ nav, unread, job }: { nav: NavItem[]; unread?: Record<string, number>; job?: AnalysisJob | null }) {
   const { user, logout } = useAuth();
-  const total = Object.values(unread).reduce((sum, count) => sum + count, 0);
+  const { pathname } = useLocation();
+  const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
   const photo = useProfilePhoto(user?.account_type === "company" ? undefined : user?.id); // companies have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
+  const marker = useMarker(pathname);
+  // The new page comes from below when its entry is lower in the menu, from above otherwise.
+  const place = nav.findIndex((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
+  const [travel, setTravel] = useState({ place, down: true });
+  if (travel.place !== place) setTravel({ place, down: place > travel.place });
 
   return (
     <div className="shell">
       <aside className={`sidebar ${menuOpen ? "menu-open" : ""}`}>
-        <div className="brand">DowsonBost</div>
+        <Logo />
         <button
           type="button"
           className="nav-link menu-toggle"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
+          <Icon name={menuOpen ? "close" : "menu"} />
           {menuOpen ? t("Fermer") : t("Menu")}
           {!menuOpen && total > 0 ? <span className="badge">{total}</span> : null}
         </button>
-        <div className="sidebar-user">
-          <Avatar url={photo} name={user?.full_name ?? ""} size={32} />
-          <span>{user?.full_name}</span>
-        </div>
-        <nav>
+        <nav ref={marker.nav}>
+          <span className="nav-marker" style={{ transform: `translateY(${marker.place.top}px)`, height: marker.place.height }} />
           {nav.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="nav-link" onClick={() => setMenuOpen(false)}>
-              {t(item.label)}
-              {unread[item.to] > 0 ? <span className="badge">{unread[item.to]}</span> : null}
+              <Icon name={item.icon} />
+              <span className="nav-label">{t(item.label)}</span>
+              {unread && unread[item.to] > 0 ? (
+                <span className="badge" key={unread[item.to]}>
+                  {unread[item.to]}
+                </span>
+              ) : null}
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-user">
+          <Avatar url={photo} name={user?.full_name ?? ""} size={36} />
+          <span>{user?.full_name}</span>
+        </div>
         <button type="button" className="nav-link nav-logout" onClick={logout}>
+          <Icon name="exit" />
           {t("Se déconnecter")}
         </button>
       </aside>
       <main className="content">
-        <Outlet />
+        <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
+          <Outlet />
+        </div>
       </main>
+      <Notices unread={unread} job={job} />
     </div>
   );
 }

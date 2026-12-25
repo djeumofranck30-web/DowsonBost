@@ -1,17 +1,26 @@
 import type { ReactNode } from "react";
+import { t } from "../i18n";
 import { LanguageSelect } from "./LanguageSelect";
+import { Logo } from "./Logo";
+import { Scene } from "./Scene";
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-head">
-          <div className="brand brand-lg">DowsonBost</div>
-          <LanguageSelect />
+      <aside className="auth-side">
+        <p>{t("DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.")}</p>
+        <Scene />
+      </aside>
+      <div className="auth-main">
+        <div className="auth-card">
+          <div className="auth-head">
+            <Logo />
+            <LanguageSelect />
+          </div>
+          <h1>{title}</h1>
+          {subtitle ? <p className="muted">{subtitle}</p> : null}
+          {children}
         </div>
-        <h1>{title}</h1>
-        {subtitle ? <p className="muted">{subtitle}</p> : null}
-        {children}
       </div>
     </div>
   );
