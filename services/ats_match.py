@@ -200,6 +200,24 @@ def _is_related(title: int | None, candidate: dict[str, Any], skills: dict[str, 
     return found >= 2 and found >= missing
 
 
+def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | None = None) -> list[str]:
+    """Always-blocking criteria that the profile alone tells, without reading the CV."""
+    failed = []
+    if (location_score(offer, user) if location is None else location) < 50:
+        failed.append("location")
+    contract = str(offer.get("contract_type") or "")
+    if contract and contract != normalize_contract_type(str(user.get("contract_type") or "")):
+        failed.append("contract")
+    wish = normalize_work_mode(user.get("work_mode"))
+    mode = str(offer.get("work_mode") or "")
+    if mode and wish != "tous" and mode != wish:
+        failed.append("work_mode")
+    salary_max = int(offer.get("salary_max") or offer.get("salary_min") or 0)
+    if salary_max and salary_max < int(user.get("salary_min") or 0):
+        failed.append("salary")
+    return failed
+
+
 def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
     """Score, met and missing criteria. ``eligible`` tells whether the two should meet."""
     user = candidate["user"]
@@ -230,18 +248,7 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
         unknown.append("languages")
 
     location = location_score(offer, user)
-    if location < 50:
-        failed.append("location")
-    contract = str(offer.get("contract_type") or "")
-    if contract and contract != normalize_contract_type(str(user.get("contract_type") or "")):
-        failed.append("contract")
-    wish = normalize_work_mode(user.get("work_mode"))
-    mode = str(offer.get("work_mode") or "")
-    if mode and wish != "tous" and mode != wish:
-        failed.append("work_mode")
-    salary_max = int(offer.get("salary_max") or offer.get("salary_min") or 0)
-    if salary_max and salary_max < int(user.get("salary_min") or 0):
-        failed.append("salary")
+    failed.extend(refused_wishes(offer, user, location))
 
     parts = {
         "skills": skills,

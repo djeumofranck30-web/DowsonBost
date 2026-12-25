@@ -90,10 +90,10 @@ _PERSISTENCE_SCHEMA_KEY = (
     "support_conversations_v1",
     "user_profile_photos_v1",
     "analysis_jobs_v1",
-    "notification_settings_v2",
+    "notification_settings_v3",
     "admin_events_v2",
     "ai_cache_v1",
-    "companies_v2",
+    "companies_v3",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -321,6 +321,7 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
         ("watch_min_score", "INTEGER NOT NULL DEFAULT 75"),
         ("watch_interval_hours", "INTEGER NOT NULL DEFAULT 24"),
         ("next_watch_at", "TEXT"),
+        ("company_offers_enabled", "INTEGER NOT NULL DEFAULT 0"),
     )
     for column, typedef in extras:
         if column in cols:
@@ -775,10 +776,12 @@ def init_persistence_tables() -> None:
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
         from services.companies import ensure_company_tables
+        from services.cv_files import ensure_cv_file_table
 
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
         ensure_company_tables(conn)
+        ensure_cv_file_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 
@@ -2277,6 +2280,7 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
         "watch_min_score": 75,
         "watch_interval_hours": 24,
         "next_watch_at": None,
+        "company_offers_enabled": False,
     }
     with connect() as conn:
         row = conn.execute(
@@ -2290,6 +2294,7 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
     data["auto_search_enabled"] = bool(data.get("auto_search_enabled"))
     data["followup_emails_enabled"] = bool(data.get("followup_emails_enabled"))
     data["watch_enabled"] = bool(data.get("watch_enabled"))
+    data["company_offers_enabled"] = bool(data.get("company_offers_enabled"))
     try:
         data["auto_search_daily_limit"] = max(
             1, min(50, int(data.get("auto_search_daily_limit") or 10))
@@ -2349,6 +2354,7 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
             max(0, min(100, int(settings.get("watch_min_score", 75)))),
             watch_interval,
             next_watch,
+            1 if settings.get("company_offers_enabled") else 0,
             user_id,
         )
         if existing:
@@ -2370,7 +2376,8 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         watch_enabled = ?,
                         watch_min_score = ?,
                         watch_interval_hours = ?,
-                        next_watch_at = ?
+                        next_watch_at = ?,
+                        company_offers_enabled = ?
                     WHERE user_id = ?
                     """
                 ),
@@ -2386,8 +2393,8 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         auto_search_provider, auto_search_depth,
                         auto_search_daily_limit, followup_emails_enabled,
                         next_auto_search_at, watch_enabled, watch_min_score,
-                        watch_interval_hours, next_watch_at, user_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        watch_interval_hours, next_watch_at, company_offers_enabled, user_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 values,

@@ -994,5 +994,12 @@
   "company.mail.rejected_subject": "Answer to your application: {title}",
   "company.mail.rejected_text": "{sender} did not select your application for \"{title}\". Other offers are waiting for you on DowsonBost.",
   "company.mail.to_approve_subject": "Company to approve: {company}",
-  "company.mail.to_approve_text": "{company} is waiting for your approval in the Companies tab."
+  "company.mail.to_approve_text": "{company} is waiting for your approval in the Companies tab.",
+  "cv_file.error.too_large": "This file is too large: 10 MB at most.",
+  "cv_file.error.format": "Choose a CV in PDF or Word (.docx) format.",
+  "cv_file.error.missing": "This file is no longer available.",
+  "email.company_offers_subject": "[DowsonBost] {count} new offer(s) for your profile",
+  "email.company_offers_intro": "{count} offer(s) posted by companies on DowsonBost match your profile:",
+  "email.company_offers_link": "See all company offers",
+  "email.company_offers_stop": "Stop receiving these e-mails"
 }

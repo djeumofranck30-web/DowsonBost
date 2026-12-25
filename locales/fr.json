@@ -994,5 +994,12 @@
   "company.mail.rejected_subject": "Réponse à votre candidature : {title}",
   "company.mail.rejected_text": "{sender} n'a pas retenu votre candidature pour « {title} ». D'autres offres vous attendent sur DowsonBost.",
   "company.mail.to_approve_subject": "Entreprise à valider : {company}",
-  "company.mail.to_approve_text": "{company} attend votre validation dans l'onglet Entreprises."
+  "company.mail.to_approve_text": "{company} attend votre validation dans l'onglet Entreprises.",
+  "cv_file.error.too_large": "Ce fichier est trop lourd : 10 Mo au maximum.",
+  "cv_file.error.format": "Choisissez un CV au format PDF ou Word (.docx).",
+  "cv_file.error.missing": "Ce fichier n'est plus disponible.",
+  "email.company_offers_subject": "[DowsonBost] {count} nouvelle(s) offre(s) pour votre profil",
+  "email.company_offers_intro": "{count} offre(s) déposée(s) par des entreprises sur DowsonBost correspondent à votre profil :",
+  "email.company_offers_link": "Voir toutes les offres des entreprises",
+  "email.company_offers_stop": "Ne plus recevoir ces e-mails"
 }

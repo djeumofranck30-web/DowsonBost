@@ -56,13 +56,17 @@ def _tokens(term: str) -> tuple[str, ...]:
     return tuple(re.findall(r"(?:^\.)?[\w+#]+", normalize_text(term)))
 
 
+def _singular(word: str) -> str:
+    plural = len(word) > 3 and word.isalpha() and word[-1] in "sx" and not word.endswith("ss")
+    return word[:-1] if plural else word
+
+
 def _pattern(tokens: tuple[str, ...]) -> str:
     """"gestion de projet" also finds "gestion de projets", and "node js" finds "node.js"."""
     words = []
     for word in tokens:
         if len(word) > 3 and word.isalpha():
-            singular = word[:-1] if word[-1] in "sx" and not word.endswith("ss") else word
-            words.append(re.escape(singular) + "[sx]?")
+            words.append(re.escape(_singular(word)) + "[sx]?")
         else:
             words.append(re.escape(word))
     return r"[\s\-./'’]*".join(words)
@@ -96,16 +100,22 @@ _GROUPS.update({(word,): [(w,) for w in words] for words in LANGUAGES.values() f
 
 
 @lru_cache(maxsize=4096)
-def _search(term: str) -> re.Pattern[str] | None:
+def _search(term: str) -> tuple[tuple[str, ...], re.Pattern[str]] | None:
+    """First word of each name, and the full pattern."""
     options = [_tokens(part) for part in re.split(r"\s+ou\s+|\|", term)]
     names = {name: None for option in options if option for name in [option, *_GROUPS.get(option, [])]}
     if not names:
         return None
     # Whole words: "java" is not in "javascript", "c" is not in "c++".
-    return re.compile(rf"(?<![a-z0-9])(?:{'|'.join(map(_pattern, names))})(?![a-z0-9+#])")
+    pattern = re.compile(rf"(?<![a-z0-9])(?:{'|'.join(map(_pattern, names))})(?![a-z0-9+#])")
+    return tuple({_singular(name[0]) for name in names}), pattern
 
 
 def mentions(text: str, term: str) -> bool:
     """Whether normalized text holds the skill, under any of its names. "A ou B" accepts either."""
     search = _search(term)
-    return bool(search and search.search(text))
+    if not search:
+        return False
+    starts, pattern = search
+    # Most names are absent: looking for a plain word is far quicker than the pattern.
+    return any(start in text for start in starts) and bool(pattern.search(text))

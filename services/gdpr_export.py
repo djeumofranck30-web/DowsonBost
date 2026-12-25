@@ -15,6 +15,7 @@ from persistence import (
 from services.companies import get_company
 from services.company_chat import COMPANY, list_conversations, read_messages
 from services.company_offers import applications_of_candidate, list_offers
+from services.cv_files import current_cv_file
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
@@ -93,6 +94,8 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "cv": {
             "uploaded_at": cv_doc.get("uploaded_at"),
             "extracted_text": cv_doc.get("extracted_text") or "",
+            # The file itself is downloaded from the profile page.
+            "file": current_cv_file(user_id),
         },
         "notification_settings": {
             "email_alerts_enabled": bool(settings.get("email_alerts_enabled")),
@@ -102,6 +105,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "watch_enabled": bool(settings.get("watch_enabled")),
             "watch_min_score": settings.get("watch_min_score"),
             "watch_interval_hours": settings.get("watch_interval_hours"),
+            "company_offers_enabled": bool(settings.get("company_offers_enabled")),
         },
         "job_accounts": [
             {
