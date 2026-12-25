@@ -11,7 +11,7 @@ from typing import Any
 
 from currencies import COUNTRY_CURRENCY, EURO_RATES, take_foreign_salaries
 from france_geo import (
-    find_region_for_department_code,
+    get_departments,
     profile_all_cities,
     resolve_multi_geo_from_profile,
     resolve_selected_cities,
@@ -26,7 +26,8 @@ from freelance_platforms import (
     profile_search_mode,
     tag_freelance_mission,
 )
-from job_providers import WTTJ_CONTRACT_MAP, city_names, country_code, plain_words, stated_country_code
+from job_providers import WTTJ_CONTRACT_MAP, country_code, plain_words, stated_country_code
+from offer_places import french_departments, in_country_zone, in_french_zone, names_a_place
 from i18n import experience_label, job_age_label, published_label, sector_label, t
 
 CONTRACT_TYPES = (
@@ -71,6 +72,15 @@ _ONSITE_TOKENS = (
     "bureau uniquement",
 )
 
+_NO_REMOTE = re.compile(
+    r"\b(?:pas de|pas en|aucun|sans|non eligible au|no|not|non) (?:full )?(?:teletravail|remote)(?: work)?\b"
+    r"(?! (?:complet|total|integral|a 100))|\bteletravail ?:? ?(?:non|impossible|aucun)\b"
+)
+_DAYS_REMOTE = re.compile(
+    r"\bjours?(?: par semaine)? (?:de |en )?(?:teletravail|remote)\b"
+    r"|\bteletravail ?:? ?\(?(?:de |jusqu'a )?\d(?: ?(?:a|-|/) ?\d)? ?(?:jours?|j)\b"
+)
+
 _SALARY_K_RE = re.compile(r"(\d{2,3})\s*[kK](?:\s*(?:€|eur|euros?))?")
 _SALARY_EURO_RE = re.compile(
     r"(\d{2,3}(?:[\s\u00a0.]?\d{3})+)\s*(?:€|eur(?:os)?)",
@@ -82,7 +92,6 @@ _SALARY_RANGE_RE = re.compile(
 )
 
 from world_geo import (
-    COUNTRY_OPTIONS,
     country_location_match_tokens,
     get_country_geo,
     merge_profile_geo,
@@ -283,75 +292,6 @@ SECTOR_ALIASES: dict[str, tuple[str, ...]] = {
     "Autre": (),
 }
 
-# Location markers that indicate a job is outside metropolitan France.
-FOREIGN_LOCATION_MARKERS: tuple[str, ...] = (
-    "cameroon",
-    "cameroun",
-    "douala",
-    "yaounde",
-    "yaoundé",
-    "united kingdom",
-    "royaume-uni",
-    " u.k.",
-    " uk,",
-    " uk ",
-    "london",
-    "germany",
-    "allemagne",
-    "berlin",
-    "spain",
-    "espagne",
-    "madrid",
-    "italy",
-    "italie",
-    "rome",
-    "belgium",
-    "belgique",
-    "bruxelles",
-    "brussels",
-    "switzerland",
-    "suisse",
-    "geneve",
-    "genève",
-    "zurich",
-    "usa",
-    "united states",
-    "états-unis",
-    "etats-unis",
-    "canada",
-    "montreal",
-    "montréal",
-    "senegal",
-    "sénégal",
-    "maroc",
-    "morocco",
-    "casablanca",
-    "tunisia",
-    "tunisie",
-    "algeria",
-    "algérie",
-    "algerie",
-)
-
-DEPARTMENT_LOCATION_ALIASES: dict[str, tuple[str, ...]] = {
-    "75": ("paris",),
-    "94": ("val-de-marne", "val de marne", "limeil", "vincennes", "creteil", "créteil"),
-    "92": ("hauts-de-seine", "hauts de seine", "nanterre", "boulogne"),
-    "93": ("seine-saint-denis", "seine saint denis", "saint-denis"),
-    "91": ("essonne", "evry", "évry"),
-    "78": ("yvelines", "versailles"),
-    "95": ("val-d'oise", "val d oise", "cergy"),
-    "77": ("seine-et-marne", "seine et marne", "melun"),
-    "69": ("rhone", "rhône", "lyon"),
-    "13": ("bouches-du-rhone", "bouches du rhone", "marseille"),
-    "31": ("haute-garonne", "toulouse"),
-    "33": ("gironde", "bordeaux"),
-    "59": ("nord", "lille"),
-    "44": ("loire-atlantique", "loire atlantique", "nantes"),
-    "67": ("bas-rhin", "strasbourg"),
-}
-
-
 def build_domicile_location(profile: dict[str, Any]) -> str:
     """Legacy home address string (optional — not used for job search)."""
     parts: list[str] = []
@@ -501,49 +441,6 @@ def profile_country(profile: dict[str, Any]) -> str:
     return profile_primary_country(profile)
 
 
-def job_matches_any_selected_country(job: dict[str, Any], profile: dict[str, Any]) -> bool:
-    geo_map = merge_profile_geo(profile)
-    for country in profile_countries(profile):
-        if job_matches_country(job, country):
-            return True
-        if country == "France":
-            continue
-        geo = geo_map.get(country, {})
-        if _job_matches_international_geo(job, country, geo) and not _location_mentions_other_country(
-            str(job.get("location", "")),
-            country,
-        ):
-            return True
-    return False
-
-
-def _job_matches_international_geo(
-    job: dict[str, Any],
-    country: str,
-    geo: dict[str, Any],
-) -> bool:
-    blob = normalize_text(
-        f"{job.get('title', '')} {job.get('location', '')} {job.get('description', '')}"
-    )
-    if geo.get("all_cities"):
-        tokens = [
-            normalize_text(item)
-            for item in (geo.get("level1") or []) + (geo.get("level2") or [])
-        ]
-        if not tokens:
-            return True
-        return any(token and token in blob for token in tokens)
-
-    tokens: list[str] = []
-    for city in geo.get("cities") or []:
-        tokens.append(normalize_text(city))
-    for item in (geo.get("level1") or []) + (geo.get("level2") or []):
-        tokens.append(normalize_text(item))
-    if not tokens:
-        return True
-    return any(token and token in blob for token in tokens)
-
-
 @lru_cache(maxsize=2048)
 def normalize_text(value: str) -> str:
     """Lowercase, accent-free text. Cached: each offer is normalized by every filter."""
@@ -645,7 +542,9 @@ def infer_job_work_mode(job: dict[str, Any]) -> str | None:
             for field in ("title", "location", "description", "work_mode", "workplace")
         )
     )
-    if any(token in blob for token in _HYBRID_TOKENS):
+    if _NO_REMOTE.search(blob):
+        return "onsite"
+    if any(token in blob for token in _HYBRID_TOKENS) or _DAYS_REMOTE.search(blob):
         return "hybrid"
     if any(token in blob for token in _REMOTE_TOKENS) or blob in {
         "remote",
@@ -714,8 +613,28 @@ _CONTRACT_IN_TEXT = {
 }
 
 
+# Contract named by the source itself: our own names, and the codes of France Travail.
+_CONTRACT_LABELS = {
+    **{normalize_text(contract): contract for contract in CONTRACT_TYPES},
+    "mis": "Intérim",
+    "tti": "Intérim",
+    "din": "Intérim",
+    "sai": "CDD",
+    "ddi": "CDD",
+    "lib": "Freelance",
+}
+
+
 def infer_job_contract(job: dict[str, Any]) -> str:
-    """Infer normalized contract type — title, then description, then API metadata."""
+    """Contract of an offer: the source, then the title, the description and vague metadata."""
+    title = normalize_text(str(job.get("title", "")))
+    stated = _CONTRACT_LABELS.get(normalize_text(str(job.get("contract_type") or "")), "")
+    if stated:
+        # Work-study offers and internships are often filed under CDD.
+        for contract in ("Alternance", "Stage"):
+            if _CONTRACT_IN_TITLE[contract].search(title):
+                return contract
+        return stated
     for field, patterns in (("title", _CONTRACT_IN_TITLE), ("description", _CONTRACT_IN_TEXT)):
         text = normalize_text(str(job.get(field, "")))
         for contract in CONTRACT_INFERENCE_ORDER:
@@ -727,6 +646,12 @@ def infer_job_contract(job: dict[str, Any]) -> str:
         return WTTJ_CONTRACT_MAP[raw_type]
     if raw_type in ADZUNA_CONTRACT_MAP:
         return ADZUNA_CONTRACT_MAP[raw_type]
+    if re.search(r"\b(?:permanent|unbefristet|indefinido)\b", raw_type):
+        return "CDI"
+    # « Fixed-term », « Internship »... « Full-time » says nothing about the contract.
+    for contract in CONTRACT_INFERENCE_ORDER:
+        if contract != "CDI" and _CONTRACT_IN_TITLE[contract].search(normalize_text(raw_type)):
+            return contract
 
     return ""
 
@@ -1252,85 +1177,19 @@ def job_matches_salary(job: dict[str, Any], salary_min: int, country: str = "") 
     return listed >= floor
 
 
-def _location_mentions_other_country(location: str, allowed_country: str) -> bool:
-    """True when location text clearly names a different country."""
-    loc = normalize_text(location)
-    if not loc:
-        return False
-    allowed = normalize_country_name(allowed_country)
-    allowed_tokens = country_location_match_tokens(allowed)
-    for name in COUNTRY_OPTIONS:
-        country = normalize_country_name(name)
-        if country == allowed:
-            continue
-        for token in country_location_match_tokens(country):
-            if len(token) < 4 or token in allowed_tokens:
-                continue
-            if token in loc:
-                return True
-    # "Lyon, Rhône" names no country, yet it is not in Poland.
-    places = {plain_words(part) for part in re.split(r"[,;|/()]", location)}
-    return allowed != "France" and bool(places & city_names("FR")) and not (
-        places & city_names(country_code(allowed).upper())
-    )
-
-
 def job_matches_country(job: dict[str, Any], expected_country: str) -> bool:
-    """Job location must match the user's selected country."""
-    location_raw = str(job.get("location", ""))
-    location = normalize_text(location_raw)
+    """The location names the country, or for France a French place."""
+    location = str(job.get("location", ""))
     country = normalize_country_name(expected_country or "France")
-
-    if country == "France":
-        for marker in FOREIGN_LOCATION_MARKERS:
-            if marker in location:
-                return False
-        if "france" in location or "francais" in location:
-            return True
-        if re.search(r"\b\d{5}\b", location_raw):
-            return True
-        if re.search(r"\(\d{2,3}[AB]?\)", location_raw):
-            return True
-        return bool(location.strip())
-
-    return any(token in location for token in country_location_match_tokens(country))
-
-
-def _job_matches_single_department(
-    job: dict[str, Any],
-    department_code: str,
-    department_name: str,
-    postal_code: str,
-) -> bool:
-    location_raw = str(job.get("location", ""))
-    location = normalize_text(location_raw)
-    department = department_code.strip().upper()
-    if not department:
-        department = extract_french_department(postal_code)
-    if not department:
-        return False
-
-    if re.search(rf"\b{re.escape(department)}\b", location_raw):
+    if country == "France" and french_departments(location):
         return True
-    if re.search(rf"\({re.escape(department)}\)", location_raw):
-        return True
-
-    dept_name_norm = normalize_text(department_name)
-    if dept_name_norm and dept_name_norm in location:
-        return True
-
-    if postal_code and postal_code in location_raw:
-        return True
-
-    for match in re.finditer(r"\b(\d{5})\b", location_raw):
-        if extract_french_department(match.group(1)) == department:
-            return True
-
-    for alias in DEPARTMENT_LOCATION_ALIASES.get(department, ()):
-        if normalize_text(alias) in location:
-            return True
-
-    return False
+    text = f" {plain_words(location)} "
+    # Whole words: « de » is Germany, yet not in « Netherlands ». Two letters are too vague.
+    return any(
+        f" {plain_words(token)} " in text
+        for token in country_location_match_tokens(country)
+        if len(token) >= 3
+    )
 
 
 def _career_job_is_france_wide(job: dict[str, Any]) -> bool:
@@ -1350,90 +1209,30 @@ def _career_job_is_france_wide(job: dict[str, Any]) -> bool:
     return any(marker in location for marker in markers)
 
 
-def job_matches_department(job: dict[str, Any], profile: dict[str, Any]) -> bool:
-    """Job must be in one of the user's selected departments."""
-    if is_company_career_job(job) and _career_job_is_france_wide(job):
-        return True
-    _, departments = resolve_multi_geo_from_profile(profile)
-    postal_code = str(profile.get("postal_code", "")).strip()
-
-    if departments:
-        return any(
-            _job_matches_single_department(
-                job,
-                dept.get("code", ""),
-                dept.get("name", ""),
-                postal_code,
-            )
-            for dept in departments
-        )
-
-    department_code = str(profile.get("department_code", "")).strip().upper()
-    department_name = str(profile.get("department_name", "")).strip()
-    return _job_matches_single_department(
-        job, department_code, department_name, postal_code
-    )
-
-
-def job_matches_region(job: dict[str, Any], profile: dict[str, Any]) -> bool:
-    """Job must be in one of the user's selected regions (or implied by department)."""
-    if is_company_career_job(job) and _career_job_is_france_wide(job):
-        return True
-    regions, departments = resolve_multi_geo_from_profile(profile)
-    location = normalize_text(str(job.get("location", "")))
-    region_norms = {normalize_text(r) for r in regions if r}
-
-    if any(rn in location for rn in region_norms if rn):
-        return True
-
-    postal_code = str(profile.get("postal_code", "")).strip()
-    for dept in departments:
-        dept_region = dept.get("region") or find_region_for_department_code(dept.get("code", ""))
-        if normalize_text(dept_region) in region_norms:
-            if _job_matches_single_department(
-                job,
-                dept.get("code", ""),
-                dept.get("name", ""),
-                postal_code,
-            ):
-                return True
-
-    return False
-
-
-def _city_match_tokens(city: str) -> list[str]:
-    norm = normalize_text(city)
-    tokens = [norm] if norm else []
-    for part in re.split(r"[-\s]+", norm):
-        if len(part) >= 4 and part not in tokens:
-            tokens.append(part)
-    return tokens
-
-
-def _job_matches_single_city(
-    job: dict[str, Any],
-    city: str,
-    postal_code: str = "",
-) -> bool:
-    location_raw = str(job.get("location", ""))
-    location = normalize_text(location_raw)
-
-    for token in _city_match_tokens(city):
-        if token in location:
-            return True
-    if postal_code and postal_code in location_raw:
-        return True
-    return False
-
-
-def job_matches_city(job: dict[str, Any], profile: dict[str, Any]) -> bool:
-    """Job must be in one of the user's selected cities."""
-    if is_company_career_job(job) and _career_job_is_france_wide(job):
-        return True
-    cities = resolve_selected_cities(profile)
-    if not cities:
+def _is_wanted_remote_job(job: dict[str, Any], profile: dict[str, Any], country: str) -> bool:
+    """Remote offer that gives no place, for a candidate who asked for remote work."""
+    if normalize_work_mode(profile.get("work_mode")) != "remote":
         return False
-    return any(_job_matches_single_city(job, city, "") for city in cities)
+    location = str(job.get("location") or "")
+    stated = stated_country_code(location)
+    if stated and stated != country_code(country):
+        return False
+    wide = not names_a_place(location) or (country == "France" and _career_job_is_france_wide(job))
+    return wide and infer_job_work_mode(job) == "remote"
+
+
+def _job_in_france_zone(job: dict[str, Any], profile: dict[str, Any], geo: dict[str, Any]) -> bool:
+    if is_company_career_job(job) and _career_job_is_france_wide(job):
+        return True
+    fr_profile = sync_france_legacy_fields({**profile, "country": "France"}, geo)
+    regions, departments = resolve_multi_geo_from_profile(fr_profile)
+    codes = [dept["code"] for dept in departments]
+    if not codes:
+        codes = [code for region in regions for code, _name in get_departments(region)]
+    location = str(job.get("location", ""))
+    if not codes and not regions:
+        return job_matches_country(job, "France")
+    return in_french_zone(location, codes, resolve_selected_cities(fr_profile))
 
 
 def job_matches_geography(
@@ -1442,37 +1241,21 @@ def job_matches_geography(
 ) -> bool:
     """Strict filter: selected countries + regions / departments / cities."""
     geo_map = merge_profile_geo(profile)
-
-    if not job_matches_any_selected_country(job, profile):
-        return False
-
+    location = str(job.get("location", ""))
     for country in profile_countries(profile):
         geo = geo_map.get(country, {})
         if country == "France":
-            if not job_matches_country(job, country):
-                continue
-            fr_profile = sync_france_legacy_fields(
-                {**profile, "country": country},
-                geo,
-            )
-            regions, departments = resolve_multi_geo_from_profile(fr_profile)
-            if regions and not job_matches_region(job, fr_profile):
-                continue
-            if departments and not job_matches_department(job, fr_profile):
-                continue
-            if not profile_all_cities(fr_profile):
-                cities = resolve_selected_cities(fr_profile)
-                if cities and not job_matches_city(job, fr_profile):
-                    continue
+            fits = _job_in_france_zone(job, profile, geo)
+        else:
+            fits = in_country_zone(location, country, geo)
+            if not fits and not names_a_place(location):
+                # « Germany » alone: the title may name the city.
+                stated = stated_country_code(location)
+                fits = stated in ("", country_code(country)) and in_country_zone(
+                    str(job.get("title", "")), country, geo
+                )
+        if fits or _is_wanted_remote_job(job, profile, country):
             return True
-
-        if not _job_matches_international_geo(job, country, geo):
-            continue
-        if job_matches_country(job, country):
-            return True
-        if not _location_mentions_other_country(str(job.get("location", "")), country):
-            return True
-
     return False
 
 

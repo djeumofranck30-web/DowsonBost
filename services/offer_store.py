@@ -99,6 +99,18 @@ def _offer_key(url: str) -> str:
     return hashlib.sha256(url.encode("utf-8")).hexdigest()[:40]
 
 
+def _area_of(job: dict[str, Any]) -> str:
+    """Department of an offer in France, empty when it has several or does not tell."""
+    from offer_places import french_departments
+
+    if job.get("_area"):
+        return str(job["_area"])
+    if str(job.get("_country") or "").upper() not in ("", "FR"):
+        return ""
+    found = french_departments(str(job.get("location") or ""))
+    return next(iter(found)) if len(found) == 1 else ""
+
+
 def _offer_row(job: dict[str, Any]) -> tuple[Any, ...]:
     from job_providers import plain_words
     from persistence import _db_text
@@ -110,7 +122,7 @@ def _offer_row(job: dict[str, Any]) -> tuple[Any, ...]:
         values["company"],
         values["location"],
         _db_text(job.get("_country") or "").upper(),
-        _db_text(job.get("_area") or ""),
+        _db_text(_area_of(job)),
         values["contract_type"],
         values["source"],
         values["url"],

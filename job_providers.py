@@ -1453,7 +1453,7 @@ def _looks_like_job_listing(title: str, url: str, snippet: str) -> bool:
 def _job_from_google_organic(
     item: dict[str, Any],
     *,
-    location: str,
+    country: str,
     source_label: str = CAREER_SITE_SOURCE_LABEL,
 ) -> dict[str, Any] | None:
     url = str(item.get("link") or item.get("url") or "").strip()
@@ -1469,11 +1469,13 @@ def _job_from_google_organic(
         return None
     fallback_company = str(item.get("source") or "").strip()
     company = company_from_career_url(url, fallback_company) or fallback_company or "N/A"
-    job_location = location.strip() or "N/A"
+    from offer_places import place_in_text
+
     return _standard_job(
         title,
         company,
-        job_location,
+        # Never the place searched: Google also returns offers from elsewhere.
+        place_in_text(title, snippet, country) or "N/A",
         snippet,
         url,
         source=source_label,
@@ -1877,7 +1879,7 @@ def city_names(country_code: str) -> frozenset[str]:
     return frozenset(plain_words(city) for city in _load_bundled_country_cities(country_code))
 
 
-def _board_offer_in_countries(job: dict[str, Any], codes: frozenset[str]) -> bool:
+def board_offer_in_countries(job: dict[str, Any], codes: frozenset[str]) -> bool:
     """Worldwide boards mix every country: keep an offer only if its place is known to fit."""
     if job.get("_country"):
         return str(job["_country"]).upper() in codes
@@ -1916,7 +1918,7 @@ def _select_board_jobs(
     for job in sorted(jobs, key=words_found, reverse=True):
         if job["title"] == "N/A" or not job["url"] or not _title_matches_ats_query(job["title"], query):
             continue
-        if codes and not _board_offer_in_countries(job, codes):
+        if codes and not board_offer_in_countries(job, codes):
             continue
         if not codes and not _ats_location_fits_search(job["location"], location):
             continue
@@ -2061,8 +2063,6 @@ def search_jobs_direct_ats_boards(
         job.pop("_country", None)
         job.pop("_area", None)
         job["description"] = job["description"] or job["title"]
-        if job["location"] == "N/A" and location:
-            job["location"] = location
     return collected
 
 
@@ -2093,7 +2093,7 @@ def _search_career_sites_via_google(
             return None
         if organic is None or serpapi_quota_exhausted():
             return None
-        found = [_job_from_google_organic(item, location=location) for item in organic if isinstance(item, dict)]
+        found = [_job_from_google_organic(item, country=country) for item in organic if isinstance(item, dict)]
         return [job for job in found if job]
 
     if not queries:

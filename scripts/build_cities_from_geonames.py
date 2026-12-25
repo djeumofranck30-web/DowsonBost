@@ -122,7 +122,6 @@ def _cities_for_zone_option(
     country_code: str,
     zone: str,
     by_admin1_name: dict[tuple[str, str], set[str]],
-    by_country: dict[str, set[str]],
 ) -> list[str]:
     cc = country_code.upper()
     collected: set[str] = set()
@@ -137,9 +136,8 @@ def _cities_for_zone_option(
         for variant in _zone_name_variants(zone):
             if variant in name_key or name_key in variant:
                 collected.update(cities)
-    if collected:
-        return sorted(collected, key=str.casefold)
-    return sorted(by_country.get(cc, set()), key=str.casefold)[:200]
+    # Nothing rather than cities of the whole country: the offer filter reads these lists.
+    return sorted(collected, key=str.casefold)
 
 
 def _write_json(path: Path, payload: dict) -> None:
@@ -212,7 +210,7 @@ def main() -> None:
         code = code.upper()
         zones_dir = DEST / code / "zones"
         for zone in schema.get("level1_options") or []:
-            zone_cities = _cities_for_zone_option(code, zone, by_admin1_name, by_country)
+            zone_cities = _cities_for_zone_option(code, zone, by_admin1_name)
             if not zone_cities:
                 continue
             _write_json(
