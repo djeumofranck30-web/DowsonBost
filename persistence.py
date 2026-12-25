@@ -738,6 +738,13 @@ def _create_analysis_jobs_table(conn: Any) -> None:
     )
 
 
+def _migrate_analysis_jobs_columns(conn: Any) -> None:
+    # When the first ranking, without AI, was tried (services/quick_ranking.py).
+    if "previewed_at" not in existing_columns(conn, "analysis_jobs"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE analysis_jobs ADD COLUMN {guard}previewed_at TEXT")
+
+
 def _create_ai_cache_table(conn: Any) -> None:
     """AI answers kept per candidate (see services/ai_cache.py)."""
     conn.execute(
@@ -773,16 +780,19 @@ def init_persistence_tables() -> None:
         _migrate_support_conversations(conn)
         _create_user_profile_photos_table(conn)
         _create_analysis_jobs_table(conn)
+        _migrate_analysis_jobs_columns(conn)
         _create_ai_cache_table(conn)
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
         from services.companies import ensure_company_tables
         from services.cv_files import ensure_cv_file_table
+        from services.offer_store import ensure_offer_tables
 
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
         ensure_company_tables(conn)
         ensure_cv_file_table(conn)
+        ensure_offer_tables(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 
@@ -1050,6 +1060,7 @@ def _match_preview_from_row(row: Any) -> dict[str, Any]:
         "score_localisation": _score_field("match_score_localisation"),
         "synthese_ats": row["match_synthese_ats"] or "",
         "titre_cv_recommande": row["match_titre_cv_recommande"] or "",
+        "score_pending": bool(row["match_score_pending"]),
     }
 
 
@@ -1076,7 +1087,8 @@ def _analysis_result_select_preview_sql() -> str:
         {_sql_json_text(match, "score_titre")} AS match_score_titre,
         {_sql_json_text(match, "score_localisation")} AS match_score_localisation,
         {_sql_json_text(match, "synthese_ats")} AS match_synthese_ats,
-        {_sql_json_text(match, "titre_cv_recommande")} AS match_titre_cv_recommande
+        {_sql_json_text(match, "titre_cv_recommande")} AS match_titre_cv_recommande,
+        {_sql_json_text(match, "score_pending")} AS match_score_pending
     """
 
 
@@ -1107,14 +1119,63 @@ def _row_to_analysis_result(row: Any) -> dict[str, Any]:
     }
 
 
+def insert_analysis_results(
+    conn: Any,
+    user_id: int,
+    analysis_id: int,
+    results: list[dict[str, Any]],
+    seen: SeenOffers,
+    to_apply: SeenOffers,
+) -> None:
+    """Add offers to an analysis, marked when an earlier one (``seen``) already had them."""
+    now = utc_now_iso()
+    rows = []
+    for entry in results:
+        job = dict(entry.get("job") or {})
+        match = entry.get("match") or {}
+        job.pop("already_seen", None)
+        if job in seen:
+            job["already_seen"] = 1
+        rows.append(
+            (
+                analysis_id,
+                user_id,
+                _db_text(job_offer_key(job)),
+                _json_dumps(job),
+                _json_dumps(match),
+                int(match.get("score_correspondance", 0)),
+                "saved" if job in to_apply else "new",
+                now,
+            )
+        )
+    if rows:
+        # One batch instead of one network round trip per offer.
+        conn.cursor().executemany(
+            adapt_sql(
+                """
+                INSERT INTO analysis_results (
+                    analysis_id, user_id, job_key, job_json, match_json, score,
+                    application_status, status_updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """
+            ),
+            rows,
+        )
+
+
 def save_analysis(
     user_id: int,
     analysis: dict[str, Any],
     *,
     cv_fingerprint: str,
     analysis_depth: str = "standard",
+    status: str = "completed",
 ) -> int:
-    """Persist a completed analysis and its job results. Returns analysis id."""
+    """Persist an analysis and its job results. Returns analysis id.
+
+    ``status`` is ``scoring`` while the AI has not rated every offer
+    (services/live_results.py).
+    """
     init_persistence_tables()
     created_at = utc_now_iso()
     seen = SeenOffers(user_id)
@@ -1152,7 +1213,7 @@ def save_analysis(
                 else _db_text(analysis.get("search_query_used")),
                 _db_text(analysis.get("job_provider", "")),
                 _db_text(analysis_depth, "standard"),
-                "completed",
+                status,
             ),
         )
         analysis_id = int(getattr(cur, "lastrowid", 0) or 0)
@@ -1165,38 +1226,9 @@ def save_analysis(
             ).fetchone()
             analysis_id = int(row["id"]) if row else analysis_id
 
-        rows = []
-        for entry in analysis.get("results", []):
-            job = dict(entry.get("job") or {})
-            match = entry.get("match") or {}
-            job.pop("already_seen", None)
-            if job in seen:
-                job["already_seen"] = 1
-            rows.append(
-                (
-                    analysis_id,
-                    user_id,
-                    _db_text(job_offer_key(job)),
-                    _json_dumps(job),
-                    _json_dumps(match),
-                    int(match.get("score_correspondance", 0)),
-                    "saved" if job in to_apply else "new",
-                    created_at,
-                )
-            )
-        if rows:
-            # One batch instead of one network round trip per offer.
-            conn.cursor().executemany(
-                adapt_sql(
-                    """
-                    INSERT INTO analysis_results (
-                        analysis_id, user_id, job_key, job_json, match_json, score,
-                        application_status, status_updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """
-                ),
-                rows,
-            )
+        insert_analysis_results(
+            conn, user_id, analysis_id, list(analysis.get("results", [])), seen, to_apply
+        )
 
     analysis["analysis_id"] = analysis_id
     analysis["saved_at"] = created_at
@@ -1604,6 +1636,8 @@ def list_dashboard_results(
     if analysis_id is not None:
         clauses.append("ar.analysis_id = ?")
         params.append(analysis_id)
+    else:
+        clauses.append("a.status <> 'scoring'")
     if status_filter and status_filter != "all":
         clauses.append("ar.application_status = ?")
         params.append(status_filter)
@@ -1613,7 +1647,7 @@ def list_dashboard_results(
         params.append(f"%{company_query.strip().lower()}%")
 
     order_map = {
-        "score_desc": "ar.score DESC, a.created_at DESC",
+        "score_desc": "ar.score DESC, a.created_at DESC, ar.id",
         "score_asc": "ar.score ASC, a.created_at DESC",
         "date_desc": "a.created_at DESC, ar.score DESC",
         "date_asc": "a.created_at ASC, ar.score DESC",
@@ -2170,13 +2204,20 @@ def save_result_recruiter_email(
         return bool(getattr(cur, "rowcount", 0))
 
 
-def save_result_match(user_id: int, result_id: int, match: dict[str, Any]) -> None:
-    """Replace the ATS report of one offer (its ranking score does not change)."""
+def save_result_match(
+    user_id: int, result_id: int, match: dict[str, Any], *, score: int | None = None
+) -> None:
+    """Replace the ATS report of one offer. Its ranking score only changes with ``score``."""
     init_persistence_tables()
     with connect() as conn:
         conn.execute(
-            adapt_sql("UPDATE analysis_results SET match_json = ? WHERE id = ? AND user_id = ?"),
-            (_json_dumps(match), int(result_id), int(user_id)),
+            adapt_sql(
+                """
+                UPDATE analysis_results SET match_json = ?, score = COALESCE(?, score)
+                WHERE id = ? AND user_id = ?
+                """
+            ),
+            (_json_dumps(match), score, int(result_id), int(user_id)),
         )
 
 
@@ -2573,8 +2614,10 @@ class SeenOffers:
     ``statuses`` keeps only the offers given one of these application statuses.
     """
 
-    def __init__(self, user_id: int, statuses: tuple[str, ...] = ()) -> None:
-        self._urls, self._identities = _list_seen_offers(user_id, statuses)
+    def __init__(
+        self, user_id: int, statuses: tuple[str, ...] = (), *, except_analysis: int = 0
+    ) -> None:
+        self._urls, self._identities = _list_seen_offers(user_id, statuses, except_analysis)
 
     def __contains__(self, job: dict[str, Any]) -> bool:
         return str(job.get("url") or "").strip() in self._urls or offer_identity(job) in self._identities
@@ -2583,15 +2626,19 @@ class SeenOffers:
         self._identities.add(offer_identity(job))
 
 
-def _list_seen_offers(user_id: int, statuses: tuple[str, ...]) -> tuple[set[str], set[str]]:
+def _list_seen_offers(
+    user_id: int, statuses: tuple[str, ...], except_analysis: int
+) -> tuple[set[str], set[str]]:
     init_persistence_tables()
     fields = ("url", "title", "company", "location")
     columns = ", ".join(f"{_sql_json_text('job_json', field)} AS {field}" for field in fields)
     only = f" AND application_status IN ({', '.join('?' for _ in statuses)})" if statuses else ""
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql(f"SELECT {columns} FROM analysis_results WHERE user_id = ?{only}"),
-            (user_id, *statuses),
+            adapt_sql(
+                f"SELECT {columns} FROM analysis_results WHERE user_id = ? AND analysis_id <> ?{only}"
+            ),
+            (user_id, except_analysis, *statuses),
         ).fetchall()
     seen = [{field: row[field] for field in fields} for row in rows]
     urls = {str(job["url"]).strip() for job in seen if job["url"]}
@@ -2632,7 +2679,12 @@ def get_high_score_results_since(
     since_iso: str | None,
 ) -> list[dict[str, Any]]:
     init_persistence_tables()
-    clauses = ["ar.user_id = ?", "ar.score >= ?", "ar.application_status <> 'archived'"]
+    clauses = [
+        "ar.user_id = ?",
+        "ar.score >= ?",
+        "ar.application_status <> 'archived'",
+        "a.status <> 'scoring'",
+    ]
     params: list[Any] = [user_id, min_score]
     if since_iso:
         clauses.append("a.created_at > ?")
@@ -2708,7 +2760,7 @@ def best_results_since(user_id: int, since: str, min_score: int) -> list[dict[st
                 FROM analysis_results ar
                 JOIN analyses a ON a.id = ar.analysis_id
                 WHERE ar.user_id = ? AND a.created_at > ? AND ar.score >= ?
-                  AND COALESCE(a.analysis_depth, '') <> 'alerte'
+                  AND COALESCE(a.analysis_depth, '') <> 'alerte' AND a.status <> 'scoring'
                 ORDER BY ar.score DESC, ar.id DESC
                 """
             ),

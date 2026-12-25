@@ -51,3 +51,22 @@ def test_job_provider_menu_labels_are_short() -> None:
     assert job_provider_menu_label("hellowork") == "HelloWork"
     assert job_provider_menu_label("career_sites") == "Sites carrière"
     assert "Apify" not in job_provider_menu_label("jobteaser")
+
+
+def test_adzuna_stays_off_without_its_agreement() -> None:
+    from job_providers import configured_providers, provider_secrets_from_getter
+
+    keys = {"ADZUNA_APP_ID": "id", "ADZUNA_APP_KEY": "key"}
+
+    def engines(**extra: str) -> list[str]:
+        settings = {**keys, **extra}
+        return configured_providers(
+            secrets=provider_secrets_from_getter(lambda name, default="": settings.get(name, default))
+        )
+
+    assert JOB_PROVIDER_ADZUNA not in engines()
+    assert JOB_PROVIDER_ADZUNA in engines(ADZUNA_ENABLED="1")
+    # A candidate who had chosen only Adzuna gets the other engines.
+    assert selected_job_providers("adzuna", available=engines()) == selected_job_providers(
+        "all", available=engines()
+    )

@@ -166,7 +166,8 @@ def selected_job_providers(
     if keys == [JOB_PROVIDER_ALL]:
         chosen = list(allowed)
     else:
-        chosen = [key for key in keys if key in allowed]
+        # An engine chosen earlier and since switched off: use the others.
+        chosen = [key for key in keys if key in allowed] or list(allowed)
     if not include_career:
         chosen = [key for key in chosen if key != JOB_PROVIDER_CAREER_SITES]
     return chosen
@@ -458,6 +459,12 @@ def country_code(country: str) -> str:
         if name and (code := COUNTRY_NAME_TO_CODE.get(normalize_country_name(name))):
             return code.lower()
     return ""
+
+
+def known_country_codes(countries: list[str] | tuple[str, ...]) -> list[str]:
+    """Codes of these countries, or none at all when one of them has no code."""
+    codes = [country_code(country) for country in countries]
+    return codes if all(codes) else []
 
 
 def engine_covers_country(engine: str, country: str) -> bool:
@@ -1591,6 +1598,11 @@ _ATS_ROLE_TOKENS = {
 }
 
 
+def title_word_groups(query: str) -> list[tuple[str, ...]]:
+    """Each word of a job title with its synonyms."""
+    return [(token, *_ATS_TITLE_SYNONYMS.get(token, ())) for token in _query_tokens_for_ats(query)]
+
+
 def _title_matches_ats_query(title: str, query: str) -> bool:
     tokens = _query_tokens_for_ats(query)
     if not tokens:
@@ -1702,9 +1714,11 @@ def _board_text(*fragments: Any) -> str:
     return re.sub(r"\s*\n\s*", "\n", text).strip()
 
 
-def _fetch_greenhouse_board(token: str, company: str) -> list[dict[str, Any]]:
+def _fetch_greenhouse_board(
+    token: str, company: str, *, with_text: bool = False
+) -> list[dict[str, Any]]:
     url = f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs"
-    payload = _board_json(url, company)
+    payload = _board_json(url, company, {"content": "true"} if with_text else None)
     jobs: list[dict[str, Any]] = []
     for item in (payload.get("jobs") if isinstance(payload, dict) else None) or []:
         if not isinstance(item, dict):
@@ -1714,7 +1728,7 @@ def _fetch_greenhouse_board(token: str, company: str) -> list[dict[str, Any]]:
             str(item.get("title") or "").strip(),
             company,
             str(place.get("name") or "").strip(),
-            "",
+            _board_text(item.get("content")) if with_text else "",
             str(item.get("absolute_url") or "").strip(),
             source=CAREER_SITE_SOURCE_LABEL,
             published_at=item.get("updated_at") or item.get("created_at") or "",
@@ -1762,25 +1776,67 @@ def _fetch_smartrecruiters_board(
     jobs: list[dict[str, Any]] = []
     for search in searches:
         payload = _board_json(url, company, {"limit": 100, "q": query.strip(), **search})
-        for item in (payload.get("content") if isinstance(payload, dict) else None) or []:
-            if not isinstance(item, dict) or not item.get("id"):
-                continue
-            place = item.get("location") if isinstance(item.get("location"), dict) else {}
-            identifier = (item.get("company") or {}).get("identifier") or company_id
-            job = _standard_job(
-                str(item.get("name") or "").strip(),
-                company,
-                str(place.get("fullLocation") or place.get("city") or "").strip(),
-                "",
-                # ``ref`` is the address of the API, not of a page people can read.
-                f"https://jobs.smartrecruiters.com/{identifier}/{item['id']}",
-                source=CAREER_SITE_SOURCE_LABEL,
-                published_at=item.get("releasedDate") or "",
-            )
-            job["_country"] = str(place.get("country") or "")
-            job["_details_url"] = f"{url}/{item['id']}"
-            jobs.append(job)
+        jobs.extend(_smartrecruiters_jobs(payload, url, company_id, company))
     return jobs
+
+
+def _smartrecruiters_jobs(
+    payload: Any, url: str, company_id: str, company: str
+) -> list[dict[str, Any]]:
+    jobs: list[dict[str, Any]] = []
+    for item in (payload.get("content") if isinstance(payload, dict) else None) or []:
+        if not isinstance(item, dict) or not item.get("id"):
+            continue
+        place = item.get("location") if isinstance(item.get("location"), dict) else {}
+        identifier = (item.get("company") or {}).get("identifier") or company_id
+        job = _standard_job(
+            str(item.get("name") or "").strip(),
+            company,
+            str(place.get("fullLocation") or place.get("city") or "").strip(),
+            "",
+            # ``ref`` is the address of the API, not of a page people can read.
+            f"https://jobs.smartrecruiters.com/{identifier}/{item['id']}",
+            source=CAREER_SITE_SOURCE_LABEL,
+            published_at=item.get("releasedDate") or "",
+        )
+        job["_country"] = str(place.get("country") or "")
+        job["_details_url"] = f"{url}/{item['id']}"
+        jobs.append(job)
+    return jobs
+
+
+def _fetch_whole_smartrecruiters_board(company_id: str, company: str) -> list[dict[str, Any]]:
+    """Every offer, whatever the title and the country. Empty when a page is missing."""
+    url = f"https://api.smartrecruiters.com/v1/companies/{company_id}/postings"
+    jobs: list[dict[str, Any]] = []
+    total = 1
+    offset = 0
+    while offset < total:
+        payload = _board_json(url, company, {"limit": 100, "offset": offset})
+        if not isinstance(payload, dict):
+            return []
+        jobs.extend(_smartrecruiters_jobs(payload, url, company_id, company))
+        total = int(payload.get("totalFound") or 0)
+        offset += 100
+    return jobs
+
+
+def whole_boards() -> list[tuple[str, str, Callable[[], list[dict[str, Any]]]]]:
+    """(source of services/offer_store.py, company, how to read all its offers)."""
+    return [
+        *(
+            (f"greenhouse:{token}", name, partial(_fetch_greenhouse_board, token, name, with_text=True))
+            for token, name in GREENHOUSE_BOARDS
+        ),
+        *(
+            (f"lever:{slug}", name, partial(_fetch_lever_board, slug, name))
+            for slug, name in LEVER_BOARDS
+        ),
+        *(
+            (f"smartrecruiters:{ident}", name, partial(_fetch_whole_smartrecruiters_board, ident, name))
+            for ident, name in SMARTRECRUITERS_BOARDS
+        ),
+    ]
 
 
 def plain_words(value: str) -> str:
@@ -1911,6 +1967,8 @@ def search_jobs_direct_ats_boards(
     ``accept`` tells whether an offer fits the candidate's profile, so that the
     few offers kept per company are not used up by other countries.
     """
+    from services import offer_store
+
     if not query.strip() or limit <= 0:
         return []
     if countries:
@@ -1943,6 +2001,16 @@ def search_jobs_direct_ats_boards(
     ]
     if not fetches:
         return []
+    # Boards collected in advance are not read again on their site.
+    stored = offer_store.stored_boards(
+        [f"{key[0]}:{key[1]}" for key, _fetch in fetches],
+        [name for names in title_word_groups(query) for name in names],
+        known_country_codes(countries or ()),
+    )
+    prepared = [
+        _select_board_jobs(offers, query, location, countries, accept) for offers in stored.values()
+    ]
+    fetches = [(key, fetch) for key, fetch in fetches if f"{key[0]}:{key[1]}" not in stored]
 
     def _run(key: Any, fetch: Callable[[], list[dict[str, Any]]]) -> list[dict[str, Any]]:
         try:
@@ -1955,13 +2023,13 @@ def search_jobs_direct_ats_boards(
             _logger.warning("Career board skipped", exc_info=True)
             return []
 
-    executor = ThreadPoolExecutor(max_workers=min(DIRECT_ATS_MAX_WORKERS, len(fetches)))
+    executor = ThreadPoolExecutor(max_workers=max(1, min(DIRECT_ATS_MAX_WORKERS, len(fetches))))
     try:
         running = [executor.submit(_run, key, fetch) for key, fetch in fetches]
         answered, late = wait(running, timeout=DIRECT_ATS_WAIT_SEC)
         if late:
             _logger.info("Career boards: %s of %s too slow for this search", len(late), len(running))
-        boards = [future.result() for future in running if future in answered]
+        boards = prepared + [future.result() for future in running if future in answered]
     finally:
         # Late boards finish in the background and are ready for the next search.
         executor.shutdown(wait=False)
@@ -1969,13 +2037,22 @@ def search_jobs_direct_ats_boards(
     collected = merge_job_lists(
         [[board[rank] for board in boards if len(board) > rank] for rank in range(DIRECT_ATS_PER_BOARD)]
     )[:limit]
-    details = [(job, job.pop("_details_url", "")) for job in collected]
-    _add_board_details([(job, url) for job, url in details if url][:DIRECT_ATS_DETAILS_CAP])
+    texts = offer_store.offer_texts([job["url"] for job in collected]) if prepared else {}
+    details = []
+    for job in collected:
+        job["description"] = job["description"] or texts.get(job["url"], "")
+        address = job.pop("_details_url", "")
+        if address and not job["description"]:
+            details.append((job, address))
+    _add_board_details(details[:DIRECT_ATS_DETAILS_CAP])
+    if prepared:
+        offer_store.keep_offer_texts({job["url"]: job["description"] for job, _url in details})
     if accept is not None:
         # The text may state a contract or a level that the title did not.
         collected = [job for job in collected if accept(job)]
     for job in collected:
         job.pop("_country", None)
+        job.pop("_area", None)
         job["description"] = job["description"] or job["title"]
         if job["location"] == "N/A" and location:
             job["location"] = location
@@ -2790,11 +2867,16 @@ def test_jobteaser_connection(
     return False, "Aucun résultat JobTeaser (token Apify ou acteur indisponible)."
 
 
+def adzuna_enabled(get_secret: Callable[[str, str], str]) -> bool:
+    """Off until Adzuna agrees in writing: its terms forbid showing its offers behind a login."""
+    return get_secret("ADZUNA_ENABLED", "0").strip().lower() in ("1", "true", "yes")
+
+
 def provider_secrets_from_getter(get_secret: Callable[[str, str], str]) -> dict[str, str]:
     """Collect provider credentials from a get_secret helper."""
     return {
-        "adzuna_app_id": get_secret("ADZUNA_APP_ID", ""),
-        "adzuna_app_key": get_secret("ADZUNA_APP_KEY", ""),
+        "adzuna_app_id": get_secret("ADZUNA_APP_ID", "") if adzuna_enabled(get_secret) else "",
+        "adzuna_app_key": get_secret("ADZUNA_APP_KEY", "") if adzuna_enabled(get_secret) else "",
         "serpapi_api_key": get_secret("SERPAPI_API_KEY", ""),
         "jooble_api_key": get_secret("JOOBLE_API_KEY", ""),
         "careerjet_api_key": get_secret("CAREERJET_API_KEY", ""),

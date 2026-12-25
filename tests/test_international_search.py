@@ -11,6 +11,7 @@ from services import job_search
 from world_geo import COUNTRY_CODE_TO_NAME, COUNTRY_OPTIONS
 
 KEYS = {
+    "ADZUNA_ENABLED": "1",
     "ADZUNA_APP_ID": "id",
     "ADZUNA_APP_KEY": "key",
     "JOOBLE_API_KEY": "key",

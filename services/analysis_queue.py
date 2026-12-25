@@ -310,6 +310,7 @@ def _requeue_stale_jobs(conn: Any) -> None:
             SET status = 'queued',
                 started_at = NULL,
                 progress_percent = 0,
+                previewed_at = NULL,
                 progress_label = 'Relancé après interruption'
             WHERE status = 'running'
               AND started_at IS NOT NULL

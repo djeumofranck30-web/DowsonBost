@@ -26,7 +26,9 @@ OFFER_URL = "https://candidat.francetravail.fr/offres/recherche/detail/{}"
 SCOPE = "api_offresdemploiv2 o2dsoffre"
 TIMEOUT_SEC = 20
 MAX_OFFERS = 150  # the most one request returns
+MAX_PAGES = 20  # the API stops at 3,000 offers for one search
 MAX_KEYWORDS = 7
+PAUSE_SEC = 0.2  # the API allows 10 calls per second, shared with the analyses
 DEPARTMENTS_PER_REQUEST = 5
 PUBLISHED_WITHIN_DAYS = (1, 3, 7, 14, 31)
 CONTRACT_CODES = {"CDI": "CDI", "CDD": "CDD", "Intérim": "MIS"}
@@ -87,6 +89,15 @@ def _access_token(client_id: str, client_secret: str, *, renew: bool = False) ->
         return str(_token["value"])
 
 
+def _area(place: dict[str, Any]) -> str:
+    """Department code of « 33 - Bordeaux », or of the postal code."""
+    stated = re.match(r"(\d{2,3}|2[AB]) - ", str(place.get("libelle") or ""))
+    if stated:
+        return stated.group(1)
+    code = str(place.get("codePostal") or "")
+    return code[: 3 if code.startswith(("97", "98")) else 2]
+
+
 def _job_from_offer(offer: dict[str, Any]) -> dict[str, Any]:
     company = offer.get("entreprise") or {}
     place = offer.get("lieuTravail") or {}
@@ -113,6 +124,71 @@ def _job_from_offer(offer: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def search_words(query: str, contract_type: str = "") -> list[str]:
+    """Words the API is asked for."""
+    words = [word for word in re.findall(r"[^\W_][\w+#.]*", query) if _plain(word) not in _SMALL_WORDS]
+    if contract_type.strip() == "Alternance":
+        words.append("alternance")
+    return [word for word in dict.fromkeys(words) if len(word) >= 2][:MAX_KEYWORDS]
+
+
+def search_key(words: list[str]) -> str:
+    """Name of this search among the offers collected in advance."""
+    return "france_travail:" + ",".join(sorted({word.lower() for word in words}))
+
+
+def _search_page(params: dict[str, Any], client_id: str, client_secret: str) -> requests.Response:
+    for renew in (False, True):  # one retry when the token was revoked early
+        token = _access_token(client_id, client_secret, renew=renew)
+        response = requests.get(
+            SEARCH_URL,
+            params=params,
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            timeout=TIMEOUT_SEC,
+        )
+        if response.status_code != 401:
+            break
+    return response
+
+
+def _without_contact(text: str) -> str:
+    """The licence of the API covers the offers, not the contact details written in them."""
+    text = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[e-mail sur l'annonce]", text)
+    return re.sub(r"(?<!\d)(?:\+33|0033|0)[ .-]?[1-9](?:[ .-]?\d{2}){4}(?!\d)", "[téléphone sur l'annonce]", text)
+
+
+def collect_offers(words: list[str], client_id: str, client_secret: str) -> tuple[list[dict[str, Any]], bool]:
+    """Every offer of the last month for these words in France, and whether it is really every one."""
+    jobs: list[dict[str, Any]] = []
+    for page in range(MAX_PAGES):
+        first = page * MAX_OFFERS
+        params = {
+            "motsCles": ",".join(words),
+            "range": f"{first}-{first + MAX_OFFERS - 1}",
+            "sort": 1,
+            "publieeDepuis": PUBLISHED_WITHIN_DAYS[-1],
+        }
+        response = _search_page(params, client_id, client_secret)
+        if response.status_code == 204:
+            return jobs, True
+        if not response.ok:
+            raise RuntimeError(f"France Travail answered {response.status_code}: {response.text[:200]}")
+        offers = response.json().get("resultats") or []
+        for offer in offers:
+            if offer.get("id"):
+                job = _job_from_offer(offer)
+                job.update(
+                    description=_without_contact(job["description"]),
+                    _area=_area(offer.get("lieuTravail") or {}),
+                    _country="FR",
+                )
+                jobs.append(job)
+        if len(offers) < MAX_OFFERS:
+            return jobs, True
+        time.sleep(PAUSE_SEC)
+    return jobs, False
+
+
 def search_offers(
     query: str,
     location: str,
@@ -124,10 +200,7 @@ def search_offers(
 ) -> list[dict[str, Any]]:
     """Offers of France Travail and its partners, newest first."""
     contract = contract_type.strip()
-    words = [word for word in re.findall(r"[^\W_][\w+#.]*", query) if _plain(word) not in _SMALL_WORDS]
-    if contract == "Alternance":
-        words.append("alternance")
-    words = [word for word in dict.fromkeys(words) if len(word) >= 2][:MAX_KEYWORDS]
+    words = search_words(query, contract)
     if not words:
         return []
     params: dict[str, Any] = {
@@ -149,17 +222,7 @@ def search_offers(
     jobs: list[dict[str, Any]] = []
     for group in groups:
         where = {"departement": ",".join(group)} if group else {}
-        response = None
-        for renew in (False, True):  # one retry when the token was revoked early
-            token = _access_token(client_id, client_secret, renew=renew)
-            response = requests.get(
-                SEARCH_URL,
-                params={**params, **where},
-                headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-                timeout=TIMEOUT_SEC,
-            )
-            if response.status_code != 401:
-                break
+        response = _search_page({**params, **where}, client_id, client_secret)
         if response.status_code == 204:  # nothing matches
             continue
         if not response.ok:

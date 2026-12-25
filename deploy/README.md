@@ -122,6 +122,26 @@ environ 10 demandes par minute et 100 par jour pour tout le compte
 seule clé, une analyse patiente jusqu'à la minute suivante. Augmentez ce nombre
 seulement avec une offre payante, ou avec une clé Gemini en plus (`GEMINI_API_KEY`).
 
+Un candidat qui attend son tour voit déjà un **premier classement sans IA**, fait en
+moins d'une seconde avec les offres préparées à l'avance. Les scores de l'IA
+arrivent ensuite, par petits groupes, sur la même page.
+
+### Offres préparées à l'avance
+
+Le conteneur `scheduler` relit toutes les 4 heures :
+
+- les sites carrière de `company_boards.py` (65 entreprises, environ 30 000 offres,
+  1 à 2 minutes, 50 Mo dans la base) ;
+- France Travail, **si ses clés sont renseignées** (`FRANCE_TRAVAIL_CLIENT_ID` et
+  `FRANCE_TRAVAIL_CLIENT_SECRET`, accès gratuit) : les postes visés par les candidats
+  et les recherches déjà faites.
+
+Une offre retirée par le site disparaît à la lecture suivante. Les autres moteurs
+restent interrogés en direct, parce que leurs conditions interdisent de garder leurs
+offres ou ne l'autorisent pas clairement : ne les ajoutez pas sans leur accord.
+Réglages : `OFFER_STORE_ENABLED=0` désactive tout, `OFFER_STORE_MAX_OFFERS` fixe le
+nombre d'offres gardées (80 000 par défaut). Ces offres ne sont pas dans les sauvegardes.
+
 ### Pannes et suppression des vieilles données
 
 - Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse

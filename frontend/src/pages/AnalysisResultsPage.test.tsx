@@ -152,3 +152,28 @@ it("downloads the letter as it is on screen", async () => {
   const call = fetchMock.mock.calls.find(([url]) => url === "/api/results/2/documents/pdf");
   expect(JSON.parse(call![1]!.body as string)).toEqual({ kind: "letter", text: "Ma lettre relue" });
 });
+
+it("shows the offers before their scores, then the scores", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const waiting = { ...result(2, "Dev Java", "Globex", 0) };
+  const pending = { ...waiting, match: { ...waiting.match, score_pending: true } };
+  let answer: unknown = { results: [RESULTS[0], pending], status: "scoring" };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => json(url.includes("/dashboard") ? answer : OPTIONS)));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/analyse/7"]}>
+        <Routes>
+          <Route path="/analyse/:id" element={<AnalysisResultsPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText(/1 sur 2/)).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Pas encore notée" })).toBeInTheDocument();
+
+  answer = { results: RESULTS, status: "completed" };
+  await vi.advanceTimersByTimeAsync(3500);
+  expect(await screen.findByText("45")).toBeInTheDocument();
+  expect(screen.queryByText(/sur 2/)).not.toBeInTheDocument();
+  vi.useRealTimers();
+});

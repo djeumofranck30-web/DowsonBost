@@ -29,6 +29,8 @@ STATIC_DIR = Path(os.getenv("FRONTEND_DIST_DIR", str(ROOT / "frontend" / "dist")
 DEFAULTS = {
     "ANALYSIS_WORKER_IDLE_SECONDS": "21600",
     "SCHEDULED_SEARCH_INTERVAL_MINUTES": "60",
+    # The collection needs about 200 MB next to the API: too much for a free instance.
+    "OFFER_STORE_ENABLED": "0",
 }
 
 
