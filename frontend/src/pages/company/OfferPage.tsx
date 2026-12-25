@@ -13,6 +13,7 @@ import {
 } from "../../api/company";
 import { del, get, patch, put } from "../../api/client";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
+import { DownloadCv } from "../../components/CvFile";
 import { MatchSummary, placeLine, Requirements, ScoreBadge } from "../../components/Match";
 import { Alert, Button, Card, FoldCard, Select } from "../../components/ui";
 import { t } from "../../i18n";
@@ -38,7 +39,7 @@ function ApplicationDetail({ id }: { id: number }) {
     [t("Compétences"), data.skills_text],
     [t("Expériences"), data.experiences_text],
     [t("Diplômes"), data.diplomas_text],
-    [t("CV"), data.cv_text],
+    [data.cv_file ? t("Texte du CV") : t("CV"), data.cv_text],
   ];
   return (
     <div className="detail stack">
@@ -54,6 +55,21 @@ function ApplicationDetail({ id }: { id: number }) {
           </>
         ) : null}
       </p>
+      {data.cv_file ? (
+        <div className="row">
+          <DownloadCv
+            path={`/company/applications/${id}/cv`}
+            filename={`CV ${data.name}.${data.cv_file}`}
+            label={data.cv_file === "pdf" ? t("Télécharger le CV (PDF)") : t("Télécharger le CV (Word)")}
+          />
+        </div>
+      ) : null}
+      {data.message ? (
+        <div>
+          <h3>{t("Message du candidat")}</h3>
+          <p className="pre">{data.message}</p>
+        </div>
+      ) : null}
       <MatchSummary match={data.match} />
       {texts
         .filter(([, text]) => text.trim())

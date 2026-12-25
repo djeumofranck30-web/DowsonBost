@@ -54,6 +54,7 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         save_analysis,
         upsert_active_cv_document,
     )
+    from services.cv_files import store_cv_file
 
     user_id = int(job["user_id"])
     analysis["analysis_depth"] = str(job.get("analysis_depth") or "standard")
@@ -75,6 +76,12 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         analysis.get("cv_text", ""),
         analysis.get("criteria"),
     )
+    if job.get("pdf_blob"):
+        # The file itself goes to the companies the candidate applies to.
+        try:
+            store_cv_file(user_id, bytes(job["pdf_blob"]))
+        except Exception:  # noqa: BLE001 - the analysis is done and saved
+            _logger.exception("CV file of job %s not kept", job.get("id"))
     settings = get_notification_settings(user_id)
     if settings.get("email_alerts_enabled") and not email_configured():
         notices.append(

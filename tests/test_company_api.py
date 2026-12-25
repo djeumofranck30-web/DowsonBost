@@ -440,3 +440,160 @@ def test_applications_and_chats_are_deleted_two_years_after_the_last_contact(app
     assert (kept["company_applications"], kept["company_chats"]) == (0, 0)
     gone = purge_old_data(now + timedelta(days=740))
     assert (gone["company_applications"], gone["company_chats"]) == (1, 1)
+
+
+PDF = b"%PDF-1.4 the real CV of Jeanne"
+
+
+def _download(session, path, code=200):
+    response = session.client.get(path, headers=session.headers)
+    assert response.status_code == code, response.text
+    return response
+
+
+def _upload(session, data, code=200):
+    response = session.client.put("/me/cv-file", files={"file": ("cv.pdf", data)}, headers=session.headers)
+    assert response.status_code == code, response.text
+    return response.json()
+
+
+def _stored_files() -> int:
+    from database import connect
+
+    with connect() as conn:
+        return int(conn.execute("SELECT COUNT(*) AS n FROM cv_files").fetchone()["n"])
+
+
+def test_the_real_cv_and_a_message_reach_the_company(client, admin, approved, candidate):
+    offer = approved("POST", "/company/offers", OFFER)
+    _upload(candidate, b"\xff\xfe not a CV", code=400)
+    assert _upload(candidate, PDF)["file"]["kind"] == "pdf"
+    candidate("POST", f"/company-offers/{offer['id']}/apply", {"message": "  Disponible en janvier.  "})
+    application = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"][0]
+    file = approved("GET", f"/company/applications/{application['id']}")
+    assert (file["message"], file["cv_file"]) == ("Disponible en janvier.", "pdf")
+
+    # The company keeps the CV it was sent, even once the candidate has a newer one.
+    _upload(candidate, b"%PDF-1.4 newer")
+    path = f"/company/applications/{application['id']}/cv"
+    response = _download(approved, path)
+    assert response.content == PDF
+    assert response.headers["content-disposition"] == 'attachment; filename="CV-Jeanne-Martin.pdf"'
+    assert _download(candidate, "/me/cv-file/content").content == b"%PDF-1.4 newer"
+
+    other = {**COMPANY, "email": "rh@rival.fr", "name": "Rival"}
+    assert client.post("/auth/register-company", json=other).status_code == 200
+    rival = Session(client, "rh@rival.fr")
+    _download(rival, path, code=403)
+    admin("POST", f"/api/admin/companies/{rival.user['id']}/status", {"status": "approved"})
+    _download(rival, path, code=404)
+    _download(candidate, path, code=403)
+
+    assert _stored_files() == 2
+    mine = candidate("GET", "/company-applications")["applications"][0]
+    candidate("DELETE", f"/company-applications/{mine['id']}")
+    assert _stored_files() == 1
+    _download(approved, path, code=404)
+    candidate("DELETE", "/me/cv-file")
+    assert _stored_files() == 0
+    _download(candidate, "/me/cv-file/content", code=404)
+
+
+def test_application_without_a_stored_file_keeps_the_text(approved, candidate):
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    application = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"][0]
+    file = approved("GET", f"/company/applications/{application['id']}")
+    assert (file["cv_file"], file["message"]) == ("", "")
+    assert "Python, Docker" in file["cv_text"]
+    _download(approved, f"/company/applications/{application['id']}/cv", code=404)
+
+
+def test_analysis_keeps_the_file_of_the_cv(candidate, monkeypatch):
+    from services import analysis_worker
+    from services.cv_files import current_cv_file, read_cv_file
+
+    monkeypatch.setattr("persistence.save_analysis", lambda *args, **kwargs: 1)
+    user_id = int(candidate.user["id"])
+    job = {"id": 1, "user_id": user_id, "cv_fingerprint": "new", "pdf_blob": PDF}
+    analysis_worker._persist_success(job, {"cv_text": "Python", "criteria": {}, "results": []}, [])
+    assert read_cv_file(user_id) == (PDF, "pdf")
+    # An automatic search starts from the text: the file stays.
+    analysis_worker._persist_success(
+        {**job, "pdf_blob": None}, {"cv_text": "Python", "criteria": {}, "results": []}, []
+    )
+    assert current_cv_file(user_id)
+
+
+def test_count_follows_the_filters_and_only_counts_visible_candidates(company, admin, candidate):
+    company("POST", "/company/candidates/count", OFFER, code=403)
+    admin("POST", f"/api/admin/companies/{company.user['id']}/status", {"status": "approved"})
+
+    def count(**change):
+        return company("POST", "/company/candidates/count", {**OFFER, **change})["count"]
+
+    assert count() == 0
+    candidate("PUT", "/me/visibility", {"visible": True})
+    assert count(description="") == 1
+    assert count(contract_type="CDD") == 0
+    assert count(region="Bretagne", department_code="29", city="Brest") == 0
+    assert count(required_skills=["Cobol"], strict_filters=True) == 0
+
+
+@pytest.fixture()
+def offer_mails(monkeypatch):
+    from services import company_offer_alerts
+
+    sent: list[tuple[str, str, str]] = []
+
+    def send(email, subject, body, **kwargs):
+        sent.append((email, subject, body))
+        return True, ""
+
+    monkeypatch.setattr(company_offer_alerts, "email_configured", lambda: True)
+    monkeypatch.setattr(company_offer_alerts, "send_alert_email", send)
+    return sent
+
+
+def test_new_offer_is_announced_once_to_those_who_asked(approved, candidate, offer_mails):
+    from database import connect
+    from services.company_offer_alerts import run_due_company_offer_alerts
+
+    def a_day_later():
+        with connect() as conn:
+            conn.execute(
+                "UPDATE company_offers SET announced_at = '2020-01-01T00:00:00+00:00' WHERE announced_at IS NOT NULL"
+            )
+        return run_due_company_offer_alerts()
+
+    approved("POST", "/company/offers", OFFER)
+    assert run_due_company_offer_alerts() == {"offers": 1, "sent": 0, "failed": 0}
+
+    candidate("PUT", "/me/company-alerts", {"enabled": True})
+    assert candidate("GET", "/me/notifications")["company_offers_enabled"] is True
+    assert candidate("GET", "/company-offers")["alerts"] is True
+    assert a_day_later()["offers"] == 0
+
+    first = approved("POST", "/company/offers", {**OFFER, "title": "Développeur Python <junior>"})
+    approved("POST", "/company/offers", {**OFFER, "contract_type": "CDD"})
+    approved("POST", "/company/offers", {**OFFER, "status": "draft"})
+    assert a_day_later() == {"offers": 2, "sent": 1, "failed": 0}
+    [(email, subject, body)] = offer_mails
+    assert email == "jeanne@example.com" and "1 nouvelle" in subject
+    assert f"/offres/{first['id']}\"" in body and "&lt;junior&gt;" in body and "<junior>" not in body
+
+    # At most one e-mail a day.
+    approved("POST", "/company/offers", OFFER)
+    assert run_due_company_offer_alerts()["offers"] == 0
+    assert a_day_later()["sent"] == 1
+
+
+def test_offers_are_announced_again_when_no_email_could_leave(approved, candidate, offer_mails, monkeypatch):
+    from services import company_offer_alerts
+
+    approved("POST", "/company/offers", OFFER)
+    candidate("PUT", "/me/company-alerts", {"enabled": True})
+    with monkeypatch.context() as patch:
+        patch.setattr(company_offer_alerts, "send_alert_email", lambda *a, **k: (False, "down"))
+        assert company_offer_alerts.run_due_company_offer_alerts()["failed"] == 1
+    assert company_offer_alerts.run_due_company_offer_alerts()["sent"] == 1

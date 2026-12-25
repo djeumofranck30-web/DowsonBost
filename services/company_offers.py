@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import date
 from typing import Any
 
@@ -10,8 +11,9 @@ from auth import _USER_SELECT_SQL, _row_to_user, get_user_by_id
 from database import adapt_sql, connect
 from job_filters import CONTRACT_TYPES, WORK_MODES
 from persistence import _json_dumps, _json_loads, get_active_cv_document
-from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate
+from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
+from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
@@ -20,6 +22,9 @@ APPLICATION_STATUSES = ("received", "shortlisted", "interview", "hired", "reject
 MAX_OFFERS_PER_COMPANY = 200
 MAX_RESULTS = 100
 MAX_SKILLS = 30
+MAX_APPLICATION_MESSAGE = 2000
+# CV texts read from the database at once.
+_CV_BATCH = 200
 
 
 def _skill_list(values: Any) -> list[str]:
@@ -72,11 +77,14 @@ def clean_criteria(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _salary(data: dict[str, Any]) -> dict[str, int]:
+    return {key: _number(data.get(key), 1_000_000) for key in ("salary_min", "salary_max")}
+
+
 def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
     offer = clean_criteria(data)
     offer["description"] = str(data.get("description") or "").replace("\x00", "").strip()[:12000]
-    offer["salary_min"] = _number(data.get("salary_min"), 1_000_000)
-    offer["salary_max"] = _number(data.get("salary_max"), 1_000_000)
+    offer.update(_salary(data))
     if len(offer["title"]) < 2:
         raise CompanyError("company.error.title")
     if offer["salary_max"] and offer["salary_max"] < offer["salary_min"]:
@@ -220,7 +228,7 @@ def delete_offer(company_id: int, offer_id: int) -> None:
 # --- Candidate side -------------------------------------------------------
 
 
-def _open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
+def open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
     """Published offers of approved companies, with the company card."""
     clause, values = ("AND o.id = ?", (int(offer_id),)) if offer_id is not None else ("", ())
     with connect() as conn:
@@ -247,7 +255,7 @@ def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
     """Offers that match the candidate, best first."""
     candidate = _candidate(user)
     found = []
-    for offer in _open_offers():
+    for offer in open_offers():
         match = evaluate(offer, candidate)
         if match["eligible"]:
             found.append({**offer, "match": match})
@@ -270,7 +278,7 @@ def _was_invited(user_id: int, offer: dict[str, Any]) -> bool:
 
 def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
     """An offer that matches, or that a company wrote to this candidate about."""
-    offers = _open_offers(offer_id)
+    offers = open_offers(offer_id)
     if offers:
         offer = offers[0]
         match = evaluate(offer, _candidate(user))
@@ -280,8 +288,8 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
     raise CompanyError("api.offer_not_found", status=404)
 
 
-def apply_to_offer(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
-    """Send the profile and the CV text to the company. Returns the offer."""
+def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> dict[str, Any]:
+    """Send the profile, the CV (file and text) and a message to the company. Returns the offer."""
     offer = offer_for_candidate(user, offer_id)
     cv_text = str((get_active_cv_document(int(user["id"])) or {}).get("extracted_text") or "")
     if not cv_text and not _candidate(user)["has_background"]:
@@ -292,14 +300,17 @@ def apply_to_offer(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
             adapt_sql(
                 """
                 INSERT INTO company_applications
-                    (user_id, company_id, offer_id, score, match_json, cv_text, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (user_id, company_id, offer_id, score, match_json, cv_text, message, cv_file_id,
+                     created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?,
+                    (SELECT MAX(id) FROM cv_files WHERE user_id = ? AND is_active = 1), ?, ?)
                 ON CONFLICT (user_id, offer_id) DO NOTHING
                 """
             ),
             (
                 int(user["id"]), offer["company_id"], offer["id"], offer["match"]["score"],
-                _json_dumps(offer["match"]), cv_text, now, now,
+                _json_dumps(offer["match"]), cv_text,
+                message.replace("\x00", "").strip()[:MAX_APPLICATION_MESSAGE], int(user["id"]), now, now,
             ),
         ).rowcount
     if not added:
@@ -314,6 +325,7 @@ def withdraw_application(user_id: int, application_id: int) -> None:
             adapt_sql("DELETE FROM company_applications WHERE id = ? AND user_id = ?"),
             (int(application_id), int(user_id)),
         ).rowcount
+        delete_unused_cv_files(conn)
     if not removed:
         raise CompanyError("company.error.application", status=404)
 
@@ -323,7 +335,7 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 """
-                SELECT a.id, a.offer_id, a.status, a.created_at, o.title, c.name AS company
+                SELECT a.id, a.offer_id, a.status, a.created_at, a.message, o.title, c.name AS company
                 FROM company_applications a
                 JOIN company_offers o ON o.id = a.offer_id
                 JOIN companies c ON c.user_id = a.company_id
@@ -377,19 +389,19 @@ def _candidate_card(candidate: dict[str, Any], match: dict[str, Any]) -> dict[st
     }
 
 
-def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[str, Any]]:
-    """Candidates who agreed to be found, best first."""
+def _matching_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[tuple[dict, dict, int | None]]:
+    """(candidate, match, conversation) of those who agreed to be found.
+
+    The wishes in the profile rule most of them out: only the other CVs are read.
+    """
     require_approved(company_id)
     columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {columns}, v.extracted_text, v.criteria_json, k.id AS conversation_id
+                SELECT {columns}, k.id AS conversation_id
                 FROM users u
-                LEFT JOIN cv_documents v ON v.id = (
-                    SELECT MAX(id) FROM cv_documents WHERE user_id = u.id AND is_active = 1
-                )
                 LEFT JOIN company_conversations k ON k.user_id = u.id AND k.company_id = ?
                 WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
                     AND COALESCE(k.blocked, 0) = 0
@@ -397,15 +409,54 @@ def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[st
             ),
             (int(company_id),),
         ).fetchall()
-    found = []
-    for row in rows:
-        cv = {"extracted_text": row["extracted_text"], "criteria": _json_loads(row["criteria_json"], {})}
-        candidate = build_candidate(_row_to_user(row), cv)
-        match = evaluate(criteria, candidate)
-        if match["eligible"]:
-            found.append({**_candidate_card(candidate, match), "conversation_id": row["conversation_id"]})
+    found = [(_row_to_user(row), row["conversation_id"]) for row in rows]
+    found = [item for item in found if not refused_wishes(criteria, item[0])]
+    for start in range(0, len(found), _CV_BATCH):
+        batch = found[start:start + _CV_BATCH]
+        cvs = active_cvs([int(user["id"]) for user, _ in batch])
+        for user, conversation_id in batch:
+            candidate = build_candidate(user, cvs.get(int(user["id"])))
+            match = evaluate(criteria, candidate)
+            if match["eligible"]:
+                yield candidate, match, conversation_id
+
+
+def active_cvs(user_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Text and criteria of the current CV of each candidate."""
+    marks = ", ".join("?" for _ in user_ids)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT user_id, extracted_text, criteria_json FROM cv_documents
+                WHERE is_active = 1 AND user_id IN ({marks}) ORDER BY id
+                """
+            ),
+            tuple(user_ids),
+        ).fetchall()
+    return {
+        int(row["user_id"]): {
+            "extracted_text": row["extracted_text"],
+            "criteria": _json_loads(row["criteria_json"], {}),
+        }
+        for row in rows
+    }
+
+
+def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[str, Any]]:
+    """Candidates who agreed to be found, best first."""
+    found = [
+        {**_candidate_card(candidate, match), "conversation_id": conversation_id}
+        for candidate, match, conversation_id in _matching_candidates(company_id, criteria)
+    ]
     found.sort(key=lambda item: item["match"]["score"], reverse=True)
     return found[:MAX_RESULTS]
+
+
+def count_candidates(company_id: int, data: dict[str, Any]) -> int:
+    """How many the search would find with the offer being written."""
+    criteria = {**clean_criteria(data), **_salary(data)}
+    return sum(1 for _ in _matching_candidates(company_id, criteria))
 
 
 def _application_from_row(row: Any) -> dict[str, Any]:
@@ -424,8 +475,9 @@ def _application_from_row(row: Any) -> dict[str, Any]:
 
 _APPLICATIONS_SQL = """
     SELECT a.*, o.title, u.full_name, u.email, u.phone, u.portfolio_url, u.target_job_title,
-        u.skills_text, u.diplomas_text, u.experiences_text
+        u.skills_text, u.diplomas_text, u.experiences_text, f.kind AS cv_file
     FROM company_applications a
+    LEFT JOIN cv_files f ON f.id = a.cv_file_id AND f.user_id = a.user_id
     JOIN company_offers o ON o.id = a.offer_id
     JOIN users u ON u.id = a.user_id
     WHERE a.company_id = ?
@@ -443,7 +495,7 @@ def list_applications(company_id: int, offer_id: int) -> list[dict[str, Any]]:
 
 
 def get_application(company_id: int, application_id: int) -> dict[str, Any]:
-    """Full file of one applicant: contact details, CV text and criteria."""
+    """Full file of one applicant: contact details, message, CV and criteria. ``cv_file``: "pdf", "docx" or ""."""
     with connect() as conn:
         row = conn.execute(
             adapt_sql(f"{_APPLICATIONS_SQL} AND a.id = ?"), (int(company_id), int(application_id))
@@ -451,7 +503,7 @@ def get_application(company_id: int, application_id: int) -> dict[str, Any]:
     if not row:
         raise CompanyError("company.error.application", status=404)
     details = ("email", "phone", "portfolio_url", "target_job_title", "skills_text", "diplomas_text",
-               "experiences_text", "cv_text")
+               "experiences_text", "cv_text", "message", "cv_file")
     return {
         **_application_from_row(row),
         **{key: row[key] or "" for key in details},

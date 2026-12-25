@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, current_candidate, current_company
-from services import companies, company_chat, company_offers
+from constants import ANALYSIS_JOB_MAX_PDF_BYTES
+from persistence import get_notification_settings
+from services import companies, company_chat, company_offer_alerts, company_offers, cv_files
 from services.ats_match import DIPLOMA_LEVELS
 from services.skills import LANGUAGES
 from services.support import user_support_unread
@@ -86,6 +90,14 @@ class VisibilityBody(BaseModel):
     visible: bool
 
 
+class ApplicationBody(BaseModel):
+    message: str = Field(default="", max_length=company_offers.MAX_APPLICATION_MESSAGE)
+
+
+class CompanyAlertsBody(BaseModel):
+    enabled: bool
+
+
 class BlockBody(BaseModel):
     blocked: bool
 
@@ -93,6 +105,22 @@ class BlockBody(BaseModel):
 def _profile(user: dict[str, Any]) -> dict[str, Any]:
     company = companies.get_company(int(user["id"])) or {}
     return {**company, "contact_name": user["full_name"], "email": user["email"], "phone": user["phone"]}
+
+
+def _cv_response(data: bytes, kind: str, name: str) -> Response:
+    """Always a download: a file written by someone else is never opened inside the site."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", plain).strip("-")
+    filename = "-".join(filter(None, ("CV", slug)))
+    return Response(
+        data,
+        media_type=cv_files.MIME_TYPES[kind],
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}.{kind}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post("/auth/register-company")
@@ -187,6 +215,12 @@ def read_application(application_id: int, user: dict[str, Any] = Depends(approve
     return application
 
 
+@router.get("/company/applications/{application_id}/cv")
+def read_application_cv(application_id: int, user: dict[str, Any] = Depends(approved_company)) -> Response:
+    name = company_offers.get_application(int(user["id"]), application_id)["name"]
+    return _cv_response(*cv_files.read_application_cv(int(user["id"]), application_id), name)
+
+
 @router.patch("/company/applications/{application_id}")
 def patch_application(
     application_id: int,
@@ -208,6 +242,12 @@ def patch_application(
 def search_candidates(body: Criteria, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     criteria = company_offers.clean_criteria(body.model_dump())
     return {"candidates": company_offers.search_candidates(int(user["id"]), criteria)}
+
+
+@router.post("/company/candidates/count")
+def count_candidates(body: OfferBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, int]:
+    """Shown while an offer is being written."""
+    return {"count": company_offers.count_candidates(int(user["id"]), body.model_dump())}
 
 
 @router.get("/company/conversations")
@@ -252,6 +292,7 @@ def read_matching_offers(user: dict[str, Any] = Depends(current_candidate)) -> d
         **company_offers.offers_for_candidate(user),
         "applications": company_offers.applications_of_candidate(int(user["id"])),
         "visible": bool(user["visible_to_companies"]),
+        "alerts": bool(get_notification_settings(int(user["id"]))["company_offers_enabled"]),
     }
 
 
@@ -262,9 +303,12 @@ def read_matching_offer(offer_id: int, user: dict[str, Any] = Depends(current_ca
 
 @router.post("/company-offers/{offer_id}/apply")
 def apply_to_company_offer(
-    offer_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
+    offer_id: int,
+    background: BackgroundTasks,
+    body: ApplicationBody | None = None,
+    user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, bool]:
-    offer = company_offers.apply_to_offer(user, offer_id)
+    offer = company_offers.apply_to_offer(user, offer_id, body.message if body else "")
     background.add_task(
         companies.notify, offer["company_id"], "application", f"/offres/{offer['id']}",
         sender=user["full_name"], title=offer["title"],
@@ -289,6 +333,38 @@ def withdraw_company_application(
 def put_visibility(body: VisibilityBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
     company_offers.set_visibility(int(user["id"]), body.visible)
     return {"visible": body.visible}
+
+
+@router.put("/me/company-alerts")
+def put_company_alerts(
+    body: CompanyAlertsBody, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, bool]:
+    company_offer_alerts.set_enabled(int(user["id"]), body.enabled)
+    return {"enabled": body.enabled}
+
+
+@router.get("/me/cv-file")
+def read_my_cv_file(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"file": cv_files.current_cv_file(int(user["id"]))}
+
+
+@router.put("/me/cv-file")
+def put_my_cv_file(
+    file: UploadFile = File(...), user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    data = file.file.read(ANALYSIS_JOB_MAX_PDF_BYTES + 1)
+    return {"file": cv_files.upload_cv_file(int(user["id"]), data)}
+
+
+@router.delete("/me/cv-file")
+def delete_my_cv_file(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    cv_files.remove_cv_file(int(user["id"]))
+    return {"ok": True}
+
+
+@router.get("/me/cv-file/content")
+def download_my_cv_file(user: dict[str, Any] = Depends(current_candidate)) -> Response:
+    return _cv_response(*cv_files.read_cv_file(int(user["id"])), user["full_name"])
 
 
 @router.get("/me/company-conversations")

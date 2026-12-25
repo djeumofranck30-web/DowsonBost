@@ -52,6 +52,7 @@ export function AlertsPage() {
     onSuccess: (saved) => {
       setForm(saved);
       queryClient.setQueryData(["notifications"], saved);
+      queryClient.invalidateQueries({ queryKey: ["company-offers"] });
     },
   });
 
@@ -115,6 +116,18 @@ export function AlertsPage() {
                 ) : null}
               </>
             ) : null}
+          </div>
+        </Card>
+
+        <Card title={t("Offres des entreprises")}>
+          <div className="stack">
+            <Checkbox
+              label={t("M'envoyer un e-mail quand une entreprise dépose une offre qui me correspond")}
+              checked={form.company_offers_enabled}
+              onChange={(e) => set("company_offers_enabled", e.target.checked)}
+            />
+            <p className="muted small">{t("Un e-mail par jour au maximum, et jamais deux fois la même offre.")}</p>
+            {form.company_offers_enabled && noEmail ? <Alert>{t(NO_EMAIL)}</Alert> : null}
           </div>
         </Card>
 

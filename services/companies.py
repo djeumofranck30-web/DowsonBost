@@ -88,7 +88,8 @@ def ensure_company_tables(conn: Any) -> None:
             closes_on TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
-            published_at TEXT NOT NULL DEFAULT ''
+            published_at TEXT NOT NULL DEFAULT '',
+            announced_at TEXT
         )
         """,
         "CREATE INDEX IF NOT EXISTS company_offers_user_idx ON company_offers (user_id, id)",
@@ -106,6 +107,8 @@ def ensure_company_tables(conn: Any) -> None:
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
             seen_at TEXT,
+            message TEXT NOT NULL DEFAULT '',
+            cv_file_id INTEGER,
             UNIQUE (user_id, offer_id)
         )
         """,
@@ -137,13 +140,21 @@ def ensure_company_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS company_messages_conversation_idx ON company_messages (conversation_id, id)",
     ):
         conn.execute(sql)
-    if "seen_at" not in existing_columns(conn, "company_applications"):
-        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
-        conn.execute(f"ALTER TABLE company_applications ADD COLUMN {guard}seen_at TEXT")
+    guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+    for table, column, typedef in (
+        ("company_applications", "seen_at", "TEXT"),
+        ("company_applications", "message", "TEXT NOT NULL DEFAULT ''"),
+        ("company_applications", "cv_file_id", "INTEGER"),
+        ("company_offers", "announced_at", "TEXT"),
+    ):
+        if column not in existing_columns(conn, table):
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} {typedef}")
 
 
 def delete_company_links(conn: Any, user_id: int) -> None:
     """Rows shared by a candidate and a company, when either account is deleted."""
+    from services.cv_files import delete_unused_cv_files
+
     conn.execute(
         adapt_sql(
             """
@@ -156,6 +167,7 @@ def delete_company_links(conn: Any, user_id: int) -> None:
     )
     for table in ("company_conversations", "company_applications"):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
+    delete_unused_cv_files(conn)
 
 
 def valid_siret(value: str) -> bool:

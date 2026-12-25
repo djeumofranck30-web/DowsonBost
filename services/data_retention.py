@@ -9,6 +9,7 @@ from typing import Any
 from constants import AI_CACHE_DAYS, ANALYSIS_RETENTION_MONTHS, COMPANY_RETENTION_MONTHS
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
+from services.cv_files import delete_unused_cv_files
 
 # An analysis holding an offer in any other status is kept: the candidate follows it.
 _UNFOLLOWED_STATUSES = ("new", "archived")
@@ -36,6 +37,7 @@ def _purge_company_data(conn: Any, cutoff: str) -> tuple[int, int]:
         ),
         (cutoff, cutoff, cutoff),
     ).rowcount
+    delete_unused_cv_files(conn)
     old_chats = """
         SELECT k.id FROM company_conversations k
         WHERE k.created_at < ? AND NOT EXISTS (
