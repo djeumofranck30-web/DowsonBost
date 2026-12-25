@@ -574,5 +574,9 @@
   "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Freiwillig. Stellen ohne Gehaltsangabe bleiben sichtbar. Gehälter in anderen Währungen werden in Euro umgerechnet.",
   "Langue des CV, des lettres et des e-mails": "Sprache der Lebensläufe, Anschreiben und E-Mails",
   "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Sprache der nächsten angepassten Lebensläufe, Anschreiben, Gesprächsvorbereitungen und E-Mails.",
-  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Nur wenige unserer Jobportale decken dieses Land ab: Rechnen Sie mit weniger Ergebnissen."
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Nur wenige unserer Jobportale decken dieses Land ab: Rechnen Sie mit weniger Ergebnissen.",
+  "Pas encore notée": "Noch nicht bewertet",
+  "Cette analyse n'est plus disponible.": "Diese Analyse ist nicht mehr verfügbar.",
+  "Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.": "Erste Rangliste, noch ohne Punktzahlen. Die KI bewertet danach jedes Angebot: {done} von {total}. Die Seite aktualisiert sich von selbst.",
+  "Voir les premières offres": "Erste Angebote ansehen"
 }

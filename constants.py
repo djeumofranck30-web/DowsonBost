@@ -51,6 +51,17 @@ OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30
 OFFER_WATCH_INTERVAL_HOURS = (6, 12, 24)
 
+# Offers collected in advance (services/offer_store.py). A source is collected every
+# few hours and still used a little longer, in case a collection fails.
+OFFER_COLLECT_EVERY_HOURS = 4
+OFFER_STORE_FRESH_HOURS = 12
+OFFER_STORE_MAX_SEARCHES = 300
+OFFER_STORE_UNUSED_SEARCH_DAYS = 14
+# 30,000 offers take about 50 MB in PostgreSQL. OFFER_STORE_MAX_OFFERS in .env changes it.
+OFFER_STORE_MAX_OFFERS = 80_000
+# Offers read to build the first ranking, before the filters of the candidate.
+OFFER_STORE_PREVIEW_ROWS = 600
+
 ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "complet", "etendu")
 ANALYSIS_DEPTH_POOL = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}
 ANALYSIS_DEPTH_TOP = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}

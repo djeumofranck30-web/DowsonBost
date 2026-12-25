@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { get } from "../api/client";
 import type { DashboardResult } from "../api/types";
@@ -19,11 +19,21 @@ const isSetAside = (r: DashboardResult) =>
 export function AnalysisResultsPage() {
   const { id } = useParams();
   const analysisId = Number(id);
-  const { data, isLoading, error } = useQuery({
+  const queryClient = useQueryClient();
+  const { data: page, isLoading, error } = useQuery({
     queryKey: ["analysis-results", analysisId],
-    queryFn: () => get<{ results: DashboardResult[] }>(`/analyses/${analysisId}/dashboard?limit=400`).then((r) => r.results),
+    queryFn: () => get<{ results: DashboardResult[]; status?: string }>(`/analyses/${analysisId}/dashboard?limit=400`),
     enabled: Number.isFinite(analysisId),
+    // The offers come first, the scores of the AI little by little.
+    refetchInterval: (q) => (q.state.data?.status === "scoring" ? 3000 : false),
   });
+  const scoring = page?.status === "scoring";
+  const data = page?.results;
+  const wasScoring = useRef(false);
+  useEffect(() => {
+    if (wasScoring.current && !scoring) queryClient.invalidateQueries({ queryKey: ["workspace"] });
+    wasScoring.current = scoring;
+  }, [scoring, queryClient]);
   const [minScore, setMinScore] = useState(0);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("score");
@@ -51,6 +61,16 @@ export function AnalysisResultsPage() {
   if (isLoading) return <p className="muted">{t("Chargement des offres…")}</p>;
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   const first = data?.[0];
+  if (page?.status === "") {
+    // A failed analysis takes its first offers with it: the reason is on the analysis page.
+    return (
+      <div className="page">
+        <Alert>{t("Cette analyse n'est plus disponible.")}</Alert>
+        <Link to="/analyse">{t("← Nouvelle analyse")}</Link>
+      </div>
+    );
+  }
+  const rated = (data ?? []).filter((r) => !r.match.score_pending).length;
 
   return (
     <div className="page">
@@ -64,6 +84,15 @@ export function AnalysisResultsPage() {
           .filter(Boolean)
           .join(" · ")}
       </p>
+
+      {scoring ? (
+        <Alert kind="info">
+          {t("Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.", {
+            done: rated,
+            total: data?.length ?? 0,
+          })}
+        </Alert>
+      ) : null}
 
       <Card>
         <div className="filters">

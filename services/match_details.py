@@ -70,10 +70,17 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
     if report.get("_fallback"):
         raise MatchDetailsUnavailable(t("api.report_unreadable"))
 
-    full = {**report, **{key: match[key] for key in _SCORE_FIELDS if match.get(key) not in (None, "")}}
+    # Opened before the AI had rated the offer: this report gives the score.
+    unrated = bool(match.get("score_pending"))
+    shown = {} if unrated else {key: match[key] for key in _SCORE_FIELDS if match.get(key) not in (None, "")}
+    full = {**report, **shown}
     cache_key = str(match.get("cache_key") or "")
     if cache_key:
         full["cache_key"] = cache_key
         save_ai_answers(user_id, {cache_key: full})
+    if unrated:
+        score = int(full.get("score_correspondance") or 0)
+        save_result_match(user_id, int(result["result_id"]), full, score=score)
+        return {**result, "match": full, "score": score}
     save_result_match(user_id, int(result["result_id"]), full)
     return {**result, "match": full}

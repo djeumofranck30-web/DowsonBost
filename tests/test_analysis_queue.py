@@ -337,7 +337,13 @@ def test_two_analyses_run_at_the_same_time(monkeypatch):
         stop.wait(5)
         return True
 
+    def fake_preview() -> bool:
+        if stop.is_set():
+            raise SystemExit
+        return False
+
     monkeypatch.setattr(worker, "process_next_analysis_job", fake_process)
+    monkeypatch.setattr(worker, "preview_next_analysis", fake_preview)
     before = set(threading.enumerate())
     threading.Thread(
         target=worker.run_analysis_worker_forever, kwargs={"idle_sleep": 60, "concurrency": 2}, daemon=True
@@ -346,7 +352,7 @@ def test_two_analyses_run_at_the_same_time(monkeypatch):
         assert met.wait(5)
     finally:
         stop.set()
-        worker._wake_event.set()
+        worker._wake_loops()
         for loop in set(threading.enumerate()) - before:
             loop.join(timeout=5)
     assert not set(threading.enumerate()) - before

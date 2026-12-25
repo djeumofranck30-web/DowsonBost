@@ -574,5 +574,9 @@
   "Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.": "Opcional. Las ofertas sin salario indicado siguen visibles. Los salarios en otras monedas se convierten a euros.",
   "Langue des CV, des lettres et des e-mails": "Idioma de los CV, las cartas y los correos",
   "Langue des prochains CV adaptés, lettres de motivation, préparations d'entretien et e-mails.": "Idioma de los próximos CV adaptados, cartas de presentación, preparaciones de entrevista y correos.",
-  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Pocos de nuestros sitios de ofertas cubren este país: espera menos resultados."
+  "Peu de nos sites d'offres couvrent ce pays : attendez-vous à moins de résultats.": "Pocos de nuestros sitios de ofertas cubren este país: espera menos resultados.",
+  "Pas encore notée": "Aún sin puntuar",
+  "Cette analyse n'est plus disponible.": "Este análisis ya no está disponible.",
+  "Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.": "Primera clasificación, sin las puntuaciones. La IA puntúa después cada oferta: {done} de {total}. La página se actualiza sola.",
+  "Voir les premières offres": "Ver las primeras ofertas"
 }

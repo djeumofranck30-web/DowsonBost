@@ -57,6 +57,7 @@ from services.analysis_queue import (
 from services.company_chat import CANDIDATE, unread_count
 from services.cv_import import detect_document_kind
 from services.hunter import find_recruiter_email, hunter_configured
+from services.live_results import analysis_status
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 from services.support import user_support_unread
 
@@ -327,12 +328,14 @@ def read_analysis_dashboard(
     limit: int = 200,
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
+    status = analysis_status(int(user["id"]), int(analysis_id))
     rows = list_dashboard_results(
         int(user["id"]),
         analysis_id=int(analysis_id),
         limit=max(1, min(int(limit), 400)),
     )
-    return {"results": rows}
+    # Read before the offers: with « completed », they are the final ones.
+    return {"results": rows, "status": status}
 
 
 @router.get("/analyses/{analysis_id}/apply-context")

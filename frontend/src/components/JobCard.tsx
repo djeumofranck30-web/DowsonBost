@@ -9,7 +9,14 @@ import { Alert, Button } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 import { t } from "../i18n";
 
-function ScoreBadge({ score }: { score: number }) {
+function ScoreBadge({ score, pending }: { score: number; pending?: boolean }) {
+  if (pending) {
+    return (
+      <span className="score score-pending" role="img" aria-label={t("Pas encore notée")} title={t("Pas encore notée")}>
+        …
+      </span>
+    );
+  }
   return <span className={`score score-${scoreTone(score)}`}>{score}</span>;
 }
 
@@ -62,9 +69,10 @@ function ResultDetail({ resultId }: { resultId: number }) {
     [t("Conseils"), asTextList(m.conseils)],
   ];
   const description = typeof data.job.description === "string" ? data.job.description : "";
+  const unrated = Boolean(m.score_pending);
   return (
     <div className="detail stack">
-      <SubScores result={data} />
+      {unrated ? null : <SubScores result={{ ...data, match: m }} />}
       {m.synthese_ats ? <p>{m.synthese_ats}</p> : null}
       {m.titre_cv_recommande ? (
         <p>
@@ -139,7 +147,7 @@ export function JobCard({ result }: { result: DashboardResult }) {
   return (
     <article className="job">
       <div className="job-head">
-        <ScoreBadge score={result.score} />
+        <ScoreBadge score={result.score} pending={result.match.score_pending} />
         <div className="job-main">
           <h3>{job.title || t("Offre sans titre")}</h3>
           <p className="muted">

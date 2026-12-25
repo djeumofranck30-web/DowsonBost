@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT))
 
 # Force SQLite in-memory style tests via temp file
 os.environ.setdefault("DATABASE_URL", "")
+# Offers collected in advance: only the tests about them read them.
+os.environ["OFFER_STORE_ENABLED"] = "0"
 
 
 @pytest.fixture(autouse=True)

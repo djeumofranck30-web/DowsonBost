@@ -11,6 +11,7 @@ import json
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, as_completed, wait
+from contextvars import ContextVar
 from typing import Any, Callable
 import requests
 from job_filters import (
@@ -43,6 +44,7 @@ from world_geo import (
 from config import (
     get_secret,
 )
+from services import offer_store
 from constants import (
     CACHE_TTL_SECONDS,
     SEARCH_ENGINE_PATIENCE_SEC,
@@ -50,7 +52,14 @@ from constants import (
     SEARCH_LOCATION_MAX_WORKERS,
     SEARCH_PROVIDER_MAX_WORKERS,
 )
-from france_travail import search_offers
+from france_travail import (
+    CONTRACT_CODES as FRANCE_TRAVAIL_CONTRACTS,
+    MAX_OFFERS as FRANCE_TRAVAIL_MAX_OFFERS,
+    departments_for,
+    search_key,
+    search_offers,
+    search_words,
+)
 from job_providers import (
     JOB_PROVIDER_ALL,
     JOB_PROVIDER_CAREER_SITES,
@@ -116,7 +125,10 @@ def resolve_careerjet_referer(configured: str) -> str:
     return cleaned
 
 
-_active_search_progress: ProgressReporter | None = None
+# Per thread: several analyses run at the same time in the worker.
+_active_search_progress: ContextVar[ProgressReporter | None] = ContextVar(
+    "active_search_progress", default=None
+)
 
 
 @cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
@@ -154,7 +166,7 @@ def cached_search_jobs(
         list(boosted_alts),
         skill_queries=list(boosted_skills),
         target_count=target_count,
-        progress=_active_search_progress,
+        progress=_active_search_progress.get(),
     )
 
 
@@ -1130,6 +1142,18 @@ def search_jobs(
         )
 
     if provider == JOB_PROVIDER_FRANCE_TRAVAIL and has_official_france_travail(secrets):
+        words = search_words(query, contract_type)
+        if words:
+            source = search_key(words)
+            offer_store.register_search(source, " ".join(words))
+            stored = offer_store.stored_search(
+                source,
+                departments_for(location),
+                contract_type if contract_type in FRANCE_TRAVAIL_CONTRACTS else "",
+                FRANCE_TRAVAIL_MAX_OFFERS,
+            )
+            if stored is not None:
+                return _finish([{k: v for k, v in job.items() if k[0] != "_"} for job in stored])
         return _finish(
             search_offers(
                 query,

@@ -17,7 +17,10 @@ while true; do
     set --
   fi
   # Sans pipe : un échec de pg_dump n'est pas masqué par gzip.
-  if pg_dump "$@" --no-owner --no-privileges --file="${FILE}.sql.part" \
+  # Les offres préparées à l'avance sont relues sur les sites : inutile de les garder.
+  if pg_dump "$@" --no-owner --no-privileges \
+    --exclude-table-data=job_offers --exclude-table-data=offer_links \
+    --exclude-table-data=offer_sources --file="${FILE}.sql.part" \
     && gzip -c "${FILE}.sql.part" > "${FILE}.part"; then
     rm -f "${FILE}.sql.part"
     mv "${FILE}.part" "${FILE}"
