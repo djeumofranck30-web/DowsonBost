@@ -12,6 +12,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, put } from "../../api/client";
+import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
 import { DownloadCv } from "../../components/CvFile";
@@ -37,25 +38,11 @@ function ApplicationDetail({ id }: { id: number }) {
   }, [opened, queryClient]);
   if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
   if (!data) return <Loading />;
-  const texts: Array<[string, string]> = [
-    [t("Compétences"), data.skills_text],
-    [t("Expériences"), data.experiences_text],
-    [t("Diplômes"), data.diplomas_text],
-    [data.cv_file ? t("Texte du CV") : t("CV"), data.cv_text],
-  ];
   return (
     <div className="detail stack">
       <p>
         <a href={`mailto:${data.email}`}>{data.email}</a>
         {data.phone ? ` · ${data.phone}` : ""}
-        {/^https?:\/\//i.test(data.portfolio_url) ? (
-          <>
-            {" · "}
-            <a href={data.portfolio_url} target="_blank" rel="noopener noreferrer">
-              {t("Portfolio / LinkedIn")}
-            </a>
-          </>
-        ) : null}
       </p>
       {data.cv_file ? (
         <div className="row">
@@ -73,14 +60,13 @@ function ApplicationDetail({ id }: { id: number }) {
         </div>
       ) : null}
       <MatchSummary match={data.match} />
-      {texts
-        .filter(([, text]) => text.trim())
-        .map(([title, text]) => (
-          <div key={title}>
-            <h3>{title}</h3>
-            <p className="pre small">{text}</p>
-          </div>
-        ))}
+      <BackgroundView value={data.background} />
+      {data.cv_text.trim() ? (
+        <div>
+          <h3>{data.cv_file ? t("Texte du CV") : t("CV")}</h3>
+          <p className="pre small">{data.cv_text}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

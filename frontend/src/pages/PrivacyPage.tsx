@@ -49,13 +49,14 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
           <li>{t("Si vous utilisez « Continuer avec Google » : votre nom, votre e-mail et le numéro de votre compte Google. Nous ne recevons ni votre mot de passe Google, ni vos messages.")}</li>
         ) : null}
         <li>{t("Votre recherche : métier, contrat, expérience et lieux souhaités.")}</li>
+        <li>{t("Votre profil détaillé, si vous le remplissez : expériences, formations, compétences, langues, certifications, permis, projets, bénévolat, centres d'intérêt, liens et disponibilité.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
         <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
         <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter et ses offres.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>
       <p>
-        {t("Le nom, l'e-mail et les critères de recherche sont obligatoires pour créer un compte. Sans CV, l'analyse des offres n'est pas possible. Le reste est facultatif.")}
+        {t("Le nom et l'e-mail sont obligatoires pour créer un compte. L'analyse des offres demande aussi un CV, un métier et un lieu. Le reste est facultatif.")}
       </p>
 
       <h2>{t("Pourquoi")}</h2>
@@ -67,13 +68,13 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       <ul>
         <li>
           {t(
-            "L'intelligence artificielle{services} reçoit le texte de votre CV et votre profil pour comparer les offres et rédiger vos documents.",
+            "L'intelligence artificielle{services} reçoit le texte de votre CV et votre profil pour comparer les offres, rédiger vos documents et préremplir votre profil si vous le demandez.",
             { services: facts.ai_services.length ? ` (${facts.ai_services.join(", ")})` : "" },
           )}
         </li>
         <li>{t("Les sites d'emploi reçoivent le métier et le lieu recherchés, sans votre nom ni votre CV.")}</li>
         <li>{t("Un recruteur reçoit votre candidature seulement quand vous la lui envoyez.")}</li>
-        <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, compétences, niveau) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
+        <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, niveau, compétences, langues, disponibilité et les rubriques que vous choisissez de montrer) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
         <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>

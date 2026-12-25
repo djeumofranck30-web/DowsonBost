@@ -1,4 +1,4 @@
-"""Limits on refused logins, and on sign-ups, password resets and CVs read without an account.
+"""Limits on refused logins, sign-ups, password resets and CVs read by the AI.
 
 Kept in memory: the API runs as a single process, and an attack must not wake
 or fill the database.
@@ -14,7 +14,7 @@ import time
 from fastapi import HTTPException, Request, status
 
 from constants import (
-    CV_PREFILL_MAX_PER_IP,
+    CV_PREFILL_MAX_PER_USER,
     CV_PREFILL_MAX_TOTAL,
     CV_PREFILL_WINDOW_SECONDS,
     LOGIN_MAX_FAILURES_PER_ACCOUNT,
@@ -26,7 +26,7 @@ from i18n import t
 
 _lock = threading.Lock()
 _failures: dict[str, list[float]] = {}
-_cv_readings: list[tuple[float, str]] = []
+_cv_readings: list[tuple[float, int]] = []
 _public_forms: list[tuple[float, str]] = []
 
 
@@ -93,17 +93,17 @@ def check_public_form_limit(request: Request) -> None:
         _public_forms.append((now, ip))
 
 
-def check_cv_reading_limit(request: Request) -> None:
-    """Refuse with 429 past the limit of this visitor, or of all visitors together."""
-    ip, now = client_ip(request), time.monotonic()
+def check_cv_reading_limit(user_id: int) -> None:
+    """Refuse with 429 past the limit of this candidate, or of all candidates together."""
+    now = time.monotonic()
     with _lock:
         _cv_readings[:] = [r for r in _cv_readings if now - r[0] < CV_PREFILL_WINDOW_SECONDS]
-        own = sum(1 for _at, reader in _cv_readings if reader == ip)
-        if own >= CV_PREFILL_MAX_PER_IP or len(_cv_readings) >= CV_PREFILL_MAX_TOTAL:
+        own = sum(1 for _at, reader in _cv_readings if reader == user_id)
+        if own >= CV_PREFILL_MAX_PER_USER or len(_cv_readings) >= CV_PREFILL_MAX_TOTAL:
             raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="too_many_cv_readings"
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=t("api.background.too_many_readings")
             )
-        _cv_readings.append((now, ip))
+        _cv_readings.append((now, user_id))
 
 
 def reset_login_attempts() -> None:

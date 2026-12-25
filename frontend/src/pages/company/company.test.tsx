@@ -6,6 +6,7 @@ import { AuthProvider } from "../../auth/AuthContext";
 import { mockApi, renderPage } from "../../test/utils";
 import { CandidateSearchPage } from "./CandidateSearchPage";
 import { EMPTY_OFFER } from "../../api/company";
+import { EMPTY_BACKGROUND } from "../../api/background";
 import { CompanyFields, EMPTY_COMPANY } from "./CompanyFields";
 import { OfferFormPage } from "./OfferFormPage";
 import { OfferPage } from "./OfferPage";
@@ -105,6 +106,7 @@ it("searches candidates once the company is approved", async () => {
   const candidate = {
     id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "junior", contract_type: "CDI", work_mode: "hybrid",
     places: ["Paris"], diploma: "bac3", languages: ["Anglais"], skills: ["Python"], conversation_id: null,
+    profile: { ...EMPTY_BACKGROUND, available_from: "now", experiences: [{ title: "Développeuse", company: "", city: "", start: "2021", end: "", current: true, description: "API" }] },
     match: { score: 78, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
   };
   mockApi({ ...META, "/api/company": home("approved"), "/api/company/candidates/search": { candidates: [candidate] } });
@@ -115,6 +117,9 @@ it("searches candidates once the company is approved", async () => {
   await userEvent.click(button);
   expect(await screen.findByText("Jeanne M. · Développeuse Python")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Écrire" })).toBeInTheDocument();
+  expect(screen.getByText(/Disponible immédiatement/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Voir le profil" }));
+  expect(screen.getByText("Développeuse · 2021 – aujourd'hui")).toBeInTheDocument();
 });
 
 it("keeps the search closed while the company waits for approval", async () => {
@@ -144,7 +149,7 @@ it("shows the message and the CV file of an applicant", async () => {
     "/api/company": home("approved"),
     "/api/company/offers/": { ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "", applications: [application], candidates: [] },
     "/api/company/applications/4": {
-      ...application, email: "jeanne@example.com", phone: "", portfolio_url: "", skills_text: "", diplomas_text: "", experiences_text: "",
+      ...application, email: "jeanne@example.com", phone: "", background: EMPTY_BACKGROUND,
       cv_text: "Python", message: "Disponible en janvier.", cv_file: "pdf",
       match: { score: 82, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
     },

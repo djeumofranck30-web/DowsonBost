@@ -23,6 +23,7 @@ from auth import (
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES
 from database import connect
 from i18n import get_locale, t
+from job_filters import profile_ready_for_matching
 from persistence import (
     already_applied_to_company,
     already_applied_to_offer,
@@ -76,7 +77,7 @@ class ProfileUpdateRequest(BaseModel):
     contract_type: str = "CDI"
     geo_filter_mode: str = "departement"
     search_radius_km: int = 20
-    experience_level: str = "confirme"
+    experience_level: str = ""
     target_sectors: list[str] = Field(default_factory=list)
     target_job_title: str = ""
     job_max_age_days: int = 7
@@ -85,11 +86,9 @@ class ProfileUpdateRequest(BaseModel):
     phone: str | None = None
     work_mode: str = "tous"
     salary_min: int = 0
-    skills_text: str = ""
-    diplomas_text: str = ""
-    experiences_text: str = ""
     daily_rate: int = 0
-    portfolio_url: str = ""
+    # Detailed profile (``services.candidate_profile``). None: not changed.
+    background: dict[str, Any] | None = None
 
 
 class LanguageUpdateRequest(BaseModel):
@@ -156,6 +155,12 @@ class EnqueueAnalysisRequest(BaseModel):
     trigger_source: str = "ui"
 
 
+def _need_search(user: dict[str, Any]) -> None:
+    """The account is created without a search: an analysis needs one."""
+    ready, message = profile_ready_for_matching(user)
+    _http_error(ready, message)
+
+
 def _http_error(ok: bool, message: str, *, code: int = status.HTTP_400_BAD_REQUEST) -> None:
     if not ok:
         raise HTTPException(status_code=code, detail=message)
@@ -219,11 +224,8 @@ def patch_current_user(
         phone=body.phone,
         work_mode=body.work_mode,
         salary_min=body.salary_min,
-        skills_text=body.skills_text,
-        diplomas_text=body.diplomas_text,
-        experiences_text=body.experiences_text,
         daily_rate=body.daily_rate,
-        portfolio_url=body.portfolio_url,
+        background=body.background,
     )
     _http_error(ok, message)
     return {"message": message, "user": public_user(updated or user)}
@@ -555,6 +557,7 @@ def post_analysis_job(
     body: EnqueueAnalysisRequest,
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
+    _need_search(user)
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
         {**public_user(user), "interface_language": get_locale()},
@@ -584,6 +587,7 @@ def post_analysis_job_upload(
     pdf_bytes = pdf.file.read(ANALYSIS_JOB_MAX_PDF_BYTES + 1) if pdf is not None else None
     if pdf_bytes and detect_document_kind(pdf_bytes) == "unknown":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported_cv")
+    _need_search(user)
     job_id, err = enqueue_analysis_job(
         int(user["id"]),
         {**public_user(user), "interface_language": get_locale()},

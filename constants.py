@@ -102,12 +102,12 @@ LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
 # Sign-ups and password resets sent by one visitor in the same window.
 PUBLIC_FORM_MAX_PER_IP = 40
-# CV read during sign-up, before any account exists: each reading is a paid AI call.
+# CV read to fill in the profile: each reading is a paid AI call.
 CV_PREFILL_WINDOW_SECONDS = 3600
-CV_PREFILL_MAX_PER_IP = 5
+CV_PREFILL_MAX_PER_USER = 5
 CV_PREFILL_MAX_TOTAL = 60
 CV_PREFILL_MAX_PAGES = 5
-CV_PREFILL_MAX_SKILLS = 15
+CV_PREFILL_MAX_TOKENS = 4000
 ANALYSIS_JOB_POLL_SECONDS = 1
 ANALYSIS_JOB_STALE_SECONDS = 45 * 60
 ANALYSIS_JOB_MAX_PDF_BYTES = 10 * 1024 * 1024

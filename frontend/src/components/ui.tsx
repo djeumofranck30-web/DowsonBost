@@ -90,18 +90,21 @@ export function Card({ title, children, actions }: { title?: string; children: R
 
 /** Card folded behind its title, with a one-line summary of what it holds. */
 export function FoldCard({
+  id,
   title,
   summary,
   open = false,
   children,
 }: {
+  /** To open it from elsewhere, see `openCard`. */
+  id?: string;
   title: string;
   summary?: string;
   open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details className="card fold" open={open}>
+    <details className="card fold" id={id} open={open}>
       <summary>
         <h2>{title}</h2>
         {summary ? <span className="muted small fold-summary">{summary}</span> : null}
@@ -109,6 +112,14 @@ export function FoldCard({
       <div className="fold-body">{children}</div>
     </details>
   );
+}
+
+export function openCard(id: string) {
+  const card = document.getElementById(id);
+  if (!(card instanceof HTMLDetailsElement)) return;
+  card.open = true;
+  card.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  card.querySelector("summary")?.focus({ preventScroll: true });
 }
 
 export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {

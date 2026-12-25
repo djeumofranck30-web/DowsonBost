@@ -14,7 +14,7 @@ class TokenResponse(BaseModel):
 
 
 class SignUpProfile(BaseModel):
-    """Same names as the parameters of ``auth.register_user``."""
+    """Same names as the parameters of ``auth.register_user``. Only the name is needed."""
 
     full_name: str = Field(min_length=2)
     home_city: str = ""
@@ -30,7 +30,8 @@ class SignUpProfile(BaseModel):
     contract_type: str = "CDI"
     geo_filter_mode: str = "departement"
     search_radius_km: int = 20
-    experience_level: str = "confirme"
+    # "": not chosen yet, like the job title and the places.
+    experience_level: str = ""
     target_sectors: list[str] | None = None
     target_job_title: str = ""
     job_max_age_days: int = 7

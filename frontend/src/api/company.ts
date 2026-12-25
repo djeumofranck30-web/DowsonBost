@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { get } from "./client";
+import type { Background } from "./background";
 import { msg } from "../i18n";
 
 /** Job, place and ATS filters: an offer, or a free search for candidates. */
@@ -86,6 +87,8 @@ export interface CandidateCard {
   diploma: string;
   languages: string[];
   skills: string[];
+  /** What the candidate shows before any application. */
+  profile: Background;
   match: OfferMatch;
   conversation_id: number | null;
 }
@@ -105,11 +108,8 @@ export interface Application {
 export interface ApplicationFile extends Application {
   email: string;
   phone: string;
-  portfolio_url: string;
   target_job_title: string;
-  skills_text: string;
-  diplomas_text: string;
-  experiences_text: string;
+  background: Background;
   cv_text: string;
   /** Written by the candidate when applying. */
   message: string;
