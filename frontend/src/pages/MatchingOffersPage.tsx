@@ -5,11 +5,13 @@ import type { MatchingOffer, MatchingOffers } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
+import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
 import { ScoreBadge } from "../components/Score";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
+import { celebrate } from "../lib/confetti";
 import { formatDate } from "../lib/format";
 
 /** Companies only find the candidates who say yes here. */
@@ -73,6 +75,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const apply = useMutation({
     mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message }),
     onSuccess: () => {
+      celebrate();
       setConfirming(false);
       for (const key of [["company-applications"], ["control-center"], ["workspace"]]) queryClient.invalidateQueries({ queryKey: key });
       return queryClient.invalidateQueries({ queryKey: ["company-offers"] });
@@ -125,7 +128,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
         </div>
       ) : null}
       <Alert>{apply.error instanceof Error ? apply.error.message : ""}</Alert>
-      {open ? (
+      <Collapse open={open}>
         <div className="detail stack">
           <div>
             <h3>{t("Votre correspondance")}</h3>
@@ -154,7 +157,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             {offer.closes_on ? ` · ${t("à pourvoir avant le {date}", { date: formatDate(offer.closes_on, false) })}` : ""}
           </p>
         </div>
-      ) : null}
+      </Collapse>
     </article>
   );
 }

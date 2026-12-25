@@ -13,6 +13,7 @@ import {
 } from "../../api/company";
 import { del, get, patch, put } from "../../api/client";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
+import { Collapse } from "../../components/Collapse";
 import { DownloadCv } from "../../components/CvFile";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
@@ -124,7 +125,9 @@ function ApplicationCard({ application }: { application: Application }) {
         </div>
       </div>
       <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
-      {open ? <ApplicationDetail id={application.id} /> : null}
+      <Collapse open={open}>
+        <ApplicationDetail id={application.id} />
+      </Collapse>
     </article>
   );
 }

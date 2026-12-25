@@ -593,5 +593,9 @@
   "offres en ligne": "jobs online",
   "candidatures reçues": "applications received",
   "à lire": "to read",
-  "messages non lus": "unread messages"
+  "messages non lus": "unread messages",
+  "Affichage": "Display",
+  "Liste": "List",
+  "Tableau": "Board",
+  "Envoi…": "Sending…"
 }

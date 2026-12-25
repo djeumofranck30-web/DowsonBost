@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { get, patch } from "../api/client";
 import type { MyApplication } from "../api/company";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
+import { ApplicationBoard } from "../components/ApplicationBoard";
+import { Collapse } from "../components/Collapse";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { InterviewPanel } from "../components/InterviewPanel";
@@ -13,6 +15,7 @@ import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
 import { downloadText } from "../lib/download";
 import { formatDate } from "../lib/format";
+import { useSlidingList } from "../lib/motion";
 import { rich, t } from "../i18n";
 
 function NotesEditor({ entry }: { entry: ApplicationEntry }) {
@@ -60,7 +63,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
   const [preparing, setPreparing] = useState(false);
   const link = entry.job.apply_url || entry.job.url;
   return (
-    <article className="app-row">
+    <article className="app-row" data-key={entry.result_id}>
       <div className="app-main">
         <h3>
           {entry.job.title || t("Offre")}
@@ -95,7 +98,9 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
           <NotesEditor entry={entry} />
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
-        {preparing ? <InterviewPanel resultId={entry.result_id} /> : null}
+        <Collapse open={preparing}>
+          <InterviewPanel resultId={entry.result_id} />
+        </Collapse>
       </div>
       <div className="app-side">
         <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />
@@ -103,6 +108,9 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
     </article>
   );
 }
+
+/** Remembers the display chosen on this device. */
+const BOARD_KEY = "dowsonbost.board";
 
 export function ApplicationsPage() {
   const applications = useQuery({
@@ -124,6 +132,13 @@ export function ApplicationsPage() {
   const statuses = useFormOptions().data?.application_statuses ?? [];
   const [statusFilter, setStatusFilter] = useState("all");
   const [csvError, setCsvError] = useState("");
+  const [board, setBoard] = useState(() => localStorage.getItem(BOARD_KEY) === "1");
+  const list = useSlidingList<HTMLDivElement>();
+
+  function showBoard(on: boolean) {
+    localStorage.setItem(BOARD_KEY, on ? "1" : "0");
+    setBoard(on);
+  }
 
   const visible = useMemo(
     () => (applications.data ?? []).filter((a) => statusFilter === "all" || a.application_status === statusFilter),
@@ -132,6 +147,7 @@ export function ApplicationsPage() {
   const steps = statuses
     .map((s) => ({ ...s, count: (applications.data ?? []).filter((a) => a.application_status === s.value).length }))
     .filter((s) => s.count > 0);
+  const columns = statuses.filter((s) => !["new", "archived"].includes(s.value));
   const followupIds = new Set((followups.data ?? []).map((a) => a.result_id));
 
   async function exportCsv() {
@@ -164,7 +180,14 @@ export function ApplicationsPage() {
         title={t("Mes candidatures ({count})", { count: applications.data?.length ?? 0 })}
         actions={
           <div className="row">
-            <Select aria-label={t("Filtrer par statut")} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <div className="switch" role="group" aria-label={t("Affichage")}>
+              {[false, true].map((asBoard) => (
+                <button key={String(asBoard)} type="button" aria-pressed={board === asBoard} onClick={() => showBoard(asBoard)}>
+                  {asBoard ? t("Tableau") : t("Liste")}
+                </button>
+              ))}
+            </div>
+            <Select disabled={board} aria-label={t("Filtrer par statut")} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="all">{t("Tous les statuts")}</option>
               {statuses.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -179,7 +202,7 @@ export function ApplicationsPage() {
         }
       >
         <Alert>{csvError}</Alert>
-        {steps.length > 1 ? (
+        {!board && steps.length > 1 ? (
           <div className="pipeline" role="group" aria-label={t("Répartition par statut")}>
             {steps.map((s) => (
               <button
@@ -197,14 +220,15 @@ export function ApplicationsPage() {
         ) : null}
         {applications.isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
         {applications.error ? <Alert>{(applications.error as Error).message}</Alert> : null}
-        {applications.data && visible.length === 0 ? (
+        {applications.data && !board && visible.length === 0 ? (
           <p className="muted">
             {rich("Aucune candidature pour l'instant. Marquez une offre « Postulé » depuis {link}.", {
               link: <Link to="/analyse">{t("vos analyses")}</Link>,
             })}
           </p>
         ) : null}
-        <div className="app-list">
+        {board ? <ApplicationBoard applications={applications.data ?? []} statuses={columns} /> : null}
+        <div className="app-list" ref={list} hidden={board}>
           {visible.map((entry) => (
             <ApplicationRow key={entry.result_id} entry={entry} due={followupIds.has(entry.result_id)} />
           ))}

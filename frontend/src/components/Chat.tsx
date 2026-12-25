@@ -46,11 +46,10 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
   const [body, setBody] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["chat"] });
   const send = useMutation({
-    mutationFn: () => post(`${base}/${current?.id}`, { body: body.trim() }),
-    onSuccess: () => {
-      setBody("");
-      return refresh();
-    },
+    mutationFn: (text: string) => post(`${base}/${current?.id}`, { body: text }),
+    onMutate: () => setBody(""),
+    onSuccess: refresh,
+    onError: (_, text) => setBody((typed) => typed || text), // nothing is lost
   });
   const block = useMutation({
     mutationFn: (blocked: boolean) => put(`${base}/${current?.id}/block`, { blocked }),
@@ -59,7 +58,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (body.trim()) send.mutate();
+    if (body.trim()) send.mutate(body.trim());
   }
 
   if (conversations.isLoading) return <p className="muted">{t("Chargement…")}</p>;
@@ -128,6 +127,12 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
               </span>
             </div>
           ))}
+          {send.isPending && send.variables ? (
+            <div className="bubble bubble-me bubble-sending">
+              <p className="pre">{send.variables}</p>
+              <span className="small muted">{t("Envoi…")}</span>
+            </div>
+          ) : null}
           <div ref={bottom} />
         </div>
         <Alert>{error instanceof Error ? error.message : ""}</Alert>

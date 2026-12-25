@@ -97,6 +97,7 @@ export function DashboardPage() {
               ? t("Une relance peut faire avancer vos candidatures.")
               : ""
         }
+        progress={job && isActive(job) ? job.progress_percent : undefined}
       >
         {data.analyses.length > 0 ? (
           <Link className="btn btn-primary" to="/analyse">

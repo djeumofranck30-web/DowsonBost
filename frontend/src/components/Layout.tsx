@@ -94,6 +94,10 @@ function Shell({ nav, unread, job }: { nav: NavItem[]; unread?: Record<string, n
   const photo = useProfilePhoto(user?.account_type === "company" ? undefined : user?.id); // companies have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
   const marker = useMarker(pathname);
+  // The new page comes from below when its entry is lower in the menu, from above otherwise.
+  const place = nav.findIndex((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
+  const [travel, setTravel] = useState({ place, down: true });
+  if (travel.place !== place) setTravel({ place, down: place > travel.place });
 
   return (
     <div className="shell">
@@ -133,7 +137,7 @@ function Shell({ nav, unread, job }: { nav: NavItem[]; unread?: Record<string, n
         </button>
       </aside>
       <main className="content">
-        <div className="route" key={pathname}>
+        <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
           <Outlet />
         </div>
       </main>

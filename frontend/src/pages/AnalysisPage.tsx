@@ -108,7 +108,7 @@ export function AnalysisPage() {
         {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
 
-      {job && running ? <JobProgress job={job} /> : null}
+      {job && running ? <JobProgress job={job} scene /> : null}
 
       {job && !running && job.status === "failed" ? (
         <Alert>
