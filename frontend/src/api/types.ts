@@ -40,6 +40,7 @@ export interface PrivacyFacts {
   contact_email: string;
   ai_services: string[];
   analysis_retention_months: number;
+  company_retention_months: number;
   ai_cache_days: number;
   backup_days: number;
 }

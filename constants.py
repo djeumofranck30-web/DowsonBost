@@ -42,6 +42,8 @@ INTERVIEW_MAX_TOKENS = 4000
 AI_CACHE_DAYS = 30
 # Analyses are deleted after this period, except those with an application being followed.
 ANALYSIS_RETENTION_MONTHS = 3
+# Applications to companies and chats, after the last contact (CNIL: two years at most).
+COMPANY_RETENTION_MONTHS = 24
 # New-offer alert: recent offers only, and a cap on what one run can cost.
 OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30

@@ -180,7 +180,6 @@
   "Combien de temps": "For how long",
   "Analyses : {months} mois, puis suppression automatique. Celles qui contiennent une offre enregistrée, une candidature suivie ou une note restent jusqu'à la suppression du compte.": "Analyses: {months} months, then deleted automatically. Those that contain a saved job, a tracked application or a note stay until the account is deleted.",
   "Réponses de l'intelligence artificielle gardées pour éviter de refaire un calcul : {days} jours.": "Artificial intelligence answers kept to avoid repeating a calculation: {days} days.",
-  "Compte, CV actuel et messages : jusqu'à la suppression du compte.": "Account, current CV and messages: until the account is deleted.",
   "Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.": "Technical log: your name, your e-mail and the details of the events are erased with the account.",
   "Copies de sauvegarde : {days} jours de plus.": "Backups: {days} more days.",
   "Vos droits": "Your rights",
@@ -547,5 +546,12 @@
   "Étape 2 sur 2 : votre entreprise": "Step 2 of 2: your company",
   "E-mail professionnel": "Work email",
   "L'administrateur vérifie chaque entreprise avant que ses offres soient visibles.": "The administrator checks every company before its offers become visible.",
-  "Je cherche un emploi": "I'm looking for a job"
+  "Je cherche un emploi": "I'm looking for a job",
+  "Expirée": "Expired",
+  "À lire": "Unread",
+  "Prolonger": "Extend",
+  "La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.": "The deadline has passed: candidates no longer see this offer. Choose a new date to extend it.",
+  "Les candidatures s'affichent quand votre compte est validé.": "Applications appear once your account is approved.",
+  "Candidatures et messages échangés avec une entreprise : {months} mois après le dernier contact.": "Applications and messages exchanged with a company: {months} months after the last contact.",
+  "Compte, CV actuel et messages au support : jusqu'à la suppression du compte.": "Account, current CV and messages to support: until the account is deleted."
 }

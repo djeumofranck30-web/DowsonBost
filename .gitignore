@@ -11,3 +11,4 @@ data/*
 !data/world_cities/
 !data/world_cities/**
 backups/
+!data/rome_jobs.csv

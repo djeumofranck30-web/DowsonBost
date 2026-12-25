@@ -19,6 +19,7 @@ from services.admin import (
     public_user_record,
 )
 from services.admin_events import list_admin_alerts, list_admin_events, mark_admin_events_read
+from services.company_registry import look_up_siret, same_name
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services.support import (
     admin_support_conversations,
@@ -118,6 +119,16 @@ def admin_remove_user(user_id: int, user: dict[str, Any] = Depends(current_admin
 @router.get("/companies")
 def admin_companies(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     return {"companies": list_companies()}
+
+
+@router.get("/companies/{company_id}/registry")
+def admin_company_registry(company_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """Compare a French company with the official register."""
+    company = get_company(int(company_id))
+    if not company or company["country"] != "France":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entreprise française introuvable.")
+    found = look_up_siret(company["registration_number"])
+    return {**found, "same_name": same_name(company["name"], found.get("name", ""))}
 
 
 @router.post("/companies/{company_id}/status")

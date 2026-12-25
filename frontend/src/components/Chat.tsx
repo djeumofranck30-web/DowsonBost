@@ -63,10 +63,12 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
   }
 
   if (conversations.isLoading) return <p className="muted">{t("Chargement…")}</p>;
+  if (conversations.error) {
+    return <Alert>{conversations.error instanceof Error ? conversations.error.message : ""}</Alert>;
+  }
   if (!current) {
     return (
       <Card>
-        <Alert>{conversations.error instanceof Error ? conversations.error.message : ""}</Alert>
         <p className="muted">
           {side === "company"
             ? t("Aucune conversation. Écrivez à un candidat depuis une offre ou depuis la recherche.")

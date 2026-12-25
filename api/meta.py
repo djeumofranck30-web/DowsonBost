@@ -15,6 +15,7 @@ from constants import (
     ANALYSIS_DEPTH_POOL,
     ANALYSIS_JOB_MAX_PDF_BYTES,
     ANALYSIS_RETENTION_MONTHS,
+    COMPANY_RETENTION_MONTHS,
 )
 from document_generation import LETTER_LANGUAGES
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
@@ -105,6 +106,7 @@ def privacy_facts() -> dict[str, Any]:
             name for name, provider in ai_services.items() if collect_raw_provider_api_keys(provider)
         ],
         "analysis_retention_months": ANALYSIS_RETENTION_MONTHS,
+        "company_retention_months": COMPANY_RETENTION_MONTHS,
         "ai_cache_days": AI_CACHE_DAYS,
         "backup_days": _backup_keep_days(),
     }

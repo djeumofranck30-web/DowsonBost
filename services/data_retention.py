@@ -1,11 +1,12 @@
-"""Automatic deletion of old analyses, ``ANALYSIS_RETENTION_MONTHS`` after they were made."""
+"""Automatic deletion of old analyses, and of applications to companies long after the last contact."""
 
 from __future__ import annotations
 
 from calendar import monthrange
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
-from constants import AI_CACHE_DAYS, ANALYSIS_RETENTION_MONTHS
+from constants import AI_CACHE_DAYS, ANALYSIS_RETENTION_MONTHS, COMPANY_RETENTION_MONTHS
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
 
@@ -17,6 +18,37 @@ def _months_before(moment: datetime, months: int) -> datetime:
     year, month0 = divmod(moment.year * 12 + moment.month - 1 - months, 12)
     last_day = monthrange(year, month0 + 1)[1]
     return moment.replace(year=year, month=month0 + 1, day=min(moment.day, last_day))
+
+
+def _purge_company_data(conn: Any, cutoff: str) -> tuple[int, int]:
+    """Applications (they hold the CV text) and chats without any contact since ``cutoff``."""
+    applications = conn.execute(
+        adapt_sql(
+            """
+            DELETE FROM company_applications
+            WHERE created_at < ? AND updated_at < ? AND NOT EXISTS (
+                SELECT 1 FROM company_conversations k
+                JOIN company_messages m ON m.conversation_id = k.id
+                WHERE k.user_id = company_applications.user_id
+                    AND k.company_id = company_applications.company_id AND m.created_at >= ?
+            )
+            """
+        ),
+        (cutoff, cutoff, cutoff),
+    ).rowcount
+    old_chats = """
+        SELECT k.id FROM company_conversations k
+        WHERE k.created_at < ? AND NOT EXISTS (
+            SELECT 1 FROM company_messages m WHERE m.conversation_id = k.id AND m.created_at >= ?
+        ) AND NOT EXISTS (
+            SELECT 1 FROM company_applications a WHERE a.user_id = k.user_id AND a.company_id = k.company_id
+        )
+    """
+    chats = [int(row["id"]) for row in conn.execute(adapt_sql(old_chats), (cutoff, cutoff)).fetchall()]
+    for chat_id in chats:
+        conn.execute(adapt_sql("DELETE FROM company_messages WHERE conversation_id = ?"), (chat_id,))
+        conn.execute(adapt_sql("DELETE FROM company_conversations WHERE id = ?"), (chat_id,))
+    return applications, len(chats)
 
 
 def purge_old_data(now: datetime | None = None) -> dict[str, int]:
@@ -59,4 +91,13 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
         answers = conn.execute(
             adapt_sql("DELETE FROM ai_cache WHERE created_at < ?"), (cache_cutoff,)
         ).rowcount
-    return {"analyses": len(expired), "queue_entries": jobs, "ai_answers": answers}
+        applications, chats = _purge_company_data(
+            conn, _months_before(moment, COMPANY_RETENTION_MONTHS).isoformat()
+        )
+    return {
+        "analyses": len(expired),
+        "queue_entries": jobs,
+        "ai_answers": answers,
+        "company_applications": applications,
+        "company_chats": chats,
+    }

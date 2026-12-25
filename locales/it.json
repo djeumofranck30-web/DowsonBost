@@ -603,5 +603,16 @@
   "company.mail.approved_text": "L'account di {company} è approvato. Le offerte pubblicate sono visibili e può cercare candidati.",
   "company.mail.refused_subject": "Il suo account aziendale non è approvato",
   "company.mail.refused_text": "L'account di {company} non è stato approvato. Corregga i dati dell'azienda o scriva all'amministratore dal suo spazio.",
-  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}."
+  "letter.confirmed_skills": "Possiedo inoltre queste competenze richieste dal vostro annuncio: {skills}.",
+  "company.error.skills": "Indica almeno una competenza obbligatoria prima di pubblicare.",
+  "company.mail.shortlisted_subject": "Buone notizie sulla tua candidatura: {title}",
+  "company.mail.shortlisted_text": "{sender} ha preselezionato la tua candidatura per «{title}».",
+  "company.mail.interview_subject": "Colloquio proposto: {title}",
+  "company.mail.interview_text": "{sender} vuole incontrarti per «{title}». Segui i tuoi messaggi per fissare la data.",
+  "company.mail.hired_subject": "Sei stato scelto: {title}",
+  "company.mail.hired_text": "{sender} ha accettato la tua candidatura per «{title}». Congratulazioni!",
+  "company.mail.rejected_subject": "Risposta alla tua candidatura: {title}",
+  "company.mail.rejected_text": "{sender} non ha selezionato la tua candidatura per «{title}». Altre offerte ti aspettano su DowsonBost.",
+  "company.mail.to_approve_subject": "Azienda da approvare: {company}",
+  "company.mail.to_approve_text": "{company} attende la tua approvazione nella scheda Aziende."
 }

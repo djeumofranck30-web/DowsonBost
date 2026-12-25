@@ -69,7 +69,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
           <p className="muted">
             {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
           </p>
-          <AtsFields value={value} onChange={set} />
+          <AtsFields forOffer value={value} onChange={set} />
         </div>
       </Card>
 

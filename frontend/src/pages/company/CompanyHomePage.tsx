@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { OFFER_STATUSES, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
 import { placeLine } from "../../components/Match";
 import { Alert, Card } from "../../components/ui";
 import { t } from "../../i18n";
@@ -11,7 +11,7 @@ function OfferRow({ offer }: { offer: CompanyOffer }) {
       <div className="app-main">
         <h3>
           <Link to={`/offres/${offer.id}`}>{offer.title}</Link>
-          <span className={`tag ${offer.status === "published" ? "" : "tag-warn"}`}>{t(OFFER_STATUSES[offer.status])}</span>
+          <span className={`tag ${offer.status === "published" && !offer.expired ? "" : "tag-warn"}`}>{t(offerStatus(offer))}</span>
         </h3>
         <p className="muted small">
           {placeLine(offer)}
