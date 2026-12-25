@@ -15,7 +15,7 @@ from typing import Any
 from constants import MATCHING_CANDIDATE_POOL, MIN_CV_TEXT_LENGTH
 from database import adapt_sql, connect, database_backend
 from observability import get_logger
-from persistence import utc_now_iso
+from persistence import init_persistence_tables, utc_now_iso
 
 logger = get_logger(__name__)
 
@@ -27,6 +27,7 @@ def _claim_ticket() -> dict[str, Any] | None:
         status IN ('queued', 'running') AND trigger_source = 'ui'
         AND analysis_id IS NULL AND previewed_at IS NULL
     """
+    init_persistence_tables()
     with connect() as conn:
         row = conn.execute(
             f"SELECT id FROM analysis_jobs WHERE {waiting} ORDER BY id LIMIT 1 {lock}"
