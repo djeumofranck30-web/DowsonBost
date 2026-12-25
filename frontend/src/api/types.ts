@@ -193,6 +193,8 @@ export interface MatchPreview {
   analyse_competences?: unknown;
   analyse_experiences?: unknown;
   mots_cles_manquants?: unknown;
+  /** Shown before the AI has rated it: no score yet. */
+  score_pending?: boolean;
   /** Scores only: the full report is written on demand. */
   details_pending?: boolean;
   [key: string]: unknown;

@@ -19,9 +19,11 @@ import os
 import threading
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from typing import Any, Callable
 
 from observability import get_logger
+from services.live_results import LiveResults
+from services.quick_ranking import preview_next_analysis
 from services.analysis_queue import (
     claim_next_analysis_job,
     complete_analysis_job,
@@ -55,7 +57,6 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         log_scheduled_run,
         mark_alert_sent,
         mark_auto_search_completed,
-        save_analysis,
         upsert_active_cv_document,
     )
     from services.cv_files import store_cv_file
@@ -68,12 +69,7 @@ def _persist_success(job: dict[str, Any], analysis: dict[str, Any], notices: lis
         list(analysis.get("results") or []),
         analysis,
     )
-    analysis_id = save_analysis(
-        user_id,
-        analysis,
-        cv_fingerprint=str(job.get("cv_fingerprint") or ""),
-        analysis_depth=str(job.get("analysis_depth") or "standard"),
-    )
+    analysis_id = LiveResults(job).finish(analysis)
     upsert_active_cv_document(
         user_id,
         str(job.get("cv_fingerprint") or ""),
@@ -155,6 +151,7 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
     cv_text = str(job.get("cv_text") or "").strip() or None
     bind_usage_user_id(int(job["user_id"]))
     _bind_job_locale(job, profile)
+    live = LiveResults(job)
 
     def _progress(percent: int, label: str) -> None:
         try:
@@ -173,8 +170,10 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
             extraction_method_override=str(job.get("extraction_method") or "native"),
             search_refresh_key=str(job_id),
             progress=_progress,
+            live=live,
         )
         if not analysis:
+            live.discard()
             message = next(
                 (item.get("text") for item in notices if item.get("level") in {"error", "warning"}),
                 "Analyse vide",
@@ -197,6 +196,12 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
 
 
 _wake_event = threading.Event()
+_preview_event = threading.Event()
+
+
+def _wake_loops() -> None:
+    _wake_event.set()
+    _preview_event.set()
 
 
 def process_next_analysis_job() -> bool:
@@ -210,6 +215,10 @@ def process_next_analysis_job() -> bool:
         _run_claimed_job(job)
     except Exception as exc:  # noqa: BLE001
         _logger.exception("Analysis job %s failed", job.get("id"))
+        try:
+            LiveResults(job).discard()
+        except Exception:  # noqa: BLE001
+            _logger.warning("First ranking of job %s not removed", job.get("id"), exc_info=True)
         fail_analysis_job(int(job["id"]), str(exc)[:800])
         if str(job.get("trigger_source") or "") == "auto":
             try:
@@ -228,8 +237,8 @@ def process_next_analysis_job() -> bool:
 
 def wake_analysis_worker() -> None:
     """Tell the worker a ticket is waiting (best effort; it also polls)."""
-    # Same process (single-service hosting such as Render): wake the loop directly.
-    _wake_event.set()
+    # Same process (single-service hosting such as Render): wake the loops directly.
+    _wake_loops()
     url = os.getenv("ANALYSIS_WORKER_WAKE_URL", "").strip()
     if not url:
         return
@@ -243,7 +252,7 @@ def wake_analysis_worker() -> None:
 
 class _WakeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - http.server API
-        _wake_event.set()
+        _wake_loops()
         self.send_response(204)
         self.end_headers()
 
@@ -280,16 +289,26 @@ def run_analysis_worker_forever(*, idle_sleep: float | None = None, concurrency:
     _logger.info("Up to %s analyses at the same time", loops)
     for number in range(2, loops + 1):
         threading.Thread(target=_work_forever, args=(wait,), name=f"analysis-{number}", daemon=True).start()
+    threading.Thread(
+        target=_work_forever,
+        args=(wait, preview_next_analysis, _preview_event),
+        name="first-rankings",
+        daemon=True,
+    ).start()
     _work_forever(wait)
 
 
-def _work_forever(wait: float) -> None:
+def _work_forever(
+    wait: float,
+    process_next: Callable[[], bool] | None = None,
+    wake_event: threading.Event = _wake_event,
+) -> None:
     while True:
-        _wake_event.clear()
+        wake_event.clear()
         try:
-            processed = process_next_analysis_job()
+            processed = (process_next or process_next_analysis_job)()
         except Exception:  # noqa: BLE001
             _logger.exception("Analysis worker loop error")
             processed = False
         if not processed:
-            _wake_event.wait(wait)
+            wake_event.wait(wait)

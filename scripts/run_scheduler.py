@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = (
     ROOT / "scripts" / "run_scheduled_search.py",
     ROOT / "scripts" / "run_alerts.py",
+    ROOT / "scripts" / "collect_offers.py",
 )
 
 

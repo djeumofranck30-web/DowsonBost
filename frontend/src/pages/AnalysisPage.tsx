@@ -30,6 +30,7 @@ function JobProgress({ job }: { job: AnalysisJob }) {
       <p className="muted">
         {t(job.progress_label) || (job.status === "queued" ? t("En file d'attente…") : t("Analyse en cours…"))} ({percent} %)
       </p>
+      {job.analysis_id ? <Link to={`/analyse/${job.analysis_id}`}>{t("Voir les premières offres")}</Link> : null}
       <p className="muted small">{t("Vous pouvez quitter cette page : l'analyse continue sur le serveur.")}</p>
     </Card>
   );
@@ -63,9 +64,9 @@ export function AnalysisPage() {
     if (activeCv.data?.extracted_text) setSource("current");
   }, [activeCv.data]);
 
-  // When the analysis we launched finishes, open its results.
+  // Open the results of the analysis we launched as soon as there are offers to show.
   useEffect(() => {
-    if (job && launchedId === job.id && job.status === "completed" && job.analysis_id) {
+    if (job && launchedId === job.id && job.status !== "failed" && job.analysis_id) {
       queryClient.invalidateQueries({ queryKey: ["workspace"] });
       navigate(`/analyse/${job.analysis_id}`);
     }

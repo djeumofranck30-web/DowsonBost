@@ -45,6 +45,7 @@ from constants import (
 from persistence import HANDLED_STATUSES, SeenOffers
 from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
+from services.live_results import LiveResults
 from services.application import (
     prefetch_recruiter_emails_for_results,
     stored_recruiter_email,
@@ -147,10 +148,12 @@ def build_matching_results(
     user_profile: dict[str, Any] | None = None,
     progress: ProgressReporter | None = None,
     on_candidates: Callable[[list[dict[str, Any]]], None] | None = None,
+    on_scores: Callable[[list[dict[str, Any]]], None] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """AI-match candidates from a wide online search and keep only the requested best offers.
 
-    ``on_candidates`` receives the offers about to be scored.
+    ``on_candidates`` receives the offers about to be scored, ``on_scores`` the
+    results as they arrive.
     """
     try:
         from services.llm_usage import bind_usage_user_id
@@ -181,6 +184,12 @@ def build_matching_results(
         {**known[key], "cache_key": key} if key in known else None for key in keys
     ]
     to_score = [index for index, match in enumerate(matches) if match is None]
+
+    def _announce(indexes: list[int]) -> None:
+        if on_scores and indexes:
+            on_scores([{"job": candidates[index], "match": matches[index]} for index in indexes])
+
+    _announce([index for index, match in enumerate(matches) if match])
 
     key_slots = collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER)
     if to_score and not key_slots:
@@ -244,6 +253,7 @@ def build_matching_results(
                 group = futures[future]
                 for index, match in zip(group, future.result(), strict=True):
                     matches[index] = {**match, "cache_key": keys[index]}
+                _announce(group)
                 done += len(group)
                 _report_match_progress(done)
         save_ai_answers(
@@ -361,16 +371,33 @@ def _search_plan_for(user_id: int | None, target_title: str) -> dict[str, Any]:
     return plan
 
 
+def stored_criteria(user_id: int | None, cv_text: str) -> dict[str, Any]:
+    """Candidate profile the AI already read from this CV text, or nothing."""
+    key = ai_cache_key("criteria_v1", cv_text)
+    return load_ai_answers(user_id, [key]).get(key) or {}
+
+
 def _criteria_for(user_id: int | None, cv_text: str) -> dict[str, Any]:
     """Candidate profile read from the CV, reused while the CV text is unchanged."""
-    key = ai_cache_key("criteria_v1", cv_text)
-    stored = load_ai_answers(user_id, [key]).get(key)
+    stored = stored_criteria(user_id, cv_text)
     if stored:
         return stored
     criteria = cached_extract_criteria(cv_text)
     if not criteria.get("_heuristic"):
-        save_ai_answers(user_id, {key: criteria})
+        save_ai_answers(user_id, {ai_cache_key("criteria_v1", cv_text): criteria})
     return criteria
+
+
+def add_profile_skills(criteria: dict[str, Any], user_profile: dict[str, Any]) -> None:
+    """Skills typed in the profile count like those of the CV."""
+    extra = [
+        item.strip()
+        for item in re.split(r"[,;\n]", str(user_profile.get("skills_text") or ""))
+        if item.strip()
+    ]
+    if extra:
+        current = [str(item) for item in (criteria.get("competences_techniques") or [])]
+        criteria["competences_techniques"] = list(dict.fromkeys(current + extra))
 
 
 def run_cv_analysis_pipeline(
@@ -384,8 +411,12 @@ def run_cv_analysis_pipeline(
     extraction_method_override: str = "native",
     search_refresh_key: str = "",
     progress: ProgressReporter | None = None,
+    live: LiveResults | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    """Run the CV analysis pipeline and report progress through callbacks."""
+    """Run the CV analysis pipeline and report progress through callbacks.
+
+    ``live`` shows the offers to the candidate before the AI has rated them all.
+    """
     notices: list[dict[str, str]] = []
     pool_size = matching_pool or MATCHING_CANDIDATE_POOL
     top_n = matching_top or TOP_MATCHING_JOBS
@@ -428,14 +459,7 @@ def run_cv_analysis_pipeline(
         search_plan = plan_future.result()
 
     _report_progress(progress, 18, t("analysis.progress.extract"))
-    extra_skills = [
-        item.strip()
-        for item in re.split(r"[,;\n]", str(user_profile.get("skills_text") or ""))
-        if item.strip()
-    ]
-    if extra_skills:
-        current = [str(item) for item in (criteria.get("competences_techniques") or [])]
-        criteria["competences_techniques"] = list(dict.fromkeys(current + extra_skills))
+    add_profile_skills(criteria, user_profile)
     skill_queries = tuple(build_skill_mission_search_queries(criteria))
 
     _report_progress(progress, 22, t("analysis.progress.search"))
@@ -466,7 +490,7 @@ def run_cv_analysis_pipeline(
     )
 
     # cached_search_jobs reads the reporter from the job_search module.
-    _job_search._active_search_progress = progress
+    reporter = _job_search._active_search_progress.set(progress)
     try:
         search_result = cached_search_jobs(
             job_provider,
@@ -481,7 +505,7 @@ def run_cv_analysis_pipeline(
             target_count=pool_size,
         )
     finally:
-        _job_search._active_search_progress = None
+        _job_search._active_search_progress.reset(reporter)
 
     _report_progress(progress, 48, t("analysis.progress.filter"))
 
@@ -643,6 +667,28 @@ def run_cv_analysis_pipeline(
             }
         )
 
+    analysis = {
+        "cv_text": cv_text,
+        "extraction_method": method,
+        "criteria": criteria,
+        "user_profile": user_profile,
+        "target_job_title": target_title,
+        "search_plan": search_plan,
+        "filter_stats": filter_stats,
+        "jobs_found": len(jobs),
+        "jobs_raw": len(raw_jobs),
+        "search_strategy": search_result.get("strategy"),
+        "search_query_used": search_result.get("query_used"),
+        "job_provider": job_provider,
+        "matching_top": top_n,
+        "matching_pool": pool_size,
+    }
+
+    def _on_candidates(candidates: list[dict[str, Any]]) -> None:
+        emails.start(candidates)
+        if live:
+            live.show(analysis, candidates)
+
     emails = RecruiterEmailLookup(displayed=top_n)
     try:
         results, partial_matches = build_matching_results(
@@ -655,7 +701,8 @@ def run_cv_analysis_pipeline(
             target_job_title=target_title,
             user_profile=user_profile,
             progress=progress,
-            on_candidates=emails.start,
+            on_candidates=_on_candidates,
+            on_scores=live.rate if live else None,
         )
         results = cap_results_to_requested_best(results, top_n=top_n)
 
@@ -706,23 +753,7 @@ def run_cv_analysis_pipeline(
         }
     )
 
-    analysis = {
-        "cv_text": cv_text,
-        "extraction_method": method,
-        "criteria": criteria,
-        "user_profile": user_profile,
-        "target_job_title": target_title,
-        "search_plan": search_plan,
-        "filter_stats": filter_stats,
-        "jobs_found": len(jobs),
-        "jobs_raw": len(raw_jobs),
-        "search_strategy": search_result.get("strategy"),
-        "search_query_used": search_result.get("query_used"),
-        "results": results,
-        "job_provider": job_provider,
-        "matching_top": top_n,
-        "matching_pool": pool_size,
-    }
+    analysis["results"] = results
     _report_progress(progress, 100, t("analysis.progress.done"))
     return analysis, notices
 
