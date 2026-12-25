@@ -33,6 +33,8 @@ export type OfferStatus = "draft" | "published" | "closed";
 export interface CompanyOffer extends OfferContent {
   id: number;
   status: OfferStatus;
+  /** Published, but past its closing date: candidates no longer see it. */
+  expired?: boolean;
   published_at: string;
   applications?: number;
   new_applications?: number;
@@ -96,6 +98,7 @@ export interface Application {
   name: string;
   status: string;
   score: number;
+  seen: boolean;
   created_at: string;
 }
 
@@ -197,6 +200,9 @@ export const OFFER_STATUSES: Record<string, string> = {
   published: msg("Publiée"),
   closed: msg("Fermée"),
 };
+
+/** Label of an offer for its company. */
+export const offerStatus = (offer: CompanyOffer) => (offer.expired ? msg("Expirée") : OFFER_STATUSES[offer.status]);
 
 export const APPLICATION_STATUSES: Record<string, string> = {
   received: msg("Reçue"),

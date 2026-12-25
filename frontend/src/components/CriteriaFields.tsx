@@ -13,12 +13,13 @@ interface Props {
 }
 
 /** Comma separated; the text is kept as typed, the list is given at each change. */
-function SkillsField({ label, hint, value, onChange }: { label: string; hint?: string; value: string[]; onChange: (skills: string[]) => void }) {
+function SkillsField({ label, hint, required, value, onChange }: { label: string; hint?: string; required?: boolean; value: string[]; onChange: (skills: string[]) => void }) {
   const [text, setText] = useState(value.join(", "));
   return (
     <Field label={label} hint={hint}>
       <TextInput
         value={text}
+        required={required}
         placeholder={t("ex. Python, SQL, Docker")}
         onChange={(e) => {
           setText(e.target.value);
@@ -161,14 +162,15 @@ export function ContractField({ value, onChange, any = false }: { value: string;
   );
 }
 
-/** Skills, experience, diploma, languages and minimum score. */
-export function AtsFields({ value, onChange }: Props) {
+/** Skills, experience, diploma, languages and minimum score. An offer needs a required skill. */
+export function AtsFields({ value, onChange, forOffer = false }: Props & { forOffer?: boolean }) {
   const options = useCompanyOptions().data;
   return (
     <div className="stack">
       <SkillsField
         label={t("Compétences obligatoires")}
         hint={t("Séparées par des virgules. Elles comptent le plus dans le score.")}
+        required={forOffer}
         value={value.required_skills}
         onChange={(required_skills) => onChange({ required_skills })}
       />

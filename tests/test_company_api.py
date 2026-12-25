@@ -247,13 +247,14 @@ def test_chat(approved, candidate, monkeypatch):
     assert approved("POST", "/company/candidates/search", {"min_score": 0})["candidates"] == []
 
 
-def test_a_company_cannot_read_another_one(client, approved, candidate):
+def test_a_company_cannot_read_another_one(client, admin, approved, candidate):
     offer = approved("POST", "/company/offers", OFFER)
     candidate("POST", f"/company-offers/{offer['id']}/apply")
     application = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"][0]["id"]
     space = approved("POST", "/company/conversations", {"candidate_id": candidate.user["id"]})["id"]
     client.post("/auth/register-company", json={**COMPANY, "email": "rh@rival.fr", "name": "Rival"})
     rival = Session(client, "rh@rival.fr")
+    admin("POST", f"/api/admin/companies/{rival.user['id']}/status", {"status": "approved"})
     for path in (
         f"/company/offers/{offer['id']}",
         f"/company/offers/{offer['id']}/applications",
@@ -303,3 +304,139 @@ def test_notification_email_is_escaped(company, monkeypatch):
     notify(company.user["id"], "message", "/messages", sender="<b>X</b>\nBcc: a@b.c")
     (to, subject, body), _ = sent[0]
     assert to == "rh@acme.fr" and "\n" not in subject and "<b>X" not in body
+
+
+@pytest.fixture()
+def mails(monkeypatch):
+    """(address, subject) of every e-mail sent."""
+    sent = []
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr(
+        "email_service.send_alert_email", lambda to, subject, *_a, **_k: sent.append((to, subject)) or (True, "")
+    )
+    return sent
+
+
+def test_offer_without_required_skill_stays_a_draft(approved):
+    approved("POST", "/company/offers", {**OFFER, "required_skills": []}, code=400)
+    approved("POST", "/company/offers", {**OFFER, "required_skills": [], "status": "draft"})
+
+
+def test_candidate_is_told_of_each_decision_once(approved, candidate, mails):
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    row = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"][0]["id"]
+    mails.clear()
+    for status in ("shortlisted", "shortlisted", "received", "rejected"):
+        approved("PATCH", f"/company/applications/{row}", {"status": status})
+    assert mails == [
+        ("jeanne@example.com", "Bonne nouvelle pour votre candidature : Développeur Python"),
+        ("jeanne@example.com", "Réponse à votre candidature : Développeur Python"),
+    ]
+
+
+def test_administrator_is_told_of_a_company_to_approve(client, admin, company, mails):
+    details = {key: value for key, value in COMPANY.items() if key not in ("email", "password")}
+    company("PUT", "/company", {**details, "description": "Encore en attente"})
+    assert mails == []
+    admin("POST", f"/api/admin/companies/{company.user['id']}/status", {"status": "approved"})
+    mails.clear()
+    company("PUT", "/company", {**details, "name": "Autre"})
+    client.post("/auth/register-company", json={**COMPANY, "email": "rh@rival.fr", "name": "Rival"})
+    assert [mail for mail in mails if mail[0] == "boss@example.com"] == [
+        ("boss@example.com", "Entreprise à valider : Autre"),
+        ("boss@example.com", "Entreprise à valider : Rival"),
+    ]
+
+
+def test_opened_application_is_no_longer_new(approved, candidate):
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    [row] = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"]
+    assert not row["seen"] and approved("GET", "/company")["offers"][0]["new_applications"] == 1
+    approved("GET", f"/company/applications/{row['id']}")
+    [row] = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"]
+    assert row["seen"] and approved("GET", "/company")["offers"][0]["new_applications"] == 0
+
+
+def test_expired_offer_is_marked(approved):
+    from database import connect
+
+    offer = approved("POST", "/company/offers", {**OFFER, "closes_on": "2999-01-01"})
+    assert offer["expired"] is False
+    with connect() as conn:
+        conn.execute("UPDATE company_offers SET closes_on = '2020-01-01'")
+    assert approved("GET", "/company")["offers"][0]["expired"] is True
+
+
+def test_suspended_company_loses_access_to_candidates(admin, approved, candidate):
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    row = approved("GET", f"/company/offers/{offer['id']}/applications")["applications"][0]["id"]
+    space = approved("POST", "/company/conversations", {"candidate_id": candidate.user["id"]})["id"]
+    status = f"/api/admin/companies/{approved.user['id']}/status"
+    admin("POST", status, {"status": "refused"})
+    for path in (
+        f"/company/offers/{offer['id']}/applications",
+        f"/company/applications/{row}",
+        "/company/conversations",
+        f"/company/conversations/{space}",
+    ):
+        approved("GET", path, code=403)
+    approved("PATCH", f"/company/applications/{row}", {"status": "hired"}, code=403)
+    approved("GET", f"/company/offers/{offer['id']}")
+    admin("POST", status, {"status": "approved"})
+    approved("GET", f"/company/applications/{row}")
+
+
+def test_administrator_sees_companies_with_the_same_number(client, admin, company):
+    client.post("/auth/register-company", json={**COMPANY, "email": "faux@rival.fr", "name": "Faux Acme"})
+    listed = admin("GET", "/api/admin/companies")["companies"]
+    assert {item["name"]: item["same_number"] for item in listed} == {"Acme": ["Faux Acme"], "Faux Acme": ["Acme"]}
+
+
+@pytest.mark.parametrize(
+    "results,expected",
+    [
+        ([{"nom_complet": "ACME SAS", "etat_administratif": "A",
+           "siege": {"siret": SIRET, "etat_administratif": "A", "adresse": "1 RUE"}}], ("found", True)),
+        ([{"nom_complet": "BOULANGERIE DURAND", "etat_administratif": "A", "siege": {},
+           "matching_etablissements": [{"siret": SIRET, "etat_administratif": "F"}]}], ("closed", False)),
+        ([], ("missing", False)),
+        (None, ("unavailable", False)),
+    ],
+)
+def test_siret_is_compared_with_the_register(admin, company, monkeypatch, results, expected):
+    import requests
+
+    class Answer:
+        def raise_for_status(self):
+            if results is None:
+                raise requests.HTTPError("503")
+
+        def json(self):
+            return {"results": results}
+
+    monkeypatch.setattr("services.company_registry.requests.get", lambda *_a, **_k: Answer())
+    found = admin("GET", f"/api/admin/companies/{company.user['id']}/registry")
+    assert (found["state"], found["same_name"]) == expected
+
+
+def test_applications_and_chats_are_deleted_two_years_after_the_last_contact(approved, candidate):
+    from datetime import datetime, timedelta, timezone
+
+    from database import connect
+    from services.data_retention import purge_old_data
+
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    space = approved("POST", "/company/conversations", {"candidate_id": candidate.user["id"]})["id"]
+    approved("POST", f"/company/conversations/{space}", {"body": "Bonjour"})
+    now = datetime.now(timezone.utc)
+    with connect() as conn:
+        conn.execute("UPDATE company_applications SET created_at = '2020-01-01', updated_at = '2020-01-01'")
+        conn.execute("UPDATE company_conversations SET created_at = '2020-01-01'")
+    kept = purge_old_data(now + timedelta(days=700))
+    assert (kept["company_applications"], kept["company_chats"]) == (0, 0)
+    gone = purge_old_data(now + timedelta(days=740))
+    assert (gone["company_applications"], gone["company_chats"]) == (1, 1)

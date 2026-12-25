@@ -10,8 +10,9 @@ from auth import _USER_SELECT_SQL, _row_to_user, get_user_by_id
 from database import adapt_sql, connect
 from job_filters import CONTRACT_TYPES, WORK_MODES
 from persistence import _json_dumps, _json_loads, get_active_cv_document
-from services.ats_match import DIPLOMA_LEVELS, LANGUAGES, build_candidate, evaluate
+from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
+from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
 OFFER_STATUSES = ("draft", "published", "closed")
@@ -92,6 +93,8 @@ def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
 def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
     if len(offer["description"]) < 50:
         raise CompanyError("company.error.description")
+    if not offer["required_skills"]:
+        raise CompanyError("company.error.skills")
     if not offer["contract_type"] or not offer["country"]:
         raise CompanyError("company.error.contract_country")
     if not offer["city"] and offer["work_mode"] != "remote":
@@ -106,6 +109,8 @@ def _offer_from_row(row: Any) -> dict[str, Any]:
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
         "status": row["status"],
+        # Published, but no longer shown to candidates.
+        "expired": row["status"] == "published" and bool(row["closes_on"]) and row["closes_on"] < date.today().isoformat(),
         "closes_on": row["closes_on"],
         "created_at": row["created_at"],
         "published_at": row["published_at"],
@@ -131,7 +136,7 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
                 SELECT o.*,
                     (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id) AS applications,
                     (SELECT COUNT(*) FROM company_applications a
-                     WHERE a.offer_id = o.id AND a.status = 'received') AS new_applications
+                     WHERE a.offer_id = o.id AND a.status = 'received' AND a.seen_at IS NULL) AS new_applications
                 FROM company_offers o WHERE o.user_id = ? ORDER BY o.id DESC
                 """
             ),
@@ -412,6 +417,7 @@ def _application_from_row(row: Any) -> dict[str, Any]:
         "name": row["full_name"],
         "status": row["status"],
         "score": int(row["score"]),
+        "seen": bool(row["seen_at"]) or row["status"] != "received",
         "created_at": row["created_at"],
     }
 
@@ -453,15 +459,27 @@ def get_application(company_id: int, application_id: int) -> dict[str, Any]:
     }
 
 
-def set_application_status(company_id: int, application_id: int, status: str) -> None:
+def mark_application_seen(application_id: int) -> None:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE company_applications SET seen_at = ? WHERE id = ? AND seen_at IS NULL"),
+            (now_iso(), int(application_id)),
+        )
+
+
+def set_application_status(company_id: int, application_id: int, status: str) -> dict[str, Any] | None:
+    """Returns the application when its status changed: the candidate is told."""
     if status not in APPLICATION_STATUSES:
         raise CompanyError("company.error.status")
-    get_application(company_id, application_id)
+    application = get_application(company_id, application_id)
+    if application["status"] == status:
+        return None
     with connect() as conn:
         conn.execute(
             adapt_sql("UPDATE company_applications SET status = ?, updated_at = ? WHERE id = ?"),
             (status, now_iso(), int(application_id)),
         )
+    return application
 
 
 def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:

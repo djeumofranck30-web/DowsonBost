@@ -40,6 +40,14 @@ def current_company(user: dict[str, Any] = Depends(current_user)) -> dict[str, A
     return user
 
 
+def approved_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    """Data about candidates is closed to a company that is waiting for approval or suspended."""
+    from services.company_offers import require_approved
+
+    require_approved(int(user["id"]))
+    return user
+
+
 def current_admin(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict[str, Any]:

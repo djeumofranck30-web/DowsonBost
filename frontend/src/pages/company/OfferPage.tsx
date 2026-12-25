@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
-  OFFER_STATUSES,
+  offerStatus,
   useCompanyHome,
   type Application,
   type ApplicationFile,
@@ -24,6 +24,14 @@ function ApplicationDetail({ id }: { id: number }) {
     queryKey: ["company", "application", id],
     queryFn: () => get<ApplicationFile>(`/company/applications/${id}`),
   });
+  // The server marks it read when it is opened.
+  const queryClient = useQueryClient();
+  const opened = Boolean(data);
+  useEffect(() => {
+    if (!opened) return;
+    queryClient.invalidateQueries({ queryKey: ["company", "home"] });
+    queryClient.invalidateQueries({ queryKey: ["company", "applications"] });
+  }, [opened, queryClient]);
   if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
   if (!data) return <p className="muted">{t("Chargement…")}</p>;
   const texts: Array<[string, string]> = [
@@ -71,7 +79,10 @@ function ApplicationCard({ application }: { application: Application }) {
       <div className="job-head">
         <ScoreBadge score={application.score} />
         <div className="job-main">
-          <h3>{application.name}</h3>
+          <h3>
+            {application.name}
+            {application.seen ? null : <span className="tag">{t("À lire")}</span>}
+          </h3>
           <p className="muted">{t("Reçue le {date}", { date: formatDate(application.created_at, false) })}</p>
         </div>
       </div>
@@ -114,6 +125,7 @@ export function OfferPage() {
   const applications = useQuery({
     queryKey: ["company", "applications", id],
     queryFn: () => get<{ applications: Application[] }>(`/company/offers/${id}/applications`).then((r) => r.applications),
+    enabled: status === "approved",
   });
   const candidates = useQuery({
     queryKey: ["company", "candidates", id],
@@ -147,13 +159,16 @@ export function OfferPage() {
       <Link to="/">{t("Mes offres")}</Link>
       <h1>
         {offer.title}
-        <span className={`tag ${offer.status === "published" ? "" : "tag-warn"}`}>{t(OFFER_STATUSES[offer.status])}</span>
+        <span className={`tag ${offer.status === "published" && !offer.expired ? "" : "tag-warn"}`}>{t(offerStatus(offer))}</span>
       </h1>
       <p className="muted">{placeLine(offer)}</p>
       <StatusNotice status={status} />
+      {offer.expired ? (
+        <Alert kind="info">{t("La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.")}</Alert>
+      ) : null}
       <div className="row">
-        <Link className="btn btn-secondary" to={`/offres/${id}/modifier`}>
-          {t("Modifier")}
+        <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
+          {offer.expired ? t("Prolonger") : t("Modifier")}
         </Link>
         {offer.status === "published" ? (
           <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
@@ -181,7 +196,10 @@ export function OfferPage() {
       </FoldCard>
 
       <Card title={t("Candidatures reçues ({count})", { count: received.length })}>
-        {received.length === 0 ? <p className="muted">{t("Aucune candidature pour le moment.")}</p> : null}
+        {status && status !== "approved" ? (
+          <p className="muted">{t("Les candidatures s'affichent quand votre compte est validé.")}</p>
+        ) : null}
+        {applications.isSuccess && received.length === 0 ? <p className="muted">{t("Aucune candidature pour le moment.")}</p> : null}
         <div className="jobs">
           {received.map((application) => (
             <ApplicationCard key={application.id} application={application} />

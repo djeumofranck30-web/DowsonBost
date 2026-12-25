@@ -13,6 +13,7 @@ it("is readable without an account and shows the facts of this server", async ()
     contact_email: "donnees@example.com",
     ai_services: ["Groq"],
     analysis_retention_months: 3,
+    company_retention_months: 24,
     ai_cache_days: 30,
     backup_days: 14,
   };

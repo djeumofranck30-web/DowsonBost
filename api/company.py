@@ -7,9 +7,10 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, EmailStr, Field
 
-from api.deps import current_candidate, current_company
+from api.deps import approved_company, current_candidate, current_company
 from services import companies, company_chat, company_offers
-from services.ats_match import DIPLOMA_LEVELS, LANGUAGES
+from services.ats_match import DIPLOMA_LEVELS
+from services.skills import LANGUAGES
 from services.support import user_support_unread
 
 router = APIRouter(tags=["company"])
@@ -95,17 +96,17 @@ def _profile(user: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/auth/register-company")
-def register_company(body: CompanyRegistration) -> dict[str, str]:
-    return {
-        "message": companies.register_company(
-            email=str(body.email),
-            password=body.password,
-            contact_name=body.contact_name,
-            phone=body.phone,
-            details=body.details(),
-            preferred_language=body.preferred_language,
-        )
-    }
+def register_company(body: CompanyRegistration, background: BackgroundTasks) -> dict[str, str]:
+    message = companies.register_company(
+        email=str(body.email),
+        password=body.password,
+        contact_name=body.contact_name,
+        phone=body.phone,
+        details=body.details(),
+        preferred_language=body.preferred_language,
+    )
+    background.add_task(companies.notify_admins, " ".join(body.name.split()))
+    return {"message": message}
 
 
 @router.get("/meta/company")
@@ -133,11 +134,16 @@ def read_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, A
 
 
 @router.put("/company")
-def put_company(body: CompanyDetails, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    companies.update_company(
+def put_company(
+    body: CompanyDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, Any]:
+    before = (companies.get_company(int(user["id"])) or {}).get("status")
+    company = companies.update_company(
         int(user["id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
     )
-    return {"status": (companies.get_company(int(user["id"])) or {}).get("status")}
+    if company["status"] == companies.STATUS_PENDING != before:
+        background.add_task(companies.notify_admins, company["name"])
+    return {"status": company["status"]}
 
 
 @router.post("/company/offers")
@@ -163,51 +169,62 @@ def remove_offer(offer_id: int, user: dict[str, Any] = Depends(current_company))
 
 @router.get("/company/offers/{offer_id}/applications")
 def read_offer_applications(
-    offer_id: int, user: dict[str, Any] = Depends(current_company)
+    offer_id: int, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, Any]:
     return {"applications": company_offers.list_applications(int(user["id"]), offer_id)}
 
 
 @router.get("/company/offers/{offer_id}/candidates")
-def read_offer_candidates(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+def read_offer_candidates(offer_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     offer = company_offers.get_offer(int(user["id"]), offer_id)
     return {"candidates": company_offers.search_candidates(int(user["id"]), offer)}
 
 
 @router.get("/company/applications/{application_id}")
-def read_application(application_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.get_application(int(user["id"]), application_id)
+def read_application(application_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    application = company_offers.get_application(int(user["id"]), application_id)
+    company_offers.mark_application_seen(application_id)
+    return application
 
 
 @router.patch("/company/applications/{application_id}")
 def patch_application(
-    application_id: int, body: StatusBody, user: dict[str, Any] = Depends(current_company)
+    application_id: int,
+    body: StatusBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, bool]:
-    company_offers.set_application_status(int(user["id"]), application_id, body.status)
+    changed = company_offers.set_application_status(int(user["id"]), application_id, body.status)
+    if changed and body.status != "received":
+        name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+        background.add_task(
+            companies.notify, changed["candidate_id"], body.status, "/candidatures",
+            sender=name, title=changed["offer_title"],
+        )
     return {"ok": True}
 
 
 @router.post("/company/candidates/search")
-def search_candidates(body: Criteria, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+def search_candidates(body: Criteria, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     criteria = company_offers.clean_criteria(body.model_dump())
     return {"candidates": company_offers.search_candidates(int(user["id"]), criteria)}
 
 
 @router.get("/company/conversations")
-def read_company_conversations(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+def read_company_conversations(user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     return {"conversations": company_chat.list_conversations(company_chat.COMPANY, int(user["id"]))}
 
 
 @router.post("/company/conversations")
 def post_company_conversation(
-    body: ConversationStart, user: dict[str, Any] = Depends(current_company)
+    body: ConversationStart, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, int]:
     return {"id": company_chat.start_conversation(int(user["id"]), body.candidate_id, body.offer_id)}
 
 
 @router.get("/company/conversations/{conversation_id}")
 def read_company_messages(
-    conversation_id: int, user: dict[str, Any] = Depends(current_company)
+    conversation_id: int, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, Any]:
     return {"messages": company_chat.read_messages(company_chat.COMPANY, int(user["id"]), conversation_id)}
 
@@ -217,7 +234,7 @@ def post_company_message(
     conversation_id: int,
     body: MessageBody,
     background: BackgroundTasks,
-    user: dict[str, Any] = Depends(current_company),
+    user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, bool]:
     sent = company_chat.send_message(company_chat.COMPANY, int(user["id"]), conversation_id, body.body)
     if sent["notify"]:
