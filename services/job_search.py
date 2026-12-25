@@ -1192,6 +1192,8 @@ def search_jobs(
         )
         )
 
+    if not secrets["adzuna_app_id"]:
+        return []
     return _finish(
         search_jobs_adzuna(query, location, country_code(country), max_days_old=max_age_days)
     )

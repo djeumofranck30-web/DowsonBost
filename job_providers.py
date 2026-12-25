@@ -166,7 +166,8 @@ def selected_job_providers(
     if keys == [JOB_PROVIDER_ALL]:
         chosen = list(allowed)
     else:
-        chosen = [key for key in keys if key in allowed]
+        # An engine chosen earlier and since switched off: use the others.
+        chosen = [key for key in keys if key in allowed] or list(allowed)
     if not include_career:
         chosen = [key for key in chosen if key != JOB_PROVIDER_CAREER_SITES]
     return chosen
@@ -2866,11 +2867,16 @@ def test_jobteaser_connection(
     return False, "Aucun résultat JobTeaser (token Apify ou acteur indisponible)."
 
 
+def adzuna_enabled(get_secret: Callable[[str, str], str]) -> bool:
+    """Off until Adzuna agrees in writing: its terms forbid showing its offers behind a login."""
+    return get_secret("ADZUNA_ENABLED", "0").strip().lower() in ("1", "true", "yes")
+
+
 def provider_secrets_from_getter(get_secret: Callable[[str, str], str]) -> dict[str, str]:
     """Collect provider credentials from a get_secret helper."""
     return {
-        "adzuna_app_id": get_secret("ADZUNA_APP_ID", ""),
-        "adzuna_app_key": get_secret("ADZUNA_APP_KEY", ""),
+        "adzuna_app_id": get_secret("ADZUNA_APP_ID", "") if adzuna_enabled(get_secret) else "",
+        "adzuna_app_key": get_secret("ADZUNA_APP_KEY", "") if adzuna_enabled(get_secret) else "",
         "serpapi_api_key": get_secret("SERPAPI_API_KEY", ""),
         "jooble_api_key": get_secret("JOOBLE_API_KEY", ""),
         "careerjet_api_key": get_secret("CAREERJET_API_KEY", ""),
