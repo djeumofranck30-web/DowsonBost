@@ -180,7 +180,6 @@
   "Combien de temps": "Durante cuánto tiempo",
   "Analyses : {months} mois, puis suppression automatique. Celles qui contiennent une offre enregistrée, une candidature suivie ou une note restent jusqu'à la suppression du compte.": "Análisis: {months} meses, después se eliminan automáticamente. Los que contienen una oferta guardada, una candidatura en seguimiento o una nota se conservan hasta que se elimine la cuenta.",
   "Réponses de l'intelligence artificielle gardées pour éviter de refaire un calcul : {days} jours.": "Respuestas de la inteligencia artificial guardadas para no repetir un cálculo: {days} días.",
-  "Compte, CV actuel et messages : jusqu'à la suppression du compte.": "Cuenta, CV actual y mensajes: hasta que se elimine la cuenta.",
   "Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.": "Registro técnico: tu nombre, tu correo y el detalle de los eventos se borran con la cuenta.",
   "Copies de sauvegarde : {days} jours de plus.": "Copias de seguridad: {days} días más.",
   "Vos droits": "Tus derechos",
@@ -547,5 +546,12 @@
   "Étape 2 sur 2 : votre entreprise": "Paso 2 de 2: tu empresa",
   "E-mail professionnel": "Correo profesional",
   "L'administrateur vérifie chaque entreprise avant que ses offres soient visibles.": "El administrador verifica cada empresa antes de que sus ofertas sean visibles.",
-  "Je cherche un emploi": "Busco empleo"
+  "Je cherche un emploi": "Busco empleo",
+  "Expirée": "Caducada",
+  "À lire": "Por leer",
+  "Prolonger": "Prolongar",
+  "La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.": "La fecha límite ha pasado: los candidatos ya no ven esta oferta. Elige una nueva fecha para prolongarla.",
+  "Les candidatures s'affichent quand votre compte est validé.": "Las candidaturas aparecen cuando tu cuenta está validada.",
+  "Candidatures et messages échangés avec une entreprise : {months} mois après le dernier contact.": "Candidaturas y mensajes intercambiados con una empresa: {months} meses después del último contacto.",
+  "Compte, CV actuel et messages au support : jusqu'à la suppression du compte.": "Cuenta, CV actual y mensajes al soporte: hasta la eliminación de la cuenta."
 }

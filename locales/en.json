@@ -983,5 +983,16 @@
   "company.mail.approved_subject": "Your company account is approved",
   "company.mail.approved_text": "The account of {company} is approved. Your published jobs are visible and you can search for candidates.",
   "company.mail.refused_subject": "Your company account is not approved",
-  "company.mail.refused_text": "The account of {company} was not approved. Correct the company details or write to the administrator from your account."
+  "company.mail.refused_text": "The account of {company} was not approved. Correct the company details or write to the administrator from your account.",
+  "company.error.skills": "Enter at least one required skill before publishing.",
+  "company.mail.shortlisted_subject": "Good news about your application: {title}",
+  "company.mail.shortlisted_text": "{sender} has shortlisted your application for \"{title}\".",
+  "company.mail.interview_subject": "Interview offered: {title}",
+  "company.mail.interview_text": "{sender} would like to meet you about \"{title}\". Watch your messages to set the date.",
+  "company.mail.hired_subject": "You have been selected: {title}",
+  "company.mail.hired_text": "{sender} has accepted your application for \"{title}\". Congratulations!",
+  "company.mail.rejected_subject": "Answer to your application: {title}",
+  "company.mail.rejected_text": "{sender} did not select your application for \"{title}\". Other offers are waiting for you on DowsonBost.",
+  "company.mail.to_approve_subject": "Company to approve: {company}",
+  "company.mail.to_approve_text": "{company} is waiting for your approval in the Companies tab."
 }

@@ -10,7 +10,10 @@ import re
 from typing import Any
 
 from job_filters import normalize_contract_type, normalize_experience_level, normalize_text, normalize_work_mode
+from services.experience import years_worked
+from services.job_titles import compare_jobs
 from services.matching import normalize_score
+from services.skills import LANGUAGES, mentions
 from world_geo import normalize_country_name, profile_countries
 
 DIPLOMA_LEVELS = ("none", "cap", "bac", "bac2", "bac3", "bac5", "bac8")
@@ -25,20 +28,6 @@ _DIPLOMA_PATTERNS = (
     ("cap", r"\bcap\b|\bbep\b"),
 )
 
-# Name stored with the offer -> words looked for in the CV.
-LANGUAGES: dict[str, tuple[str, ...]] = {
-    "Français": ("francais", "french", "frances", "franzosisch", "francese"),
-    "Anglais": ("anglais", "english", "ingles", "englisch", "inglese"),
-    "Espagnol": ("espagnol", "spanish", "espanol", "spanisch", "spagnolo", "espanhol"),
-    "Allemand": ("allemand", "german", "aleman", "deutsch", "tedesco", "alemao"),
-    "Italien": ("italien", "italian", "italiano", "italienisch"),
-    "Portugais": ("portugais", "portuguese", "portugues", "portugiesisch", "portoghese"),
-    "Néerlandais": ("neerlandais", "dutch", "nederlands", "niederlandisch"),
-    "Arabe": ("arabe", "arabic", "arabisch", "arabo"),
-    "Chinois": ("chinois", "mandarin", "chinese", "chino", "chinesisch", "cinese"),
-    "Russe": ("russe", "russian", "ruso", "russisch", "russo"),
-}
-
 _YEARS = re.compile(r"(\d{1,2}) ?\+? ?(?:ans|annees|years?|anos|jahre|anni) (?:d.|de |of |di )?(?:experience|experiencia|esperienza|berufserfahrung)")
 _LEVEL_YEARS = {"junior": (0, 2), "confirme": (2, 6), "senior": (6, 50)}
 
@@ -46,18 +35,11 @@ _TITLE_NOISE = frozenset(
     "h f hf fh m w x d l de du des et en la le les a au aux un une pour avec sur the of and for in".split()
 )
 
-# Wishes of the candidate: an offer against them is never proposed.
-_WISHES = ("contract", "location", "work_mode", "salary")
+# Another job, or an offer against the wishes of the candidate: never proposed.
+_ALWAYS_BLOCKING = ("job", "contract", "location", "work_mode", "salary")
+_RELATED_TITLE = 40
 
 _WEIGHTS = {"skills": 0.40, "experience": 0.25, "title": 0.20, "location": 0.15}
-
-
-def _mentions(text: str, term: str) -> bool:
-    """Whole term only: "java" is not in "javascript", "c" is not in "c++"."""
-    options = [normalize_text(part) for part in re.split(r"\s+ou\s+|\|", term)]
-    return any(
-        re.search(rf"(?<![a-z0-9]){re.escape(option)}(?![a-z0-9+#])", text) for option in options if option
-    )
 
 
 def diploma_level(text: str) -> str:
@@ -79,18 +61,21 @@ def build_candidate(user: dict[str, Any], cv: dict[str, Any] | None = None) -> d
     text = normalize_text("\n".join([*typed, cv_text, " ; ".join(lists)]))
 
     stated = [int(years) for years in _YEARS.findall(text) if int(years) <= 50]
-    level = normalize_experience_level(str(user.get("experience_level") or ""))
+    dated = years_worked(str(user.get("experiences_text") or ""), cv_text)
+    proven = max([*stated, dated or 0])
+    level = _LEVEL_YEARS.get(normalize_experience_level(str(user.get("experience_level") or "")))
     return {
         "user": user,
         "text": text,
         "has_background": bool(text.strip(" ;")),
         "titles": [str(user.get("target_job_title") or ""), str(criteria.get("metier") or "")],
-        "years": (max(stated), max(stated)) if stated else _LEVEL_YEARS.get(level),
+        # A CV may leave jobs out: the level chosen in the profile can only raise the upper bound.
+        "years": (proven, max(proven, level[0] if level else 0)) if stated or dated is not None else level,
         "diploma": diploma_level(text),
         "languages": [
             name
             for name, words in LANGUAGES.items()
-            if any(_mentions(text, word) for word in words)
+            if any(mentions(text, word) for word in words)
             or (name == "Français" and user.get("preferred_language") == "fr")
         ],
         "skills": list(dict.fromkeys(item.strip() for item in lists if item.strip())),
@@ -122,7 +107,15 @@ def title_score(offer_title: str, titles: list[str]) -> int:
             continue
         in_offer = sum(any(_same_word(w, c) for c in words) for w in wanted) / len(wanted)
         in_title = sum(any(_same_word(c, w) for w in wanted) for c in words) / len(words)
-        best = max(best, 0.6 * in_offer + 0.4 * in_title)
+        score = 0.6 * in_offer + 0.4 * in_title
+        relation = compare_jobs(offer_title, title)
+        if relation == "same":
+            score = max(score, 0.85)
+        elif relation == "close":  # same field, another job
+            score = 0.5
+        elif relation == "different":  # "Serveur" and "Développeur serveur"
+            score = min(score, 0.3)
+        best = max(best, score)
     return round(best * 100)
 
 
@@ -166,8 +159,8 @@ def location_score(offer: dict[str, Any], user: dict[str, Any]) -> int:
 def _skills(offer: dict[str, Any], text: str) -> tuple[int | None, dict[str, list[str]]]:
     required = list(offer.get("required_skills") or [])
     preferred = list(offer.get("preferred_skills") or [])
-    found = [skill for skill in required if _mentions(text, skill)]
-    bonus = [skill for skill in preferred if _mentions(text, skill)]
+    found = [skill for skill in required if mentions(text, skill)]
+    bonus = [skill for skill in preferred if mentions(text, skill)]
     details = {
         "found": found,
         "missing": [skill for skill in required if skill not in found],
@@ -194,6 +187,19 @@ def _experience(min_years: int, years: tuple[int, int] | None) -> tuple[int, str
     return round(60 * high / min_years), "failed"
 
 
+def _is_related(title: int | None, candidate: dict[str, Any], skills: dict[str, list[str]]) -> bool:
+    """Same kind of job, or at least two required skills and half of them.
+
+    Without it, place and experience alone would be enough to reach the minimum score.
+    """
+    if title is None or title >= _RELATED_TITLE:
+        return True
+    found, missing = len(skills["found"]), len(skills["missing"])
+    if not any(name.strip() for name in candidate["titles"]):
+        return found > 0 and found >= missing
+    return found >= 2 and found >= missing
+
+
 def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
     """Score, met and missing criteria. ``eligible`` tells whether the two should meet."""
     user = candidate["user"]
@@ -203,6 +209,9 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
     skills, skill_details = _skills(offer, candidate["text"])
     if skill_details["missing"]:
         failed.append("skills")
+    title = title_score(str(offer.get("title") or ""), candidate["titles"]) if offer.get("title") else None
+    if not _is_related(title, candidate, skill_details):
+        failed.append("job")
 
     experience, problem = _experience(int(offer.get("min_experience_years") or 0), candidate["years"])
     if problem:
@@ -237,14 +246,14 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
     parts = {
         "skills": skills,
         "experience": experience,
-        "title": title_score(str(offer.get("title") or ""), candidate["titles"]) if offer.get("title") else None,
+        "title": title,
         "location": location,
     }
     counted = {key: value for key, value in parts.items() if value is not None}
     score = normalize_score(
         round(sum(value * _WEIGHTS[key] for key, value in counted.items()) / sum(_WEIGHTS[key] for key in counted))
     )
-    blocking = [code for code in failed if code in _WISHES or offer.get("strict_filters")]
+    blocking = [code for code in failed if code in _ALWAYS_BLOCKING or offer.get("strict_filters")]
     return {
         "score": score,
         "parts": parts,

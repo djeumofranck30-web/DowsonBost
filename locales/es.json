@@ -603,5 +603,16 @@
   "company.mail.approved_text": "La cuenta de {company} está validada. Sus ofertas publicadas son visibles y puede buscar candidatos.",
   "company.mail.refused_subject": "Su cuenta de empresa no está validada",
   "company.mail.refused_text": "La cuenta de {company} no ha sido validada. Corrija los datos de la empresa o escriba al administrador desde su espacio.",
-  "letter.confirmed_skills": "También poseo estas competencias que pide su oferta: {skills}."
+  "letter.confirmed_skills": "También poseo estas competencias que pide su oferta: {skills}.",
+  "company.error.skills": "Indica al menos una competencia obligatoria antes de publicar.",
+  "company.mail.shortlisted_subject": "Buenas noticias sobre tu candidatura: {title}",
+  "company.mail.shortlisted_text": "{sender} ha preseleccionado tu candidatura para «{title}».",
+  "company.mail.interview_subject": "Entrevista propuesta: {title}",
+  "company.mail.interview_text": "{sender} quiere conocerte para «{title}». Sigue tus mensajes para fijar la fecha.",
+  "company.mail.hired_subject": "Has sido elegido: {title}",
+  "company.mail.hired_text": "{sender} ha aceptado tu candidatura para «{title}». ¡Enhorabuena!",
+  "company.mail.rejected_subject": "Respuesta a tu candidatura: {title}",
+  "company.mail.rejected_text": "{sender} no ha seleccionado tu candidatura para «{title}». Otras ofertas te esperan en DowsonBost.",
+  "company.mail.to_approve_subject": "Empresa por validar: {company}",
+  "company.mail.to_approve_text": "{company} espera tu validación en la pestaña Empresas."
 }

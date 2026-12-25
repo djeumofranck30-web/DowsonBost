@@ -603,5 +603,16 @@
   "company.mail.approved_text": "Das Konto von {company} ist freigegeben. Ihre veröffentlichten Stellen sind sichtbar und Sie können nach Bewerbern suchen.",
   "company.mail.refused_subject": "Ihr Unternehmenskonto ist nicht freigegeben",
   "company.mail.refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Firmendaten oder schreiben Sie dem Administrator aus Ihrem Bereich.",
-  "letter.confirmed_skills": "Außerdem verfüge ich über diese in Ihrer Anzeige geforderten Kenntnisse: {skills}."
+  "letter.confirmed_skills": "Außerdem verfüge ich über diese in Ihrer Anzeige geforderten Kenntnisse: {skills}.",
+  "company.error.skills": "Geben Sie vor der Veröffentlichung mindestens eine erforderliche Kompetenz an.",
+  "company.mail.shortlisted_subject": "Gute Nachricht zu Ihrer Bewerbung: {title}",
+  "company.mail.shortlisted_text": "{sender} hat Ihre Bewerbung für „{title}“ in die engere Auswahl genommen.",
+  "company.mail.interview_subject": "Vorstellungsgespräch: {title}",
+  "company.mail.interview_text": "{sender} möchte Sie zu „{title}“ kennenlernen. Achten Sie auf Ihre Nachrichten, um den Termin zu vereinbaren.",
+  "company.mail.hired_subject": "Sie wurden ausgewählt: {title}",
+  "company.mail.hired_text": "{sender} hat Ihre Bewerbung für „{title}“ angenommen. Herzlichen Glückwunsch!",
+  "company.mail.rejected_subject": "Antwort auf Ihre Bewerbung: {title}",
+  "company.mail.rejected_text": "{sender} hat Ihre Bewerbung für „{title}“ nicht ausgewählt. Auf DowsonBost warten weitere Angebote auf Sie.",
+  "company.mail.to_approve_subject": "Unternehmen freizugeben: {company}",
+  "company.mail.to_approve_text": "{company} wartet im Reiter Unternehmen auf Ihre Freigabe."
 }

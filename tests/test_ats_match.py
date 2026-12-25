@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from datetime import date
+
+from job_filters import normalize_text
 from services.ats_match import build_candidate, evaluate, title_score
+from services.experience import years_worked
+from services.skills import mentions
 
 USER = {
     "target_job_title": "Développeur Python",
@@ -90,3 +95,67 @@ def test_minimum_score():
 def test_title_score():
     assert title_score("Python Developer", ["Développeur Python"]) == 100
     assert title_score("Infirmier de nuit", ["Développeur Python"]) == 0
+
+
+@pytest.mark.parametrize(
+    "offer,candidate,low,high",
+    [
+        ("Assistant administratif", "Secrétaire", 85, 100),
+        ("Vendeur", "Conseiller de vente", 85, 100),
+        ("Comptable", "Accountant", 85, 100),
+        ("Boulanger", "Pâtissier", 50, 50),
+        ("Serveur", "Développeur serveur", 0, 30),
+        ("Plombier", "Comptable", 0, 0),
+    ],
+)
+def test_jobs_are_compared_by_meaning(offer, candidate, low, high):
+    assert low <= title_score(offer, [candidate]) <= high
+
+
+def test_another_job_is_never_proposed():
+    offer = {"title": "Comptable", "required_skills": [], "min_experience_years": 0, "min_score": 0}
+    match = _match(offer)
+    assert "job" in match["failed"] and not match["eligible"]
+    assert not _match({**offer, "required_skills": ["Docker"]})["eligible"]
+    # Changing jobs with the right skills stays possible.
+    assert _match({**offer, "required_skills": ["Docker", "Python", "Excel"]})["eligible"]
+
+
+@pytest.mark.parametrize(
+    "skill,text,known",
+    [
+        ("JavaScript", "HTML, JS", True),
+        ("React", "ReactJS", True),
+        ("Node.js", "NodeJS", True),
+        ("Gestion de projet", "Gestion de projets", True),
+        ("Relation client", "relation clientèle", True),
+        ("Anglais", "English", True),
+        (".NET", "salaire net", False),
+        ("Java", "JavaScript", False),
+        ("Sass", "SA", False),
+    ],
+)
+def test_other_names_of_a_skill(skill, text, known):
+    assert mentions(normalize_text(text), skill) is known
+
+
+@pytest.mark.parametrize(
+    "work,cv,years",
+    [
+        ("2012 - 2024 : comptable", "", 12),
+        ("janv. 2019 à mars 2021", "", 2),
+        ("Mars 2020 au 15 avril 2021", "", 1),
+        ("Depuis 2018 : vendeur", "", 9),
+        ("2015 - 2018 A\n2017 - 2020 B", "", 5),
+        ("Stage 2019 - 2021", "", None),
+        ("", "Expérience professionnelle\n2016 - 2020 Vendeur\nFormation\n2012 - 2015 Licence", 4),
+        ("", "2012 - 2015 Licence", None),
+    ],
+)
+def test_years_come_from_the_dates(work, cv, years):
+    assert years_worked(work, cv, today=date(2026, 12, 25)) == years
+
+
+def test_dates_win_over_the_level_of_the_profile():
+    match = _match({"min_experience_years": 10}, {"experience_level": "junior", "experiences_text": "2012 - 2024 : dev"})
+    assert "experience" not in match["failed"]

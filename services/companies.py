@@ -18,7 +18,7 @@ from auth import (
     init_db,
     preserve_person_name,
 )
-from database import adapt_sql, connect, database_backend, is_unique_violation
+from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
 from i18n import normalize_locale, t
 from job_filters import SECTOR_OPTIONS
 from observability import get_logger
@@ -105,6 +105,7 @@ def ensure_company_tables(conn: Any) -> None:
             cv_text TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
+            seen_at TEXT,
             UNIQUE (user_id, offer_id)
         )
         """,
@@ -136,6 +137,9 @@ def ensure_company_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS company_messages_conversation_idx ON company_messages (conversation_id, id)",
     ):
         conn.execute(sql)
+    if "seen_at" not in existing_columns(conn, "company_applications"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE company_applications ADD COLUMN {guard}seen_at TEXT")
 
 
 def delete_company_links(conn: Any, user_id: int) -> None:
@@ -351,7 +355,15 @@ def list_companies() -> list[dict[str, Any]]:
             ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC
             """
         ).fetchall()
-    return [dict(row) for row in rows]
+    companies = [dict(row) for row in rows]
+    owners: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for company in companies:
+        number = re.sub(r"[\W_]", "", company["registration_number"]).lower()
+        owners.setdefault((company["country"], number), []).append(company)
+    for same in owners.values():
+        for company in same:
+            company["same_number"] = [other["name"] for other in same if other is not company]
+    return companies
 
 
 def company_names() -> dict[int, str]:
@@ -362,22 +374,41 @@ def company_names() -> dict[int, str]:
 
 def notify(user_id: int, kind: str, path: str = "/", **values: Any) -> None:
     """Short e-mail with a link (texts ``company.mail.<kind>_*``). Never raises: run in background."""
+    try:
+        user = get_user_by_id(int(user_id))
+    except Exception:  # noqa: BLE001
+        logger.exception("Company e-mail %s failed", kind)
+        return
+    if user:
+        _send_mail(
+            str(user["email"]), str(user.get("full_name") or ""), str(user.get("preferred_language") or "fr"),
+            kind, path, values,
+        )
+
+
+def notify_admins(company_name: str) -> None:
+    """A company waits for approval. Never raises: run in background."""
+    from config import get_admin_emails
+
+    for email in sorted(get_admin_emails()):
+        _send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
+
+
+def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any]) -> None:
     import html
 
     from config import get_app_base_url
     from email_service import email_configured, send_alert_email
 
     try:
-        user = get_user_by_id(int(user_id))
-        if not user or not email_configured():
+        if not email_configured():
             return
-        locale = str(user.get("preferred_language") or "fr")
         subject = " ".join(t(f"company.mail.{kind}_subject", locale=locale, **values).split())
         text = t(f"company.mail.{kind}_text", locale=locale, **values)
         url = f"{get_app_base_url()}{path}"
-        greeting = t("email.greeting", locale=locale, name=str(user.get("full_name") or ""))
+        greeting = t("email.greeting", locale=locale, name=name).replace(" ,", ",")
         sent, detail = send_alert_email(
-            str(user["email"]),
+            email,
             subject,
             f"<html><body><p>{html.escape(greeting)}</p><p>{html.escape(text)}</p>"
             f'<p><a href="{html.escape(url)}">{t("company.mail.open", locale=locale)}</a></p></body></html>',

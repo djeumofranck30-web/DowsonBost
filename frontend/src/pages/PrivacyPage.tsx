@@ -92,7 +92,12 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
             days: facts.ai_cache_days,
           })}
         </li>
-        <li>{t("Compte, CV actuel et messages : jusqu'à la suppression du compte.")}</li>
+        <li>
+          {t("Candidatures et messages échangés avec une entreprise : {months} mois après le dernier contact.", {
+            months: facts.company_retention_months,
+          })}
+        </li>
+        <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>
         <li>{t("Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.")}</li>
         <li>{t("Copies de sauvegarde : {days} jours de plus.", { days: facts.backup_days })}</li>
       </ul>
