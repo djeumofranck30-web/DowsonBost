@@ -63,8 +63,16 @@ class Criteria(BaseModel):
     min_experience_years: int = 0
     min_diploma: str = "none"
     languages: list[str] = Field(default_factory=list, max_length=20)
+    language_level: str = ""
+    certifications: list[str] = Field(default_factory=list, max_length=60)
     min_score: int = 50
     strict_filters: bool = False
+
+
+class SearchBody(Criteria):
+    available_by: str = ""
+    # Leaves out the profiles where one of the filters could not be read.
+    confirmed_only: bool = False
 
 
 class OfferBody(Criteria):
@@ -82,6 +90,11 @@ class ConversationStart(BaseModel):
 
 class MessageBody(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+
+
+class InvitationBody(BaseModel):
+    offer_id: int
+    message: str = Field(min_length=1, max_length=4000)
 
 
 class StatusBody(BaseModel):
@@ -242,8 +255,8 @@ def patch_application(
 
 
 @router.post("/company/candidates/search")
-def search_candidates(body: Criteria, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
-    criteria = company_offers.clean_criteria(body.model_dump())
+def search_candidates(body: SearchBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    criteria = company_offers.clean_search(body.model_dump())
     return {"candidates": company_offers.search_candidates(int(user["id"]), criteria)}
 
 
@@ -251,6 +264,21 @@ def search_candidates(body: Criteria, user: dict[str, Any] = Depends(approved_co
 def count_candidates(body: OfferBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, int]:
     """Shown while an offer is being written."""
     return {"count": company_offers.count_candidates(int(user["id"]), body.model_dump())}
+
+
+@router.post("/company/candidates/{candidate_id}/invite")
+def invite_candidate(
+    candidate_id: int,
+    body: InvitationBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, int]:
+    sent = company_chat.invite(int(user["id"]), candidate_id, body.offer_id, body.message)
+    name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+    background.add_task(
+        companies.notify, candidate_id, "invitation", f"/offres/{body.offer_id}", sender=name, title=sent["title"]
+    )
+    return {"conversation_id": sent["conversation_id"]}
 
 
 @router.get("/company/conversations")

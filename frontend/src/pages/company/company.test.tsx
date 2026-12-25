@@ -105,7 +105,7 @@ it("publishes an offer with its own ATS filters", async () => {
 it("searches candidates once the company is approved", async () => {
   const candidate = {
     id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "junior", contract_type: "CDI", work_mode: "hybrid",
-    places: ["Paris"], diploma: "bac3", languages: ["Anglais"], skills: ["Python"], conversation_id: null,
+    places: ["Paris"], diploma: "bac3", languages: ["Anglais"], skills: ["Python"], conversation_id: null, invited_offers: [], applied_offers: [],
     profile: { ...EMPTY_BACKGROUND, available_from: "now", experiences: [{ title: "Développeuse", company: "", city: "", start: "2021", end: "", current: true, description: "API" }] },
     match: { score: 78, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
   };
@@ -120,6 +120,37 @@ it("searches candidates once the company is approved", async () => {
   expect(screen.getByText(/Disponible immédiatement/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Voir le profil" }));
   expect(screen.getByText("Développeuse · 2021 – aujourd'hui")).toBeInTheDocument();
+});
+
+it("invites a candidate to apply to one of the open offers", async () => {
+  const candidate = {
+    id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "", contract_type: "CDI", work_mode: "tous",
+    places: [], diploma: "", languages: [], skills: [], conversation_id: null, invited_offers: [3], applied_offers: [], profile: EMPTY_BACKGROUND,
+    match: { score: 78, found: [], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], missing_certifications: ["Permis B"], failed: [], unknown: ["certifications"] },
+  };
+  const offer = (id: number, title: string, status = "published") => ({ ...EMPTY_OFFER, id, title, status, published_at: "" });
+  const offers = [offer(3, "Déjà proposée"), offer(4, "Lead Python"), offer(5, "Data"), offer(6, "Brouillon", "draft")];
+  const fetchMock = mockApi({
+    ...META,
+    "/api/company": { ...home("approved"), offers },
+    "/api/company/candidates/search": { candidates: [candidate] },
+    "/api/company/candidates/7/invite": { conversation_id: 2 },
+  });
+  renderPage(<CandidateSearchPage />);
+  type("Poste recherché", "Python");
+  type("Disponible au plus tard le", "2030-01-01");
+  const button = screen.getByRole("button", { name: "Rechercher" });
+  await vi.waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  await userEvent.click(await screen.findByRole("button", { name: "Inviter à postuler" }));
+  expect(screen.getByText("Permis B")).toBeInTheDocument();
+  expect(bodyOf(fetchMock, "/api/company/candidates/search")).toMatchObject({ available_by: "2030-01-01", confirmed_only: false });
+  expect(screen.getAllByRole("option").filter((o) => ["Déjà proposée", "Brouillon"].includes(o.textContent!))).toEqual([]);
+  await userEvent.selectOptions(screen.getByLabelText("Pour quelle offre ?"), "Data");
+  expect(screen.getByLabelText("Votre message")).toHaveValue("Bonjour Jeanne, votre profil correspond à notre offre « Data ». Souhaitez-vous postuler ?");
+  await userEvent.click(screen.getByRole("button", { name: "Envoyer l'invitation" }));
+  expect(await screen.findByText("Déjà invité")).toBeInTheDocument();
+  expect(bodyOf(fetchMock, "/api/company/candidates/7/invite")).toMatchObject({ offer_id: 5 });
 });
 
 it("keeps the search closed while the company waits for approval", async () => {

@@ -38,6 +38,7 @@ def _purge_company_data(conn: Any, cutoff: str) -> tuple[int, int]:
         (cutoff, cutoff, cutoff),
     ).rowcount
     delete_unused_cv_files(conn)
+    conn.execute(adapt_sql("DELETE FROM company_invitations WHERE created_at < ?"), (cutoff,))
     old_chats = """
         SELECT k.id FROM company_conversations k
         WHERE k.created_at < ? AND NOT EXISTS (

@@ -462,7 +462,6 @@
   "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Une offre déposée par une entreprise s'affiche seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "An offer's score is calculated automatically. It is only a guide: you alone decide whether to apply. An offer posted by a company appears only if you reach the minimum score it has set, and companies see this score if you apply or if you agree to be visible.",
   "Poste recherché": "Job wanted",
   "Filtres ATS": "ATS filters",
-  "Compétences, expérience, diplôme, langues et score minimum": "Skills, experience, degree, languages and minimum score",
   "Candidats trouvés : {count}": "Candidates found: {count}",
   "Votre nom complet": "Your full name",
   "Votre fonction (facultatif)": "Your position (optional)",
@@ -711,5 +710,19 @@
   "À choisir avant la première analyse": "To be chosen before the first analysis",
   "Mon parcours": "My background",
   "Moins d'une minute. Vous compléterez votre profil quand vous voudrez.": "Less than a minute. You can complete your profile whenever you like.",
-  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Your address {email} is confirmed by Google. Check your name and you are ready."
+  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Your address {email} is confirmed by Google. Check your name and you are ready.",
+  "Niveau minimum dans ces langues": "Minimum level in these languages",
+  "Certifications et permis demandés (facultatif)": "Certifications and licences required (optional)",
+  "ex. CACES R489, Permis B": "e.g. CACES R489, Permis B",
+  "Niveau de langue": "Language level",
+  "Écarter aussi les profils où une information demandée est absente": "Also leave out profiles where requested information is missing",
+  "Disponible au plus tard le": "Available no later than",
+  "Compétences, expérience, diplôme, langues, certifications et score minimum": "Skills, experience, degree, languages, certifications and minimum score",
+  "Bonjour {name}, votre profil correspond à notre offre « {title} ». Souhaitez-vous postuler ?": "Hello {name}, your profile matches our job \"{title}\". Would you like to apply?",
+  "Pour quelle offre ?": "For which job?",
+  "Envoyer l'invitation": "Send invitation",
+  "Inviter à postuler": "Invite to apply",
+  "A déjà postulé": "Already applied",
+  "Déjà invité": "Already invited",
+  "Vous êtes invité à postuler": "You are invited to apply"
 }

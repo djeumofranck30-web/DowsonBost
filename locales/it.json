@@ -648,5 +648,10 @@
   "two_factor.server_secret": "L'autenticazione a due fattori non è disponibile: JWT_SECRET non è impostato sul server.",
   "two_factor.sign_in_again": "L'autenticazione a due fattori è attiva: accedi di nuovo.",
   "company.mail.two_factor_off_subject": "Autenticazione a due fattori disattivata",
-  "company.mail.two_factor_off_text": "L'autenticazione a due fattori del tuo account DowsonBost è stata appena disattivata. Se non l'hai richiesto, cambia la password e avvisa l'amministratore."
+  "company.mail.two_factor_off_text": "L'autenticazione a due fattori del tuo account DowsonBost è stata appena disattivata. Se non l'hai richiesto, cambia la password e avvisa l'amministratore.",
+  "company.error.offer_not_open": "Questa offerta non è pubblicata o la scadenza è passata.",
+  "company.error.candidate_applied": "Questo candidato si è già candidato a questa offerta.",
+  "company.error.already_invited": "Ha già invitato questo candidato per questa offerta.",
+  "company.mail.invitation_subject": "{sender} ti invita a candidarti: {title}",
+  "company.mail.invitation_text": "{sender} ha notato il tuo profilo e ti invita a candidarti per «{title}». Sei libero di rispondere o no."
 }

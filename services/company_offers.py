@@ -12,7 +12,7 @@ from database import adapt_sql, connect
 from job_filters import CONTRACT_TYPES, WORK_MODES
 from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
-from services.candidate_profile import application_view, company_view, load_background
+from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
@@ -58,6 +58,7 @@ def clean_criteria(data: dict[str, Any]) -> dict[str, Any]:
         raise CompanyError("company.error.contract")
     if country and country not in COUNTRY_OPTIONS:
         raise CompanyError("company.error.country")
+    level = str(data.get("language_level") or "")
     required = _skill_list(data.get("required_skills"))
     known = {skill.lower() for skill in required}
     return {
@@ -73,8 +74,23 @@ def clean_criteria(data: dict[str, Any]) -> dict[str, Any]:
         "min_experience_years": _number(data.get("min_experience_years"), 40),
         "min_diploma": diploma if diploma in DIPLOMA_LEVELS else "none",
         "languages": [name for name in LANGUAGES if name in (data.get("languages") or [])],
+        "language_level": level if level in LANGUAGE_LEVELS else "",
+        "certifications": _skill_list(data.get("certifications")),
         "min_score": _number(data.get("min_score"), 100),
         "strict_filters": bool(data.get("strict_filters")),
+    }
+
+
+def clean_search(data: dict[str, Any]) -> dict[str, Any]:
+    """Criteria of a free search, with the filters an offer does not have."""
+    try:
+        available_by = date.fromisoformat(str(data.get("available_by") or "")).isoformat()
+    except ValueError:
+        available_by = ""
+    return {
+        **clean_criteria(data),
+        "available_by": available_by,
+        "confirmed_only": bool(data.get("confirmed_only")),
     }
 
 
@@ -114,6 +130,7 @@ def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
 
 def _offer_from_row(row: Any) -> dict[str, Any]:
     return {
+        **{"language_level": "", "certifications": []},  # missing from the older offers
         **_json_loads(row["offer_json"], {}),
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
@@ -223,6 +240,7 @@ def delete_offer(company_id: int, offer_id: int) -> None:
         conn.execute(
             adapt_sql("UPDATE company_conversations SET offer_id = NULL WHERE offer_id = ?"), (int(offer_id),)
         )
+        conn.execute(adapt_sql("DELETE FROM company_invitations WHERE offer_id = ?"), (int(offer_id),))
         conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
 
 
@@ -253,21 +271,39 @@ def _candidate(user: dict[str, Any]) -> dict[str, Any]:
 
 
 def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
-    """Offers that match the candidate, best first."""
+    """Offers that match the candidate: invitations first, then the best scores."""
     candidate = _candidate(user)
+    invited = {item["offer_id"] for item in invitations_of_candidate(int(user["id"])) if not item["blocked"]}
+    applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
     found = []
     for offer in open_offers():
         match = evaluate(offer, candidate)
-        if match["eligible"]:
-            found.append({**offer, "match": match})
-    found.sort(key=lambda item: item["match"]["score"], reverse=True)
-    applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
-    for offer in found:
-        offer["application_status"] = applied.get(offer["id"], "")
+        if match["eligible"] or offer["id"] in invited:
+            status = applied.get(offer["id"], "")
+            found.append({**offer, "match": match, "application_status": status, "invited": offer["id"] in invited})
+    found.sort(key=lambda o: (o["invited"] and not o["application_status"], o["match"]["score"]), reverse=True)
     return {"offers": found[:MAX_RESULTS], "profile_ready": candidate["has_background"]}
 
 
-def _was_invited(user_id: int, offer: dict[str, Any]) -> bool:
+def invitations_of_candidate(user_id: int) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT i.offer_id, i.created_at, o.title, c.name AS company, COALESCE(k.blocked, 0) AS blocked
+                FROM company_invitations i
+                JOIN company_offers o ON o.id = i.offer_id
+                JOIN companies c ON c.user_id = i.company_id
+                LEFT JOIN company_conversations k ON k.user_id = i.user_id AND k.company_id = i.company_id
+                WHERE i.user_id = ? ORDER BY i.created_at DESC
+                """
+            ),
+            (int(user_id),),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def _wrote_about(user_id: int, offer: dict[str, Any]) -> bool:
     with connect() as conn:
         return bool(
             conn.execute(
@@ -283,9 +319,11 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
     if offers:
         offer = offers[0]
         match = evaluate(offer, _candidate(user))
-        if match["eligible"] or _was_invited(int(user["id"]), offer):
+        invited = any(i["offer_id"] == offer["id"] and not i["blocked"] for i in invitations_of_candidate(int(user["id"])))
+        if match["eligible"] or invited or _wrote_about(int(user["id"]), offer):
             applied = [a for a in applications_of_candidate(int(user["id"])) if a["offer_id"] == offer["id"]]
-            return {**offer, "match": match, "application_status": applied[0]["status"] if applied else ""}
+            status = applied[0]["status"] if applied else ""
+            return {**offer, "match": match, "application_status": status, "invited": invited}
     raise CompanyError("api.offer_not_found", status=404)
 
 
@@ -445,10 +483,28 @@ def active_cvs(user_ids: list[int]) -> dict[int, dict[str, Any]]:
     }
 
 
+def _offers_by_candidate(table: str, company_id: int) -> dict[int, list[int]]:
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(f"SELECT user_id, offer_id FROM {table} WHERE company_id = ?"), (int(company_id),)
+        ).fetchall()
+    offers: dict[int, list[int]] = {}
+    for row in rows:
+        offers.setdefault(int(row["user_id"]), []).append(int(row["offer_id"]))
+    return offers
+
+
 def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[str, Any]]:
     """Candidates who agreed to be found, best first."""
+    invited = _offers_by_candidate("company_invitations", company_id)
+    applied = _offers_by_candidate("company_applications", company_id)
     found = [
-        {**_candidate_card(candidate, match), "conversation_id": conversation_id}
+        {
+            **_candidate_card(candidate, match),
+            "conversation_id": conversation_id,
+            "invited_offers": invited.get(int(candidate["user"]["id"]), []),
+            "applied_offers": applied.get(int(candidate["user"]["id"]), []),
+        }
         for candidate, match, conversation_id in _matching_candidates(company_id, criteria)
     ]
     found.sort(key=lambda item: item["match"]["score"], reverse=True)

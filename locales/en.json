@@ -1028,5 +1028,10 @@
   "two_factor.server_secret": "Two-factor authentication is not available: JWT_SECRET is not set on the server.",
   "two_factor.sign_in_again": "Two-factor authentication is on: please sign in again.",
   "company.mail.two_factor_off_subject": "Two-factor authentication turned off",
-  "company.mail.two_factor_off_text": "Two-factor authentication has just been turned off for your DowsonBost account. If you did not ask for this, change your password and tell the administrator."
+  "company.mail.two_factor_off_text": "Two-factor authentication has just been turned off for your DowsonBost account. If you did not ask for this, change your password and tell the administrator.",
+  "company.error.offer_not_open": "This job is not published or its closing date has passed.",
+  "company.error.candidate_applied": "This candidate has already applied for this job.",
+  "company.error.already_invited": "You have already invited this candidate for this job.",
+  "company.mail.invitation_subject": "{sender} invites you to apply: {title}",
+  "company.mail.invitation_text": "{sender} noticed your profile and invites you to apply for \"{title}\". You are free to reply or not."
 }

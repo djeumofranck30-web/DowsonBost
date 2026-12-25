@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { LANGUAGE_LEVELS, languageLevel } from "../api/background";
 import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, useCompanyOptions, type Criteria } from "../api/company";
 import { get } from "../api/client";
 import type { CountryGeo, Region } from "../api/types";
@@ -13,14 +14,14 @@ interface Props {
 }
 
 /** Comma separated; the text is kept as typed, the list is given at each change. */
-function SkillsField({ label, hint, required, value, onChange }: { label: string; hint?: string; required?: boolean; value: string[]; onChange: (skills: string[]) => void }) {
+function SkillsField({ label, hint, placeholder, required, value, onChange }: { label: string; hint?: string; placeholder?: string; required?: boolean; value: string[]; onChange: (skills: string[]) => void }) {
   const [text, setText] = useState(value.join(", "));
   return (
     <Field label={label} hint={hint}>
       <TextInput
         value={text}
         required={required}
-        placeholder={t("ex. Python, SQL, Docker")}
+        placeholder={placeholder ?? t("ex. Python, SQL, Docker")}
         onChange={(e) => {
           setText(e.target.value);
           onChange(e.target.value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean));
@@ -217,6 +218,24 @@ export function AtsFields({ value, onChange, forOffer = false }: Props & { forOf
           })}
         </div>
       </Field>
+      {value.languages.length > 0 ? (
+        <Field label={t("Niveau minimum dans ces langues")}>
+          <Select value={value.language_level} onChange={(e) => onChange({ language_level: e.target.value })}>
+            <option value="">{t("Peu importe")}</option>
+            {LANGUAGE_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {languageLevel(level)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      <SkillsField
+        label={t("Certifications et permis demandés (facultatif)")}
+        placeholder={t("ex. CACES R489, Permis B")}
+        value={value.certifications}
+        onChange={(certifications) => onChange({ certifications })}
+      />
       <Field label={t("Score minimum : {score} sur 100", { score: value.min_score })}>
         <input
           type="range"

@@ -72,6 +72,40 @@ def start_conversation(company_id: int, candidate_id: int, offer_id: int | None 
     return int(row["id"])
 
 
+def invite(company_id: int, candidate_id: int, offer_id: int, message: str) -> dict[str, Any]:
+    """Asks a candidate to apply, once per offer. The message goes to their conversation."""
+    text = _clean(message)
+    require_approved(company_id)
+    offer = get_offer(company_id, offer_id)
+    if offer["status"] != "published" or offer["expired"]:
+        raise CompanyError("company.error.offer_not_open")
+    pair = (int(candidate_id), int(offer_id))
+    with connect() as conn:
+        for table, problem in (
+            ("company_applications", "company.error.candidate_applied"),
+            ("company_invitations", "company.error.already_invited"),
+        ):
+            if conn.execute(adapt_sql(f"SELECT 1 FROM {table} WHERE user_id = ? AND offer_id = ?"), pair).fetchone():
+                raise CompanyError(problem)
+    conversation_id = start_conversation(company_id, candidate_id, offer_id)
+    if _conversation(COMPANY, company_id, conversation_id)["blocked"]:
+        raise CompanyError("company.error.blocked", status=403)
+    with connect() as conn:
+        added = conn.execute(
+            adapt_sql(
+                """
+                INSERT INTO company_invitations (user_id, company_id, offer_id, created_at)
+                VALUES (?, ?, ?, ?) ON CONFLICT (user_id, offer_id) DO NOTHING
+                """
+            ),
+            (int(candidate_id), int(company_id), int(offer_id), now_iso()),
+        ).rowcount
+    if not added:
+        raise CompanyError("company.error.already_invited")
+    send_message(COMPANY, company_id, conversation_id, text)
+    return {"conversation_id": conversation_id, "title": offer["title"]}
+
+
 def send_message(side: str, owner_id: int, conversation_id: int, body: str) -> dict[str, Any]:
     """Returns who to tell by e-mail: only for the first unread message, not for each one."""
     text = _clean(body)

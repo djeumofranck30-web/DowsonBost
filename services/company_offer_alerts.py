@@ -79,19 +79,21 @@ def _subscribers() -> list[dict[str, Any]]:
 
 
 def _hidden_offers(user_id: int) -> set[int]:
-    """Already applied, or posted by a company the candidate blocked."""
+    """Already applied, already invited by e-mail, or posted by a company the candidate blocked."""
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 """
                 SELECT offer_id AS id FROM company_applications WHERE user_id = ?
                 UNION
+                SELECT offer_id FROM company_invitations WHERE user_id = ?
+                UNION
                 SELECT o.id FROM company_offers o
                 JOIN company_conversations k ON k.company_id = o.user_id
                 WHERE k.user_id = ? AND k.blocked = 1
                 """
             ),
-            (user_id, user_id),
+            (user_id, user_id, user_id),
         ).fetchall()
     return {int(row["id"]) for row in rows}
 

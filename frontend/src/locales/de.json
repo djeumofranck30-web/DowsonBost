@@ -462,7 +462,6 @@
   "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Une offre déposée par une entreprise s'affiche seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "Die Punktzahl eines Angebots wird automatisch berechnet. Sie ist eine Hilfe: Sie allein entscheiden, ob Sie sich bewerben. Ein von einem Unternehmen veröffentlichtes Angebot erscheint nur, wenn Sie die festgelegte Mindestpunktzahl erreichen, und Unternehmen sehen diese Punktzahl, wenn Sie sich bewerben oder Ihrer Sichtbarkeit zustimmen.",
   "Poste recherché": "Gesuchte Stelle",
   "Filtres ATS": "ATS-Filter",
-  "Compétences, expérience, diplôme, langues et score minimum": "Kompetenzen, Erfahrung, Abschluss, Sprachen und Mindestpunktzahl",
   "Candidats trouvés : {count}": "Gefundene Bewerber: {count}",
   "Votre nom complet": "Ihr vollständiger Name",
   "Votre fonction (facultatif)": "Ihre Funktion (optional)",
@@ -711,5 +710,19 @@
   "À choisir avant la première analyse": "Vor der ersten Analyse auszuwählen",
   "Mon parcours": "Mein Werdegang",
   "Moins d'une minute. Vous compléterez votre profil quand vous voudrez.": "Weniger als eine Minute. Ihr Profil füllen Sie aus, wann Sie möchten.",
-  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Ihre Adresse {email} ist von Google bestätigt. Prüfen Sie Ihren Namen, dann ist alles fertig."
+  "Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.": "Ihre Adresse {email} ist von Google bestätigt. Prüfen Sie Ihren Namen, dann ist alles fertig.",
+  "Niveau minimum dans ces langues": "Mindestniveau in diesen Sprachen",
+  "Certifications et permis demandés (facultatif)": "Gewünschte Zertifikate und Führerscheine (optional)",
+  "ex. CACES R489, Permis B": "z. B. CACES R489, Permis B",
+  "Niveau de langue": "Sprachniveau",
+  "Écarter aussi les profils où une information demandée est absente": "Auch Profile ausschließen, in denen eine verlangte Angabe fehlt",
+  "Disponible au plus tard le": "Spätestens verfügbar am",
+  "Compétences, expérience, diplôme, langues, certifications et score minimum": "Kenntnisse, Erfahrung, Abschluss, Sprachen, Zertifikate und Mindestpunktzahl",
+  "Bonjour {name}, votre profil correspond à notre offre « {title} ». Souhaitez-vous postuler ?": "Guten Tag {name}, Ihr Profil passt zu unserer Stelle „{title}“. Möchten Sie sich bewerben?",
+  "Pour quelle offre ?": "Für welche Stelle?",
+  "Envoyer l'invitation": "Einladung senden",
+  "Inviter à postuler": "Zur Bewerbung einladen",
+  "A déjà postulé": "Bereits beworben",
+  "Déjà invité": "Bereits eingeladen",
+  "Vous êtes invité à postuler": "Sie sind eingeladen, sich zu bewerben"
 }

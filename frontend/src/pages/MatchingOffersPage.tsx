@@ -88,7 +88,10 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       <div className="job-head">
         <ScoreBadge score={offer.match.score} />
         <div className="job-main">
-          <h3>{offer.title}</h3>
+          <h3>
+            {offer.title}
+            {offer.invited && !offer.application_status ? <span className="tag">{t("Vous êtes invité à postuler")}</span> : null}
+          </h3>
           <p className="muted">
             {company.name} · {placeLine(offer)}
           </p>
