@@ -1,6 +1,7 @@
-"""Logo of a company and pictures of its offers.
+"""Pictures of a company: logo, banner and photos of its page, and pictures of its offers.
 
-``companies.logo`` and ``company_offers.image`` hold the token of a picture. A picture is
+``companies.logo``, ``companies.banner`` and ``company_offers.image`` hold the token of a picture;
+the photos of the page are the rows with ``album = 1``. A picture is
 redrawn on arrival: small, without the place and the device a phone writes in its photos.
 """
 
@@ -12,17 +13,18 @@ from typing import Any
 
 from PIL import Image, ImageOps
 
-from constants import COMPANY_IMAGE_MAX_PIXELS, COMPANY_IMAGE_MAX_UPLOAD_BYTES
-from database import adapt_sql, connect, database_backend
+from constants import COMPANY_IMAGE_MAX_PIXELS, COMPANY_IMAGE_MAX_UPLOAD_BYTES, COMPANY_MAX_PHOTOS
+from database import adapt_sql, connect, database_backend, existing_columns
 from services.companies import CompanyError, now_iso
 
 MIME_TYPE = "image/webp"
-LOGO, OFFER = "logo", "offer"
-_MAX_SIZE = {LOGO: (320, 320), OFFER: (1200, 1600)}
+LOGO, BANNER, PHOTO, OFFER = "logo", "banner", "photo", "offer"
+_MAX_SIZE = {LOGO: (320, 320), BANNER: (1800, 1200), PHOTO: (1400, 1400), OFFER: (1200, 1600)}
 # Pictures sent while an offer is being written, and never saved with it.
 _MAX_UNUSED = 5
 _IN_USE = """
-    EXISTS (SELECT 1 FROM companies c WHERE c.logo = company_images.token)
+    company_images.album = 1
+    OR EXISTS (SELECT 1 FROM companies c WHERE company_images.token IN (c.logo, c.banner))
     OR EXISTS (SELECT 1 FROM company_offers o WHERE o.image = company_images.token)
 """
 
@@ -42,6 +44,9 @@ def ensure_company_image_table(conn: Any) -> None:
         )
         """
     )
+    if "album" not in existing_columns(conn, "company_images"):
+        guard = "IF NOT EXISTS " if postgres else ""
+        conn.execute(f"ALTER TABLE company_images ADD COLUMN {guard}album INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE INDEX IF NOT EXISTS company_images_user_idx ON company_images (user_id, id)")
 
 
@@ -68,11 +73,11 @@ def _redraw(data: bytes, kind: str) -> bytes:
     return output.getvalue()
 
 
-def _store(conn: Any, user_id: int, picture: bytes) -> str:
+def _store(conn: Any, user_id: int, picture: bytes, *, album: bool = False) -> str:
     token = secrets.token_urlsafe(18)
     conn.execute(
-        adapt_sql("INSERT INTO company_images (token, user_id, file_data, created_at) VALUES (?, ?, ?, ?)"),
-        (token, int(user_id), picture, now_iso()),
+        adapt_sql("INSERT INTO company_images (token, user_id, file_data, created_at, album) VALUES (?, ?, ?, ?, ?)"),
+        (token, int(user_id), picture, now_iso(), int(album)),
     )
     return token
 
@@ -102,17 +107,52 @@ def check_owner(conn: Any, user_id: int, token: str) -> None:
         raise CompanyError("company_image.error.missing")
 
 
-def set_logo(user_id: int, data: bytes | None) -> str:
-    """Replace the logo, or remove it without ``data``."""
-    picture = _redraw(data, LOGO) if data is not None else None
+def _set_company_picture(user_id: int, kind: str, data: bytes | None) -> str:
+    """Replace the picture kept in the column ``kind`` of the company, or remove it without ``data``."""
+    picture = _redraw(data, kind) if data is not None else None
     with connect() as conn:
-        row = conn.execute(adapt_sql("SELECT logo FROM companies WHERE user_id = ?"), (int(user_id),)).fetchone()
+        row = conn.execute(adapt_sql(f"SELECT {kind} FROM companies WHERE user_id = ?"), (int(user_id),)).fetchone()
         if not row:
             raise CompanyError("company.error.not_found", status=404)
         token = _store(conn, user_id, picture) if picture is not None else ""
-        conn.execute(adapt_sql("UPDATE companies SET logo = ? WHERE user_id = ?"), (token, int(user_id)))
-        delete_if_unused(conn, row["logo"])
+        conn.execute(adapt_sql(f"UPDATE companies SET {kind} = ? WHERE user_id = ?"), (token, int(user_id)))
+        delete_if_unused(conn, row[kind])
     return token
+
+
+def set_logo(user_id: int, data: bytes | None) -> str:
+    return _set_company_picture(user_id, LOGO, data)
+
+
+def set_banner(user_id: int, data: bytes | None) -> str:
+    return _set_company_picture(user_id, BANNER, data)
+
+
+def list_photos(user_id: int) -> list[str]:
+    """Tokens of the photos of the company page, oldest first."""
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql("SELECT token FROM company_images WHERE user_id = ? AND album = 1 ORDER BY id"), (int(user_id),)
+        ).fetchall()
+    return [str(row["token"]) for row in rows]
+
+
+def add_photo(user_id: int, data: bytes) -> list[str]:
+    if len(list_photos(user_id)) >= COMPANY_MAX_PHOTOS:
+        raise CompanyError("company_image.error.too_many", count=COMPANY_MAX_PHOTOS)
+    picture = _redraw(data, PHOTO)
+    with connect() as conn:
+        _store(conn, user_id, picture, album=True)
+    return list_photos(user_id)
+
+
+def remove_photo(user_id: int, token: str) -> list[str]:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE company_images SET album = 0 WHERE token = ? AND user_id = ?"), (token, int(user_id))
+        )
+        delete_if_unused(conn, token)
+    return list_photos(user_id)
 
 
 def read_image(token: str) -> bytes:
@@ -124,19 +164,29 @@ def read_image(token: str) -> bytes:
 
 
 def images_by_company() -> dict[int, list[dict[str, str]]]:
-    """Administration: pictures in use. ``title`` is the offer, empty for a logo."""
+    """Administration: pictures in use. ``title`` is the offer, empty for the other kinds."""
     with connect() as conn:
         rows = conn.execute(
             """
-            SELECT user_id, logo AS token, '' AS title, 0 AS rank FROM companies WHERE logo <> ''
+            SELECT user_id, logo AS token, 'logo' AS kind, '' AS title, 0 AS place, 0 AS rank
+            FROM companies WHERE logo <> ''
             UNION ALL
-            SELECT user_id, image AS token, title, id AS rank FROM company_offers WHERE image <> ''
-            ORDER BY rank
+            SELECT user_id, banner AS token, 'banner' AS kind, '' AS title, 1 AS place, 0 AS rank
+            FROM companies WHERE banner <> ''
+            UNION ALL
+            SELECT user_id, token, 'photo' AS kind, '' AS title, 2 AS place, id AS rank
+            FROM company_images WHERE album = 1
+            UNION ALL
+            SELECT user_id, image AS token, 'offer' AS kind, title, 3 AS place, id AS rank
+            FROM company_offers WHERE image <> ''
+            ORDER BY place, rank
             """
         ).fetchall()
     images: dict[int, list[dict[str, str]]] = {}
     for row in rows:
-        images.setdefault(int(row["user_id"]), []).append({"token": row["token"], "title": row["title"]})
+        images.setdefault(int(row["user_id"]), []).append(
+            {key: row[key] for key in ("token", "kind", "title")}
+        )
     return images
 
 
@@ -146,7 +196,8 @@ def remove_by_admin(token: str) -> int:
         row = conn.execute(adapt_sql("SELECT user_id FROM company_images WHERE token = ?"), (token,)).fetchone()
         if not row:
             raise CompanyError("company_image.error.missing", status=404)
-        conn.execute(adapt_sql("UPDATE companies SET logo = '' WHERE logo = ?"), (token,))
+        for column in (LOGO, BANNER):
+            conn.execute(adapt_sql(f"UPDATE companies SET {column} = '' WHERE {column} = ?"), (token,))
         conn.execute(adapt_sql("UPDATE company_offers SET image = '' WHERE image = ?"), (token,))
         conn.execute(adapt_sql("DELETE FROM company_images WHERE token = ?"), (token,))
     return int(row["user_id"])

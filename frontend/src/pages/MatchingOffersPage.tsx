@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { MatchingOffer, MatchingOffers } from "../api/company";
+import { companyPath, useMatchingOffers, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
@@ -96,7 +96,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             {offer.invited && !offer.application_status ? <span className="tag">{t("Vous êtes invité à postuler")}</span> : null}
           </h3>
           <p className="muted">
-            {company.name} · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>
         </div>
       </div>
@@ -157,6 +157,9 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
                 {t("Site de l'entreprise")}
               </a>
             ) : null}
+            <p>
+              <Link to={companyPath(company)}>{t("Voir la page de l'entreprise")}</Link>
+            </p>
           </div>
           <p className="muted small">
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
@@ -170,10 +173,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
 
 /** Offers posted on DowsonBost that match the candidate. */
 export function MatchingOffersPage() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["company-offers"],
-    queryFn: () => get<MatchingOffers>("/company-offers"),
-  });
+  const { data, isLoading, error } = useMatchingOffers();
   if (isLoading) return <Loading />;
   return (
     <div className="page">

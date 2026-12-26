@@ -5,14 +5,14 @@ Each offer is announced once, in one e-mail a day at most per candidate.
 
 from __future__ import annotations
 
-import html
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from auth import _USER_SELECT_SQL, _row_to_user
 from config import get_app_base_url
 from database import adapt_sql, connect
-from email_service import email_configured, send_alert_email
+from email_layout import Item, Link, render_email
+from email_service import email_configured, send_alert_email, stop_link
 from i18n import t
 from observability import get_logger
 from persistence import init_persistence_tables
@@ -116,26 +116,28 @@ def _matches(user: dict[str, Any], offers: list[dict[str, Any]]) -> list[dict[st
 def _send(user: dict[str, Any], offers: list[dict[str, Any]]) -> bool:
     locale = str(user.get("preferred_language") or "fr")
     base = get_app_base_url()
-    shown = [
-        (
-            f"{offer['title']} · {offer['company']['name']} · {offer['score']}/100",
-            f"{base}/offres/{offer['id']}",
-        )
-        for offer in offers[:MAX_OFFERS_PER_EMAIL]
-    ]
-    greeting = t("email.greeting", locale=locale, name=str(user.get("full_name") or ""))
-    intro = t("email.company_offers_intro", locale=locale, count=len(offers))
-    all_offers, stop = (t(f"email.company_offers_{key}", locale=locale) for key in ("link", "stop"))
-    items = "".join(f'<li><a href="{html.escape(url)}">{html.escape(text)}</a></li>' for text, url in shown)
+    html_body, text_body = render_email(
+        locale=locale,
+        heading=t("email.alert_heading", locale=locale),
+        name=str(user.get("full_name") or ""),
+        intro=[t("email.company_offers_intro", locale=locale, count=len(offers))],
+        items=[
+            Item(
+                offer["title"],
+                offer["company"]["name"],
+                f"{offer['score']}/100",
+                Link(t("email.view_offer", locale=locale), f"{base}/offres/{offer['id']}"),
+            )
+            for offer in offers[:MAX_OFFERS_PER_EMAIL]
+        ],
+        button=Link(t("email.company_offers_link", locale=locale), f"{base}/offres"),
+        stop=stop_link(locale),
+    )
     sent, detail = send_alert_email(
         str(user["email"]),
         t("email.company_offers_subject", locale=locale, count=len(offers)),
-        f"<html><body><p>{html.escape(greeting)}</p><p>{html.escape(intro)}</p><ul>{items}</ul>"
-        f'<p><a href="{html.escape(base)}/offres">{html.escape(all_offers)}</a></p>'
-        f'<p><small><a href="{html.escape(base)}/alertes">{html.escape(stop)}</a></small></p></body></html>',
-        text_body="\n\n".join(
-            [greeting, intro, *(f"{text}\n{url}" for text, url in shown), f"{stop} : {base}/alertes"]
-        ),
+        html_body,
+        text_body=text_body,
         locale=locale,
     )
     if not sent:

@@ -406,6 +406,14 @@ a.btn { text-decoration: none; display: inline-block; }
 .confirm p { margin: 0 0 .6rem; }
 .skill-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .4rem 1rem; margin-bottom: .8rem; }
 
+/* Look of the CVs */
+.cv-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem 1rem; }
+.cv-models .radio { align-items: flex-start; }
+.cv-models input { margin-top: .3rem; }
+.cv-model-hint { display: block; }
+.cv-color { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid var(--border); flex: none; }
+.cv-preview { width: 100%; max-width: 40rem; height: auto; border: 1px solid var(--border); background: #fff; }
+
 /* Search area: one block per country. */
 .country-area { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem 1rem; margin: 0; min-width: 0; }
 .country-area > legend { font-weight: 600; padding: 0 .35rem; }
@@ -562,6 +570,47 @@ a.btn { text-decoration: none; display: inline-block; }
 .tour-actions .row { margin-left: auto; }
 @media (max-width: 760px) { .tour-card { width: calc(100% - 32px); } }
 
+/* Public page of a company */
+.visitor { min-height: 100vh; display: flex; flex-direction: column; }
+.visitor > main { flex: 1; padding: .5rem 0 4rem; }
+.visitor .page { max-width: none; }
+.brand-link { margin-right: auto; color: inherit; text-decoration: none; }
+.company-top { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; }
+.company-banner { height: clamp(150px, 26vw, 300px); overflow: hidden; }
+.company-banner > * { display: block; width: 100%; height: 100%; border-radius: 0; }
+.company-banner img { object-fit: cover; animation: settle 1.2s var(--ease) backwards; }
+.company-banner circle { animation: rise .8s .15s var(--ease) backwards; }
+.company-banner rect { animation: step-up .7s var(--ease) backwards; }
+.company-id { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem 1.4rem; align-items: end; padding: 0 1.6rem 1.5rem; }
+.company-id .company-logo { margin-top: -46px; box-shadow: var(--shadow-up); animation: pop .55s .2s var(--ease) backwards; position: relative; }
+.company-name { padding-top: 1.1rem; }
+.company-name h1 { overflow-wrap: anywhere; }
+.company-name p { margin: .35rem 0 0; }
+.company-about { font-size: 1.05rem; max-width: 46rem; margin: 0; overflow-wrap: anywhere; }
+.photos { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: 200px; gap: .6rem; }
+.photos-1 { grid-auto-rows: 380px; }
+.photos-5 > :first-child, .photos-7 > :first-child { grid-column: span 2; }
+.photo { padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--primary-soft); cursor: zoom-in; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .5s var(--ease); }
+.photo:hover img { scale: 1.05; }
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: rgb(10 13 36 / .94); color: #fff; }
+.viewer[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1rem; animation: appear .2s; }
+.viewer img { width: 100%; height: 100%; min-height: 0; object-fit: contain; animation: appear .3s; }
+.viewer-bar { display: flex; justify-content: center; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
+.page-part { margin: .5rem 0 0; font-size: 1rem; }
+.banner-preview { display: block; width: 100%; height: 160px; object-fit: cover; border-radius: 12px; }
+.photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .8rem; }
+.photo-list img { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 10px; margin-bottom: .25rem; }
+@media (max-width: 760px) {
+  .company-id { grid-template-columns: 1fr; padding: 0 1.1rem 1.2rem; }
+  .company-name { padding-top: .2rem; }
+  .company-id .row { gap: .5rem; }
+  .company-id .btn { flex: 1 1 auto; padding: .55rem .7rem; font-size: .92rem; text-align: center; }
+  .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 130px; }
+  .photos-1 { grid-template-columns: 1fr; grid-auto-rows: 230px; }
+  .photos-3 > :first-child { grid-column: span 2; }
+}
+
 /* Public home page */
 .welcome { background: var(--surface); }
 .welcome-wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
@@ -660,6 +709,7 @@ a.btn { text-decoration: none; display: inline-block; }
 @keyframes float { to { transform: translateY(-5px); } }
 @keyframes land { from { opacity: 0; transform: translateY(-16px) scale(1.04); } }
 @keyframes climb { from { transform: translateY(calc(var(--rank) * 60px)); } }
+@keyframes settle { from { opacity: 0; scale: 1.08; } }
 @keyframes reveal { from { scale: .93; } }
 
 /* Dark theme: same cobalt and sun, at night. */
@@ -715,6 +765,7 @@ a.btn { text-decoration: none; display: inline-block; }
 :where([data-theme="dark"]) ::placeholder { color: #9096b8; }
 :where([data-theme="dark"]) .tour-card { border: 1px solid var(--field-border); }
 :where([data-theme="dark"]) .switch { background: var(--well); }
+:where([data-theme="dark"]) .cv-color { border-color: var(--muted); }
 /* Logos are drawn for a white page. */
 :where([data-theme="dark"]) img.company-logo { background: #fff; }
 

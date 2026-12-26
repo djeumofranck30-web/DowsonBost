@@ -230,3 +230,57 @@ def test_brackets_and_latin_words_inside_arabic():
 def test_french_stays_with_pdflatex():
     assert r"\TeXXeTstate" not in cv_latex_source(StructuredCV(name="Élodie Œuvrard"))
     assert r"\TeXXeTstate" in cv_latex_source(StructuredCV(name="Анна"))
+
+
+SOBER = [("classic", "navy"), ("modern", "burgundy")]
+
+
+@pytest.mark.parametrize(("model", "color"), SOBER)
+def test_sober_models_keep_the_text_in_reading_order(model, color):
+    profile = {"full_name": "Jane Doe", "cv_template": model, "cv_color": color}
+    text = _pdf_text("cv", CV, [], profile)
+    parts = ["Jane Doe", "COMPÉTENCES", "Python", "EXPÉRIENCE", "Développeuse", "Beta", "2020 - 2024", "Conception"]
+    positions = [text.index(part, text.index("COMPÉTENCES") if index > 1 else 0) for index, part in enumerate(parts)]
+    assert positions == sorted(positions)
+    letter = _pdf_text("letter", LETTER, [], profile)
+    assert letter.index("Jane Doe") < letter.index("Objet") < letter.index("Cordialement")
+
+
+@pytest.mark.parametrize(("model", "color"), SOBER)
+def test_sober_models_have_no_coloured_background(model, color):
+    for kind, text in (("cv", CV), ("letter", LETTER)):
+        profile = {"full_name": "Jane Doe", "cv_template": model, "cv_color": color}
+        _, pdf, _ = application_document(kind, text, job=JOB, user_profile=profile, original_cv=CV)
+        with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+            # Nothing but thin lines.
+            assert all(min(shape["rect"].width, shape["rect"].height) < 2 for shape in doc[0].get_drawings())
+
+
+@pytest.mark.parametrize("model", ["modern", "profession"])
+@pytest.mark.parametrize("lang", ALPHABETS)
+def test_other_models_print_every_alphabet(model, lang):
+    title, greeting, body = ALPHABETS[lang]
+    job = ExperienceEntry(title=title, company="Acme", period="2019 - 2024", bullets=[body])
+    cv = StructuredCV(
+        name=title, profile=body, skills=["Python", title], experiences=[job], language=lang, model=model, color="green"
+    )
+    letter = cover_letter_latex_source(
+        f"{title}\n\n{greeting}\n\n{body}", job=JOB, user_profile={"full_name": title, "cv_template": model}
+    )
+    for source in (cv_latex_source(cv), letter):
+        with pymupdf.open(stream=compile_latex(source), filetype="pdf") as doc:
+            page = doc[0]
+            text = unicodedata.normalize("NFC", page.get_text())
+            assert "?" not in text
+            if lang not in (*FONTS, "hi"):
+                assert title.replace(" ", "") in text.replace(" ", "")
+            assert all(page.rect.contains(pymupdf.Rect(word[:4])) for word in page.get_text("words"))
+
+
+def test_the_usual_look_is_the_classic_one_in_navy():
+    def source(**look):
+        return cv_latex_source(StructuredCV(name="Jane", skills=["Python"], **look))
+
+    assert source() == source(model="classic", color="navy") == source(model="fancy", color="pink")
+    # The look of the profession has its own colours.
+    assert source(model="profession") == source(model="profession", color="green") != source()

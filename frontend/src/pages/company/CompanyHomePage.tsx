@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { companyPath, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
 import { Empty } from "../../components/Empty";
 import { Hero } from "../../components/Hero";
@@ -62,9 +62,14 @@ export function CompanyHomePage() {
   return (
     <div className="page">
       <Hero title={data.company.name}>
-        <Link className="btn btn-primary" to="/offres/nouvelle">
-          {t("Déposer une offre")}
-        </Link>
+        <div className="row">
+          <Link className="btn btn-primary" to="/offres/nouvelle">
+            {t("Déposer une offre")}
+          </Link>
+          <Link className="btn btn-secondary" to={companyPath({ id: data.company.user_id, name: data.company.name })}>
+            {t("Voir ma page publique")}
+          </Link>
+        </div>
       </Hero>
       <StatusNotice status={data.company.status} />
       {data.company.status === "approved" && user?.two_factor === false ? (
@@ -86,7 +91,7 @@ export function CompanyHomePage() {
       <Card title={t("Mes offres")}>
         {data.offers.length === 0 ? (
           <Empty picture="offers" title={t("Aucune offre pour le moment.")}>
-            <p className="muted">{t("Déposez la première : seuls les candidats qui correspondent la verront.")}</p>
+            <p className="muted">{t("Déposez la première : les candidats qui correspondent la verront dans leurs offres.")}</p>
           </Empty>
         ) : (
           <div className="app-list">

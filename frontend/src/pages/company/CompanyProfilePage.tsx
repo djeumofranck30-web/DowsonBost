@@ -1,18 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useCompanyHome, type CompanyDetails, type CompanyHome } from "../../api/company";
-import { del, get, put } from "../../api/client";
+import { Link } from "react-router-dom";
+import { companyPath, useCompanyHome, type CompanyDetails, type CompanyHome } from "../../api/company";
+import { del, get, post, put } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
+import { ShareButton } from "../../components/CompanyPublic";
 import { ImagePicker } from "../../components/ImagePicker";
 import { LanguageSelect } from "../../components/LanguageSelect";
-import { CompanyLogo } from "../../components/OfferImage";
+import { CompanyLogo, imageUrl } from "../../components/OfferImage";
 import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
 import { t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 import { StatusNotice } from "./CompanyHomePage";
+
+const MAX_PHOTOS = 8;
+
+const fileForm = (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return form;
+};
 
 function CompanyForm({ company }: { company: CompanyHome["company"] }) {
   const queryClient = useQueryClient();
@@ -60,15 +70,73 @@ function LogoCard({ company }: { company: CompanyHome["company"] }) {
         <CompanyLogo company={company} size={96} />
         <ImagePicker
           label={t("Choisir le logo")}
-          hint={t("Il s'affiche sur toutes vos offres. JPG, PNG ou WebP, 10 Mo au maximum.")}
+          hint={t("Il s'affiche sur votre page publique et sur toutes vos offres. JPG, PNG ou WebP, 10 Mo au maximum.")}
           filled={Boolean(company.logo)}
-          onPick={(file) => {
-            const form = new FormData();
-            form.append("file", file);
-            return put("/company/logo", form).then(refresh);
-          }}
+          onPick={(file) => put("/company/logo", fileForm(file)).then(refresh)}
           onRemove={() => del("/company/logo").then(refresh)}
         />
+      </div>
+    </Card>
+  );
+}
+
+/** Banner and photos of the page that everyone can see. */
+function PublicPageCard({ company }: { company: CompanyHome["company"] }) {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["company"] });
+  const remove = useMutation({ mutationFn: (token: string) => del(`/company/photos/${token}`).then(refresh) });
+  const path = companyPath({ id: company.user_id, name: company.name });
+  return (
+    <Card title={t("Page publique")}>
+      <div className="stack">
+        <p className="muted small">
+          {t("Une page que tout le monde peut ouvrir, avec votre logo, votre présentation, vos photos et vos offres en cours. Elle est en ligne dès que votre compte est validé.")}
+        </p>
+        <div className="row">
+          <Link className="btn btn-primary" to={path}>
+            {t("Voir ma page publique")}
+          </Link>
+          {company.status === "approved" ? <ShareButton path={path} title={company.name} /> : null}
+        </div>
+        <h3 className="page-part">{t("Bannière")}</h3>
+        {company.banner ? <img className="banner-preview" src={imageUrl(company.banner)} alt="" /> : null}
+        <ImagePicker
+          label={t("Choisir la bannière")}
+          hint={t("Une grande image en largeur, en haut de la page : les locaux, l'équipe, votre métier. JPG, PNG ou WebP, 10 Mo au maximum.")}
+          filled={Boolean(company.banner)}
+          onPick={(file) => put("/company/banner", fileForm(file)).then(refresh)}
+          onRemove={() => del("/company/banner").then(refresh)}
+        />
+        <h3 className="page-part">{t("Photos ({count} sur {max})", { count: company.photos.length, max: MAX_PHOTOS })}</h3>
+        {company.photos.length ? (
+          <ul className="photo-list">
+            {company.photos.map((token, index) => (
+              <li key={token}>
+                <img src={imageUrl(token)} alt={t("Photo {number}", { number: index + 1 })} loading="lazy" />
+                <button
+                  type="button"
+                  className="link-button"
+                  aria-label={t("Retirer la photo {number}", { number: index + 1 })}
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(token)}
+                >
+                  {t("Retirer")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Alert>{remove.error instanceof Error ? remove.error.message : ""}</Alert>
+        {company.photos.length < MAX_PHOTOS ? (
+          <ImagePicker
+            multiple
+            label={t("Choisir des photos")}
+            action={t("Ajouter des photos")}
+            hint={t("Demandez leur accord aux personnes que l'on reconnaît. JPG, PNG ou WebP, 10 Mo au maximum par photo.")}
+            filled={false}
+            onPick={(file) => post("/company/photos", fileForm(file)).then(refresh)}
+          />
+        ) : null}
       </div>
     </Card>
   );
@@ -81,6 +149,7 @@ export function CompanyProfilePage() {
       <h1>{t("Mon entreprise")}</h1>
       <StatusNotice status={data?.company.status} />
       {data ? <LogoCard company={data.company} /> : null}
+      {data ? <PublicPageCard company={data.company} /> : null}
       {data ? <CompanyForm company={data.company} /> : <p className="muted">{t("Chargement…")}</p>}
       <FoldCard title={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>

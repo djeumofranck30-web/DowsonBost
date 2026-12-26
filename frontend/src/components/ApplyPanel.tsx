@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get, post, postForFile } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult, Recipient, SkillsCheck } from "../api/types";
 import { downloadBlob } from "../lib/download";
+import { CvStyle } from "./CvStyle";
 import { Alert, Button, Checkbox, TextArea } from "./ui";
 import { msg, rich, t } from "../i18n";
 
@@ -172,6 +173,15 @@ export function ApplyPanel({ result }: { result: FullResult }) {
         <>
           <DocumentEditor title={t("Lettre de motivation")} kind="letter" resultId={result.result_id} open value={letter} onChange={setLetter} />
           <DocumentEditor title={t("CV adapté à l'offre")} kind="cv" resultId={result.result_id} open value={adapted} onChange={setAdapted} />
+          <details>
+            <summary>{t("Modèle et aperçu du CV")}</summary>
+            <CvStyle
+              preview={async () =>
+                (await postForFile(`/results/${result.result_id}/documents/pdf`, { kind: "cv", text: adapted, picture: true })).blob
+              }
+              hint={t("Ce choix vaut pour le CV et la lettre de toutes vos candidatures.")}
+            />
+          </details>
         </>
       ) : null}
       {asking && skills.data ? (

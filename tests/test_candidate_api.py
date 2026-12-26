@@ -217,3 +217,30 @@ def test_profile_photo_upload_read_and_delete(sqlite_db):
 
     assert client.delete("/users/me/photo", headers=headers).status_code == 200
     assert client.get("/users/me/photo", headers=headers).status_code == 404
+
+
+def test_cv_style_is_saved_previewed_and_checked(sqlite_db):
+    _register("style@example.com")
+    client = _client()
+    headers = {"Authorization": f"Bearer {_token(client, 'style@example.com')}"}
+    assert client.get("/users/me", headers=headers).json()["cv_template"] == ""
+    before = client.get("/users/me/cv-style/preview", headers=headers)
+    saved = client.patch("/users/me/cv-style", headers=headers, json={"cv_template": "modern", "cv_color": "green"})
+    assert saved.status_code == 200, saved.text
+    assert (saved.json()["user"]["cv_template"], saved.json()["user"]["cv_color"]) == ("modern", "green")
+    after = client.get("/users/me/cv-style/preview", headers=headers)
+    assert before.content.startswith(b"\x89PNG") and after.content.startswith(b"\x89PNG")
+    assert before.content != after.content
+    refused = client.patch("/users/me/cv-style", headers=headers, json={"cv_template": "\\input{x}"})
+    assert refused.status_code == 422
+
+
+def test_cv_style_keys_are_those_of_the_layouts():
+    from typing import get_args
+
+    from api.candidate import CvStyleRequest
+    from cv_layout import CV_COLORS, CV_MODELS, PROFESSION_MODEL
+
+    fields = CvStyleRequest.model_fields
+    assert set(get_args(fields["cv_template"].annotation)) == {PROFESSION_MODEL, *CV_MODELS}
+    assert set(get_args(fields["cv_color"].annotation)) == set(CV_COLORS)
