@@ -52,6 +52,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Votre profil détaillé, si vous le remplissez : expériences, formations, compétences, langues, certifications, permis, projets, bénévolat, centres d'intérêt, liens et disponibilité.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
         <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
+        <li>{t("Si vous signalez un contenu : votre nom, votre e-mail et votre explication. L'auteur du contenu ne les reçoit pas.")}</li>
         <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter, ses images et ses offres. Sa page publique montre à tous son nom, son logo, ses images, son secteur, sa taille, sa ville, son site, sa présentation, sa vidéo, sa culture, ses engagements, ses actualités, ses fiches métiers, les témoignages de ses salariés et ses offres en cours.")}</li>
         <li>{t("Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
@@ -104,6 +105,11 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>
           {t("Candidatures et messages échangés avec une entreprise : {months} mois après le dernier contact.", {
             months: facts.company_retention_months,
+          })}
+        </li>
+        <li>
+          {t("Signalements : {months} mois après notre décision, avec une copie du contenu signalé.", {
+            months: facts.report_retention_months,
           })}
         </li>
         <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>

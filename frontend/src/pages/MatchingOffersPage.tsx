@@ -10,6 +10,7 @@ import { MyCvFile } from "../components/CvFile";
 import { Empty } from "../components/Empty";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
 import { OfferBanner } from "../components/OfferImage";
+import { ReportButton } from "../components/ReportButton";
 import { ScoreBadge } from "../components/Score";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
@@ -166,6 +167,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
             {offer.closes_on ? ` · ${t("à pourvoir avant le {date}", { date: formatDate(offer.closes_on, false) })}` : ""}
           </p>
+          <ReportButton kind="offer" id={offer.id} />
         </div>
       </Collapse>
     </article>

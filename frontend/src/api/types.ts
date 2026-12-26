@@ -44,6 +44,7 @@ export interface PrivacyFacts {
   google_sign_in: boolean;
   analysis_retention_months: number;
   company_retention_months: number;
+  report_retention_months: number;
   ai_cache_days: number;
   backup_days: number;
 }

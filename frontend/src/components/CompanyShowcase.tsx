@@ -4,6 +4,7 @@ import { msg, t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { Icon } from "./Icon";
 import { imageUrl } from "./OfferImage";
+import { ReportButton } from "./ReportButton";
 import { Button, Card } from "./ui";
 
 /** Column of the company -> its title on the page. */
@@ -60,7 +61,12 @@ export function Commitments({ company }: { company: PageTexts }) {
 const Picture = ({ post }: { post: CompanyPost }) =>
   post.image ? <img className="post-picture" src={imageUrl(post.image)} alt="" loading="lazy" /> : null;
 
-export function JobSheets({ posts }: { posts: CompanyPost[] }) {
+interface PostsProps {
+  posts: CompanyPost[];
+  canReport: boolean;
+}
+
+export function JobSheets({ posts, canReport }: PostsProps) {
   if (!posts.length) return null;
   return (
     <Card title={t("Nos métiers")}>
@@ -75,6 +81,7 @@ export function JobSheets({ posts }: { posts: CompanyPost[] }) {
                 <strong>{t("Et ensuite :")}</strong> {post.detail}
               </p>
             ) : null}
+            {canReport ? <ReportButton kind="post" id={post.id} /> : null}
           </article>
         ))}
       </div>
@@ -82,7 +89,7 @@ export function JobSheets({ posts }: { posts: CompanyPost[] }) {
   );
 }
 
-export function Testimonials({ posts }: { posts: CompanyPost[] }) {
+export function Testimonials({ posts, canReport }: PostsProps) {
   if (!posts.length) return null;
   return (
     <Card title={t("Ils y travaillent")}>
@@ -97,6 +104,7 @@ export function Testimonials({ posts }: { posts: CompanyPost[] }) {
                 {post.detail ? <span className="muted small">{post.detail}</span> : null}
               </span>
             </figcaption>
+            {canReport ? <ReportButton kind="post" id={post.id} /> : null}
           </figure>
         ))}
       </div>
@@ -106,7 +114,7 @@ export function Testimonials({ posts }: { posts: CompanyPost[] }) {
 
 const FIRST_NEWS = 3;
 
-export function News({ posts }: { posts: CompanyPost[] }) {
+export function News({ posts, canReport }: PostsProps) {
   const [all, setAll] = useState(false);
   if (!posts.length) return null;
   return (
@@ -119,6 +127,7 @@ export function News({ posts }: { posts: CompanyPost[] }) {
               <h3>{post.title}</h3>
               <p className="muted small">{formatDate(post.created_at, false)}</p>
               <p className="pre">{post.body}</p>
+              {canReport ? <ReportButton kind="post" id={post.id} /> : null}
             </div>
           </article>
         ))}
