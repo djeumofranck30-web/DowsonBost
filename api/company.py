@@ -13,7 +13,7 @@ from api.deps import approved_company, current_candidate, current_company
 from api.throttle import check_public_form_limit, count_offer_view
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
-from services import companies, company_chat, company_images, company_offer_alerts, company_offers, cv_files
+from services import companies, company_chat, company_images, company_offer_alerts, company_offers, cv_files, interviews
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
 from services.skills import LANGUAGES
@@ -109,6 +109,22 @@ class VisibilityBody(BaseModel):
 
 class ApplicationBody(BaseModel):
     message: str = Field(default="", max_length=company_offers.MAX_APPLICATION_MESSAGE)
+
+
+class InterviewBody(BaseModel):
+    # ISO moments with their time zone.
+    slots: list[str] = Field(min_length=1, max_length=interviews.MAX_SLOTS)
+    duration: int = Field(default=30, ge=5, le=480)
+    mode: str
+    place: str = Field(default="", max_length=interviews.MAX_PLACE)
+    note: str = Field(default="", max_length=interviews.MAX_NOTE)
+    timezone: str = Field(default="", max_length=60)
+
+
+class InterviewAnswer(BaseModel):
+    # One of the proposed dates, or None when none suits.
+    starts_at: str | None = None
+    message: str = Field(default="", max_length=interviews.MAX_NOTE)
 
 
 class CompanyAlertsBody(BaseModel):
@@ -331,6 +347,27 @@ def patch_application(
     return {"ok": True}
 
 
+@router.put("/company/applications/{application_id}/interview")
+def put_interview(
+    application_id: int,
+    body: InterviewBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, bool]:
+    interview = interviews.propose(int(user["id"]), application_id, body.model_dump())
+    background.add_task(interviews.tell, "candidate", interview, "dates")
+    return {"ok": True}
+
+
+@router.delete("/company/applications/{application_id}/interview")
+def delete_interview(
+    application_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, bool]:
+    interview = interviews.cancel(int(user["id"]), application_id)
+    background.add_task(interviews.tell, "candidate", interview, "cancelled")
+    return {"ok": True}
+
+
 @router.post("/company/candidates/search")
 def search_candidates(body: SearchBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     criteria = company_offers.clean_search(body.model_dump())
@@ -438,9 +475,24 @@ def read_my_company_applications(user: dict[str, Any] = Depends(current_candidat
 
 @router.delete("/company-applications/{application_id}")
 def withdraw_company_application(
-    application_id: int, user: dict[str, Any] = Depends(current_candidate)
+    application_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
 ) -> dict[str, bool]:
+    interview = interviews.agreed(int(user["id"]), application_id)
     company_offers.withdraw_application(int(user["id"]), application_id)
+    if interview:
+        background.add_task(interviews.tell, "company", interview, "withdrawn")
+    return {"ok": True}
+
+
+@router.post("/company-applications/{application_id}/interview")
+def post_interview_answer(
+    application_id: int,
+    body: InterviewAnswer,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_candidate),
+) -> dict[str, bool]:
+    interview = interviews.answer(int(user["id"]), application_id, body.starts_at, body.message)
+    background.add_task(interviews.tell, "company", interview, "accepted" if body.starts_at else "declined")
     return {"ok": True}
 
 

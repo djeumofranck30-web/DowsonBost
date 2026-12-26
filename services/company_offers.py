@@ -16,6 +16,7 @@ from services.candidate_profile import LANGUAGE_LEVELS, application_view, compan
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.company_images import check_owner, delete_if_unused, list_photos
 from services.cv_files import delete_unused_cv_files
+from services.interviews import attach_interviews, close
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
@@ -455,7 +456,7 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
             ),
             (int(user_id),),
         ).fetchall()
-    return [dict(row) for row in rows]
+    return attach_interviews("user_id", user_id, [dict(row) for row in rows])
 
 
 def set_visibility(user_id: int, visible: bool) -> None:
@@ -621,7 +622,7 @@ def list_applications(company_id: int, offer_id: int) -> list[dict[str, Any]]:
             adapt_sql(f"{_APPLICATIONS_SQL} AND a.offer_id = ? ORDER BY a.score DESC, a.id"),
             (int(company_id), int(offer_id)),
         ).fetchall()
-    return [_application_from_row(row) for row in rows]
+    return attach_interviews("company_id", company_id, [_application_from_row(row) for row in rows])
 
 
 def get_application(company_id: int, application_id: int) -> dict[str, Any]:
@@ -687,6 +688,8 @@ def set_application_status(company_id: int, application_id: int, status: str) ->
         )
         if "hired" in (status, application["status"]):
             _update_days_to_hire(conn, application["offer_id"])
+    if status in ("hired", "rejected"):
+        close(application_id)
     return application
 
 

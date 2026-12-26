@@ -27,6 +27,7 @@ def main() -> int:
     from services.data_retention import purge_old_data
     from services.followup_reminders import run_due_followup_reminders
     from services.incident_alerts import record_backup_incident, run_due_incident_alerts
+    from services.interviews import run_due_interview_reminders
     from services.offer_watch import run_due_offer_watches
 
     setup_logging()
@@ -39,6 +40,7 @@ def main() -> int:
     print(f"Follow-up reminders: {run_due_followup_reminders()}", flush=True)
     print(f"New-offer alerts: {run_due_offer_watches()}", flush=True)
     print(f"Company offers: {run_due_company_offer_alerts()}", flush=True)
+    print(f"Interview reminders: {run_due_interview_reminders()}", flush=True)
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)
     print(f"Old data deleted: {purge_old_data()}", flush=True)
