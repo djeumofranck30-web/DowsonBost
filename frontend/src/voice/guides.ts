@@ -185,6 +185,13 @@ const COMPANY: Guides = [
       { target: "offers", text: msg("Vos offres sont listées ici. Ouvrez-en une pour lire ses candidatures.") },
     ],
   ],
+  [
+    /^\/statistiques$/,
+    [
+      { target: "stats", text: msg("Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.") },
+      { target: "best-offers", text: msg("Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.") },
+    ],
+  ],
   [/^\/entreprises\/[^/]+$/, COMPANY_PAGE.slice(0, 1)],
   [/^\/offres\/(nouvelle|[^/]+\/modifier)$/, OFFER_FORM],
   [

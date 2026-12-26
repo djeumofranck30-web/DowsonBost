@@ -130,6 +130,12 @@ def test_recruiters_share_offers_applications_and_notes(approved, candidate, col
     assert approved("GET", f"/company/offers/{offer['id']}")["title"] == "Développeur Python confirmé"
     assert len(candidate("GET", "/company-offers")["offers"]) == 2
 
+    # The statistics page adds up these offers: same figures for everybody.
+    colleague("PATCH", path, {"status": "hired"})
+    offers = colleague("GET", "/company")["offers"]
+    assert offers == approved("GET", "/company")["offers"]
+    assert (sum(o["applications"] for o in offers), sum(o["hired"] for o in offers)) == (1, 1)
+
 
 def test_shared_chat_names_the_recruiter_to_the_company_only(approved, candidate, colleague, application):  # noqa: F811
     space = approved("POST", "/company/conversations", {"candidate_id": candidate.user["id"]})["id"]

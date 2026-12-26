@@ -1352,6 +1352,51 @@
   ],
   "end": 4.01
  },
+ "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": {
+  "file": "3baca10175ff",
+  "text": "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.",
+  "at": [
+   0.145,
+   0.345,
+   0.67,
+   1.12,
+   1.32,
+   1.545,
+   2.17,
+   2.37,
+   2.695,
+   2.845,
+   3.595,
+   3.645,
+   3.77
+  ],
+  "end": 4.44
+ },
+ "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": {
+  "file": "6f89a07b1c14",
+  "text": "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.",
+  "at": [
+   0.16,
+   0.41,
+   0.785,
+   1.035,
+   1.485,
+   2.06,
+   2.16,
+   2.31,
+   2.585,
+   3.11,
+   3.16,
+   3.285,
+   3.51,
+   4.485,
+   4.66,
+   5.01,
+   5.36,
+   5.485
+  ],
+  "end": 6.11
+ },
  "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
   "file": "5c11f5ed02b9",
   "text": "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.",

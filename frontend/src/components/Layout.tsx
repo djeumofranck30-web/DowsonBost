@@ -35,6 +35,7 @@ const NAV: NavItem[] = [
 
 const COMPANY_NAV: NavItem[] = [
   { icon: "briefcase", to: "/", label: msg("Mes offres"), end: true },
+  { icon: "chart", to: "/statistiques", label: msg("Statistiques") },
   { icon: "search", to: "/candidats", label: msg("Rechercher des candidats") },
   { icon: "chat", to: "/messages", label: msg("Messages") },
   { icon: "help", to: "/support", label: msg("Administrateur") },

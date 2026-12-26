@@ -1175,5 +1175,19 @@
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "¿Su empresa ya tiene una cuenta? Pida una invitación a la persona que la creó.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "Podrá invitar a sus colegas en cuanto se valide su cuenta.",
   "Vous êtes connecté avec un autre compte. Il sera déconnecté sur cet appareil.": "Ha iniciado sesión con otra cuenta. Se cerrará en este dispositivo.",
-  "vous": "usted"
+  "vous": "usted",
+  "Statistiques": "Estadísticas",
+  "vues de vos offres": "visitas a sus ofertas",
+  "recrutements": "contrataciones",
+  "Vos offres qui marchent le mieux": "Sus ofertas que mejor funcionan",
+  "Classer par": "Ordenar por",
+  "Vues": "Visitas",
+  "Recrutements": "Contrataciones",
+  "Recrutements : {count}": "Contrataciones: {count}",
+  "Voir toutes les offres ({count})": "Ver todas las ofertas ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Una candidatura retirada, o borrada después de dos años, ya no se cuenta. Una oferta eliminada tampoco.",
+  "Aucun chiffre pour le moment.": "Todavía no hay cifras.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Publique una oferta: sus visitas y candidaturas se contarán aquí.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Estas cifras reúnen todas sus ofertas: las visitas, las candidaturas y las contrataciones.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Sus ofertas están ordenadas aquí, de la más a la menos eficaz. Puede cambiar el orden."
 }
