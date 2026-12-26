@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
+  offerPath,
   offerStatus,
   useCompanyHome,
   type Application,
@@ -16,11 +17,13 @@ import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
+import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
+import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
 import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
@@ -143,6 +146,26 @@ function StepFilter({ applications, value, onChange }: { applications: Applicati
   );
 }
 
+/** How the offer is doing. A dash stands for what cannot be told yet. */
+function OfferStats({ offer, applications }: { offer: CompanyOffer; applications: number }) {
+  const views = offer.views ?? 0;
+  // Applications sent before the views were counted would give more than 100 %.
+  const rate = views ? Math.min(100, (applications / views) * 100) : 0;
+  const days = offer.days_to_hire ?? null;
+  return (
+    <section aria-label={t("Statistiques de l'offre")}>
+      <Stats
+        items={[
+          { icon: "eye", value: views, label: t("vues de l'offre") },
+          { icon: "user", value: applications, label: t("candidatures reçues") },
+          { icon: "trend", value: Math.round(rate), label: t("des vues donnent une candidature"), format: (n) => (views ? (rate > 0 && rate < 1 ? "< 1 %" : `${n} %`) : "–") },
+          { icon: "clock", value: days ?? 0, label: t("entre la publication et le premier recrutement"), format: (n) => (days === null ? "–" : t("{count} j", { count: n })) },
+        ]}
+      />
+    </section>
+  );
+}
+
 /** One offer: the applications received, then the candidates to contact. */
 export function OfferPage() {
   const { id } = useParams();
@@ -217,8 +240,18 @@ export function OfferPage() {
             {t("Supprimer")}
           </Button>
         ) : null}
+        {status === "approved" && offer.status === "published" && !offer.expired ? (
+          <>
+            <Link className="btn btn-secondary" to={offerPath(offer)}>
+              {t("Voir la page publique")}
+            </Link>
+            <ShareButton path={offerPath(offer)} title={offer.title} />
+          </>
+        ) : null}
       </div>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
+
+      {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
       <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>
         <div className="stack">

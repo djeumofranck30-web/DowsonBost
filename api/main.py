@@ -29,6 +29,7 @@ from services.gdpr_export import export_user_data
 from api.admin import router as admin_router
 from api.candidate import router as candidate_router
 from api.meta import router as meta_router
+from api.offer_pages import router as offer_pages_router
 from api.applying import router as applying_router
 from api.background import router as background_router
 from api.deps import current_user
@@ -74,6 +75,7 @@ app.include_router(candidate_router)
 app.include_router(meta_router)
 app.include_router(applying_router)
 app.include_router(company_router)
+app.include_router(offer_pages_router)
 app.include_router(background_router)
 app.include_router(google_router)
 app.include_router(two_factor_router)

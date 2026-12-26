@@ -6,11 +6,11 @@ import re
 import unicodedata
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, current_candidate, current_company
-from api.throttle import check_public_form_limit
+from api.throttle import check_public_form_limit, count_offer_view
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
 from services import (
@@ -272,6 +272,12 @@ def read_company_page(company_id: int) -> dict[str, Any]:
     return company_offers.company_page(company_id)
 
 
+@router.get("/public-offers/{offer_id}")
+def read_public_offer(offer_id: int) -> dict[str, Any]:
+    """One offer online, without sign-in."""
+    return company_offers.public_offer(offer_id)
+
+
 @router.post("/company/offer-images")
 def post_offer_image(
     file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)
@@ -473,6 +479,13 @@ def read_matching_offers(user: dict[str, Any] = Depends(current_candidate)) -> d
 @router.get("/company-offers/{offer_id}")
 def read_matching_offer(offer_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return company_offers.offer_for_candidate(user, offer_id)
+
+
+@router.post("/company-offers/{offer_id}/view")
+def post_offer_view(offer_id: int, request: Request) -> dict[str, bool]:
+    """Without sign-in: visitors of the public pages count too. Nothing says who opened the offer."""
+    count_offer_view(request, offer_id)
+    return {"ok": True}
 
 
 @router.post("/company-offers/{offer_id}/apply")

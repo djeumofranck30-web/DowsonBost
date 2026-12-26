@@ -27,6 +27,7 @@ function OfferRow({ offer }: { offer: CompanyOffer }) {
       <div className="app-side">
         <span>{t("Candidatures : {count}", { count: offer.applications ?? 0 })}</span>
         {offer.new_applications ? <span className="muted">{t("dont {count} à lire", { count: offer.new_applications })}</span> : null}
+        {offer.published_at ? <span className="muted">{t("Vues : {count}", { count: offer.views ?? 0 })}</span> : null}
       </div>
     </div>
   );

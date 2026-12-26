@@ -128,7 +128,8 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
 
       <h2>{t("Cookies")}</h2>
       <p>
-        {t("Aucun cookie publicitaire ni outil de mesure d'audience. Votre navigateur garde seulement ce qui vous laisse connecté et vos choix d'affichage, comme la langue ou le mode sombre.")}
+        {t("Aucun cookie publicitaire ni outil de mesure d'audience. Votre navigateur garde seulement ce qui vous laisse connecté et vos choix d'affichage, comme la langue ou le mode sombre.")}{" "}
+        {t("Les entreprises voient combien de fois leurs offres sont ouvertes, jamais par qui.")}
       </p>
     </div>
   );

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { get } from "./client";
+import { useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { get, post } from "./client";
 import type { Background } from "./background";
 import { msg } from "../i18n";
 
@@ -52,6 +54,10 @@ export interface CompanyOffer extends OfferContent {
   published_at: string;
   applications?: number;
   new_applications?: number;
+  /** Times it was opened. Only told to its company. */
+  views?: number;
+  /** Days from the publication to the first hire; null before that. */
+  days_to_hire?: number | null;
 }
 
 export interface CompanyDetails {
@@ -202,11 +208,23 @@ export interface CompanyPageData {
   online: boolean;
 }
 
-/** Address of the public page. Only the number counts; the name is there for people. */
-export function companyPath({ id, name }: { id: number; name: string }): string {
-  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `/entreprises/${id}${slug ? `-${slug}` : ""}`;
+/** An offer alone on its public page. */
+export interface OfferPageData {
+  offer: PublicOffer;
+  company: CompanyCard;
 }
+
+/** "12-cafe-creme". Only the number counts; the name is there for people. */
+function readable(id: number, name: string): string {
+  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${id}${slug ? `-${slug}` : ""}`;
+}
+
+/** Address of the public page of a company. */
+export const companyPath = ({ id, name }: { id: number; name: string }) => `/entreprises/${readable(id, name)}`;
+
+/** Address of the public page of an offer. The server writes the same one for Google (services/offer_pages.py). */
+export const offerPath = ({ id, title }: { id: number; title: string }) => `/emplois/${readable(id, title)}`;
 
 /** An offer as the candidate sees it. */
 export interface MatchingOffer extends CompanyOffer {
@@ -265,6 +283,15 @@ export const useCompanyHome = () =>
 
 export const useMatchingOffers = (enabled = true) =>
   useQuery({ queryKey: ["company-offers"], queryFn: () => get<MatchingOffers>("/company-offers"), enabled });
+
+/** Tells the server that this offer is being read. It counts a visitor once per half hour, without a name. */
+export function useOfferView(offerId: number, open: boolean): void {
+  const { user } = useAuth();
+  const counts = open && user?.account_type !== "company";
+  useEffect(() => {
+    if (counts) post(`/company-offers/${offerId}/view`).catch(() => {}); // Never in the way of the reader.
+  }, [offerId, counts]);
+}
 
 export const useCompanyOptions = () =>
   useQuery({

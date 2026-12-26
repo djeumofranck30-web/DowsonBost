@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from auth import _USER_SELECT_SQL, _row_to_user, get_user_by_id
@@ -142,8 +142,14 @@ def _offer_from_row(row: Any) -> dict[str, Any]:
         "closes_on": row["closes_on"],
         "image": row["image"],
         "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
         "published_at": row["published_at"],
     }
+
+
+def _figures(row: Any) -> dict[str, Any]:
+    """For the company only: ``_offer_from_row`` is also what candidates read."""
+    return {"views": int(row["views"]), "days_to_hire": row["days_to_hire"]}
 
 
 def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
@@ -154,7 +160,7 @@ def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
         ).fetchone()
     if not row:
         raise CompanyError("api.offer_not_found", status=404)
-    return _offer_from_row(row)
+    return {**_offer_from_row(row), **_figures(row)}
 
 
 def list_offers(company_id: int) -> list[dict[str, Any]]:
@@ -174,6 +180,7 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
     return [
         {
             **_offer_from_row(row),
+            **_figures(row),
             "applications": int(row["applications"]),
             "new_applications": int(row["new_applications"]),
         }
@@ -293,6 +300,32 @@ _PUBLIC_OFFER_FIELDS = (
 )
 
 
+def _public_view(offer: dict[str, Any]) -> dict[str, Any]:
+    return {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS}
+
+
+def public_offer(offer_id: int) -> dict[str, Any]:
+    offers = open_offers(offer_id)
+    if not offers:
+        raise CompanyError("api.offer_not_found", status=404)
+    return {"offer": _public_view(offers[0]), "company": offers[0]["company"]}
+
+
+def add_view(offer_id: int) -> None:
+    """One more view, for an offer that is open."""
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                f"""
+                UPDATE company_offers SET views = views + 1
+                WHERE id = ? AND status = 'published' AND (closes_on = '' OR closes_on >= ?)
+                    AND user_id IN (SELECT user_id FROM companies WHERE status = '{STATUS_APPROVED}')
+                """
+            ),
+            (int(offer_id), date.today().isoformat()),
+        )
+
+
 def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
     """Public page of a company. Before the approval, only its ``owner`` can see it."""
     company = get_company(company_id)
@@ -301,9 +334,7 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
         raise CompanyError("company.error.page_not_found", status=404)
     return {
         "company": {**company_card(company), "banner": company["banner"], "photos": list_photos(company_id)},
-        "offers": [
-            {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS} for offer in open_offers(company_id=company_id)
-        ],
+        "offers": [_public_view(offer) for offer in open_offers(company_id=company_id)],
         "online": approved,
     }
 
@@ -620,6 +651,29 @@ def mark_application_seen(application_id: int) -> None:
         )
 
 
+def _update_days_to_hire(conn: Any, offer_id: int) -> None:
+    """Set by the first hire, and removed when nobody is hired any more.
+
+    Kept on the offer: applications are deleted after a while, and publishing again changes the date.
+    """
+    offer = conn.execute(
+        adapt_sql(
+            """
+            SELECT published_at, days_to_hire,
+                (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id AND a.status = 'hired') AS hired
+            FROM company_offers o WHERE o.id = ?
+            """
+        ),
+        (int(offer_id),),
+    ).fetchone()
+    days = offer["days_to_hire"]
+    if not offer["hired"]:
+        days = None
+    elif days is None and offer["published_at"]:
+        days = max(0, (datetime.fromisoformat(now_iso()) - datetime.fromisoformat(offer["published_at"])).days)
+    conn.execute(adapt_sql("UPDATE company_offers SET days_to_hire = ? WHERE id = ?"), (days, int(offer_id)))
+
+
 def set_application_status(company_id: int, application_id: int, status: str) -> dict[str, Any] | None:
     """Returns the application when its status changed: the candidate is told."""
     if status not in APPLICATION_STATUSES:
@@ -632,6 +686,8 @@ def set_application_status(company_id: int, application_id: int, status: str) ->
             adapt_sql("UPDATE company_applications SET status = ?, updated_at = ? WHERE id = ?"),
             (status, now_iso(), int(application_id)),
         )
+        if "hired" in (status, application["status"]):
+            _update_days_to_hire(conn, application["offer_id"])
     if status in ("hired", "rejected"):
         close(application_id)
     return application
