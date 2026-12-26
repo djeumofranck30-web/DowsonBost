@@ -182,6 +182,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_applications", "message", "TEXT NOT NULL DEFAULT ''"),
         ("company_applications", "cv_file_id", "INTEGER"),
         ("company_offers", "announced_at", "TEXT"),
+        # Taken down by the administrator, see ``reports``.
+        ("company_messages", "removed", "INTEGER NOT NULL DEFAULT 0"),
         # Tokens of ``company_images``.
         ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
         ("company_offers", "views", "INTEGER NOT NULL DEFAULT 0"),

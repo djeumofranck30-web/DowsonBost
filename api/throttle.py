@@ -23,6 +23,7 @@ from constants import (
     LOGIN_WINDOW_SECONDS,
     OFFER_VIEW_WINDOW_SECONDS,
     PUBLIC_FORM_MAX_PER_IP,
+    REPORT_MAX_PER_IP,
 )
 from i18n import t
 
@@ -85,17 +86,25 @@ class LoginAttempt:
 
 def check_public_form_limit(request: Request) -> None:
     """Sign-up and password reset: each one creates an account or sends an e-mail."""
-    ip, now = client_ip(request), time.monotonic()
+    _count_form(client_ip(request), PUBLIC_FORM_MAX_PER_IP)
+
+
+def check_report_limit(request: Request) -> None:
+    _count_form(f"report:{client_ip(request)}", REPORT_MAX_PER_IP)
+
+
+def _count_form(visitor: str, limit: int) -> None:
+    now = time.monotonic()
     with _lock:
         _public_forms[:] = [r for r in _public_forms if now - r[0] < LOGIN_WINDOW_SECONDS]
-        own = [at for at, sender in _public_forms if sender == ip]
-        if len(own) >= PUBLIC_FORM_MAX_PER_IP:
+        own = [at for at, sender in _public_forms if sender == visitor]
+        if len(own) >= limit:
             wait = LOGIN_WINDOW_SECONDS - (now - own[0])
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
             )
-        _public_forms.append((now, ip))
+        _public_forms.append((now, visitor))
 
 
 def count_offer_view(request: Request, offer_id: int) -> None:

@@ -27,7 +27,7 @@ from services.admin_events import (
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
-from services.company_images import remove_by_admin
+from services import reports
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -59,6 +59,24 @@ class SupportReplyRequest(BaseModel):
 
 class CompanyStatusRequest(BaseModel):
     status: str
+
+
+class Reasoning(BaseModel):
+    """Sent to the author with the decision."""
+
+    measure: str = ""
+    ground: str = ""
+    basis: str = Field(default="", max_length=1000)
+    explanation: str = Field(default="", max_length=6000)
+
+
+class ReportDecision(Reasoning):
+    outcome: str
+
+
+class Restriction(Reasoning):
+    kind: str
+    target_id: str
 
 
 class AlertReadRequest(BaseModel):
@@ -161,13 +179,41 @@ def admin_company_status(
     return {"company": company}
 
 
-@router.delete("/company-images/{token}")
-def admin_remove_company_image(
-    token: str, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+@router.get("/reports")
+def admin_reports(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    return {"reports": reports.list_reports()}
+
+
+def _after_decision() -> dict[str, Any]:
+    return {"reports": reports.list_reports(), "companies": list_companies()}
+
+
+@router.post("/reports/{report_id}/decision")
+def admin_decide_report(
+    report_id: int,
+    body: ReportDecision,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
-    """Unsuitable logo or picture: the company is told by e-mail."""
-    background.add_task(notify, remove_by_admin(token), "image_removed", "/support")
-    return {"companies": list_companies()}
+    background.add_task(reports.tell_decision, reports.decide(report_id, body.model_dump()))
+    return _after_decision()
+
+
+@router.post("/reports/{report_id}/restore")
+def admin_restore_content(
+    report_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    background.add_task(reports.tell_decision, reports.restore(report_id))
+    return _after_decision()
+
+
+@router.post("/restrictions")
+def admin_restrict_content(
+    body: Restriction, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    """Suspended company or unsuitable picture, without any report: the company is told why."""
+    background.add_task(reports.tell_decision, [reports.restrict(body.model_dump())])
+    return _after_decision()
 
 
 @router.post("/companies/{company_id}/two-factor/reset")

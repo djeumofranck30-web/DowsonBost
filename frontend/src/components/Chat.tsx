@@ -6,6 +6,7 @@ import { get, post, put } from "../api/client";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { Empty } from "./Empty";
+import { ReportButton } from "./ReportButton";
 import { Alert, Button, Card, TextArea } from "./ui";
 
 const POLL_MS = 10000;
@@ -136,6 +137,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
               <span className="small muted">
                 {m.sender === side ? t("Vous") : current.name} · {formatDate(m.created_at)}
               </span>
+              {m.sender === side || m.removed ? null : <ReportButton kind="message" id={m.id} />}
             </div>
           ))}
           {send.isPending && send.variables ? (

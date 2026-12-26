@@ -809,6 +809,7 @@ def init_persistence_tables() -> None:
         from services.company_images import ensure_company_image_table
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
+        from services.reports import ensure_report_table
         from services.two_factor import ensure_two_factor_table
 
         ensure_llm_usage_table(conn)
@@ -817,6 +818,7 @@ def init_persistence_tables() -> None:
         ensure_company_image_table(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
+        ensure_report_table(conn)
         ensure_two_factor_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
@@ -877,9 +879,12 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
     Refused logins are only linked to the account by their e-mail.
     """
     from services.companies import delete_company_links
+    from services.reports import forget_account
 
     if _table_exists(conn, "companies"):
         delete_company_links(conn, user_id)
+    if _table_exists(conn, "content_reports"):
+        forget_account(conn, user_id)
     deleted: set[str] = set()
     for table in _USER_OWNED_TABLES:
         if not _table_exists(conn, table):

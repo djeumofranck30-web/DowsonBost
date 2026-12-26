@@ -233,6 +233,15 @@
       z-index: 40; padding: 1rem;
     }
     .modal { animation: rise .3s var(--ease); background: #fff; border-radius: 20px; padding: 1.4rem; width: min(420px, 100%); box-shadow: var(--shadow); }
+    .decision { width: min(560px, 100%); max-height: 92vh; overflow: auto; }
+    .decision label { display: block; font-size: .88rem; font-weight: 600; margin: .9rem 0 .3rem; }
+    .decision label.choice { display: flex; gap: .6rem; align-items: baseline; font-weight: 400; font-size: .95rem; margin: .45rem 0; }
+    .decision select, .decision textarea, .decision input:not([type=radio]) {
+      width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; font-size: 1rem; background: #fff;
+    }
+    .decision textarea { min-height: 96px; resize: vertical; }
+    .report-text { margin: .7rem 0; padding: .7rem .9rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
+    .report-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
     .hidden { display: none !important; }
     @keyframes rise {
       from { opacity: 0; transform: translateY(10px); }
@@ -299,6 +308,7 @@
         <nav class="tabs">
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
+          <button type="button" data-tab="reports" id="tab-reports-btn">Signalements</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
         <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
@@ -413,6 +423,19 @@
       </article>
     </section>
 
+    <section id="tab-reports" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Signalements</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Lisez le contenu, puis décidez. La personne qui a signalé reçoit votre réponse. L’auteur reçoit vos raisons si vous retirez son contenu.</p>
+        <p style="margin:0 0 1rem;font-size:.9rem"><strong>Une vie est en danger ?</strong> La loi vous demande de prévenir la police sans attendre : appelez le 17. Pour un autre contenu grave : <a href="https://www.internet-signalement.gouv.fr" target="_blank" rel="noopener noreferrer">internet-signalement.gouv.fr</a>.</p>
+        <div id="reports-open" class="event-feed"></div>
+        <details id="reports-done" class="hidden" style="margin-top:1rem">
+          <summary>Décisions prises</summary>
+          <div id="reports-done-feed" class="event-feed" style="margin-top:.8rem"></div>
+        </details>
+      </article>
+    </section>
+
     <section id="tab-support" class="hidden">
       <article class="card" style="margin-top:1.2rem">
         <h2>Espaces chat</h2>
@@ -442,6 +465,31 @@
         <button type="button" class="danger" id="modal-confirm">Supprimer définitivement</button>
       </div>
     </div>
+  </div>
+
+  <div id="decision-modal" class="modal-bg hidden">
+    <form id="decision-form" class="modal decision" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+      <h2 id="decision-title" style="margin-top:0"></h2>
+      <p id="decision-text" style="color:var(--muted)"></p>
+      <div id="decision-measures"></div>
+      <div id="decision-ground">
+        <label for="decision-ground-select">Pourquoi ?</label>
+        <select id="decision-ground-select">
+          <option value="rules">Contraire à nos règles de publication</option>
+          <option value="law">Contraire à la loi</option>
+        </select>
+        <label for="decision-basis" id="decision-basis-label"></label>
+        <input id="decision-basis" maxlength="300" />
+      </div>
+      <label for="decision-explanation">Votre explication</label>
+      <textarea id="decision-explanation" maxlength="2000" required></textarea>
+      <small id="decision-hint" style="color:var(--muted)"></small>
+      <div id="decision-error" class="error hidden" role="alert" style="margin-top:.8rem"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1.2rem">
+        <button type="button" class="ghost" id="decision-cancel">Annuler</button>
+        <button type="submit" class="primary" id="decision-submit"></button>
+      </div>
+    </form>
   </div>
 
   <div id="two-factor-modal" class="modal-bg hidden">
@@ -615,7 +663,7 @@
             btn.className = "ghost";
             btn.textContent = "Retirer";
             btn.setAttribute("aria-label", "Retirer l'image : " + label);
-            btn.addEventListener("click", () => removeCompanyImage(c, image, label).catch((err) => alert(err.message || String(err))));
+            btn.addEventListener("click", () => removeCompanyImage(c, image, label));
             figure.appendChild(btn);
           }
           tr.querySelector(".company-images").appendChild(figure);
@@ -624,7 +672,8 @@
         if (c.status === "approved") actions.push(["ghost", "Voir la page", () => { window.open("/entreprises/" + Number(c.user_id), "_blank", "noopener"); }]);
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
-        if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);
+        if (c.status === "approved") actions.push(["ghost", "Suspendre", () => suspendCompany(c)]);
+        if (c.status === "pending") actions.push(["ghost", "Refuser", () => setCompanyStatus(c, "refused")]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
         if (c.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetCompanyTwoFactor(c)]);
         actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
@@ -878,6 +927,7 @@
       renderAlerts(data);
       renderUsers();
       renderCompanies();
+      renderReports();
       renderSupportBadge();
       renderSupportInbox();
     }
@@ -889,6 +939,7 @@
       });
       show($("tab-overview"), name === "overview");
       show($("tab-companies"), name === "companies");
+      show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       if (name === "support") renderSupportInbox();
     }
@@ -1179,10 +1230,156 @@
       );
     }
 
-    async function removeCompanyImage(company, image, label) {
-      if (!confirm("Retirer cette image de " + company.name + " (" + label + ") ? L'entreprise sera prévenue par e-mail.")) return;
-      state.data.companies = (await api("/api/admin/company-images/" + encodeURIComponent(image.token), { method: "DELETE" })).companies;
+    // --- Signalements et décisions ---
+
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", image: "Image" };
+    // [mesure, nom, définitif]
+    const REPORT_MEASURES = {
+      offer: [["offer", "Retirer l’offre"]],
+      company: [
+        ["text", "Retirer le texte de présentation"],
+        ["images", "Retirer le logo, la bannière et les photos", true],
+        ["suspend", "Suspendre l’entreprise : sa page et ses offres ne sont plus en ligne"],
+      ],
+      message: [["message", "Retirer le message"]],
+      image: [["image", "Retirer l’image", true]],
+    };
+    const REPORT_STATUS = {
+      open: "À traiter", removed: "Retiré", kept: "Laissé en ligne", gone: "Déjà supprimé", restored: "Remis en ligne",
+    };
+    const measureName = (row) => ((REPORT_MEASURES[row.kind] || []).find(([name]) => name === row.measure) || [])[1] || "";
+
+    function showDecisions(answer) {
+      state.data.reports = answer.reports;
+      state.data.companies = answer.companies;
+      renderReports();
       renderCompanies();
+    }
+
+    function reportCard(row) {
+      const card = document.createElement("article");
+      const open = row.status === "open";
+      card.className = "event-card " + (open && row.urgent ? "error" : "");
+      const title = row.kind === "message" ? "" : row.title;
+      const who = row.origin === "admin" ? "Décision sans signalement"
+        : "Signalé par " + ([row.reporter_name, row.reporter_email].filter(Boolean).join(" · ") || "une personne anonyme");
+      const link = open && row.path ? ` · <a href="${escapeHtml(row.path)}" target="_blank" rel="noopener noreferrer">Voir la page</a>` : "";
+      card.innerHTML = `
+        <strong>${escapeHtml([REPORT_KINDS[row.kind], title].filter(Boolean).join(" : ") || "Contenu supprimé")}</strong>
+        <span class="pill ${open ? "off" : "on"}">${escapeHtml(open && row.urgent ? "Urgent" : REPORT_STATUS[row.status])}</span>
+        <div class="meta">${escapeHtml(["N° " + row.reference, row.author_name && "Auteur : " + row.author_name, who, formatDate(row.created_at)].filter(Boolean).join(" · "))}${link}</div>
+        ${row.reason_label ? `<p style="margin:.7rem 0 0"><strong>${escapeHtml(row.reason_label)}.</strong> ${escapeHtml(row.details)}</p>` : ""}
+        ${row.excerpt ? `<div class="report-text" tabindex="0" aria-label="Contenu">${escapeHtml(row.excerpt)}</div>` : ""}
+        ${open ? "" : `<p style="margin:.7rem 0 0">${escapeHtml([measureName(row), row.basis, row.explanation].filter(Boolean).join(" · "))}</p>`}
+        <div class="report-actions"></div>`;
+      const add = (kind, label, run) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = kind;
+        btn.textContent = label;
+        btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+        card.lastElementChild.appendChild(btn);
+      };
+      const post = (path, body) => api("/api/admin/reports/" + Number(row.id) + path, { method: "POST", body: JSON.stringify(body) });
+      if (open) {
+        if (row.author_name) {
+          add("primary", "Retirer", () => openDecision({
+            title: "Retirer ce contenu ?", kind: row.kind, submit: (body) => post("/decision", { ...body, outcome: "removed" }),
+            hint: "L’auteur et la personne qui a signalé liront ce texte. N’écrivez pas le nom de la personne qui a signalé.",
+          }));
+          add("ghost", "Laisser en ligne", () => openDecision({
+            title: "Laisser ce contenu en ligne ?", submit: (body) => post("/decision", { ...body, outcome: "kept" }),
+            hint: "La personne qui a signalé lira ce texte.",
+          }));
+        }
+        add("ghost", "Déjà supprimé par l’auteur", async () => showDecisions(await post("/decision", { outcome: "gone" })));
+      } else if (row.can_restore) {
+        add("ghost", "Remettre en ligne", async () => {
+          if (confirm("Remettre ce contenu en ligne ? L’auteur et la personne qui a signalé seront prévenus.")) showDecisions(await post("/restore", {}));
+        });
+      }
+      return card;
+    }
+
+    function renderReports() {
+      const reports = (state.data && state.data.reports) || [];
+      const open = reports.filter((row) => row.status === "open");
+      const done = reports.filter((row) => row.status !== "open");
+      $("tab-reports-btn").textContent = open.length ? "Signalements (" + open.length + ")" : "Signalements";
+      $("reports-open").replaceChildren(...open.map(reportCard));
+      if (!open.length) $("reports-open").innerHTML = emptyInsight("Aucun signalement à traiter", "Les offres, les pages et les messages signalés apparaîtront ici.");
+      show($("reports-done"), done.length > 0);
+      $("reports-done-feed").replaceChildren(...done.map(reportCard));
+    }
+
+    /* `kind` : le contenu est retiré, avec la mesure et la règle. Sans `kind`, seule l'explication est demandée. */
+    function openDecision({ title, text = "", kind, only, submit, hint }) {
+      const measures = (REPORT_MEASURES[kind] || []).filter(([name]) => !only || name === only);
+      $("decision-title").textContent = title;
+      $("decision-text").textContent = text;
+      $("decision-measures").innerHTML = measures.map(([name, label, final], index) =>
+        `<label class="choice"><input type="radio" name="measure" value="${name}" ${index === 0 ? "checked" : ""} />
+          <span>${escapeHtml(label)}${final ? " (définitif)" : ""}</span></label>`).join("");
+      show($("decision-ground"), !!kind);
+      $("decision-basis").required = !!kind;
+      $("decision-basis").value = "";
+      $("decision-explanation").value = "";
+      $("decision-hint").textContent = hint;
+      $("decision-submit").textContent = kind ? "Retirer et prévenir" : "Laisser en ligne et répondre";
+      show($("decision-error"), false);
+      nameBasis();
+      $("decision-form").onsubmit = async (event) => {
+        event.preventDefault();
+        const chosen = document.querySelector("#decision-measures input:checked");
+        $("decision-submit").disabled = true;
+        try {
+          showDecisions(await submit({
+            measure: chosen ? chosen.value : "",
+            ground: kind ? $("decision-ground-select").value : "",
+            basis: $("decision-basis").value,
+            explanation: $("decision-explanation").value,
+          }));
+          show($("decision-modal"), false);
+        } catch (err) {
+          $("decision-error").textContent = err.message || String(err);
+          show($("decision-error"), true);
+        } finally {
+          $("decision-submit").disabled = false;
+        }
+      };
+      show($("decision-modal"), true);
+      (kind ? $("decision-ground-select") : $("decision-explanation")).focus();
+    }
+
+    function nameBasis() {
+      const law = $("decision-ground-select").value === "law";
+      $("decision-basis-label").textContent = law ? "Quelle loi ?" : "Quelle règle ?";
+      $("decision-basis").placeholder = law ? "Exemple : article 225-1 du code pénal (discrimination)" : "Exemple : pas de paiement demandé au candidat";
+    }
+    $("decision-ground-select").addEventListener("change", nameBasis);
+    $("decision-cancel").addEventListener("click", () => show($("decision-modal"), false));
+    $("decision-modal").addEventListener("keydown", (event) => {
+      if (event.key === "Escape") show($("decision-modal"), false);
+    });
+
+    const restrict = (kind, targetId) => (body) => api("/api/admin/restrictions", {
+      method: "POST",
+      body: JSON.stringify({ ...body, kind, target_id: String(targetId) }),
+    });
+    const COMPANY_HINT = "L’entreprise recevra ce texte par e-mail et dans sa page Support.";
+
+    function suspendCompany(company) {
+      openDecision({
+        title: "Suspendre " + company.name + " ?", kind: "company", only: "suspend",
+        submit: restrict("company", company.user_id), hint: COMPANY_HINT,
+      });
+    }
+
+    function removeCompanyImage(company, image, label) {
+      openDecision({
+        title: "Retirer cette image ?", text: company.name + " (" + label + ")", kind: "image",
+        submit: restrict("image", image.token), hint: COMPANY_HINT,
+      });
     }
 
     async function resetCompanyTwoFactor(company) {
@@ -1198,7 +1395,7 @@
     const REFRESH_MS = 60000;
     let lastOverview = "";
     async function refreshOverview() {
-      const busy = document.hidden || !state.token || !$("modal").classList.contains("hidden")
+      const busy = document.hidden || !state.token || !$("modal").classList.contains("hidden") || !$("decision-modal").classList.contains("hidden")
         || $("app-view").classList.contains("hidden") || $("tab-overview").classList.contains("hidden");
       if (busy) return;
       try {

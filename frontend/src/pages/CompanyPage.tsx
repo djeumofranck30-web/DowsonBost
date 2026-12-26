@@ -10,6 +10,7 @@ import { Empty } from "../components/Empty";
 import { placeLine, Requirements } from "../components/Match";
 import { OfferAction } from "../components/OfferAction";
 import { CompanyLogo, DefaultPicture, imageUrl, OfferBanner } from "../components/OfferImage";
+import { ReportButton } from "../components/ReportButton";
 import { Alert, Card, Loading } from "../components/ui";
 import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
@@ -47,6 +48,7 @@ function OpenOffer({ offer, company, owner }: { offer: PublicOffer; company: Com
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
             {offer.closes_on ? ` · ${t("à pourvoir avant le {date}", { date: formatDate(offer.closes_on, false) })}` : ""}
           </p>
+          {owner ? null : <ReportButton kind="offer" id={offer.id} />}
         </div>
       </Collapse>
     </article>
@@ -127,6 +129,7 @@ export function CompanyPage() {
       ) : (
         <Empty picture="offers" title={t("Aucune offre en cours pour le moment.")} />
       )}
+      {owner ? null : <ReportButton kind="company" id={company.id} />}
     </div>
   );
 }

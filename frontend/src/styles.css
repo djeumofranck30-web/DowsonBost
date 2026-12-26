@@ -599,6 +599,12 @@ a.btn { text-decoration: none; display: inline-block; }
 .viewer[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1rem; animation: appear .2s; }
 .viewer img { width: 100%; height: 100%; min-height: 0; object-fit: contain; animation: appear .3s; }
 .viewer-bar { display: flex; justify-content: center; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
+.report-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; margin: auto; padding: 1.5rem; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgb(8 10 30 / .35); }
+.report-dialog[open] { animation: rise .3s var(--ease) backwards; }
+.report-dialog::backdrop { background: rgb(8 10 30 / .55); }
+.report-dialog h2 { margin: 0 0 .8rem; }
+.report-link { justify-self: start; align-self: flex-start; color: var(--muted); font-size: .85rem; text-decoration: underline; }
+.bubble .report-link { display: block; margin-top: .3rem; }
 .page-part { margin: .5rem 0 0; font-size: 1rem; }
 .banner-preview { display: block; width: 100%; height: 160px; object-fit: cover; border-radius: 12px; }
 .photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .8rem; }
