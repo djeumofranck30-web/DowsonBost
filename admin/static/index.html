@@ -258,7 +258,7 @@
     .company-images figure { margin: 0; width: 104px; }
     .company-images img { display: block; width: 104px; height: 66px; object-fit: contain; background: #f1f2f7; border-radius: 8px; }
     .company-images figcaption { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .company-posts article { margin-top: .6rem; padding: .6rem .8rem; background: #f1f2f7; border-radius: 8px; max-width: 34rem; overflow-wrap: anywhere; }
+    .company-posts article { margin-top: .6rem; padding: .6rem .8rem; background: #f1f2f7; border-radius: 8px; max-width: 46rem; overflow-wrap: anywhere; }
     .company-posts p { margin: .25rem 0; white-space: pre-line; font-size: .88rem; }
     .company-posts button { font-size: .75rem; padding: .2rem .55rem; min-height: 0; }
     .company-images button { font-size: .75rem; padding: .2rem .55rem; min-height: 0; margin-top: .25rem; }
@@ -601,7 +601,7 @@
             ${(c.same_number || []).length ? `<small style="display:block;color:#b42318;font-weight:600">Même numéro que : ${escapeHtml(c.same_number.join(", "))}</small>` : ""}
             <small class="registry" style="display:block"></small>
             <small style="display:block;color:var(--muted)">${escapeHtml([c.address, c.postal_code, c.city, c.country].filter(Boolean).join(", "))}</small>
-            <div class="company-images"></div><div class="company-posts"></div></td>
+            <div class="company-images"></div></td>
           <td>${escapeHtml(c.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([c.contact_role, c.email, c.phone].filter(Boolean).join(" · "))}</small></td>
           <td>${fmt.format(c.offers || 0)} offre(s)<small style="display:block;color:var(--muted)">${fmt.format(c.applications || 0)} candidature(s)</small></td>
           <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
@@ -623,9 +623,12 @@
           }
           tr.querySelector(".company-images").appendChild(figure);
         });
+        const postsRow = document.createElement("tr");
+        postsRow.className = "hidden";
+        postsRow.innerHTML = '<td colspan="5" class="company-posts"></td>';
         const actions = [];
         if (c.status === "approved") actions.push(["ghost", "Voir la page", () => { window.open("/entreprises/" + Number(c.user_id), "_blank", "noopener"); }]);
-        if (c.posts) actions.push(["ghost", "Contenus (" + Number(c.posts) + ")", () => showCompanyPosts(c, tr.querySelector(".company-posts"))]);
+        if (c.posts) actions.push(["ghost", "Contenus (" + Number(c.posts) + ")", () => showCompanyPosts(c, postsRow.firstElementChild)]);
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);
@@ -641,7 +644,7 @@
           btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
           tr.lastElementChild.appendChild(btn);
         });
-        body.appendChild(tr);
+        body.append(tr, postsRow);
       });
     }
 
@@ -1191,10 +1194,11 @@
 
     const POST_KINDS = { news: "Actualité", testimonial: "Témoignage", job_sheet: "Fiche métier" };
 
-    /* News, testimonials and job sheets of a company, under its name. */
+    /* News, testimonials and job sheets of a company, in the row under it. */
     async function showCompanyPosts(company, target) {
       const { posts } = await api("/api/admin/companies/" + Number(company.user_id) + "/posts");
       target.innerHTML = "";
+      show(target.parentElement, true);
       posts.forEach((post) => {
         const item = document.createElement("article");
         item.innerHTML = `<small>${escapeHtml(POST_KINDS[post.kind] || post.kind)}${post.removed ? " · <strong>Retiré</strong>" : ""}</small>

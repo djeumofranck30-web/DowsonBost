@@ -33,7 +33,7 @@ export function PageTextsCard({ company }: { company: CompanyHome["company"] }) 
       <form className="stack" onSubmit={submit}>
         <p className="muted small">{t("Tout est facultatif : une rubrique vide n'apparaît pas sur votre page.")}</p>
         <Field label={t("Adresse de votre vidéo")} hint={t("Une vidéo déjà en ligne sur YouTube, Vimeo ou Dailymotion.")}>
-          <TextInput inputMode="url" placeholder="https://youtu.be/" value={value.video_url} onChange={(e) => set({ video_url: e.target.value })} />
+          <TextInput inputMode="url" value={value.video_url} onChange={(e) => set({ video_url: e.target.value })} />
         </Field>
         <Field label={t("Notre culture")} hint={t("L'ambiance, la façon de travailler ensemble, ce qui compte pour vous.")}>
           <TextArea maxLength={3000} value={value.culture} onChange={(e) => set({ culture: e.target.value })} />
