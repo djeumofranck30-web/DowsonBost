@@ -687,8 +687,10 @@ a.btn { text-decoration: none; display: inline-block; }
 }
 
 /* Voice assistant: a button, then a player at the bottom of the page. */
-.voice-launcher { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 15; display: flex; align-items: center; gap: .55rem; min-height: 52px; padding: 0 1.25rem 0 1rem; border: 0; border-radius: 999px; background: var(--sun); color: #11163a; font: inherit; font-weight: 700; box-shadow: var(--shadow-up); cursor: pointer; transition: transform .2s var(--ease); }
-.voice-launcher:hover { transform: translateY(-2px); }
+.voice-launchers { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 15; display: flex; align-items: center; gap: .6rem; }
+.voice-mic { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); box-shadow: var(--shadow-up); cursor: pointer; transition: transform .2s var(--ease); }
+.voice-launcher { display: flex; align-items: center; gap: .55rem; min-height: 52px; padding: 0 1.25rem 0 1rem; border: 0; border-radius: 999px; background: var(--sun); color: #11163a; font: inherit; font-weight: 700; box-shadow: var(--shadow-up); cursor: pointer; transition: transform .2s var(--ease); }
+.voice-launcher:hover, .voice-mic:hover { transform: translateY(-2px); }
 .voice-launcher:focus-visible, .voice-play:focus-visible { outline-color: var(--primary); }
 .voice-panel { position: fixed; left: 50%; bottom: 1.25rem; z-index: 25; translate: -50% 0; width: min(820px, calc(100vw - 2rem)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem 1.1rem; padding: 1rem 1.1rem 1.1rem; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 24px 60px rgb(8 10 30 / .28); animation: notice-in .4s var(--ease); }
 .voice-bars { grid-column: 1 / -1; display: flex; gap: 5px; height: 4px; }
@@ -711,6 +713,16 @@ a.btn { text-decoration: none; display: inline-block; }
 .voice-count { min-width: 2.1rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .voice-rate { height: 36px; margin: 0 .2rem; padding: 0 .3rem; border: 1px solid var(--field-border); border-radius: 9px; background: var(--surface); color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
 .voice-spot { position: absolute; z-index: 4; border-radius: 18px; pointer-events: none; box-shadow: 0 0 0 4px var(--sun), 0 0 0 9px rgb(255 207 74 / .35), 0 14px 40px rgb(17 22 58 / .16); transition: left .4s var(--ease), top .4s var(--ease), width .4s var(--ease), height .4s var(--ease); animation: appear .3s; }
+/* Requests said aloud: the button turns red and beats as long as the microphone is open. */
+.voice-main .mic-live { display: flex; align-items: center; gap: .5rem; color: var(--danger-ink); font-weight: 700; }
+.mic-live::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--danger-fill); }
+.mic-on { background: var(--danger-fill); color: #fff; animation: listening 1.4s infinite; }
+.mic-warning { display: grid; gap: .7rem; }
+.mic-choice { display: flex; flex-wrap: wrap; gap: .5rem; }
+.command-panel > .voice-tool { align-self: start; }
+.command-more, .command-form { grid-column: 1 / -1; }
+.command-form { display: flex; gap: .5rem; }
+.command-form .input { flex: 1; min-width: 0; }
 /* Room for the button, then for the player, below the page and the notices. */
 .content { padding-bottom: 6rem; }
 .welcome-foot { padding-bottom: 5.5rem; }
@@ -719,7 +731,9 @@ body:has(.voice-panel) .notices { bottom: 11rem; }
 body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom: 12rem; }
 @media (min-width: 761px) { .shell ~ .voice-panel { left: calc(50% + 128px); width: min(820px, calc(100vw - 256px - 2rem)); } }
 @media (max-width: 760px) {
-  .voice-launcher { right: 1rem; bottom: 1rem; width: 56px; height: 56px; padding: 0; justify-content: center; }
+  .voice-launchers { right: 1rem; bottom: 1rem; }
+  .command-panel .voice-main { min-height: 3.3rem; }
+  .voice-launcher { width: 56px; height: 56px; padding: 0; justify-content: center; }
   .voice-launcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .voice-panel { bottom: .75rem; width: calc(100vw - 1.5rem); gap: .7rem .9rem; padding: .9rem; }
   .voice-main { min-height: 6.4rem; align-content: start; }
@@ -730,6 +744,7 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
   body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom: 18rem; }
 }
 
+@keyframes listening { from { box-shadow: 0 0 0 0 rgb(207 47 69 / .5); } to { box-shadow: 0 0 0 16px rgb(207 47 69 / 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }

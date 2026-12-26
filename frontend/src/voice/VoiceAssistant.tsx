@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Icon } from "../components/Icon";
 import { REPLAY } from "../components/Tour";
 import { t, useLanguage, type Language } from "../i18n";
+import { CommandPanel } from "./CommandPanel";
 import { openBook, soundUrl, wordAt, wordsOf, type Book } from "./book";
 import { guideFor, type Step } from "./guides";
 import { isOnStage, reveal, targetOf } from "./stage";
@@ -28,22 +29,23 @@ export function VoiceAssistant() {
   const language = useLanguage();
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"guide" | "commands" | null>(null);
   // The same player all along: phones only let a sound start by itself in one already used after a tap.
   const sound = useRef<HTMLAudioElement>(null);
   // Page on which the button was clicked: the voice starts there, and waits for a click on the others.
   const asked = useRef("");
   const launcher = useRef<HTMLButtonElement>(null);
-  const closed = useRef(false);
+  const speaker = useRef<HTMLButtonElement>(null);
+  const last = useRef(open);
 
   useEffect(() => {
-    if (!open && closed.current) launcher.current?.focus();
-    closed.current = open;
+    if (!open && last.current) (last.current === "guide" ? launcher : speaker).current?.focus();
+    last.current = open;
   }, [open]);
 
   // The guided tour covers the page, the buttons of the voice included.
   useEffect(() => {
-    const close = () => setOpen(false);
+    const close = () => setOpen(null);
     window.addEventListener(REPLAY, close);
     return () => window.removeEventListener(REPLAY, close);
   }, []);
@@ -51,35 +53,60 @@ export function VoiceAssistant() {
   const side = user ? (user.account_type === "company" ? "company" : "candidate") : "visitor";
   const steps = guideFor(side, pathname);
   const page = `${language} ${side} ${pathname}`;
+
+  function explain() {
+    asked.current = page;
+    setOpen("guide");
+  }
+
+  function unlock() {
+    if (!sound.current) return;
+    sound.current.src = SILENCE;
+    sound.current.play()?.catch(() => undefined);
+  }
+
   return (
     <>
       <audio ref={sound} preload="auto" />
-      {steps.length === 0 ? null : open ? (
+      {open === "commands" ? (
+        <CommandPanel language={language} side={side} onRead={steps.length ? explain : undefined} onClose={() => setOpen(null)} />
+      ) : steps.length === 0 ? null : open ? (
         <Player
           key={page}
           language={language}
           steps={steps}
           sound={sound}
           start={asked.current === page}
-          onClose={() => setOpen(false)}
+          onClose={() => setOpen(null)}
         />
       ) : (
-        <button
-          ref={launcher}
-          type="button"
-          className="voice-launcher"
-          onClick={() => {
-            asked.current = page;
-            if (sound.current) {
-              sound.current.src = SILENCE;
-              sound.current.play()?.catch(() => undefined);
-            }
-            setOpen(true);
-          }}
-        >
-          <Icon name="headphones" />
-          <span>{t("Assistance vocale")}</span>
-        </button>
+        <div className="voice-launchers">
+          <button
+            ref={speaker}
+            type="button"
+            className="voice-mic"
+            aria-label={t("Commandes vocales")}
+            title={t("Commandes vocales")}
+            onClick={() => {
+              unlock(); // « Lis cette page » will need the sound
+              setOpen("commands");
+            }}
+          >
+            <Icon name="mic" />
+          </button>
+          <button
+            ref={launcher}
+            type="button"
+            className="voice-launcher"
+            onClick={() => {
+              unlock();
+              explain();
+            }}
+          >
+            <Icon name="headphones" />
+            <span>{t("Assistance vocale")}</span>
+          </button>
+        </div>
       )}
     </>
   );
