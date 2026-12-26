@@ -384,7 +384,6 @@
   "Contrat": "Contratto",
   "Offres publiées depuis": "Offerte pubblicate in",
   "{days} j": "{days} g",
-  "Secteurs (facultatif)": "Settori (facoltativo)",
   "Statut de la candidature": "Stato della candidatura",
   "Présentes": "Presenti",
   "Partielles": "Parziali",
@@ -979,5 +978,7 @@
   "Votre demande": "La tua richiesta",
   "Ou écrivez votre demande": "Oppure scrivi la tua richiesta",
   "Valider": "Vai",
-  "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Se usi i comandi vocali: il browser trasforma la tua voce in testo e può inviare l'audio al suo produttore (per esempio Google, Apple o Microsoft). DowsonBost non riceve né l'audio né il testo. Il microfono si apre solo quando ci clicchi, e puoi scrivere al suo posto."
+  "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Se usi i comandi vocali: il browser trasforma la tua voce in testo e può inviare l'audio al suo produttore (per esempio Google, Apple o Microsoft). DowsonBost non riceve né l'audio né il testo. Il microfono si apre solo quando ci clicchi, e puoi scrivere al suo posto.",
+  "Domaines préférés (facultatif)": "Settori preferiti (facoltativo)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Le offerte di questi settori salgono nella lista. Le altre restano visibili."
 }

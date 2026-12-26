@@ -384,7 +384,6 @@
   "Contrat": "Vertragsart",
   "Offres publiées depuis": "Stellen veröffentlicht in",
   "{days} j": "{days} T.",
-  "Secteurs (facultatif)": "Branchen (freiwillig)",
   "Statut de la candidature": "Status der Bewerbung",
   "Présentes": "Vorhanden",
   "Partielles": "Teilweise",
@@ -979,5 +978,7 @@
   "Votre demande": "Ihre Anfrage",
   "Ou écrivez votre demande": "Oder schreiben Sie Ihre Anfrage",
   "Valider": "Los",
-  "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Wenn Sie die Sprachbefehle nutzen: Ihr Browser wandelt Ihre Stimme in Text um und kann den Ton an seinen Hersteller senden (zum Beispiel Google, Apple oder Microsoft). DowsonBost erhält weder den Ton noch den Text. Das Mikrofon öffnet sich nur, wenn Sie darauf klicken, und Sie können stattdessen schreiben."
+  "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Wenn Sie die Sprachbefehle nutzen: Ihr Browser wandelt Ihre Stimme in Text um und kann den Ton an seinen Hersteller senden (zum Beispiel Google, Apple oder Microsoft). DowsonBost erhält weder den Ton noch den Text. Das Mikrofon öffnet sich nur, wenn Sie darauf klicken, und Sie können stattdessen schreiben.",
+  "Domaines préférés (facultatif)": "Bevorzugte Branchen (freiwillig)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Stellen aus diesen Branchen rücken in der Liste nach oben. Die anderen bleiben sichtbar."
 }

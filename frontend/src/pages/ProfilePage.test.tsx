@@ -31,7 +31,7 @@ function setup(more = {}) {
   const fetchMock = mockApi({
     ...more,
     "/api/users/me": { message: "Profil enregistré.", user },
-    "/api/meta/options": { contract_types: ["CDI", "Freelance"], countries: ["France"] },
+    "/api/meta/options": { contract_types: ["CDI", "Freelance"], countries: ["France"], sectors: [{ value: "Santé", label: "Santé" }, { value: "Autre", label: "Autre" }] },
     "/api/geo": [],
   });
   renderPage(<ProfilePage />);
@@ -125,4 +125,13 @@ it("keeps this session open after a new password", async () => {
   expect(await screen.findByText("Mot de passe modifié.")).toBeInTheDocument();
   expect(getToken()).toBe("new");
   setToken(null);
+});
+
+it("saves the preferred sectors, without the one that says nothing", async () => {
+  const saved = setup();
+  await userEvent.click(await screen.findByRole("button", { name: "Santé" }));
+  expect(screen.queryByRole("button", { name: "Autre" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+  await screen.findByText("Profil enregistré.");
+  expect(saved()).toMatchObject({ target_sectors: ["Santé"] });
 });
