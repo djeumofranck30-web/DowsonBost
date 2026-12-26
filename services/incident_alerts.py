@@ -5,7 +5,6 @@ One grouped e-mail. When it cannot leave either, a notification goes to ALERT_PU
 
 from __future__ import annotations
 
-import html
 import os
 import time
 from collections import Counter
@@ -15,6 +14,7 @@ from pathlib import Path
 import requests
 
 from config import get_admin_accounts, get_app_base_url, get_secret
+from email_layout import Item, Link, render_email
 from email_service import email_configured, send_alert_email
 from database import adapt_sql, connect
 from observability import get_logger
@@ -121,23 +121,18 @@ def _push_outage() -> None:
     record_admin_event("email.outage", message="Notification envoyée hors e-mail.", source="email")
 
 
-def _incident_html(events: list[dict[str, str]]) -> str:
-    """One line per kind of incident, with its count and its latest message."""
+def _incident_email(subject: str, events: list[dict[str, str]]) -> tuple[str, str]:
+    """(HTML, text): one line per kind of incident, with its count and its latest message."""
     counts = Counter(event["title"] for event in events)
     latest = {event["title"]: event["message"] for event in events}
-    rows = "".join(
-        f"<li><strong>{html.escape(title)}</strong> ({count} fois)<br>"
-        f"{html.escape(latest[title][:300])}</li>"
-        for title, count in counts.most_common()
+    return render_email(
+        locale="fr",
+        heading=subject.removeprefix("[DowsonBost]").strip(),
+        intro=["DowsonBost a rencontré des problèmes récemment :"],
+        items=[Item(f"{title} ({count} fois)", latest[title][:300]) for title, count in counts.most_common()],
+        button=Link("Ouvrir l'espace administrateur", f"{get_app_base_url()}/dashboard"),
+        note="Cet e-mail est groupé : vous n'en recevez pas un par problème.",
     )
-    return f"""
-    <html><body>
-    <p>DowsonBost a rencontré des problèmes récemment :</p>
-    <ul>{rows}</ul>
-    <p><a href="{html.escape(get_app_base_url())}/dashboard">Ouvrir l'espace administrateur</a></p>
-    <p>Cet e-mail est groupé : vous n'en recevez pas un par problème.</p>
-    </body></html>
-    """
 
 
 def run_due_incident_alerts() -> str:
@@ -163,10 +158,10 @@ def run_due_incident_alerts() -> str:
         subject = f"[DowsonBost] {failures} analyse(s) en échec"
     else:
         subject = "[DowsonBost] Limite de l'IA atteinte"
-    body = _incident_html(events)
+    html_body, text_body = _incident_email(subject, events)
     delivered = False
     for email in recipients:
-        sent, message = send_alert_email(email, subject, body, locale="fr")
+        sent, message = send_alert_email(email, subject, html_body, text_body=text_body, locale="fr")
         delivered = delivered or sent
         if not sent:
             logger.error("Incident e-mail not sent: %s", message)

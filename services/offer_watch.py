@@ -12,7 +12,7 @@ from typing import Any
 
 from config import get_app_base_url
 from constants import OFFER_WATCH_MAX_AGE_DAYS, OFFER_WATCH_MAX_NEW_OFFERS
-from email_service import build_alert_html, email_configured, send_alert_email
+from email_service import build_alert_email, email_configured, send_alert_email
 from i18n import set_locale, t
 from job_filters import apply_strict_job_filters, normalize_job_max_age_days, profile_ready_for_matching
 from observability import get_logger
@@ -147,19 +147,18 @@ def watch_offers_for_user(row: dict[str, Any]) -> str:
     )
     sent, message = False, ""
     try:
+        html_body, text_body = build_alert_email(
+            str(user.get("full_name") or ""),
+            title,
+            [{"score": entry["match"]["score_correspondance"], "job": entry["job"]} for entry in good],
+            locale=locale,
+            app_url=f"{get_app_base_url()}/analyse/{analysis_id}",
+        )
         sent, message = send_alert_email(
             str(user.get("email") or ""),
             t("email.subject", locale=locale, count=len(good), title=title),
-            build_alert_html(
-                str(user.get("full_name") or ""),
-                title,
-                [
-                    {"score": entry["match"]["score_correspondance"], "job": entry["job"]}
-                    for entry in good
-                ],
-                locale=locale,
-                app_url=f"{get_app_base_url()}/analyse/{analysis_id}",
-            ),
+            html_body,
+            text_body=text_body,
             locale=locale,
         )
     finally:

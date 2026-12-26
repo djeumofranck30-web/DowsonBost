@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from config import get_app_base_url
-from email_service import build_followup_html, email_configured, send_alert_email
+from email_service import build_followup_email, email_configured, send_alert_email
 from i18n import set_locale, t
 from observability import get_logger
 from persistence import (
@@ -35,15 +35,17 @@ def remind_user(user_id: int) -> str:
     if not due or not user:
         return "nothing"
     locale = set_locale(str(user.get("preferred_language") or "fr"))
+    html_body, text_body = build_followup_email(
+        str(user.get("full_name") or ""),
+        [{"job": entry["job"], "days": _days_since(entry)} for entry in due],
+        locale=locale,
+        app_url=f"{get_app_base_url()}/candidatures",
+    )
     sent, message = send_alert_email(
         str(user.get("email") or ""),
         t("email.followup_subject", locale=locale, count=len(due)),
-        build_followup_html(
-            str(user.get("full_name") or ""),
-            [{"job": entry["job"], "days": _days_since(entry)} for entry in due],
-            locale=locale,
-            app_url=f"{get_app_base_url()}/candidatures",
-        ),
+        html_body,
+        text_body=text_body,
         locale=locale,
     )
     if not sent:

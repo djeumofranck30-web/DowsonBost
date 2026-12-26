@@ -107,4 +107,4 @@ def test_worker_only_writes_at_once_when_asked(world, frequency, sent):
     )
     assert len(world["mails"]) == sent
     if sent:
-        assert world["mails"][0].count("<li>") == 12  # the number chosen by the candidate
+        assert world["mails"][0].count("/100</span>") == 12  # the number chosen by the candidate

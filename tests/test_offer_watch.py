@@ -168,13 +168,13 @@ def test_saving_other_settings_keeps_the_next_run_date(world):
 
 
 def test_offer_text_cannot_inject_html_in_the_email():
-    from email_service import build_alert_html
+    from email_service import build_alert_email
 
-    body = build_alert_html(
+    body, text = build_alert_email(
         "Jane",
         "Dev",
         [{"score": 80, "job": {"title": "<img src=x>", "company": "A&B", "url": "javascript:alert(1)"}}],
         locale="fr",
     )
-    assert "<img" not in body and "javascript:" not in body
+    assert "<img" not in body and "javascript:" not in body + text
     assert "A&amp;B" in body
