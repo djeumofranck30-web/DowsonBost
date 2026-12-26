@@ -1259,7 +1259,7 @@
     function reportCard(row) {
       const card = document.createElement("article");
       const open = row.status === "open";
-      card.className = "event-card " + (open && row.urgent ? "error" : "");
+      card.className = "event-card " + (open && row.urgent ? "warning" : "");
       const title = row.kind === "message" ? "" : row.title;
       const who = row.origin === "admin" ? "Décision sans signalement"
         : "Signalé par " + ([row.reporter_name, row.reporter_email].filter(Boolean).join(" · ") || "une personne anonyme");
@@ -1292,7 +1292,9 @@
             hint: "La personne qui a signalé lira ce texte.",
           }));
         }
-        add("ghost", "Déjà supprimé par l’auteur", async () => showDecisions(await post("/decision", { outcome: "gone" })));
+        add("ghost", "Déjà supprimé par l’auteur", async () => {
+          if (confirm("Ce contenu n’est plus en ligne ? La personne qui a signalé sera prévenue et le signalement sera clos.")) showDecisions(await post("/decision", { outcome: "gone" }));
+        });
       } else if (row.can_restore) {
         add("ghost", "Remettre en ligne", async () => {
           if (confirm("Remettre ce contenu en ligne ? L’auteur et la personne qui a signalé seront prévenus.")) showDecisions(await post("/restore", {}));
