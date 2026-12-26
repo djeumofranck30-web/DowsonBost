@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { companyPath, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { companyPath, isOwner, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
 import { Empty } from "../../components/Empty";
 import { Hero } from "../../components/Hero";
@@ -34,7 +34,7 @@ function OfferRow({ offer }: { offer: CompanyOffer }) {
 }
 
 /** Tells a company what it can do while the administrator has not said yes. */
-export function StatusNotice({ status }: { status: string | undefined }) {
+export function StatusNotice({ status, owner = true }: { status: string | undefined; owner?: boolean }) {
   if (status === "pending") {
     return (
       <Alert kind="info">
@@ -47,7 +47,12 @@ export function StatusNotice({ status }: { status: string | undefined }) {
     return (
       <Alert>
         {t("Votre compte n'a pas été validé. Corrigez les informations de l'entreprise pour une nouvelle vérification.")}{" "}
-        <Link to="/profil">{t("Corriger")}</Link> · <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+        {owner ? (
+          <>
+            <Link to="/profil">{t("Corriger")}</Link> ·{" "}
+          </>
+        ) : null}
+        <Link to="/support">{t("Écrire à l'administrateur")}</Link>
       </Alert>
     );
   }
@@ -72,7 +77,7 @@ export function CompanyHomePage() {
           </Link>
         </div>
       </Hero>
-      <StatusNotice status={data.company.status} />
+      <StatusNotice status={data.company.status} owner={isOwner(user)} />
       {data.company.status === "approved" && user?.two_factor === false ? (
         <Alert kind="info">
           {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}

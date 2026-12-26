@@ -875,3 +875,8 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Recruiters of a company */
+.team { margin: 0; padding: 0; list-style: none; }
+.team .app-main h3 { overflow-wrap: anywhere; }
+.team-link { overflow-wrap: anywhere; user-select: all; }

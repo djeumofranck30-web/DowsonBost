@@ -1118,5 +1118,13 @@
   "company.error.consent": "Confirmez que cette personne accepte d'apparaître sur votre page.",
   "email.followed_offers_subject": "[DowsonBost] {count} nouvelle(s) offre(s) des entreprises que vous suivez",
   "email.followed_offers_intro": "Des entreprises que vous suivez ont publié de nouvelles offres sur DowsonBost :",
-  "email.followed_company": "Entreprise suivie"
+  "email.followed_company": "Entreprise suivie",
+  "company.error.owner_only": "Seul le responsable du compte entreprise peut faire cela.",
+  "company.error.member_email": "Cette adresse a déjà un compte DowsonBost. Invitez votre collègue avec une autre adresse.",
+  "company.error.team_full": "Votre équipe a atteint le maximum de {count} personnes, invitations comprises.",
+  "company.error.team_mail": "L'invitation n'a pas pu être envoyée. Vérifiez l'adresse et réessayez.",
+  "company.error.team_invitation": "Cette invitation n'est plus valable. Demandez-en une nouvelle à votre entreprise.",
+  "company.error.member": "Cette personne ne fait plus partie de votre équipe.",
+  "company.mail.team_subject": "{sender} vous invite à rejoindre {company}",
+  "company.mail.team_text": "{sender} vous invite à participer aux recrutements de {company} sur DowsonBost. Ouvrez ce lien pour choisir votre mot de passe. Il est personnel et valable {days} jours. Si vous ne connaissez pas cette entreprise, ignorez cet e-mail."
 }

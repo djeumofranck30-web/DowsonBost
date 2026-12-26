@@ -135,7 +135,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
             <div key={m.id} className={`bubble ${m.sender === side ? "bubble-me" : "bubble-them"}`}>
               <p className="pre">{m.body}</p>
               <span className="small muted">
-                {m.sender === side ? t("Vous") : current.name} · {formatDate(m.created_at)}
+                {m.sender !== side ? current.name : m.mine === false ? m.author || t("Votre entreprise") : t("Vous")} · {formatDate(m.created_at)}
               </span>
               {m.sender === side || m.removed ? null : <ReportButton kind="message" id={m.id} />}
             </div>

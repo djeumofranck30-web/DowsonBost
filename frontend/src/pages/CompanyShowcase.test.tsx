@@ -88,6 +88,7 @@ it("lets a company fill in its page, without counting its own visits", async () 
       company: { ...EMPTY_COMPANY, ...COMPANY, video_url: "", user_id: 12, status: "approved", page_views: 34, followers: 2, posts },
       offers: [], unread: 0, support_unread: 0,
     },
+    "/api/company/team": { members: [], invitations: [] },
     "/api/company/page": PAGE,
     "/api/company/posts": { ok: true },
   });

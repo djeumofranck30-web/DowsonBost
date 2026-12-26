@@ -37,7 +37,7 @@ def test_every_email_has_the_layout_and_a_text_version(outbox, locale):
     email_service.maybe_send_analysis_alert(
         "j@example.com", "Jeanne", "Dev", offers, {"email_alerts_enabled": True}, locale=locale
     )
-    companies._send_mail("j@example.com", "", locale, "message", "/messages", {"sender": "A&B"})
+    companies.send_mail("j@example.com", "", locale, "message", "/messages", {"sender": "A&B"})
     assert len(outbox) == 6
     for mail in outbox:
         page, text = mail["html_body"], mail["text_body"]

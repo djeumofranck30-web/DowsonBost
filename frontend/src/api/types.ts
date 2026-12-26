@@ -85,6 +85,8 @@ export interface User {
   background?: Background;
   is_admin?: boolean | number;
   account_type?: "candidate" | "company" | string;
+  /** For a recruiter: the account that created the company, their own when they did. */
+  company_id?: number;
   visible_to_companies?: boolean;
 }
 

@@ -9,8 +9,9 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
-from api.deps import approved_company, current_candidate, current_company
+from api.deps import approved_company, company_owner, current_candidate, current_company
 from api.throttle import check_public_form_limit, count_view
+from auth import get_user_by_id
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
 from services import (
@@ -21,6 +22,7 @@ from services import (
     company_offer_alerts,
     company_offers,
     company_showcase,
+    company_team,
     cv_files,
     interviews,
 )
@@ -140,6 +142,24 @@ class NoteBody(BaseModel):
     body: str = Field(max_length=application_notes.MAX_NOTE)
 
 
+class TeamInvitationBody(BaseModel):
+    email: EmailStr
+
+
+class InvitationToken(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+
+
+class JoinBody(InvitationToken):
+    full_name: str = Field(max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    preferred_language: str = "fr"
+
+
+class NameBody(BaseModel):
+    full_name: str = Field(max_length=200)
+
+
 class VisibilityBody(BaseModel):
     visible: bool
 
@@ -173,15 +193,16 @@ class BlockBody(BaseModel):
 
 
 def _profile(user: dict[str, Any]) -> dict[str, Any]:
-    company = companies.get_company(int(user["id"])) or {}
+    company_id = int(user["company_id"])
+    owner = user if company_id == user["id"] else get_user_by_id(company_id) or user
     return {
-        **company,
-        "photos": company_images.list_photos(int(user["id"])),
-        "posts": company_showcase.list_posts(int(user["id"]), removed=True),
-        "followers": company_showcase.count_followers(int(user["id"])),
-        "contact_name": user["full_name"],
-        "email": user["email"],
-        "phone": user["phone"],
+        **(companies.get_company(company_id) or {}),
+        "photos": company_images.list_photos(company_id),
+        "posts": company_showcase.list_posts(company_id, removed=True),
+        "followers": company_showcase.count_followers(company_id),
+        "contact_name": owner["full_name"],
+        "email": owner["email"],
+        "phone": owner["phone"],
     }
 
 
@@ -231,22 +252,22 @@ def company_options() -> dict[str, Any]:
 @router.get("/company")
 def read_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     """Profile, offers and unread messages: everything the shell and the home page show."""
-    company_id = int(user["id"])
+    company_id = int(user["company_id"])
     return {
         "company": _profile(user),
         "offers": company_offers.list_offers(company_id),
         "unread": company_chat.unread_count(company_chat.COMPANY, company_id),
-        "support_unread": user_support_unread(company_id),
+        "support_unread": user_support_unread(int(user["id"])),
     }
 
 
 @router.put("/company")
 def put_company(
-    body: CompanyDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(current_company)
+    body: CompanyDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(company_owner)
 ) -> dict[str, Any]:
-    before = (companies.get_company(int(user["id"])) or {}).get("status")
+    before = (companies.get_company(int(user["company_id"])) or {}).get("status")
     company = companies.update_company(
-        int(user["id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
+        int(user["company_id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
     )
     if company["status"] == companies.STATUS_PENDING != before:
         background.add_task(companies.notify_admins, company["name"])
@@ -254,67 +275,67 @@ def put_company(
 
 
 @router.put("/company/logo")
-def put_logo(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+def put_logo(file: UploadFile = File(...), user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
     data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
-    return {"logo": company_images.set_logo(int(user["id"]), data)}
+    return {"logo": company_images.set_logo(int(user["company_id"]), data)}
 
 
 @router.delete("/company/logo")
-def delete_logo(user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
-    return {"logo": company_images.set_logo(int(user["id"]), None)}
+def delete_logo(user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
+    return {"logo": company_images.set_logo(int(user["company_id"]), None)}
 
 
 @router.put("/company/banner")
-def put_banner(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+def put_banner(file: UploadFile = File(...), user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
     data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
-    return {"banner": company_images.set_banner(int(user["id"]), data)}
+    return {"banner": company_images.set_banner(int(user["company_id"]), data)}
 
 
 @router.delete("/company/banner")
-def delete_banner(user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
-    return {"banner": company_images.set_banner(int(user["id"]), None)}
+def delete_banner(user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
+    return {"banner": company_images.set_banner(int(user["company_id"]), None)}
 
 
 @router.post("/company/photos")
-def post_photo(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, list[str]]:
+def post_photo(file: UploadFile = File(...), user: dict[str, Any] = Depends(company_owner)) -> dict[str, list[str]]:
     data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
-    return {"photos": company_images.add_photo(int(user["id"]), data)}
+    return {"photos": company_images.add_photo(int(user["company_id"]), data)}
 
 
 @router.delete("/company/photos/{token}")
-def delete_photo(token: str, user: dict[str, Any] = Depends(current_company)) -> dict[str, list[str]]:
-    return {"photos": company_images.remove_photo(int(user["id"]), token)}
+def delete_photo(token: str, user: dict[str, Any] = Depends(company_owner)) -> dict[str, list[str]]:
+    return {"photos": company_images.remove_photo(int(user["company_id"]), token)}
 
 
 @router.get("/company/page")
 def read_own_page(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     """Preview: also before the administrator has approved the company."""
-    return company_offers.company_page(int(user["id"]), owner=True)
+    return company_offers.company_page(int(user["company_id"]), owner=True)
 
 
 @router.put("/company/page")
-def put_own_page(body: PageBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
-    company_showcase.save_page(int(user["id"]), body.model_dump())
+def put_own_page(body: PageBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_showcase.save_page(int(user["company_id"]), body.model_dump())
     return {"ok": True}
 
 
 @router.post("/company/posts")
-def post_company_post(body: PostBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
-    company_showcase.save_post(int(user["id"]), body.model_dump())
+def post_company_post(body: PostBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_showcase.save_post(int(user["company_id"]), body.model_dump())
     return {"ok": True}
 
 
 @router.put("/company/posts/{post_id}")
 def put_company_post(
-    post_id: int, body: PostBody, user: dict[str, Any] = Depends(current_company)
+    post_id: int, body: PostBody, user: dict[str, Any] = Depends(company_owner)
 ) -> dict[str, bool]:
-    company_showcase.save_post(int(user["id"]), body.model_dump(), post_id)
+    company_showcase.save_post(int(user["company_id"]), body.model_dump(), post_id)
     return {"ok": True}
 
 
 @router.delete("/company/posts/{post_id}")
-def remove_company_post(post_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
-    company_showcase.delete_post(int(user["id"]), post_id)
+def remove_company_post(post_id: int, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_showcase.delete_post(int(user["company_id"]), post_id)
     return {"ok": True}
 
 
@@ -342,7 +363,7 @@ def post_offer_image(
     file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)
 ) -> dict[str, str]:
     data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
-    return {"image": company_images.upload_offer_image(int(user["id"]), data)}
+    return {"image": company_images.upload_offer_image(int(user["company_id"]), data)}
 
 
 @router.get("/company-images/{token}")
@@ -357,22 +378,22 @@ def read_company_image(token: str) -> Response:
 
 @router.post("/company/offers")
 def post_offer(body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.save_offer(int(user["id"]), body.model_dump(), body.status)
+    return company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status)
 
 
 @router.get("/company/offers/{offer_id}")
 def read_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.get_offer(int(user["id"]), offer_id)
+    return company_offers.get_offer(int(user["company_id"]), offer_id)
 
 
 @router.put("/company/offers/{offer_id}")
 def put_offer(offer_id: int, body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.save_offer(int(user["id"]), body.model_dump(), body.status, offer_id)
+    return company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status, offer_id)
 
 
 @router.delete("/company/offers/{offer_id}")
 def remove_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
-    company_offers.delete_offer(int(user["id"]), offer_id)
+    company_offers.delete_offer(int(user["company_id"]), offer_id)
     return {"ok": True}
 
 
@@ -380,28 +401,28 @@ def remove_offer(offer_id: int, user: dict[str, Any] = Depends(current_company))
 def read_offer_applications(
     offer_id: int, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, Any]:
-    company_id = int(user["id"])
+    company_id = int(user["company_id"])
     applications = company_offers.list_applications(company_id, offer_id)
     return {"applications": application_notes.attach_notes(company_id, int(user["id"]), applications)}
 
 
 @router.get("/company/offers/{offer_id}/candidates")
 def read_offer_candidates(offer_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
-    offer = company_offers.get_offer(int(user["id"]), offer_id)
-    return {"candidates": company_offers.search_candidates(int(user["id"]), offer)}
+    offer = company_offers.get_offer(int(user["company_id"]), offer_id)
+    return {"candidates": company_offers.search_candidates(int(user["company_id"]), offer)}
 
 
 @router.get("/company/applications/{application_id}")
 def read_application(application_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
-    application = company_offers.get_application(int(user["id"]), application_id)
+    application = company_offers.get_application(int(user["company_id"]), application_id)
     company_offers.mark_application_seen(application_id)
     return application
 
 
 @router.get("/company/applications/{application_id}/cv")
 def read_application_cv(application_id: int, user: dict[str, Any] = Depends(approved_company)) -> Response:
-    name = company_offers.get_application(int(user["id"]), application_id)["name"]
-    return _cv_response(*cv_files.read_application_cv(int(user["id"]), application_id), name)
+    name = company_offers.get_application(int(user["company_id"]), application_id)["name"]
+    return _cv_response(*cv_files.read_application_cv(int(user["company_id"]), application_id), name)
 
 
 @router.patch("/company/applications/{application_id}")
@@ -411,9 +432,9 @@ def patch_application(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, bool]:
-    changed = company_offers.set_application_status(int(user["id"]), application_id, body.status)
+    changed = company_offers.set_application_status(int(user["company_id"]), application_id, body.status)
     if changed and body.status != "received":
-        name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+        name = (companies.get_company(int(user["company_id"])) or {}).get("name", "")
         background.add_task(
             companies.notify, changed["candidate_id"], body.status, "/candidatures",
             sender=name, title=changed["offer_title"],
@@ -425,19 +446,19 @@ def patch_application(
 def post_note(
     application_id: int, body: NoteBody, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, bool]:
-    application_notes.add_note(int(user["id"]), int(user["id"]), application_id, body.body)
+    application_notes.add_note(int(user["company_id"]), int(user["id"]), application_id, body.body)
     return {"ok": True}
 
 
 @router.put("/company/notes/{note_id}")
 def put_note(note_id: int, body: NoteBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, bool]:
-    application_notes.update_note(int(user["id"]), int(user["id"]), note_id, body.body)
+    application_notes.update_note(int(user["company_id"]), int(user["id"]), note_id, body.body)
     return {"ok": True}
 
 
 @router.delete("/company/notes/{note_id}")
 def delete_note(note_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, bool]:
-    application_notes.delete_note(int(user["id"]), int(user["id"]), note_id)
+    application_notes.delete_note(int(user["company_id"]), int(user["id"]), note_id)
     return {"ok": True}
 
 
@@ -448,7 +469,7 @@ def put_interview(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, bool]:
-    interview = interviews.propose(int(user["id"]), application_id, body.model_dump())
+    interview = interviews.propose(int(user["company_id"]), application_id, body.model_dump())
     background.add_task(interviews.tell, "candidate", interview, "dates")
     return {"ok": True}
 
@@ -457,7 +478,7 @@ def put_interview(
 def delete_interview(
     application_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, bool]:
-    interview = interviews.cancel(int(user["id"]), application_id)
+    interview = interviews.cancel(int(user["company_id"]), application_id)
     background.add_task(interviews.tell, "candidate", interview, "cancelled")
     return {"ok": True}
 
@@ -465,13 +486,13 @@ def delete_interview(
 @router.post("/company/candidates/search")
 def search_candidates(body: SearchBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     criteria = company_offers.clean_search(body.model_dump())
-    return {"candidates": company_offers.search_candidates(int(user["id"]), criteria)}
+    return {"candidates": company_offers.search_candidates(int(user["company_id"]), criteria)}
 
 
 @router.post("/company/candidates/count")
 def count_candidates(body: OfferBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, int]:
     """Shown while an offer is being written."""
-    return {"count": company_offers.count_candidates(int(user["id"]), body.model_dump())}
+    return {"count": company_offers.count_candidates(int(user["company_id"]), body.model_dump())}
 
 
 @router.post("/company/candidates/{candidate_id}/invite")
@@ -481,8 +502,8 @@ def invite_candidate(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, int]:
-    sent = company_chat.invite(int(user["id"]), candidate_id, body.offer_id, body.message)
-    name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+    sent = company_chat.invite(int(user["company_id"]), candidate_id, body.offer_id, body.message, int(user["id"]))
+    name = (companies.get_company(int(user["company_id"])) or {}).get("name", "")
     background.add_task(
         companies.notify, candidate_id, "invitation", f"/offres/{body.offer_id}", sender=name, title=sent["title"]
     )
@@ -491,21 +512,24 @@ def invite_candidate(
 
 @router.get("/company/conversations")
 def read_company_conversations(user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
-    return {"conversations": company_chat.list_conversations(company_chat.COMPANY, int(user["id"]))}
+    return {"conversations": company_chat.list_conversations(company_chat.COMPANY, int(user["company_id"]))}
 
 
 @router.post("/company/conversations")
 def post_company_conversation(
     body: ConversationStart, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, int]:
-    return {"id": company_chat.start_conversation(int(user["id"]), body.candidate_id, body.offer_id)}
+    return {"id": company_chat.start_conversation(int(user["company_id"]), body.candidate_id, body.offer_id)}
 
 
 @router.get("/company/conversations/{conversation_id}")
 def read_company_messages(
     conversation_id: int, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, Any]:
-    return {"messages": company_chat.read_messages(company_chat.COMPANY, int(user["id"]), conversation_id)}
+    messages = company_chat.read_messages(
+        company_chat.COMPANY, int(user["company_id"]), conversation_id, reader_id=int(user["id"])
+    )
+    return {"messages": messages}
 
 
 @router.post("/company/conversations/{conversation_id}")
@@ -515,11 +539,56 @@ def post_company_message(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, bool]:
-    sent = company_chat.send_message(company_chat.COMPANY, int(user["id"]), conversation_id, body.body)
+    sent = company_chat.send_message(
+        company_chat.COMPANY, int(user["company_id"]), conversation_id, body.body, int(user["id"])
+    )
     if sent["notify"]:
-        name = (companies.get_company(int(user["id"])) or {}).get("name", "")
+        name = (companies.get_company(int(user["company_id"])) or {}).get("name", "")
         background.add_task(companies.notify, sent["notify"], "message", "/messages", sender=name)
     return {"ok": True}
+
+
+# --- Team -----------------------------------------------------------------
+
+
+@router.get("/company/team")
+def read_team(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_team.list_team(int(user["company_id"]))
+
+
+@router.post("/company/team/invitations", dependencies=[Depends(check_public_form_limit)])
+def post_team_invitation(body: TeamInvitationBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
+    """``link`` is only given when the site cannot send e-mails."""
+    return company_team.invite(int(user["id"]), user["full_name"], str(body.email))
+
+
+@router.delete("/company/team/invitations/{invitation_id}")
+def delete_team_invitation(invitation_id: int, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_team.cancel_invitation(int(user["id"]), invitation_id)
+    return {"ok": True}
+
+
+@router.delete("/company/team/{member_id}")
+def delete_team_member(member_id: int, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_team.remove_member(int(user["id"]), member_id)
+    return {"ok": True}
+
+
+@router.put("/company/me")
+def put_own_name(body: NameBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_team.rename(int(user["id"]), body.full_name)
+    return {"ok": True}
+
+
+@router.post("/auth/team-invitation", dependencies=[Depends(check_public_form_limit)])
+def read_team_invitation(body: InvitationToken) -> dict[str, str]:
+    """Without sign-in: the company and the address behind a link. The token stays out of the server logs."""
+    return company_team.read_invitation(body.token)
+
+
+@router.post("/auth/join-company", dependencies=[Depends(check_public_form_limit)])
+def join_company(body: JoinBody) -> dict[str, str]:
+    return {"email": company_team.join(body.token, body.full_name, body.password, body.preferred_language)}
 
 
 # --- Candidate ------------------------------------------------------------
@@ -556,7 +625,7 @@ def apply_to_company_offer(
 ) -> dict[str, bool]:
     offer = company_offers.apply_to_offer(user, offer_id, body.message if body else "")
     background.add_task(
-        companies.notify, offer["company_id"], "application", f"/offres/{offer['id']}",
+        company_team.notify_team, offer["company_id"], "application", f"/offres/{offer['id']}",
         sender=user["full_name"], title=offer["title"],
     )
     return {"ok": True}
@@ -667,7 +736,7 @@ def post_my_message(
     sent = company_chat.send_message(company_chat.CANDIDATE, int(user["id"]), conversation_id, body.body)
     if sent["notify"]:
         name = company_offers.short_name(user["full_name"])
-        background.add_task(companies.notify, sent["notify"], "message", "/messages", sender=name)
+        background.add_task(company_team.notify_team, sent["notify"], "message", "/messages", sender=name)
     return {"ok": True}
 
 

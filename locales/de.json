@@ -738,5 +738,13 @@
   "company.error.consent": "Bestätigen Sie, dass diese Person mit dem Erscheinen auf Ihrer Seite einverstanden ist.",
   "email.followed_offers_subject": "[DowsonBost] {count} neue Stelle(n) von Unternehmen, denen Sie folgen",
   "email.followed_offers_intro": "Unternehmen, denen Sie folgen, haben neue Stellen auf DowsonBost veröffentlicht:",
-  "email.followed_company": "Gefolgtes Unternehmen"
+  "email.followed_company": "Gefolgtes Unternehmen",
+  "company.error.owner_only": "Das kann nur der Inhaber des Unternehmenskontos tun.",
+  "company.error.member_email": "Diese Adresse hat bereits ein DowsonBost-Konto. Laden Sie Ihren Kollegen mit einer anderen Adresse ein.",
+  "company.error.team_full": "Ihr Team hat das Maximum von {count} Personen erreicht, Einladungen eingeschlossen.",
+  "company.error.team_mail": "Die Einladung konnte nicht gesendet werden. Prüfen Sie die Adresse und versuchen Sie es erneut.",
+  "company.error.team_invitation": "Diese Einladung ist nicht mehr gültig. Bitten Sie Ihr Unternehmen um eine neue.",
+  "company.error.member": "Diese Person gehört nicht mehr zu Ihrem Team.",
+  "company.mail.team_subject": "{sender} lädt Sie zu {company} ein",
+  "company.mail.team_text": "{sender} lädt Sie ein, die Einstellungen von {company} auf DowsonBost mitzuverwalten. Öffnen Sie diesen Link, um Ihr Passwort zu wählen. Er ist persönlich und {days} Tage gültig. Wenn Sie dieses Unternehmen nicht kennen, ignorieren Sie diese E-Mail."
 }

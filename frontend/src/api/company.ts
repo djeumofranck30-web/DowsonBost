@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { get, post } from "./client";
 import type { Background } from "./background";
+import type { User } from "./types";
 import { msg } from "../i18n";
 
 /** Job, place and ATS filters: an offer, or a free search for candidates. */
@@ -306,6 +307,16 @@ export interface Conversation {
   unread: number;
 }
 
+/** Everyone who recruits for a company. */
+export interface Team {
+  members: { id: number; full_name: string; email: string; owner: boolean }[];
+  /** Colleagues who have not answered yet. */
+  invitations: { id: number; email: string; expired: boolean }[];
+}
+
+/** The account that created the company alone manages its details, its page and its team. */
+export const isOwner = (user: User | null) => user?.company_id === undefined || user.company_id === user.id;
+
 export interface ChatMessage {
   id: number;
   sender: "company" | "candidate";
@@ -313,6 +324,9 @@ export interface ChatMessage {
   body: string;
   removed?: boolean;
   created_at: string;
+  /** Recruiter who wrote it, empty when unknown. Only told to the company. */
+  author?: string;
+  mine?: boolean;
 }
 
 export const useCompanyHome = () =>

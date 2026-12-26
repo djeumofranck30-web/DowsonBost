@@ -78,6 +78,7 @@ it("previews the page for its company, and takes several photos at once", async 
   setToken("token");
   const fetchMock = mockApi({
     "/api/users/me": { id: 12, full_name: "Rita", account_type: "company" },
+    "/api/company/team": { members: [], invitations: [] },
     "/api/company/page": { ...PAGE, offers: [], online: false },
     "/api/company": { company: { ...EMPTY_COMPANY, ...PAGE.company, user_id: 12, status: "pending", page_views: 5, followers: 2 }, offers: [], unread: 0, support_unread: 0 },
     "/api/company/photos": { photos: [] },

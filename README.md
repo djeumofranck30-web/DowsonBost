@@ -49,6 +49,7 @@ Routes utiles pour l'UI :
 - `POST /results/{id}/analysis` — rapport détaillé d'une offre (écrit par l'IA à la première ouverture)
 - `POST /applications` — suivi de candidature
 - `POST /hunter/email` — e-mail recruteur
+- `GET /company/team`, `POST /company/team/invitations`, `POST /auth/join-company` — recruteurs d'une entreprise (`services/company_team.py`)
 - `GET /companies/{id}` — page publique d'une entreprise validée, sans connexion
 - `GET /public-offers/{id}` — une offre en ligne, sans connexion
 - `POST /reports` — signaler une offre, une page ou un message (`services/reports.py`), sans connexion sauf pour un message
