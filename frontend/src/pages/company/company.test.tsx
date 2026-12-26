@@ -207,3 +207,23 @@ it("shows the picture of an offer before it is published", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Retirer" }));
   await vi.waitFor(() => expect(screen.queryByAltText(/Image de l'offre/)).not.toBeInTheDocument());
 });
+
+it("shows how an offer is doing", async () => {
+  const application = { id: 4, offer_id: 3, offer_title: "Dev", candidate_id: 7, name: "Jeanne Martin", status: "hired", score: 82, seen: true, created_at: "2026-12-20T10:00:00Z" };
+  const shown = (figures: object, applications: unknown[]) =>
+    mockApi({
+      ...META,
+      "/api/company": home("approved"),
+      "/api/company/offers/": { ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "2026-12-01T10:00:00Z", ...figures, applications, candidates: [] },
+    });
+  shown({ views: 8, days_to_hire: 19 }, [application]);
+  const page = renderPage(<OfferPage />);
+  const stats = await screen.findByRole("region", { name: "Statistiques de l'offre" });
+  // The numbers run up to their value.
+  await vi.waitFor(() => expect([...stats.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["8", "1", "13 %", "19 j"]), 3000);
+  page.unmount();
+  shown({ views: 0, days_to_hire: null }, []);
+  renderPage(<OfferPage />);
+  const empty = await screen.findByRole("region", { name: "Statistiques de l'offre" });
+  expect([...empty.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["0", "0", "–", "–"]);
+});

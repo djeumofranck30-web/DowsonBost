@@ -184,6 +184,9 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_offers", "announced_at", "TEXT"),
         # Tokens of ``company_images``.
         ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
+        ("company_offers", "views", "INTEGER NOT NULL DEFAULT 0"),
+        # From the publication to the first candidate hired.
+        ("company_offers", "days_to_hire", "INTEGER"),
         ("companies", "logo", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "banner", "TEXT NOT NULL DEFAULT ''"),
     ):

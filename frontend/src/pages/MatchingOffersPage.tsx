@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { companyPath, useMatchingOffers, type MatchingOffer } from "../api/company";
+import { companyPath, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
@@ -83,6 +83,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       return queryClient.invalidateQueries({ queryKey: ["company-offers"] });
     },
   });
+  useOfferView(offer.id, open || confirming);
   const applied = Boolean(offer.application_status);
   const { company } = offer;
   return (

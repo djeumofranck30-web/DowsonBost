@@ -854,3 +854,53 @@ def test_photos_column_is_added_to_an_older_database(approved):
         conn.execute("ALTER TABLE company_images DROP COLUMN album")
         ensure_company_image_table(conn)
     assert list_photos(approved.user["id"]) == []
+
+
+def test_offer_statistics(client, approved, candidate):
+    from database import connect
+
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    draft = approved("POST", "/company/offers", {**OFFER, "status": "draft"})["id"]
+
+    def view(offer_id: int, visitor: str, agent: str = "Mozilla/5.0 Firefox/140.0") -> None:
+        headers = {"X-Forwarded-For": visitor, "User-Agent": agent}
+        assert client.post(f"/company-offers/{offer_id}/view", headers=headers).status_code == 200
+
+    def figures(offer_id: int) -> tuple:
+        shown = approved("GET", f"/company/offers/{offer_id}")
+        assert [(o["views"], o["days_to_hire"]) for o in approved("GET", "/company")["offers"] if o["id"] == offer_id] == [
+            (shown["views"], shown["days_to_hire"])
+        ]
+        return shown["views"], shown["days_to_hire"]
+
+    from api import throttle
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(throttle, "client_ip", lambda request: request.headers["x-forwarded-for"])
+        view(offer, "1.1.1.1")
+        view(offer, "1.1.1.1")  # the same visitor again
+        view(offer, "2.2.2.2")
+        view(offer, "3.3.3.3", "Mozilla/5.0 (compatible; Googlebot/2.1)")
+        view(draft, "1.1.1.1")
+        patch.setattr(throttle, "OFFER_VIEW_WINDOW_SECONDS", 0)
+        view(offer, "1.1.1.1")
+    assert figures(offer) == (3, None)
+    assert figures(draft) == (0, None)
+    seen = candidate("GET", f"/company-offers/{offer}")
+    assert "views" not in seen and "days_to_hire" not in seen
+
+    with connect() as conn:
+        conn.execute("UPDATE company_offers SET published_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (offer,))
+    candidate("POST", f"/company-offers/{offer}/apply")
+    row = approved("GET", f"/company/offers/{offer}/applications")["applications"][0]["id"]
+    approved("PATCH", f"/company/applications/{row}", {"status": "interview"})
+    assert figures(offer) == (3, None)
+    approved("PATCH", f"/company/applications/{row}", {"status": "hired"})
+    days = figures(offer)[1]
+    assert days > 2000
+    # Publishing again to look for someone else does not change the first delay.
+    approved("PUT", f"/company/offers/{offer}", {**OFFER, "status": "closed"})
+    approved("PUT", f"/company/offers/{offer}", OFFER)
+    assert figures(offer) == (3, days)
+    approved("PATCH", f"/company/applications/{row}", {"status": "rejected"})
+    assert figures(offer) == (3, None)
