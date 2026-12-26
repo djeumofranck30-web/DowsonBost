@@ -10,6 +10,8 @@ import { Logo } from "./Logo";
 import { Notices } from "./Notices";
 import { CompanyLogo } from "./OfferImage";
 import { Avatar, useProfilePhoto } from "./ProfilePhoto";
+import { ThemeButton } from "./ThemeButton";
+import { Tour, useTour } from "./Tour";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
 
@@ -58,14 +60,14 @@ export function Layout() {
     if (status === "completed") queryClient.invalidateQueries({ queryKey: ["today"] });
   }, [status, analyses, queryClient]);
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.company_unread ?? 0 }, [data]);
-  return <Shell nav={NAV} unread={unread} job={data?.latest_job} />;
+  return <Shell nav={NAV} unread={unread} job={data?.latest_job} fresh={analyses === 0} />;
 }
 
 export function CompanyLayout() {
   const { data } = useCompanyHome();
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.unread ?? 0 }, [data]);
   const logo = data?.company?.logo ? <CompanyLogo company={data.company} size={36} /> : undefined;
-  return <Shell nav={COMPANY_NAV} unread={unread} logo={logo} />;
+  return <Shell nav={COMPANY_NAV} unread={unread} logo={logo} fresh={data?.offers.length === 0} />;
 }
 
 /** Yellow mark that slides behind the current page of the menu. */
@@ -95,14 +97,17 @@ interface ShellProps {
   job?: AnalysisJob | null;
   /** Shown instead of the photo of the user. */
   logo?: ReactNode;
+  /** Nothing done yet with this account: the guided tour opens. */
+  fresh?: boolean;
 }
 
-function Shell({ nav, unread, job, logo }: ShellProps) {
+function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
   const photo = useProfilePhoto(user?.account_type === "company" ? undefined : user?.id); // companies have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
+  const tour = useTour(user?.id, fresh);
   const marker = useMarker(pathname);
   // The new page comes from below when its entry is lower in the menu, from above otherwise.
   const place = nav.findIndex((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
@@ -141,7 +146,8 @@ function Shell({ nav, unread, job, logo }: ShellProps) {
           {logo ?? <Avatar url={photo} name={user?.full_name ?? ""} size={36} />}
           <span>{user?.full_name}</span>
         </div>
-        <button type="button" className="nav-link nav-logout" onClick={logout}>
+        <ThemeButton inMenu />
+        <button type="button" className="nav-link nav-foot" onClick={logout}>
           <Icon name="exit" />
           {t("Se déconnecter")}
         </button>
@@ -152,6 +158,7 @@ function Shell({ nav, unread, job, logo }: ShellProps) {
         </div>
       </main>
       <Notices unread={unread} job={job} />
+      {tour.open ? <Tour company={user?.account_type === "company"} onMenu={setMenuOpen} onClose={tour.close} /> : null}
     </div>
   );
 }

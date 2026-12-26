@@ -6,10 +6,12 @@ import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Collapse } from "../components/Collapse";
 import { PhotoGallery, ShareButton } from "../components/CompanyPublic";
+import { Empty } from "../components/Empty";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { Logo } from "../components/Logo";
 import { placeLine, Requirements } from "../components/Match";
 import { CompanyLogo, DefaultPicture, imageUrl, OfferBanner } from "../components/OfferImage";
+import { ThemeButton } from "../components/ThemeButton";
 import { Alert, Card, Loading } from "../components/ui";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
@@ -145,7 +147,7 @@ export function CompanyPage() {
           ))}
         </div>
       ) : (
-        <p className="muted">{t("Aucune offre en cours pour le moment.")}</p>
+        <Empty picture="offers" title={t("Aucune offre en cours pour le moment.")} />
       )}
     </div>
   );
@@ -160,6 +162,7 @@ export function PublicCompanyPage() {
           <Logo />
         </Link>
         <LanguageSelect />
+        <ThemeButton />
         <Link className="btn btn-secondary" to="/connexion">
           {t("Se connecter")}
         </Link>
@@ -169,6 +172,7 @@ export function PublicCompanyPage() {
       </main>
       <footer className="welcome-wrap welcome-foot">
         <Logo />
+        <ThemeButton />
         <Link to="/confidentialite">{t("Vos données")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </footer>

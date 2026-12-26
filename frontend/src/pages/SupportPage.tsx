@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { get, post } from "../api/client";
 import type { SupportConversation, SupportMessage } from "../api/types";
+import { Empty } from "../components/Empty";
+import { replayTour } from "../components/Tour";
 import { Alert, Button, Card, TextArea } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { t } from "../i18n";
@@ -66,6 +68,11 @@ export function SupportPage() {
     <div className="page">
       <h1>{t("Support")}</h1>
       <p className="muted">{t("Une question, un blocage ? L'équipe vous répond ici.")}</p>
+      <div>
+        <Button type="button" variant="secondary" onClick={replayTour}>
+          {t("Revoir la visite guidée")}
+        </Button>
+      </div>
       <div className="support">
         <Card
           title={t("Conversations")}
@@ -97,7 +104,11 @@ export function SupportPage() {
 
         <Card title={t("Messages")}>
           <div className="chat" aria-live="polite">
-            {(thread.data ?? []).length === 0 ? <p className="muted">{t("Écrivez votre premier message.")}</p> : null}
+            {thread.data?.length === 0 ? (
+              <Empty picture="messages" title={t("Écrivez votre premier message.")}>
+                <p className="muted">{t("Dites-nous ce qui vous bloque, et sur quelle page.")}</p>
+              </Empty>
+            ) : null}
             {(thread.data ?? []).map((m) => (
               <div key={m.id} className={`bubble ${m.sender_role === "user" ? "bubble-me" : "bubble-them"}`}>
                 <p className="pre">{m.body}</p>

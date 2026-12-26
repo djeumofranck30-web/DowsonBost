@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
+import { Empty } from "../components/Empty";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
 import { OfferBanner } from "../components/OfferImage";
 import { ScoreBadge } from "../components/Score";
@@ -188,7 +189,12 @@ export function MatchingOffersPage() {
       <div className="jobs">
         {data?.offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
         {data?.offers.length === 0 ? (
-          <p className="muted">{t("Aucune offre ne correspond à votre profil pour le moment.")}</p>
+          <Empty picture="offers" title={t("Aucune offre ne correspond à votre profil pour le moment.")}>
+            <p className="muted">{t("Ajoutez vos compétences et vos langues : plus d'offres pourront vous correspondre.")}</p>
+            <Link className="btn btn-primary" to="/profil">
+              {t("Compléter mon profil")}
+            </Link>
+          </Empty>
         ) : null}
       </div>
       {data ? <OfferAlertsCard enabled={data.alerts} /> : null}

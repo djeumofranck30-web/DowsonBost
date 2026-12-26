@@ -7,6 +7,7 @@ import { post } from "../api/client";
 import { t } from "../i18n";
 import { BackgroundView, hasBackground } from "./BackgroundView";
 import { Collapse } from "./Collapse";
+import { Empty } from "./Empty";
 import { MatchSummary } from "./Match";
 import { ScoreBadge } from "./Score";
 import { useFormOptions } from "./SearchFields";
@@ -79,9 +80,11 @@ function InviteForm({ candidate, offers, onDone }: { candidate: CandidateCard; o
 export function CandidateList({ candidates, offerId }: { candidates: CandidateCard[]; offerId?: number }) {
   if (candidates.length === 0) {
     return (
-      <p className="muted">
-        {t("Aucun candidat trouvé. Seuls ceux qui ont accepté d'être visibles apparaissent : essayez un score minimum plus bas ou moins de critères.")}
-      </p>
+      <Empty picture="people" title={t("Aucun candidat trouvé.")}>
+        <p className="muted">
+          {t("Seuls ceux qui ont accepté d'être visibles apparaissent : essayez un score minimum plus bas ou moins de critères.")}
+        </p>
+      </Empty>
     );
   }
   return (

@@ -19,3 +19,6 @@
   display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .35rem 1rem;
   margin: 0; padding: 0; list-style: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+:where([data-theme="dark"]) .or-line { color: var(--muted); }
+:where([data-theme="dark"]) .or-line::before, :where([data-theme="dark"]) .or-line::after { border-color: var(--border); }

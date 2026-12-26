@@ -16,6 +16,7 @@ import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
 import { DownloadCv } from "../../components/CvFile";
+import { Empty } from "../../components/Empty";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
@@ -205,7 +206,17 @@ export function OfferPage() {
         {status && status !== "approved" ? (
           <p className="muted">{t("Les candidatures s'affichent quand votre compte est validé.")}</p>
         ) : null}
-        {applications.isSuccess && received.length === 0 ? <p className="muted">{t("Aucune candidature pour le moment.")}</p> : null}
+        {status === "approved" && applications.isSuccess && received.length === 0 ? (
+          <Empty picture="applications" title={t("Aucune candidature pour le moment.")}>
+            <p className="muted">
+              {offer.status !== "published"
+                ? t("Publiez l'offre pour que les candidats la voient.")
+                : candidates.data?.length
+                  ? t("Invitez les candidats qui correspondent, plus bas sur cette page.")
+                  : t("Un score minimum plus bas montre l'offre à plus de candidats.")}
+            </p>
+          </Empty>
+        ) : null}
         <div className="jobs">
           {received.map((application) => (
             <ApplicationCard key={application.id} application={application} />

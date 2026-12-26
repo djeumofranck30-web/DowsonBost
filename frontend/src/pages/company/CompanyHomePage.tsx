@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { companyPath, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
+import { Empty } from "../../components/Empty";
 import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
 import { imageUrl } from "../../components/OfferImage";
@@ -89,7 +90,9 @@ export function CompanyHomePage() {
       ) : null}
       <Card title={t("Mes offres")}>
         {data.offers.length === 0 ? (
-          <p className="muted">{t("Aucune offre pour le moment. Déposez la première : les candidats qui correspondent la verront dans leurs offres.")}</p>
+          <Empty picture="offers" title={t("Aucune offre pour le moment.")}>
+            <p className="muted">{t("Déposez la première : les candidats qui correspondent la verront dans leurs offres.")}</p>
+          </Empty>
         ) : (
           <div className="app-list">
             {data.offers.map((offer) => (

@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { LanguageSelect } from "./LanguageSelect";
 import { Logo } from "./Logo";
 import { Scene } from "./Scene";
+import { ThemeButton } from "./ThemeButton";
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <div className="auth-head">
             <Logo />
             <LanguageSelect />
+            <ThemeButton />
           </div>
           <h1>{title}</h1>
           {subtitle ? <p className="muted">{subtitle}</p> : null}

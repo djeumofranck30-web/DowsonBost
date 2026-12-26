@@ -10,6 +10,7 @@ import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { Logo } from "../components/Logo";
 import { ScoreBadge } from "../components/Score";
+import { ThemeButton } from "../components/ThemeButton";
 import { getLanguage, msg, t } from "../i18n";
 import { scoreTone } from "../lib/format";
 
@@ -105,6 +106,7 @@ export function HomePage() {
       <header className="welcome-wrap welcome-bar">
         <Logo />
         <LanguageSelect />
+        <ThemeButton />
         <Link className="btn btn-secondary" to="/connexion">
           {t("Se connecter")}
         </Link>
@@ -185,6 +187,7 @@ export function HomePage() {
       </main>
       <footer className="welcome-wrap welcome-foot">
         <Logo />
+        <ThemeButton />
         <Link to="/confidentialite">{t("Vos données")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </footer>
