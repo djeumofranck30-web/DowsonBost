@@ -1178,5 +1178,19 @@
   "Toutes les offres des entreprises vérifiées sont réunies ici.": "Aquí están reunidas todas las ofertas de las empresas verificadas.",
   "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": "Busca por profesión, por empresa o por ciudad, y elige uno o varios contratos.",
   "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": "Abre una oferta para leerla entera. Con una cuenta de candidato, también puedes guardarla para más tarde.",
-  "Seulement les candidats qui se disent disponibles": "Solo los candidatos que dicen estar disponibles"
+  "Seulement les candidats qui se disent disponibles": "Solo los candidatos que dicen estar disponibles",
+  "Statistiques": "Estadísticas",
+  "vues de vos offres": "visitas a sus ofertas",
+  "recrutements": "contrataciones",
+  "Vos offres qui marchent le mieux": "Sus ofertas que mejor funcionan",
+  "Classer par": "Ordenar por",
+  "Vues": "Visitas",
+  "Recrutements": "Contrataciones",
+  "Recrutements : {count}": "Contrataciones: {count}",
+  "Voir toutes les offres ({count})": "Ver todas las ofertas ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Una candidatura retirada, o borrada después de dos años, ya no se cuenta. Una oferta eliminada tampoco.",
+  "Aucun chiffre pour le moment.": "Todavía no hay cifras.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Publique una oferta: sus visitas y candidaturas se contarán aquí.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Estas cifras reúnen todas sus ofertas: las visitas, las candidaturas y las contrataciones.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Sus ofertas están ordenadas aquí, de la más a la menos eficaz. Puede cambiar el orden."
 }

@@ -1443,6 +1443,48 @@
   ],
   "end": 3.78
  },
+ "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": {
+  "file": "5c5b84ae8ea1",
+  "text": "These figures bring all your offers together: views, applications and hires.",
+  "at": [
+   0.08,
+   0.33,
+   0.705,
+   0.955,
+   1.105,
+   1.255,
+   1.63,
+   2.505,
+   3.23,
+   4.055,
+   4.18
+  ],
+  "end": 4.83
+ },
+ "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": {
+  "file": "a2ea132c8f1a",
+  "text": "Your offers are ranked here, from the most to the least effective. You can change the ranking.",
+  "at": [
+   0.09,
+   0.29,
+   0.64,
+   0.765,
+   1.065,
+   1.465,
+   1.59,
+   1.69,
+   2.04,
+   2.115,
+   2.215,
+   2.465,
+   3.515,
+   3.64,
+   3.84,
+   4.165,
+   4.265
+  ],
+  "end": 4.87
+ },
  "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
   "file": "9bfc425e041a",
   "text": "From here, you edit your offer, publish it or close it.",

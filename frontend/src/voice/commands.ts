@@ -36,6 +36,7 @@ const PAGES: Record<Side, Partial<Record<Intent, Page>>> = {
     offers: ["/", msg("Mes offres")],
     applications: ["/", msg("Mes offres")], // the applications are inside each offer
     newOffer: ["/offres/nouvelle", msg("Déposer une offre")],
+    statistics: ["/statistiques", msg("Statistiques")],
     candidates: ["/candidats", msg("Rechercher des candidats")],
     messages: ["/messages", msg("Messages")],
     support: ["/support", msg("Administrateur")],

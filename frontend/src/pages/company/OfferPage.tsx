@@ -23,7 +23,7 @@ import { Empty } from "../../components/Empty";
 import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
-import { Stats } from "../../components/Stats";
+import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
 import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
@@ -149,8 +149,6 @@ function StepFilter({ applications, value, onChange }: { applications: Applicati
 /** How the offer is doing. A dash stands for what cannot be told yet. */
 function OfferStats({ offer, applications }: { offer: CompanyOffer; applications: number }) {
   const views = offer.views ?? 0;
-  // Applications sent before the views were counted would give more than 100 %.
-  const rate = views ? Math.min(100, (applications / views) * 100) : 0;
   const days = offer.days_to_hire ?? null;
   return (
     <section aria-label={t("Statistiques de l'offre")}>
@@ -158,7 +156,7 @@ function OfferStats({ offer, applications }: { offer: CompanyOffer; applications
         items={[
           { icon: "eye", value: views, label: t("vues de l'offre") },
           { icon: "user", value: applications, label: t("candidatures reçues") },
-          { icon: "trend", value: Math.round(rate), label: t("des vues donnent une candidature"), format: (n) => (views ? (rate > 0 && rate < 1 ? "< 1 %" : `${n} %`) : "–") },
+          viewRate(applications, views),
           { icon: "clock", value: days ?? 0, label: t("entre la publication et le premier recrutement"), format: (n) => (days === null ? "–" : t("{count} j", { count: n })) },
         ]}
       />

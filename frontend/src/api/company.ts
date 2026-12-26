@@ -56,6 +56,8 @@ export interface CompanyOffer extends OfferContent {
   published_at: string;
   applications?: number;
   new_applications?: number;
+  /** Candidates hired. Only in the list of offers. */
+  hired?: number;
   /** Times it was opened. Only told to its company. */
   views?: number;
   /** Days from the publication to the first hire; null before that. */

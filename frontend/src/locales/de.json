@@ -1178,5 +1178,19 @@
   "Toutes les offres des entreprises vérifiées sont réunies ici.": "Hier finden Sie alle Stellen der geprüften Unternehmen.",
   "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": "Suchen Sie nach Beruf, Unternehmen oder Stadt, und wählen Sie einen oder mehrere Verträge.",
   "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": "Öffnen Sie eine Stelle, um sie ganz zu lesen. Mit einem Kandidatenkonto können Sie sie auch für später merken.",
-  "Seulement les candidats qui se disent disponibles": "Nur Kandidaten, die sich als verfügbar angeben"
+  "Seulement les candidats qui se disent disponibles": "Nur Kandidaten, die sich als verfügbar angeben",
+  "Statistiques": "Statistiken",
+  "vues de vos offres": "Aufrufe Ihrer Angebote",
+  "recrutements": "Einstellungen",
+  "Vos offres qui marchent le mieux": "Ihre erfolgreichsten Angebote",
+  "Classer par": "Sortieren nach",
+  "Vues": "Aufrufe",
+  "Recrutements": "Einstellungen",
+  "Recrutements : {count}": "Einstellungen: {count}",
+  "Voir toutes les offres ({count})": "Alle Angebote anzeigen ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Eine zurückgezogene oder nach zwei Jahren gelöschte Bewerbung wird nicht mehr gezählt. Ein gelöschtes Angebot auch nicht.",
+  "Aucun chiffre pour le moment.": "Noch keine Zahlen.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Veröffentlichen Sie ein Angebot: Seine Aufrufe und Bewerbungen werden hier gezählt.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Diese Zahlen fassen alle Ihre Angebote zusammen: Aufrufe, Bewerbungen und Einstellungen.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Ihre Angebote sind hier sortiert, vom erfolgreichsten bis zum schwächsten. Sie können die Sortierung ändern."
 }

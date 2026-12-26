@@ -173,7 +173,9 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
                 SELECT o.*,
                     (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id) AS applications,
                     (SELECT COUNT(*) FROM company_applications a
-                     WHERE a.offer_id = o.id AND a.status = 'received' AND a.seen_at IS NULL) AS new_applications
+                     WHERE a.offer_id = o.id AND a.status = 'received' AND a.seen_at IS NULL) AS new_applications,
+                    (SELECT COUNT(*) FROM company_applications a
+                     WHERE a.offer_id = o.id AND a.status = 'hired') AS hired
                 FROM company_offers o WHERE o.user_id = ? ORDER BY o.id DESC
                 """
             ),
@@ -185,6 +187,7 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
             **_figures(row),
             "applications": int(row["applications"]),
             "new_applications": int(row["new_applications"]),
+            "hired": int(row["hired"]),
         }
         for row in rows
     ]

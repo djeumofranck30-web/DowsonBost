@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { mockApi, renderPage } from "../../test/utils";
 import { CandidateSearchPage } from "./CandidateSearchPage";
 import { EMPTY_OFFER } from "../../api/company";
 import { EMPTY_BACKGROUND } from "../../api/background";
+import { CompanyStatsPage } from "./CompanyStatsPage";
 import { CompanyFields, EMPTY_COMPANY } from "./CompanyFields";
 import { OfferFormPage } from "./OfferFormPage";
 import { OfferPage } from "./OfferPage";
@@ -247,4 +248,31 @@ it("shows how an offer is doing", async () => {
   renderPage(<OfferPage />);
   const empty = await screen.findByRole("region", { name: "Statistiques de l'offre" });
   expect([...empty.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["0", "0", "–", "–"]);
+});
+
+it("adds up the offers and ranks them", async () => {
+  const offer = (id: number, title: string, views: number, applications: number, hired: number, more = {}) =>
+    ({ ...EMPTY_OFFER, id, title, status: "published", published_at: "2026-12-01T10:00:00Z", views, applications, hired, ...more });
+  const offers = [
+    offer(1, "Comptable", 60, 3, 1, { status: "closed" }),
+    offer(2, "Vendeur", 20, 5, 0),
+    offer(3, "Brouillon", 0, 0, 0, { status: "draft", published_at: "" }),
+    ...[4, 5, 6, 7].map((id) => offer(id, `Poste ${id}`, 0, 0, 0)),
+  ];
+  mockApi({ "/api/company": { ...home("approved"), offers } });
+  const page = renderPage(<CompanyStatsPage />);
+  const list = await screen.findByRole("list");
+  const titles = () => within(list).getAllByRole("link").map((link) => link.textContent);
+  expect(titles().slice(0, 2)).toEqual(["Vendeur", "Comptable"]);
+  await vi.waitFor(() => expect([...document.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["80", "8", "10 %", "1"]), 3000);
+  await userEvent.selectOptions(screen.getByLabelText("Classer par"), "Vues");
+  expect(titles().slice(0, 2)).toEqual(["Comptable", "Vendeur"]);
+  expect(titles()).toHaveLength(5);
+  await userEvent.click(screen.getByRole("button", { name: "Voir toutes les offres (6)" }));
+  expect(titles()).toHaveLength(6);
+  expect(titles()).not.toContain("Brouillon");
+  page.unmount();
+  mockApi({ "/api/company": { ...home("approved"), offers: [offers[2]] } });
+  renderPage(<CompanyStatsPage />);
+  expect(await screen.findByText("Aucun chiffre pour le moment.")).toBeInTheDocument();
 });

@@ -29,6 +29,8 @@ const PATHS = {
   next: "M6.5 6v12L15 12zM17.5 6v12",
   eye: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   trend: "M4 17l5.500-5.500 4 4L20 9M15 8.500h5.500V14",
+  chart: "M4 20h16M7.5 16.5v-5M12 16.5v-10M16.5 16.5v-7",
+  check: "M5 12.5l4.5 4.5L19 7.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;
