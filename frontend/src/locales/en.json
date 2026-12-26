@@ -1239,5 +1239,17 @@
   "Avez-vous envoyé votre candidature ?": "Have you sent your application?",
   "Oui, j'ai postulé": "Yes, I have applied",
   "postulé avec le CV adapté": "applied with the adapted CV",
-  "postulé avec le CV d'origine": "applied with the original CV"
+  "postulé avec le CV d'origine": "applied with the original CV",
+  "Nous vérifions que l'offre est toujours en ligne…": "Checking that the job is still online…",
+  "Vérifié à l'instant : l'offre est toujours en ligne.": "Just checked: the job is still online.",
+  "Cette offre n'est plus en ligne.": "This job is no longer online.",
+  "Le poste est sans doute pourvu, ou l'annonce a été retirée.": "The position has probably been filled, or the ad was removed.",
+  "Retirer de ma liste": "Remove from my list",
+  "Continuer quand même": "Continue anyway",
+  "Plus en ligne": "No longer online",
+  "Aussi sur :": "Also on:",
+  "Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.": "Optional. Without a date, the job closes after 60 days: we let you know a week before.",
+  "Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?": "This job has no closing date. It will close on {date}. Are you still hiring?",
+  "Garder en ligne": "Keep online",
+  "Sans date limite, cette offre se fermera d'elle-même le {date}. Nous vous préviendrons une semaine avant.": "Without a closing date, this job will close by itself on {date}. We will let you know a week before."
 }

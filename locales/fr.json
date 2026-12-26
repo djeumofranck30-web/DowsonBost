@@ -1132,5 +1132,7 @@
   "company.mail.team_subject": "{sender} vous invite à rejoindre {company}",
   "company.mail.team_text": "{sender} vous invite à participer aux recrutements de {company} sur DowsonBost. Ouvrez ce lien pour choisir votre mot de passe. Il est personnel et valable {days} jours. Si vous ne connaissez pas cette entreprise, ignorez cet e-mail.",
   "company.mail.team_button": "Choisir mon mot de passe",
-  "company.mail.team_reason": "Vous recevez cet e-mail car {sender} vous a invité sur DowsonBost."
+  "company.mail.team_reason": "Vous recevez cet e-mail car {sender} vous a invité sur DowsonBost.",
+  "company.mail.offer_closing_subject": "Votre offre ferme dans {days} jours : {title}",
+  "company.mail.offer_closing_text": "Votre offre « {title} » est en ligne depuis bientôt deux mois, sans date limite. Pour éviter les offres périmées, elle sera fermée dans {days} jours. Si vous recrutez toujours, ouvrez-la et cliquez sur « Garder en ligne »."
 }

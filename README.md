@@ -91,6 +91,8 @@ Ce mot de passe admin est indépendant des comptes candidats. Après modificatio
 
 Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature) et supprimer un compte. Le panneau **Configuration & tests** est aussi réservé à cet espace.
 
+L'onglet **Collecte** montre les offres lues à l'avance : par pays, dernière lecture et pannes.
+
 L'onglet **Signalements** réunit les contenus signalés. Chaque décision part par e-mail à la personne qui a signalé et, si le contenu est retiré, à son auteur avec vos raisons (règlement européen 2022/2065, articles 16 et 17). Renseignez `PRIVACY_CONTACT_EMAIL` : c'est l'adresse donnée pour contester.
 
 En local, le même espace est servi par l'API sur `http://localhost:8000/dashboard`.

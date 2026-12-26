@@ -12,7 +12,7 @@ import {
   type CompanyOffer,
   type OfferStatus,
 } from "../../api/company";
-import { del, get, patch, put } from "../../api/client";
+import { del, get, patch, post, put } from "../../api/client";
 import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
@@ -189,6 +189,10 @@ export function OfferPage() {
     mutationFn: (next: OfferStatus) => put(`/company/offers/${id}`, { ...offerQuery.data, status: next, image: undefined }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
   });
+  const renew = useMutation({
+    mutationFn: () => post(`/company/offers/${id}/renew`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
+  });
   const remove = useMutation({
     mutationFn: () => del(`/company/offers/${id}`),
     onSuccess: async () => {
@@ -207,7 +211,7 @@ export function OfferPage() {
   }
   const received = applications.data ?? [];
   const shown = received.filter((application) => !step || application.status === step);
-  const error = change.error ?? remove.error ?? applications.error ?? candidates.error;
+  const error = change.error ?? renew.error ?? remove.error ?? applications.error ?? candidates.error;
   return (
     <div className="page">
       <Link to="/">{t("Mes offres")}</Link>
@@ -219,6 +223,26 @@ export function OfferPage() {
       <StatusNotice status={status} />
       {offer.expired ? (
         <Alert kind="info">{t("La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.")}</Alert>
+      ) : null}
+      {offer.auto_closes_on && status === "approved" ? (
+        offer.closing_soon ? (
+          <Alert kind="info">
+            <p>
+              {t("Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?", {
+                date: formatDate(offer.auto_closes_on, false),
+              })}
+            </p>
+            <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
+              {t("Garder en ligne")}
+            </Button>
+          </Alert>
+        ) : (
+          <p className="muted small">
+            {t("Sans date limite, cette offre se fermera d'elle-même le {date}. Nous vous préviendrons une semaine avant.", {
+              date: formatDate(offer.auto_closes_on, false),
+            })}
+          </p>
+        )
       ) : null}
       {offer.status === "removed" ? (
         <Alert>

@@ -1132,5 +1132,7 @@
   "company.mail.team_subject": "{sender} invites you to join {company}",
   "company.mail.team_text": "{sender} invites you to manage the hiring of {company} on DowsonBost. Open this link to choose your password. It is personal and valid for {days} days. If you do not know this company, ignore this e-mail.",
   "company.mail.team_button": "Choose my password",
-  "company.mail.team_reason": "You receive this e-mail because {sender} invited you to DowsonBost."
+  "company.mail.team_reason": "You receive this e-mail because {sender} invited you to DowsonBost.",
+  "company.mail.offer_closing_subject": "Your job closes in {days} days: {title}",
+  "company.mail.offer_closing_text": "Your job \"{title}\" has been online for almost two months without a closing date. To avoid outdated jobs, it will be closed in {days} days. If you are still hiring, open it and click \"Keep online\"."
 }

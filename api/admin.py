@@ -24,6 +24,7 @@ from services.admin_events import (
     mark_admin_events_read,
     record_two_factor_change,
 )
+from services.offer_collection import collection_report
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
@@ -111,6 +112,11 @@ def admin_overview(user: dict[str, Any] = Depends(current_admin)) -> dict[str, A
 @router.get("/statistics")
 def admin_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     return platform_statistics()
+
+
+@router.get("/collection")
+def admin_collection(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    return collection_report()
 
 
 @router.get("/events")

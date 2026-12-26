@@ -4,6 +4,7 @@ import { useState } from "react";
 import { get, post, postForFile } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult, Recipient, SkillsCheck } from "../api/types";
 import { downloadBlob } from "../lib/download";
+import { AvailabilityNotice, useAvailability } from "./Availability";
 import { CvStyle } from "./CvStyle";
 import { Alert, Button, Checkbox, TextArea } from "./ui";
 import { msg, rich, t } from "../i18n";
@@ -129,8 +130,15 @@ export function ApplyPanel({ result }: { result: FullResult }) {
       post(`/results/${result.result_id}/documents`, { cover_letter_text: letter, adapted_cv_text: adapted }),
     onSuccess: () => remember({ cover_letter_text: letter, adapted_cv_text: adapted }),
   });
+  const alreadyApplied =
+    result.application_method === "auto_email" || ["applied", "interview", "offer", "rejected"].includes(result.application_status);
+  const availability = useAvailability(result.result_id, !alreadyApplied);
   const recipient = useMutation({
-    mutationFn: () => post<Recipient>(`/results/${result.result_id}/recipient`),
+    mutationFn: async () => {
+      // The page may have stayed open for hours.
+      const [found] = await Promise.all([post<Recipient>(`/results/${result.result_id}/recipient`), availability.refetch()]);
+      return found;
+    },
     onSuccess: () => setConfirming(true),
   });
   const apply = useMutation({
@@ -152,14 +160,13 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   const ready = readiness.data;
   const outcome = apply.data;
   const preparing = skills.isPending || generate.isPending;
-  const alreadyApplied =
-    result.application_method === "auto_email" || ["applied", "interview", "offer", "rejected"].includes(result.application_status);
   const canSend = ready?.ready && checked && !asking && !preparing && letter.trim() && adapted.trim() && !alreadyApplied && !outcome?.success;
   const to = recipient.data;
 
   return (
     <div className="stack apply-panel">
       <h3>{t("Candidature")}</h3>
+      {alreadyApplied ? null : <AvailabilityNotice resultId={result.result_id} />}
       {ready && !ready.llm ? (
         <Alert kind="info">{t("La génération de documents n'est pas configurée sur le serveur (clé IA manquante).")}</Alert>
       ) : null}

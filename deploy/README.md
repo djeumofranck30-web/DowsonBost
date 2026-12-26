@@ -184,6 +184,17 @@ offres ou ne l'autorisent pas clairement : ne les ajoutez pas sans leur accord.
 Réglages : `OFFER_STORE_ENABLED=0` désactive tout, `OFFER_STORE_MAX_OFFERS` fixe le
 nombre d'offres gardées (80 000 par défaut). Ces offres ne sont pas dans les sauvegardes.
 
+L'onglet **Collecte** de `/dashboard` montre les offres par pays, la dernière lecture de
+chaque site et les pannes. Si France Travail ne répond plus depuis une heure, `ADMIN_EMAIL`
+reçoit un e-mail, au plus un par jour.
+
+La même offre trouvée sur plusieurs sites est montrée une seule fois, avec le lien de
+l'employeur (`same_offer.py`). Quand un candidat veut postuler, le serveur vérifie que
+l'offre est encore en ligne (`services/offer_status.py`).
+
+Une offre d'entreprise sans date limite est fermée après 60 jours en ligne. L'entreprise
+est prévenue par e-mail 7 jours avant ; sans e-mail envoyé, l'offre n'est pas fermée.
+
 ### Pannes et suppression des vieilles données
 
 - Quand une analyse échoue ou que la limite de l'IA est atteinte, l'adresse

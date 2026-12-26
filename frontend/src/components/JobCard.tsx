@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { useSwipe } from "../lib/swipe";
+import { useAvailability } from "./Availability";
 import { ApplyPanel } from "./ApplyPanel";
 import { Collapse } from "./Collapse";
 import { InterviewPanel } from "./InterviewPanel";
@@ -136,6 +137,9 @@ export function JobCard({ result }: { result: DashboardResult }) {
         : undefined,
   });
   const job = result.job;
+  // Only reads the answer: the panels below ask for it.
+  const checked = useAvailability(result.result_id, false).data?.status;
+  const offline = checked === "closed" || (checked !== "open" && Boolean(job.offline));
   const link = job.apply_url || job.url;
   if (dismissed) {
     return (
@@ -170,7 +174,21 @@ export function JobCard({ result }: { result: DashboardResult }) {
                   {text}
                 </span>
               ))}
+              {offline ? <span className="tag tag-flat tag-warn">{t("Plus en ligne")}</span> : null}
             </div>
+            {job.other_sources?.length ? (
+              <p className="muted small">
+                {t("Aussi sur :")}{" "}
+                {job.other_sources.map(({ source, url }, index) => (
+                  <span key={source}>
+                    {index ? ", " : ""}
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {source}
+                    </a>
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="row links">
@@ -211,6 +229,7 @@ export function JobCard({ result }: { result: DashboardResult }) {
                 setApplying(false);
                 setOpen(true);
               }}
+              onDismiss={() => dismiss.mutate(true)}
               onClose={() => setApplying(false)}
             />
           </Collapse>

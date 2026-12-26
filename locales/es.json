@@ -752,5 +752,7 @@
   "company.mail.team_subject": "{sender} le invita a unirse a {company}",
   "company.mail.team_text": "{sender} le invita a gestionar las contrataciones de {company} en DowsonBost. Abra este enlace para elegir su contraseña. Es personal y válido durante {days} días. Si no conoce esta empresa, ignore este correo.",
   "company.mail.team_button": "Elegir mi contraseña",
-  "company.mail.team_reason": "Recibe este correo porque {sender} le ha invitado a DowsonBost."
+  "company.mail.team_reason": "Recibe este correo porque {sender} le ha invitado a DowsonBost.",
+  "company.mail.offer_closing_subject": "Su oferta se cierra en {days} días: {title}",
+  "company.mail.offer_closing_text": "Su oferta «{title}» lleva casi dos meses en línea sin fecha límite. Para evitar ofertas caducadas, se cerrará en {days} días. Si sigue buscando, ábrala y haga clic en «Mantener en línea»."
 }

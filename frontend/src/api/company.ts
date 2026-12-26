@@ -63,6 +63,10 @@ export interface CompanyOffer extends OfferContent {
   views?: number;
   /** Days from the publication to the first hire; null before that. */
   days_to_hire?: number | null;
+  /** Without a closing date: the day it goes offline by itself. */
+  auto_closes_on?: string;
+  /** Its company was told so by e-mail. */
+  closing_soon?: boolean;
 }
 
 export interface CompanyDetails {

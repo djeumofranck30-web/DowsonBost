@@ -250,6 +250,24 @@ it("shows how an offer is doing", async () => {
   expect([...empty.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["0", "0", "–", "–"]);
 });
 
+it("keeps an offer without a closing date online", async () => {
+  let kept = false;
+  const fetchMock = mockApi({
+    ...META,
+    "/api/company": home("approved"),
+    "/api/company/offers/": () => ({
+      ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "2026-10-28T10:00:00Z", applications: [], candidates: [],
+      auto_closes_on: kept ? "2027-02-24" : "2026-12-27", closing_soon: !kept,
+    }),
+  });
+  renderPage(<OfferPage />);
+  expect(await screen.findByText(/Elle se fermera le 27 déc. 2026/)).toBeInTheDocument();
+  kept = true;
+  await userEvent.click(screen.getByRole("button", { name: "Garder en ligne" }));
+  expect(await screen.findByText(/se fermera d'elle-même le 24 févr. 2027/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url, init]) => /\/renew$/.test(String(url)) && init?.method === "POST")).toBe(true);
+});
+
 it("adds up the offers and ranks them", async () => {
   const offer = (id: number, title: string, views: number, applications: number, hired: number, more = {}) =>
     ({ ...EMPTY_OFFER, id, title, status: "published", published_at: "2026-12-01T10:00:00Z", views, applications, hired, ...more });

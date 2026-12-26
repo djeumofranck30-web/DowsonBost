@@ -1278,8 +1278,10 @@ def apply_strict_job_filters(
 
     ``min_keep`` is ignored: older offers are not backfilled to fake a depth
     target. The search loop must keep querying until enough *matching* offers
-    exist (or providers are exhausted).
+    exist (or providers are exhausted). An offer found on several sites is kept once.
     """
+    from same_offer import group_same_offers
+
     _ = min_keep
     contracts = wanted_contracts(profile)
     freelance_only = is_freelance_mode(profile)
@@ -1305,6 +1307,7 @@ def apply_strict_job_filters(
         "kept": 0,
         "kept_strict": 0,
         "backfilled_older": 0,
+        "duplicates": 0,
         "experience_level": experience_level,
         "job_max_age_days": max_age_days,
     }
@@ -1340,6 +1343,10 @@ def apply_strict_job_filters(
             kept_job = tag_freelance_mission(kept_job)
         filtered.append(_enrich_filtered_job(kept_job, salary_country))
 
+    found = len(filtered)
+    # After the filters: the copy left must be one that suits the candidate.
+    filtered = group_same_offers(filtered)
+    stats["duplicates"] = found - len(filtered)
     stats["kept_strict"] = len(filtered)
     stats["kept"] = len(filtered)
     return filtered, stats

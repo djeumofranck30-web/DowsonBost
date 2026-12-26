@@ -20,6 +20,7 @@ from services import (
     company_chat,
     company_images,
     company_offer_alerts,
+    company_offer_closing,
     company_offers,
     company_showcase,
     company_team,
@@ -396,6 +397,11 @@ def read_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -
 @router.put("/company/offers/{offer_id}")
 def put_offer(offer_id: int, body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     return company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status, offer_id)
+
+
+@router.post("/company/offers/{offer_id}/renew")
+def keep_offer_online(offer_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_offer_closing.renew_offer(int(user["company_id"]), offer_id)
 
 
 @router.delete("/company/offers/{offer_id}")

@@ -5,6 +5,7 @@ import type { FullResult } from "../api/types";
 import { rich, t } from "../i18n";
 import { downloadBlob } from "../lib/download";
 import { formatDate } from "../lib/format";
+import { AvailabilityNotice, useAvailability } from "./Availability";
 import { UploadCv, useCvFile } from "./CvFile";
 import { Alert, Button, Field, Loading } from "./ui";
 
@@ -16,17 +17,21 @@ interface Props {
   link: string;
   /** Opens the place where the adapted CV is written, when the page has one. */
   onPrepare?: () => void;
+  /** Takes the offer off the list, when the page can. */
+  onDismiss?: () => void;
   onClose: () => void;
 }
 
 /** Applying on the site of the offer: choose the CV, download it, open the site, then say it is done. */
-export function SelfApply({ resultId, link, onPrepare, onClose }: Props) {
+export function SelfApply({ resultId, link, onPrepare, onDismiss, onClose }: Props) {
   const id = useId();
   const queryClient = useQueryClient();
   const offer = useQuery({ queryKey: ["result", resultId], queryFn: () => get<FullResult>(`/results/${resultId}`) });
   const file = useCvFile();
   const [picked, setPicked] = useState<Cv | null>(null);
   const [visited, setVisited] = useState(false);
+  const [anyway, setAnyway] = useState(false);
+  const gone = useAvailability(resultId).data?.status === "closed";
 
   const text = offer.data?.adapted_cv_text?.trim() ?? "";
   // As for the e-mail application: no skill the candidate has not confirmed.
@@ -58,6 +63,26 @@ export function SelfApply({ resultId, link, onPrepare, onClose }: Props) {
   });
 
   if (offer.isLoading || file.isLoading) return <Loading rows={1} />;
+  if (gone && !anyway) {
+    return (
+      <div className="confirm self-apply">
+        <AvailabilityNotice resultId={resultId} />
+        <div className="row">
+          {onDismiss ? (
+            <Button type="button" onClick={onDismiss}>
+              {t("Retirer de ma liste")}
+            </Button>
+          ) : null}
+          <Button type="button" variant="secondary" onClick={() => setAnyway(true)}>
+            {t("Continuer quand même")}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t("Fermer")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
   const failure = offer.error ?? file.error ?? download.error ?? done.error;
   const choices: Array<{ value: Cv; label: string; hint: string }> = [
     {
@@ -80,6 +105,7 @@ export function SelfApply({ resultId, link, onPrepare, onClose }: Props) {
   const name = choices.find(({ value }) => value === chosen)?.label ?? "";
   return (
     <div className="confirm self-apply">
+      <AvailabilityNotice resultId={resultId} />
       <Field label={t("Avec quel CV voulez-vous postuler ?")} group>
         <div className="cv-models">
           {choices.map(({ value, label, hint }) => (
