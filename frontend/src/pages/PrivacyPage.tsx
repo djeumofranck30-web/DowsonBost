@@ -76,6 +76,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Un recruteur reçoit votre candidature seulement quand vous la lui envoyez.")}</li>
         <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, niveau, compétences, langues, disponibilité et les rubriques que vous choisissez de montrer) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
         <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.")}</li>
+        <li>{t("L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}

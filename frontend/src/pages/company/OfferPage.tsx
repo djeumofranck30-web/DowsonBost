@@ -12,6 +12,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, put } from "../../api/client";
+import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
@@ -21,7 +22,7 @@ import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
-import { t } from "../../i18n";
+import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
 
@@ -114,10 +115,31 @@ function ApplicationCard({ application }: { application: Application }) {
       </div>
       <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
       <CompanyInterview application={application} />
+      <ApplicationNotes application={application} />
       <Collapse open={open}>
         <ApplicationDetail id={application.id} />
       </Collapse>
     </article>
+  );
+}
+
+/** Every step, with its number of applications. An empty `value` stands for all of them. */
+function StepFilter({ applications, value, onChange }: { applications: Application[]; value: string; onChange: (step: string) => void }) {
+  const steps = [["", msg("Toutes")], ...Object.entries(APPLICATION_STATUSES)];
+  return (
+    <div className="chips step-filter" role="group" aria-label={t("Trier par étape")}>
+      {steps.map(([step, label]) => (
+        <button
+          key={step}
+          type="button"
+          className={`chip ${value === step ? "chip-on" : ""}`}
+          aria-pressed={value === step}
+          onClick={() => onChange(step)}
+        >
+          {t(label)} ({applications.filter((a) => !step || a.status === step).length})
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -127,6 +149,7 @@ export function OfferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = useCompanyHome().data?.company.status;
+  const [step, setStep] = useState("");
   const offerQuery = useQuery({
     queryKey: ["company", "offer", id],
     queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
@@ -162,6 +185,7 @@ export function OfferPage() {
     );
   }
   const received = applications.data ?? [];
+  const shown = received.filter((application) => !step || application.status === step);
   const error = change.error ?? remove.error ?? applications.error ?? candidates.error;
   return (
     <div className="page">
@@ -219,8 +243,10 @@ export function OfferPage() {
             </p>
           </Empty>
         ) : null}
+        {received.length > 0 ? <StepFilter applications={received} value={step} onChange={setStep} /> : null}
+        {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
-          {received.map((application) => (
+          {shown.map((application) => (
             <ApplicationCard key={application.id} application={application} />
           ))}
         </div>

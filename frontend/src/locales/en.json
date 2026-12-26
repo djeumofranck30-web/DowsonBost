@@ -1013,5 +1013,16 @@
   "Aucune date ne me convient": "No date suits me",
   "Sur place": "On site",
   "En visio": "Video call",
-  "Par téléphone": "By phone"
+  "Par téléphone": "By phone",
+  "Toutes": "All",
+  "Trier par étape": "Sort by step",
+  "Aucune candidature à cette étape.": "No application at this step.",
+  "Notes privées ({count})": "Private notes ({count})",
+  "Masquer les notes": "Hide the notes",
+  "Nouvelle note": "New note",
+  "Modifier la note": "Edit the note",
+  "Confirmer la suppression": "Confirm deletion",
+  "modifiée le {date}": "edited on {date}",
+  "Restez professionnel : le candidat ne voit pas ces notes sur le site, mais il les reçoit s'il demande une copie de ses données.": "Keep it professional: the candidate does not see these notes on the site, but receives them if they ask for a copy of their data.",
+  "L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.": "The company can write notes about your application. You receive them when you download your data, and they are deleted with the application."
 }

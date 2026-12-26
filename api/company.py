@@ -13,7 +13,16 @@ from api.deps import approved_company, current_candidate, current_company
 from api.throttle import check_public_form_limit
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
-from services import companies, company_chat, company_images, company_offer_alerts, company_offers, cv_files, interviews
+from services import (
+    application_notes,
+    companies,
+    company_chat,
+    company_images,
+    company_offer_alerts,
+    company_offers,
+    cv_files,
+    interviews,
+)
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
 from services.skills import LANGUAGES
@@ -101,6 +110,10 @@ class InvitationBody(BaseModel):
 
 class StatusBody(BaseModel):
     status: str
+
+
+class NoteBody(BaseModel):
+    body: str = Field(max_length=application_notes.MAX_NOTE)
 
 
 class VisibilityBody(BaseModel):
@@ -302,7 +315,9 @@ def remove_offer(offer_id: int, user: dict[str, Any] = Depends(current_company))
 def read_offer_applications(
     offer_id: int, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, Any]:
-    return {"applications": company_offers.list_applications(int(user["id"]), offer_id)}
+    company_id = int(user["id"])
+    applications = company_offers.list_applications(company_id, offer_id)
+    return {"applications": application_notes.attach_notes(company_id, int(user["id"]), applications)}
 
 
 @router.get("/company/offers/{offer_id}/candidates")
@@ -338,6 +353,26 @@ def patch_application(
             companies.notify, changed["candidate_id"], body.status, "/candidatures",
             sender=name, title=changed["offer_title"],
         )
+    return {"ok": True}
+
+
+@router.post("/company/applications/{application_id}/notes")
+def post_note(
+    application_id: int, body: NoteBody, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, bool]:
+    application_notes.add_note(int(user["id"]), int(user["id"]), application_id, body.body)
+    return {"ok": True}
+
+
+@router.put("/company/notes/{note_id}")
+def put_note(note_id: int, body: NoteBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, bool]:
+    application_notes.update_note(int(user["id"]), int(user["id"]), note_id, body.body)
+    return {"ok": True}
+
+
+@router.delete("/company/notes/{note_id}")
+def delete_note(note_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, bool]:
+    application_notes.delete_note(int(user["id"]), int(user["id"]), note_id)
     return {"ok": True}
 
 

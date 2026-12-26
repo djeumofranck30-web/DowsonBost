@@ -1071,5 +1071,8 @@
   "company.mail.interview_withdrawn_subject": "Entretien annulé : {title}",
   "company.mail.interview_withdrawn_text": "{sender} a retiré sa candidature pour « {title} ». L'entretien n'aura pas lieu.",
   "company.mail.interview_reminder_subject": "Rappel de votre entretien : {title}",
-  "company.mail.interview_reminder_text": "Votre entretien avec {sender} pour « {title} » a lieu bientôt."
+  "company.mail.interview_reminder_text": "Votre entretien avec {sender} pour « {title} » a lieu bientôt.",
+  "company.error.note_empty": "Écrivez votre note avant de l'enregistrer.",
+  "company.error.note": "Note introuvable.",
+  "company.error.too_many_notes": "Cette candidature a trop de notes. Supprimez-en une avant d'en ajouter."
 }

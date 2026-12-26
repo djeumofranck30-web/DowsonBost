@@ -691,5 +691,8 @@
   "company.mail.interview_withdrawn_subject": "Gespräch abgesagt: {title}",
   "company.mail.interview_withdrawn_text": "{sender} hat die Bewerbung für „{title}“ zurückgezogen. Das Gespräch findet nicht statt.",
   "company.mail.interview_reminder_subject": "Erinnerung an Ihr Gespräch: {title}",
-  "company.mail.interview_reminder_text": "Ihr Gespräch mit {sender} für „{title}“ findet bald statt."
+  "company.mail.interview_reminder_text": "Ihr Gespräch mit {sender} für „{title}“ findet bald statt.",
+  "company.error.note_empty": "Schreiben Sie Ihre Notiz, bevor Sie sie speichern.",
+  "company.error.note": "Notiz nicht gefunden.",
+  "company.error.too_many_notes": "Diese Bewerbung hat zu viele Notizen. Löschen Sie eine, bevor Sie eine neue hinzufügen."
 }

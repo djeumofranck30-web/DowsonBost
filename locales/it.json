@@ -691,5 +691,8 @@
   "company.mail.interview_withdrawn_subject": "Colloquio annullato: {title}",
   "company.mail.interview_withdrawn_text": "{sender} ha ritirato la candidatura per «{title}». Il colloquio non avrà luogo.",
   "company.mail.interview_reminder_subject": "Promemoria del colloquio: {title}",
-  "company.mail.interview_reminder_text": "Il Suo colloquio con {sender} per «{title}» si terrà presto."
+  "company.mail.interview_reminder_text": "Il Suo colloquio con {sender} per «{title}» si terrà presto.",
+  "company.error.note_empty": "Scriva la nota prima di salvarla.",
+  "company.error.note": "Nota non trovata.",
+  "company.error.too_many_notes": "Questa candidatura ha troppe note. Ne elimini una prima di aggiungerne un'altra."
 }

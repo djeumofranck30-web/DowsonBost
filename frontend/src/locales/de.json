@@ -1013,5 +1013,16 @@
   "Aucune date ne me convient": "Kein Termin passt mir",
   "Sur place": "Vor Ort",
   "En visio": "Per Video",
-  "Par téléphone": "Per Telefon"
+  "Par téléphone": "Per Telefon",
+  "Toutes": "Alle",
+  "Trier par étape": "Nach Schritt sortieren",
+  "Aucune candidature à cette étape.": "Keine Bewerbung in diesem Schritt.",
+  "Notes privées ({count})": "Private Notizen ({count})",
+  "Masquer les notes": "Notizen ausblenden",
+  "Nouvelle note": "Neue Notiz",
+  "Modifier la note": "Notiz bearbeiten",
+  "Confirmer la suppression": "Löschen bestätigen",
+  "modifiée le {date}": "bearbeitet am {date}",
+  "Restez professionnel : le candidat ne voit pas ces notes sur le site, mais il les reçoit s'il demande une copie de ses données.": "Bleiben Sie sachlich: Der Bewerber sieht diese Notizen nicht auf der Website, erhält sie aber, wenn er eine Kopie seiner Daten anfordert.",
+  "L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.": "Das Unternehmen kann Notizen zu Ihrer Bewerbung schreiben. Sie erhalten sie, wenn Sie Ihre Daten herunterladen, und sie werden mit der Bewerbung gelöscht."
 }

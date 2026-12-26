@@ -1071,5 +1071,8 @@
   "company.mail.interview_withdrawn_subject": "Interview cancelled: {title}",
   "company.mail.interview_withdrawn_text": "{sender} has withdrawn their application for \"{title}\". The interview will not take place.",
   "company.mail.interview_reminder_subject": "Reminder of your interview: {title}",
-  "company.mail.interview_reminder_text": "Your interview with {sender} for \"{title}\" is coming up soon."
+  "company.mail.interview_reminder_text": "Your interview with {sender} for \"{title}\" is coming up soon.",
+  "company.error.note_empty": "Write your note before saving it.",
+  "company.error.note": "Note not found.",
+  "company.error.too_many_notes": "This application has too many notes. Delete one before adding another."
 }

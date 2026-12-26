@@ -1013,5 +1013,16 @@
   "Aucune date ne me convient": "Nessuna data mi va bene",
   "Sur place": "In sede",
   "En visio": "In videochiamata",
-  "Par téléphone": "Per telefono"
+  "Par téléphone": "Per telefono",
+  "Toutes": "Tutte",
+  "Trier par étape": "Ordina per fase",
+  "Aucune candidature à cette étape.": "Nessuna candidatura in questa fase.",
+  "Notes privées ({count})": "Note private ({count})",
+  "Masquer les notes": "Nascondi le note",
+  "Nouvelle note": "Nuova nota",
+  "Modifier la note": "Modifica la nota",
+  "Confirmer la suppression": "Conferma l'eliminazione",
+  "modifiée le {date}": "modificata il {date}",
+  "Restez professionnel : le candidat ne voit pas ces notes sur le site, mais il les reçoit s'il demande une copie de ses données.": "Resti professionale: il candidato non vede queste note sul sito, ma le riceve se chiede una copia dei suoi dati.",
+  "L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.": "L'azienda può scrivere note sulla sua candidatura. Le riceve quando scarica i suoi dati e vengono cancellate con la candidatura."
 }
