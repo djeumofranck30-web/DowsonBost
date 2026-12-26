@@ -20,6 +20,7 @@ from observability import get_logger
 from persistence import init_persistence_tables
 from services import companies
 from services.companies import CompanyError, now_iso
+from services.company_team import notify_team
 
 logger = get_logger(__name__)
 
@@ -265,7 +266,9 @@ def _details(interview: dict[str, Any], kind: str) -> Callable[[str], list[Item]
 def tell(side: str, interview: dict[str, Any], kind: str) -> bool:
     """E-mail to one side about its interview. Never raises: run in background."""
     owner, path = _SIDES[side]
-    return companies.notify(
+    # Every recruiter of the company hears about it.
+    write = notify_team if side == "company" else companies.notify
+    return write(
         interview[owner],
         f"interview_{kind}",
         path.format(offer_id=interview["offer_id"]),

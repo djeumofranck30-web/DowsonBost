@@ -18,8 +18,9 @@ from services.company_chat import COMPANY, list_conversations, read_messages
 from services.company_images import list_photos
 from services.company_offers import applications_of_candidate, invitations_of_candidate, list_offers
 from services.company_showcase import followed_companies, list_posts
-from services.offer_browse import saved_offers
+from services.company_team import data_of_member
 from services.cv_files import current_cv_file
+from services.offer_browse import saved_offers
 from services.reports import reports_of
 
 
@@ -147,5 +148,9 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "reports": reports_of(user_id),
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
-        **_company_data(user_id, str(user.get("account_type") or "candidate")),
+        **(
+            data_of_member(user_id, company_id)
+            if (company_id := int(user.get("company_id") or user_id)) != user_id
+            else _company_data(user_id, str(user.get("account_type") or "candidate"))
+        ),
     }

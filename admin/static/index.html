@@ -647,6 +647,7 @@
           <td><strong>${escapeHtml(c.name)}</strong>
             <small style="display:block">${check}${site}</small>
             ${(c.same_number || []).length ? `<small style="display:block;color:#b42318;font-weight:600">Même numéro que : ${escapeHtml(c.same_number.join(", "))}</small>` : ""}
+            ${c.colleagues ? `<small style="display:block">Recruteurs : ${1 + Number(c.colleagues)}</small>` : ""}
             <small class="registry" style="display:block"></small>
             <small style="display:block;color:var(--muted)">${escapeHtml([c.address, c.postal_code, c.city, c.country].filter(Boolean).join(", "))}</small>
             <div class="company-images"></div></td>

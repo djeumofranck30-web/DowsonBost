@@ -388,10 +388,12 @@ def report(data: dict[str, Any], user: dict[str, Any] | None) -> dict[str, Any]:
     reason, details = str(data["reason"]), _text(data["details"], MAX_DETAILS)
     target = TARGETS.get(kind)
     viewer = int(user["id"]) if user else None
-    content = target.read(target_id, viewer) if target and target.reportable else None
+    # A recruiter sees the messages of their company, and answers for what it publishes.
+    account = int(user.get("company_id") or viewer) if user else None
+    content = target.read(target_id, account) if target and target.reportable else None
     if not content:
         raise CompanyError("report.error.missing", status=404)
-    if viewer is not None and viewer == content["author_id"]:
+    if account is not None and account == content["author_id"]:
         raise CompanyError("report.error.own")
     if reason not in REASONS:
         raise CompanyError("report.error.reason")

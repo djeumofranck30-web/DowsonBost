@@ -28,6 +28,7 @@ import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
 import { CompanyHomePage } from "./pages/company/CompanyHomePage";
 import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
 import { CompanyStatsPage } from "./pages/company/CompanyStatsPage";
+import { JoinCompanyPage } from "./pages/company/JoinCompanyPage";
 import { OfferFormPage } from "./pages/company/OfferFormPage";
 import { OfferPage } from "./pages/company/OfferPage";
 import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
@@ -94,6 +95,7 @@ export function App() {
         <Route path="/connexion/google" element={<GoogleReturnPage />} />
         <Route path="/inscription" element={<RegisterPage />} />
         <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
+        <Route path="/rejoindre" element={<JoinCompanyPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
         <Route path="/mentions-legales" element={<LegalPage />} />
         <Route path="/regles" element={<RulesPage />} />

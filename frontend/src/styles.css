@@ -900,3 +900,8 @@ nav.switch { align-self: flex-start; }
 @media (max-width: 640px) {
   .offer-filters { grid-template-columns: 1fr; }
 }
+
+/* Recruiters of a company */
+.team { margin: 0; padding: 0; list-style: none; }
+.team .app-main h3 { overflow-wrap: anywhere; }
+.team-link { overflow-wrap: anywhere; user-select: all; }

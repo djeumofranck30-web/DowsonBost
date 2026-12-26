@@ -184,7 +184,7 @@ def ensure_company_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS company_interviews_company_idx ON company_interviews (company_id)",
         "CREATE INDEX IF NOT EXISTS company_interviews_user_idx ON company_interviews (user_id)",
         "CREATE INDEX IF NOT EXISTS company_interviews_due_idx ON company_interviews (status, starts_at)",
-        # ``author_id``: who wrote it, for the day a company has several recruiters.
+        # ``author_id``: the recruiter who wrote it, see ``company_team``.
         f"""
         CREATE TABLE IF NOT EXISTS company_application_notes (
             id {pk},
@@ -212,6 +212,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_offers", "announced_at", "TEXT"),
         # Taken down by the administrator, see ``reports``.
         ("company_messages", "removed", "INTEGER NOT NULL DEFAULT 0"),
+        # Recruiter who wrote it; candidates only see the company.
+        ("company_messages", "author_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
         # Tokens of ``company_images``.
         ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
         ("company_offers", "views", "INTEGER NOT NULL DEFAULT 0"),
@@ -452,7 +454,8 @@ def list_companies() -> list[dict[str, Any]]:
                  WHERE o.user_id = c.user_id AND o.status = 'published') AS offers,
                 (SELECT COUNT(*) FROM company_applications a WHERE a.company_id = c.user_id) AS applications,
                 (SELECT COUNT(*) FROM company_posts p WHERE p.user_id = c.user_id) AS posts,
-                (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = c.user_id AND f.enabled = 1) AS two_factor
+                (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = c.user_id AND f.enabled = 1) AS two_factor,
+                (SELECT COUNT(*) FROM company_members m WHERE m.company_id = c.user_id) AS colleagues
             FROM companies c JOIN users u ON u.id = c.user_id
             ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC
             """
@@ -476,8 +479,15 @@ def list_companies() -> list[dict[str, Any]]:
 
 
 def company_names() -> dict[int, str]:
+    """By account: the owners and their colleagues."""
     with connect() as conn:
-        rows = conn.execute("SELECT user_id, name FROM companies").fetchall()
+        rows = conn.execute(
+            """
+            SELECT user_id, name FROM companies
+            UNION ALL
+            SELECT m.user_id, c.name FROM company_members m JOIN companies c ON c.user_id = m.company_id
+            """
+        ).fetchall()
     return {int(row["user_id"]): str(row["name"]) for row in rows}
 
 
@@ -495,7 +505,7 @@ def notify(
         return False
     if not user:
         return False
-    return _send_mail(
+    return send_mail(
         str(user["email"]), str(user.get("full_name") or ""), str(user.get("preferred_language") or "fr"),
         kind, path, values, details,
     )
@@ -506,13 +516,14 @@ def notify_admins(company_name: str) -> None:
     from config import get_admin_emails
 
     for email in sorted(get_admin_emails()):
-        _send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
+        send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
 
 
-def _send_mail(
+def send_mail(
     email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any],
-    details: Callable[[str], list[Item]] | None = None,
+    details: Callable[[str], list[Item]] | None = None, *, invited: bool = False,
 ) -> bool:
+    """``invited``: the person has no account yet. Texts ``company.mail.<kind>_button`` and ``_reason``."""
     from config import get_app_base_url
     from email_service import email_configured, send_alert_email
 
@@ -528,7 +539,8 @@ def _send_mail(
             name=name,
             intro=[text],
             items=details(locale) if details else None,
-            button=Link(t("company.mail.open", locale=locale), url),
+            button=Link(t(f"company.mail.{kind}_button" if invited else "company.mail.open", locale=locale), url),
+            reason=t(f"company.mail.{kind}_reason", locale=locale, **values) if invited else "",
         )
         sent, detail = send_alert_email(
             email,

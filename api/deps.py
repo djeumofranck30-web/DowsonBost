@@ -57,11 +57,18 @@ def current_company(user: dict[str, Any] = Depends(current_user)) -> dict[str, A
     return user
 
 
+def company_owner(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    """Legal details, public page and team: only for the account that created the company."""
+    if user["company_id"] != user["id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.owner_only"))
+    return user
+
+
 def approved_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     """Data about candidates is closed to a company that is waiting for approval or suspended."""
     from services.company_offers import require_approved
 
-    require_approved(int(user["id"]))
+    require_approved(int(user["company_id"]))
     return user
 
 

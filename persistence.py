@@ -808,6 +808,7 @@ def init_persistence_tables() -> None:
         from services.companies import ensure_company_tables
         from services.company_images import ensure_company_image_table
         from services.company_showcase import ensure_showcase_tables
+        from services.company_team import ensure_team_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
         from services.reports import ensure_report_table
@@ -818,6 +819,7 @@ def init_persistence_tables() -> None:
         ensure_company_tables(conn)
         ensure_company_image_table(conn)
         ensure_showcase_tables(conn)
+        ensure_team_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)
@@ -922,7 +924,15 @@ def _delete_users_by_id_or_email(conn: Any, user_id: int, email: str) -> None:
 
 
 def release_user_identity(conn: Any, user_id: int, email: str) -> None:
-    """Remove owned rows and the users identity so the e-mail can be registered again."""
+    """Remove owned rows and the users identity so the e-mail can be registered again.
+
+    The recruiters of a company go away with the account that created it.
+    """
+    if _table_exists(conn, "company_members"):
+        from services.company_team import member_accounts
+
+        for member_id, member_email in member_accounts(conn, user_id):
+            release_user_identity(conn, member_id, member_email)
     delete_all_user_data(conn, user_id, email)
     try:
         _delete_users_by_id_or_email(conn, user_id, email)

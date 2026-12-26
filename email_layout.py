@@ -130,14 +130,18 @@ def render_email(
     button: Link | None = None,
     note: str = "",
     stop: Link | None = None,
+    reason: str = "",
 ) -> tuple[str, str]:
-    """(HTML, plain text) of one e-mail. ``name`` adds the greeting, ``stop`` the unsubscribe link."""
+    """(HTML, plain text) of one e-mail. ``name`` adds the greeting, ``stop`` the unsubscribe link.
+
+    ``reason``: why this person is written to, when it is not because they have an account.
+    """
     items, after = items or [], after or []
     if name is not None:
         intro = [t("email.greeting", locale=locale, name=name).replace(" ,", ","), *intro]
     if button and not button.safe:
         button = None
-    reason = t("email.reason", locale=locale)
+    reason = reason or t("email.reason", locale=locale)
 
     body = "".join(
         [

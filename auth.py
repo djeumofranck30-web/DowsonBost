@@ -884,7 +884,8 @@ _ACCOUNT_SELECT_SQL = f"""
     {_USER_SELECT_SQL}, password_hash,
     CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
     CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
-    (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor
+    (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor,
+    (SELECT company_id FROM company_members WHERE company_members.user_id = users.id) AS member_of
 """
 
 
@@ -1031,6 +1032,9 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
     user["background"] = load_background(_row_text(row, "background_json"), user)
     if _row_has(row, "password_hash"):
         user["password_mark"] = _password_mark(row["password_hash"])
+    if user["account_type"] == "company" and _row_has(row, "member_of"):
+        # Its own number for the account that created the company, see ``services.company_team``.
+        user["company_id"] = int(row["member_of"] or user["id"])
     if include_created:
         user["created_at"] = row["created_at"]
     return user

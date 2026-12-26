@@ -26,8 +26,10 @@ def _months_before(moment: datetime, months: int) -> datetime:
     return moment.replace(year=year, month=month0 + 1, day=min(moment.day, last_day))
 
 
-def _purge_company_data(conn: Any, cutoff: str) -> tuple[int, int]:
-    """Applications (they hold the CV text) and chats without any contact since ``cutoff``."""
+def _purge_company_data(conn: Any, cutoff: str, team_cutoff: str) -> tuple[int, int]:
+    """Also the links to join a team that expired before ``team_cutoff``.
+
+    Applications (they hold the CV text) and chats without any contact since ``cutoff``."""
     applications = conn.execute(
         adapt_sql(
             """
@@ -43,6 +45,7 @@ def _purge_company_data(conn: Any, cutoff: str) -> tuple[int, int]:
         (cutoff, cutoff, cutoff),
     ).rowcount
     delete_unused_cv_files(conn)
+    conn.execute(adapt_sql("DELETE FROM company_team_invitations WHERE expires_at < ?"), (team_cutoff,))
     conn.execute(adapt_sql("DELETE FROM company_invitations WHERE created_at < ?"), (cutoff,))
     old_chats = """
         SELECT k.id FROM company_conversations k
@@ -100,7 +103,8 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
             adapt_sql("DELETE FROM ai_cache WHERE created_at < ?"), (cache_cutoff,)
         ).rowcount
         applications, chats = _purge_company_data(
-            conn, _months_before(moment, COMPANY_RETENTION_MONTHS).isoformat()
+            conn, _months_before(moment, COMPANY_RETENTION_MONTHS).isoformat(),
+            _months_before(moment, 1).isoformat(),
         )
         reports = conn.execute(
             adapt_sql("DELETE FROM content_reports WHERE decided_at <> '' AND decided_at < ?"),

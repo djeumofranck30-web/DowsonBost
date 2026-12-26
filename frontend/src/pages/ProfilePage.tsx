@@ -290,7 +290,7 @@ export function PasswordCard() {
   );
 }
 
-export function DataCard() {
+export function DataCard({ warning }: { warning?: string }) {
   const { logout } = useAuth();
   const [confirmText, setConfirmText] = useState("");
   const [error, setError] = useState("");
@@ -316,6 +316,7 @@ export function DataCard() {
             {t("Télécharger mes données (RGPD)")}
           </Button>
         </div>
+        <Alert kind="info">{warning}</Alert>
         <Field label={t("Supprimer mon compte")} hint={t("Tapez SUPPRIMER pour confirmer. Cette action est définitive.")}>
           <TextInput value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
         </Field>

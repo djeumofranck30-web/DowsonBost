@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { companyPath, useCompanyHome, type CompanyDetails, type CompanyHome } from "../../api/company";
+import { companyPath, isOwner, useCompanyHome, type CompanyDetails, type CompanyHome } from "../../api/company";
 import { del, get, post, put } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -16,6 +16,7 @@ import { DataCard, PasswordCard } from "../ProfilePage";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 import { PageTextsCard, PostsCard } from "./ShowcaseCards";
 import { StatusNotice } from "./CompanyHomePage";
+import { RecruiterCard, TeamCard } from "./TeamCards";
 
 const MAX_PHOTOS = 8;
 
@@ -147,19 +148,33 @@ function PublicPageCard({ company }: { company: CompanyHome["company"] }) {
   );
 }
 
+/** Only for the owner of the account. */
+function CompanyCards({ company }: { company: CompanyHome["company"] }) {
+  return (
+    <>
+      <LogoCard company={company} />
+      <PublicPageCard company={company} />
+      <PageTextsCard company={company} />
+      <PostsCard kind="job_sheet" posts={company.posts} />
+      <PostsCard kind="testimonial" posts={company.posts} />
+      <PostsCard kind="news" posts={company.posts} />
+      <CompanyForm company={company} />
+    </>
+  );
+}
+
 export function CompanyProfilePage() {
   const { data } = useCompanyHome();
+  const { user } = useAuth();
+  const owner = isOwner(user);
   return (
     <div className="page">
       <h1>{t("Mon entreprise")}</h1>
-      <StatusNotice status={data?.company.status} />
-      {data ? <LogoCard company={data.company} /> : null}
-      {data ? <PublicPageCard company={data.company} /> : null}
-      {data ? <PageTextsCard company={data.company} /> : null}
-      {data ? <PostsCard kind="job_sheet" posts={data.company.posts} /> : null}
-      {data ? <PostsCard kind="testimonial" posts={data.company.posts} /> : null}
-      {data ? <PostsCard kind="news" posts={data.company.posts} /> : null}
-      {data ? <CompanyForm company={data.company} /> : <p className="muted">{t("Chargement…")}</p>}
+      <StatusNotice status={data?.company.status} owner={owner} />
+      {data && !owner ? <RecruiterCard company={data.company} /> : null}
+      {data ? <TeamCard approved={data.company.status === "approved"} owner={owner} /> : null}
+      {data && owner ? <CompanyCards company={data.company} /> : null}
+      {data ? null : <p className="muted">{t("Chargement…")}</p>}
       <FoldCard title={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>
           <LanguageSelect />
@@ -167,7 +182,13 @@ export function CompanyProfilePage() {
       </FoldCard>
       <TwoFactorCard />
       <PasswordCard />
-      <DataCard />
+      <DataCard
+        warning={
+          owner
+            ? t("Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.")
+            : t("Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.")
+        }
+      />
     </div>
   );
 }
