@@ -1013,6 +1013,7 @@
   "email.company_offers_intro": "Des entreprises ont déposé sur DowsonBost des offres qui correspondent à votre profil :",
   "email.company_offers_link": "Voir toutes les offres des entreprises",
   "email.company_offers_stop": "Ne plus recevoir ces e-mails",
+  "cv.example": "## PROFIL\nSix ans d'expérience dans des PME de services. J'organise le travail de plusieurs équipes et je tiens les délais.\n\n## COMPETENCES\nAccueil | Gestion des plannings | Facturation | Excel | Rédaction | Relation client\n\n## EXPERIENCE\nPOSTE: Responsable de bureau\nENTREPRISE: Entreprise A\nPERIODE: 03/2021 - aujourd'hui\n- Suivi de la facturation et relance des paiements en retard\n- Organisation des réunions et des déplacements de douze salariés\n\nPOSTE: Assistant de direction\nENTREPRISE: Entreprise B\nPERIODE: 09/2018 - 02/2021\n- Tenue de l'agenda de trois associés\n- Rédaction des courriers et des comptes rendus\n\n## FORMATION\nDIPLOME: BTS Support à l'action managériale\nETABLISSEMENT: Lycée C\nPERIODE: 2016 - 2018\n\n## LANGUES\nFrançais (langue maternelle) | Anglais B2",
   "cv.section.profile": "PROFIL",
   "cv.section.skills": "COMPÉTENCES",
   "cv.section.experience": "EXPÉRIENCE PROFESSIONNELLE",

@@ -72,7 +72,7 @@ class CvTemplate:
     family: str
     label_fr: str
     label_en: str
-    layout: str  # banner | classic | academic
+    layout: str  # banner | classic | academic, or a sober one: centered | left
     font: str  # Helvetica | Times
     primary: Rgb
     accent: Rgb
@@ -1272,6 +1272,38 @@ def detect_job_family(
     return _rank_families(full_scores)
 
 
+# Sober looks. A candidate can prefer PROFESSION_MODEL: the band and colours of their profession.
+PROFESSION_MODEL = "profession"
+DEFAULT_CV_MODEL, DEFAULT_CV_COLOR = "classic", "navy"
+SOBER_LAYOUTS = ("centered", "left")
+CV_MODELS = {"classic": ("centered", "Times"), "modern": ("left", "Helvetica")}
+# Only the name and the section titles are coloured: dark enough to read on white paper.
+CV_COLORS: dict[str, Rgb] = {
+    "black": (26, 26, 30),
+    "navy": (31, 49, 92),
+    "blue": (29, 87, 155),
+    "green": (28, 94, 70),
+    "burgundy": (122, 31, 52),
+}
+
+
+def chosen_template(tpl: CvTemplate, model: str, color: str) -> CvTemplate:
+    """The template of the profession, dressed as the candidate prefers. The order of its sections stays."""
+    if model == PROFESSION_MODEL:
+        return tpl
+    layout, font = CV_MODELS.get(model) or CV_MODELS[DEFAULT_CV_MODEL]
+    muted = (85, 88, 96)
+    return replace(
+        tpl,
+        layout=layout,
+        font=font,
+        primary=CV_COLORS.get(color) or CV_COLORS[DEFAULT_CV_COLOR],
+        accent=muted,
+        ink=(26, 26, 30),
+        muted=muted,
+    )
+
+
 def template_label(family: str, locale: str = "fr") -> str:
     tpl = template_for(family)
     return tpl.label_fr if (locale or "fr").startswith("fr") else tpl.label_en
@@ -1320,6 +1352,9 @@ class StructuredCV:
     raw_body: str = ""
     # Skills ticked by the candidate: never merged with another nor cut for lack of room.
     confirmed_skills: tuple[str, ...] = ()
+    # Look chosen by the candidate: see ``chosen_template``.
+    model: str = ""
+    color: str = ""
 
 
 _HEADER_FIELD_RE = re.compile(
@@ -2204,6 +2239,8 @@ def prepare_structured_cv(
     parsed = replace(
         parse_adapted_cv(adapted_text),
         confirmed_skills=tuple((match or {}).get("competences_confirmees") or ()),
+        model=str((user_profile or {}).get("cv_template") or ""),
+        color=str((user_profile or {}).get("cv_color") or ""),
     )
     return polish_structured_cv(
         enrich_structured_cv(
@@ -2316,8 +2353,8 @@ def _tex_font(tpl: CvTemplate) -> str:
 
 
 def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
-    align = r"\centering" if tpl.layout == "classic" else r"\startside"
-    on_band = tpl.layout not in ("classic", "academic")
+    align = r"\centering" if tpl.layout in ("classic", "centered") else r"\startside"
+    on_band = tpl.layout == "banner"
     contact = _TEX_DOT.join(
         tex_escape(part)
         for part in (cv.email, cv.phone, cv.location, cv.linkedin or cv.website)
@@ -2357,6 +2394,9 @@ def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
         return "\n".join((_tex_panel(tpl.primary, inside), _tex_rule(210, 1.6, tpl.accent)))
     if tpl.layout == "academic":
         return "\n".join((_tex_space(8), _tex_inset(d.academic_left, d.side, text)))
+    if tpl.layout in SOBER_LAYOUTS:
+        line = _tex_rule(210 - 2 * d.side, 0.25, tpl.primary)
+        return "\n".join((_tex_space(d.side * 0.7), _tex_inset(d.side, d.side, f"{text}\n{_tex_space(1.5)}\n{line}")))
     return "\n".join(
         (
             _tex_rule(210, 5, tpl.primary),
@@ -2370,6 +2410,10 @@ def _tex_cv_header(cv: StructuredCV, tpl: CvTemplate, d: CvDensity) -> str:
 
 
 def _tex_section(key: str, content: str, language: str, tpl: CvTemplate, d: CvDensity) -> str:
+    # The sober looks have no short coloured line under the title: a thin one, or nothing.
+    line = {"centered": _tex_rule(210 - 2 * d.side, 0.15, tpl.muted), "left": ""}.get(
+        tpl.layout, rf"\startbox{{{_tex_rule(38, 0.5, tpl.accent)}}}"
+    )
     return "\n".join(
         (
             _tex_space(d.section_before),
@@ -2380,7 +2424,7 @@ def _tex_section(key: str, content: str, language: str, tpl: CvTemplate, d: CvDe
                 style=r"\bfseries",
                 align=r"\startside",
             ),
-            rf"\startbox{{{_tex_rule(38, 0.5, tpl.accent)}}}",
+            line,
             _tex_space(d.section_after),
             content,
         )
@@ -2406,8 +2450,10 @@ def _tex_list(items: list[str], tpl: CvTemplate, d: CvDensity) -> str:
             )
             + "}"
         )
+    # A line never starts with the dot.
+    dot = "~" + _TEX_DOT.lstrip()
     return _tex_text(
-        _TEX_DOT.join(map(tex_escape, items)), size=d.body_pt, color=tpl.ink, align=r"\startside"
+        dot.join(map(tex_escape, items)), size=d.body_pt, color=tpl.ink, align=r"\startside"
     )
 
 
@@ -2430,7 +2476,10 @@ def _tex_entry(
 ) -> list[str]:
     """Job or diploma: title on the left, dates on the right, company or school below."""
     heading = rf"{{\bfseries {tex_escape(title)}}}"
-    if period:
+    if tpl.layout in SOBER_LAYOUTS:
+        # Dates under the title: software reading columns moves the ones set on the right.
+        place = _TEX_DOT.join(part for part in (place, tex_escape(period)) if part)
+    elif period:
         heading += (
             rf" \hspace*{{\fill}}\mbox{{\fontsize{{{d.meta_pt}}}{{{d.job_pt}}}\selectfont"
             rf"\keeporder{{{_tex_color(tpl.muted)}\oneline{{{tex_escape(period)}}}}}}}"
@@ -2445,7 +2494,7 @@ def _tex_entry(
 
 def _tex_cv(cv: StructuredCV, d: CvDensity) -> str:
     """The whole CV for one density, as LaTeX."""
-    tpl = template_for(cv.family)
+    tpl = chosen_template(template_for(cv.family), cv.model, cv.color)
     extras = _section_extras(cv, tpl.section_order)
     sections: list[str] = []
 
@@ -2835,7 +2884,11 @@ def cover_letter_latex_source(
     job = job or {}
     match = match or {}
     user_profile = user_profile or {}
-    tpl = template_for(family or detect_job_family(job, match))
+    tpl = chosen_template(
+        template_for(family or detect_job_family(job, match)),
+        str(user_profile.get("cv_template") or ""),
+        str(user_profile.get("cv_color") or ""),
+    )
     name = str(user_profile.get("full_name") or "").strip() or "Candidat"
     title = str(match.get("titre_cv_recommande") or job.get("title") or tpl.label_fr)
     shaped = normalize_cover_letter(letter, job=job, user_profile=user_profile)
@@ -2848,9 +2901,12 @@ def cover_letter_latex_source(
             for key in ("email", "phone")
             if (value := str(user_profile.get(key) or "").strip())
         ]
+        # Coloured band across the sheet, or plain text on white paper like the sober CVs.
+        on_band = tpl.layout not in SOBER_LAYOUTS
+        head_align = r"\centering" if tpl.layout == "centered" else r"\startside"
         band = "\n".join(
             (
-                _tex_space(6),
+                _tex_space(6 if on_band else 13),
                 _tex_inset(
                     side,
                     side,
@@ -2859,15 +2915,15 @@ def cover_letter_latex_source(
                             _tex_text(
                                 tex_escape(name),
                                 size=19,
-                                color=tpl.header_text,
+                                color=tpl.header_text if on_band else tpl.primary,
                                 style=r"\bfseries",
-                                align=r"\startside",
+                                align=head_align,
                             ),
                             _tex_text(
                                 _TEX_DOT.join(contact) or tex_escape(title),
                                 size=10,
-                                color=tpl.header_text,
-                                align=r"\startside",
+                                color=tpl.header_text if on_band else tpl.muted,
+                                align=head_align,
                             ),
                         )
                     ),
@@ -2903,8 +2959,10 @@ def cover_letter_latex_source(
         return "\n".join(
             (
                 _tex_font(tpl),
-                _tex_panel(tpl.primary, band),
-                _tex_rule(210, 2, tpl.accent),
+                _tex_panel(tpl.primary, band) if on_band else band,
+                _tex_rule(210, 2, tpl.accent)
+                if on_band
+                else _tex_inset(side, side, _tex_rule(210 - 2 * side, 0.25, tpl.primary)),
                 _tex_space(9),
                 _tex_inset(side, side, "\n".join(rows)),
             )
@@ -2926,6 +2984,14 @@ def render_cover_letter_pdf(
     return compile_latex(
         cover_letter_latex_source(letter, job=job, match=match, user_profile=user_profile, family=family)
     )
+
+
+def pdf_picture(pdf: bytes) -> bytes:
+    """First page as a PNG, to show a document without a PDF reader."""
+    import pymupdf
+
+    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+        return doc[0].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6)).tobytes("png")
 
 
 def render_adapted_cv_pdf(

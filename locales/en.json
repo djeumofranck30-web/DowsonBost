@@ -1013,6 +1013,7 @@
   "email.company_offers_intro": "Companies have posted offers on DowsonBost that match your profile:",
   "email.company_offers_link": "See all company offers",
   "email.company_offers_stop": "Stop receiving these e-mails",
+  "cv.example": "## PROFIL\nSix years of experience in small service companies. I organise the work of several teams and I meet deadlines.\n\n## COMPETENCES\nFront desk | Scheduling | Invoicing | Excel | Writing | Customer relations\n\n## EXPERIENCE\nPOSTE: Office manager\nENTREPRISE: Company A\nPERIODE: 03/2021 - present\n- Follow-up of invoices and reminders for late payments\n- Organisation of meetings and travel for twelve employees\n\nPOSTE: Executive assistant\nENTREPRISE: Company B\nPERIODE: 09/2018 - 02/2021\n- Diary management for three partners\n- Drafting of letters and minutes\n\n## FORMATION\nDIPLOME: Diploma in business administration\nETABLISSEMENT: College C\nPERIODE: 2016 - 2018\n\n## LANGUES\nEnglish (native) | French B2",
   "cv.section.profile": "PROFILE",
   "cv.section.skills": "SKILLS",
   "cv.section.experience": "WORK EXPERIENCE",

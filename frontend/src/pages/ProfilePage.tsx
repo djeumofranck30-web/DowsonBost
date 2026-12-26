@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type SyntheticEvent } from "react";
 import { Link } from "react-router-dom";
-import { del, get, patch, post, setToken } from "../api/client";
+import { del, get, getBlob, patch, post, setToken } from "../api/client";
 import { EMPTY_BACKGROUND, fillEmptyParts, type Background, type CvReading } from "../api/background";
 import { areaIsBlank, profilePayload, searchAreaFromUser, searchReady, validateSearchArea } from "../api/profile";
 import type { SearchArea, User } from "../api/types";
@@ -14,6 +14,7 @@ import { ProfileProgress } from "../components/ProfileProgress";
 import { SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
+import { CvStyle } from "../components/CvStyle";
 import { downloadText } from "../lib/download";
 import { msg, rich, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
@@ -340,6 +341,9 @@ export function ProfilePage() {
       <ProfileForm key={user.id} user={user} />
       <VisibilityCard />
       <PhotoAndLanguageCard user={user} />
+      <FoldCard title={t("Modèle de CV")} summary={t("Pour les CV adaptés et les lettres")}>
+        <CvStyle preview={() => getBlob("/users/me/cv-style/preview")} hint={t("Exemple avec votre nom : vos vrais CV reprennent votre parcours.")} />
+      </FoldCard>
       <PasswordCard />
       <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
         <MyCvFile removable />

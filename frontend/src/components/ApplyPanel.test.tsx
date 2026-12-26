@@ -5,6 +5,7 @@ import type { FullResult } from "../api/types";
 import { mockApi, renderPage } from "../test/utils";
 import { ApplyPanel } from "./ApplyPanel";
 
+vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 }, setUser: vi.fn() }) }));
 afterEach(() => vi.unstubAllGlobals());
 
 const RESULT = {
