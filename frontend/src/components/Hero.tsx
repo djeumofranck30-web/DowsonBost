@@ -11,7 +11,7 @@ function followPointer(event: PointerEvent<HTMLElement>) {
 /** Coloured opening of a home page. `progress`: advance of the analysis under way. */
 export function Hero({ title, text, progress, children }: { title: string; text?: string; progress?: number; children?: ReactNode }) {
   return (
-    <header className="hero" onPointerMove={followPointer}>
+    <header className="hero" data-voice="hero" onPointerMove={followPointer}>
       <div className="hero-text">
         <h1>{title}</h1>
         {text ? <p>{text}</p> : null}

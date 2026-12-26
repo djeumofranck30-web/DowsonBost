@@ -74,7 +74,7 @@ export function AlertsPage() {
       <h1>{t("Alertes et recherche automatique")}</h1>
       <p className="muted">{t("Faites d'abord une analyse : les alertes et la recherche automatique s'appuient dessus.")}</p>
       <form className="stack" onSubmit={onSubmit}>
-        <Card title={t("Alerte nouvelles offres")}>
+        <Card title={t("Alerte nouvelles offres")} voice="watch">
           <div className="stack">
             <p className="muted small">
               {t("Un e-mail dès qu'une offre récente, jamais vue, atteint votre score.")}
@@ -174,7 +174,7 @@ export function AlertsPage() {
           </div>
         </Card>
 
-        <Card title={t("Recherche automatique")}>
+        <Card title={t("Recherche automatique")} voice="auto-search">
           <div className="stack">
             <p className="muted small">
               {t("L'analyse repart toute seule avec votre CV actuel. Aucune candidature n'est envoyée sans vous.")}
@@ -237,7 +237,7 @@ export function AlertsPage() {
           </div>
         </Card>
 
-        <Card title={t("Relances")}>
+        <Card title={t("Relances")} voice="reminders">
           <Checkbox
             label={t("Me rappeler par e-mail les candidatures sans réponse depuis 7 jours")}
             checked={form.followup_emails_enabled}
@@ -248,7 +248,7 @@ export function AlertsPage() {
 
         <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
         <Alert kind="success">{save.isSuccess ? t("Préférences enregistrées.") : ""}</Alert>
-        <div>
+        <div data-voice="save">
           <Button type="submit" busy={save.isPending}>
             {t("Enregistrer")}
           </Button>

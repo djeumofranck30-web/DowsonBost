@@ -53,7 +53,7 @@ export function RegisterCompanyPage() {
       title={t("Créer un compte entreprise")}
       subtitle={step === 1 ? t("Étape 1 sur 2 : votre accès") : t("Étape 2 sur 2 : votre entreprise")}
     >
-      <form onSubmit={submit} className="stack">
+      <form onSubmit={submit} className="stack" data-voice="form">
         {step === 1 ? (
           <>
             <Field label={t("E-mail professionnel")}>
@@ -91,7 +91,7 @@ export function RegisterCompanyPage() {
           </Button>
         </div>
       </form>
-      <div className="auth-links">
+      <div className="auth-links" data-voice="links">
         <Link to="/connexion">{t("J'ai déjà un compte")}</Link>
         <Link to="/inscription">{t("Je cherche un emploi")}</Link>
         <Link to="/confidentialite">{t("Comment vos données sont utilisées")}</Link>

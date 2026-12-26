@@ -27,7 +27,7 @@ export function VisibilityCard() {
   });
   const visible = Boolean(user?.visible_to_companies);
   return (
-    <Card title={t("Être trouvé par les entreprises")}>
+    <Card title={t("Être trouvé par les entreprises")} voice="visibility">
       <div className="stack">
         <Checkbox
           label={t("J'accepte que les entreprises validées voient mon profil et m'écrivent")}
@@ -54,7 +54,7 @@ function OfferAlertsCard({ enabled }: { enabled: boolean }) {
     },
   });
   return (
-    <Card title={t("Être prévenu des nouvelles offres")}>
+    <Card title={t("Être prévenu des nouvelles offres")} voice="alert">
       <div className="stack">
         <Checkbox
           label={t("M'envoyer un e-mail quand une entreprise dépose une offre qui me correspond")}
@@ -86,7 +86,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const applied = Boolean(offer.application_status);
   const { company } = offer;
   return (
-    <article className="job">
+    <article className="job" data-voice={startOpen ? "offer" : undefined}>
       <OfferBanner offer={offer} company={company} whole={open} />
       <div className="job-head">
         <ScoreBadge score={offer.match.score} />
@@ -177,7 +177,7 @@ export function MatchingOffersPage() {
   if (isLoading) return <Loading />;
   return (
     <div className="page">
-      <h1>{t("Offres des entreprises")}</h1>
+      <h1 data-voice="title">{t("Offres des entreprises")}</h1>
       <p className="muted">{t("Postes déposés directement sur DowsonBost, classés selon votre profil.")}</p>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data && !data.profile_ready ? (
@@ -186,7 +186,7 @@ export function MatchingOffersPage() {
         </Alert>
       ) : null}
       {data ? <CompanyApplications applications={data.applications} /> : null}
-      <div className="jobs">
+      <div className="jobs" data-voice={data?.offers.length ? "offers" : undefined}>
         {data?.offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
         {data?.offers.length === 0 ? (
           <Empty picture="offers" title={t("Aucune offre ne correspond à votre profil pour le moment.")}>

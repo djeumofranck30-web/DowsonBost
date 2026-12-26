@@ -19,7 +19,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             <LanguageSelect />
             <ThemeButton />
           </div>
-          <h1>{title}</h1>
+          <h1 data-voice="title">{title}</h1>
           {subtitle ? <p className="muted">{subtitle}</p> : null}
           {children}
         </div>

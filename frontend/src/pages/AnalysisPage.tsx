@@ -105,7 +105,7 @@ export function AnalysisPage() {
 
   return (
     <div className="page">
-      <h1>{t("Analyse de CV")}</h1>
+      <h1 data-voice="title">{t("Analyse de CV")}</h1>
       <p className="muted">
         {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
@@ -130,7 +130,7 @@ export function AnalysisPage() {
 
       {!running && user && !searchReady(user) ? <SearchSetup user={user} /> : null}
       {!running && user && searchReady(user) ? (
-        <Card title={t("Nouvelle analyse")}>
+        <Card title={t("Nouvelle analyse")} voice="form">
           <form className="stack" onSubmit={onSubmit}>
             {activeCv.data?.extracted_text ? (
               <Field label="CV" group>
@@ -166,7 +166,7 @@ export function AnalysisPage() {
               </Field>
             ) : null}
 
-            <details className="advanced">
+            <details className="advanced" data-voice="advanced">
               <summary>{t("Options avancées")}</summary>
               <div className="grid-2">
                 <Field label={t("Moteurs de recherche")}>

@@ -68,7 +68,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
   }
   if (!current) {
     return (
-      <Card>
+      <Card voice="empty">
         {side === "company" ? (
           <Empty picture="messages" title={t("Aucune conversation pour le moment.")}>
             <p className="muted">{t("Écrivez à un candidat depuis une offre ou depuis la recherche.")}</p>
@@ -90,7 +90,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
   const error = send.error ?? block.error ?? thread.error;
   return (
     <div className="support">
-      <Card title={t("Conversations")}>
+      <Card title={t("Conversations")} voice="conversations">
         <ul className="conv-list">
           {list.map((c) => (
             <li key={c.id}>
@@ -150,7 +150,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
         {current.blocked ? (
           <p className="muted">{t("Cette conversation est bloquée.")}</p>
         ) : (
-          <form className="stack composer" onSubmit={onSubmit}>
+          <form className="stack composer" data-voice="composer" onSubmit={onSubmit}>
             <TextArea
               rows={3}
               aria-label={t("Votre message")}

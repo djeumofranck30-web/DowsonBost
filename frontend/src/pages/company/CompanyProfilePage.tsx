@@ -42,7 +42,7 @@ function CompanyForm({ company }: { company: CompanyHome["company"] }) {
     save.mutate();
   }
   return (
-    <Card title={t("Informations de l'entreprise")}>
+    <Card title={t("Informations de l'entreprise")} voice="details">
       <form className="stack" onSubmit={submit}>
         <CompanyFields value={value} onChange={setValue} />
         <ContactFields value={value} onChange={setValue} />
@@ -65,7 +65,7 @@ function LogoCard({ company }: { company: CompanyHome["company"] }) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["company", "home"] });
   return (
-    <Card title={t("Logo")}>
+    <Card title={t("Logo")} voice="logo">
       <div className="logo-editor">
         <CompanyLogo company={company} size={96} />
         <ImagePicker
@@ -87,7 +87,7 @@ function PublicPageCard({ company }: { company: CompanyHome["company"] }) {
   const remove = useMutation({ mutationFn: (token: string) => del(`/company/photos/${token}`).then(refresh) });
   const path = companyPath({ id: company.user_id, name: company.name });
   return (
-    <Card title={t("Page publique")}>
+    <Card title={t("Page publique")} voice="public-page">
       <div className="stack">
         <p className="muted small">
           {t("Une page que tout le monde peut ouvrir, avec votre logo, votre présentation, vos photos et vos offres en cours. Elle est en ligne dès que votre compte est validé.")}

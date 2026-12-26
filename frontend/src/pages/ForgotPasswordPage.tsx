@@ -81,7 +81,7 @@ export function ForgotPasswordPage() {
     <AuthLayout title={t("Mot de passe oublié")}>
       <Alert kind="info">{info}</Alert>
       {step === "identity" ? (
-        <form onSubmit={sendCode} className="stack">
+        <form onSubmit={sendCode} className="stack" data-voice="form">
           <p className="muted">{t("Indiquez l'e-mail et le nom de votre compte : nous vous envoyons un code.")}</p>
           <Field label="E-mail">
             <TextInput type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -96,7 +96,7 @@ export function ForgotPasswordPage() {
         </form>
       ) : null}
       {step === "code" ? (
-        <form onSubmit={verifyCode} className="stack">
+        <form onSubmit={verifyCode} className="stack" data-voice="form">
           <Field label={t("Code reçu par e-mail")}>
             <TextInput required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
           </Field>
@@ -110,7 +110,7 @@ export function ForgotPasswordPage() {
         </form>
       ) : null}
       {step === "password" ? (
-        <form onSubmit={savePassword} className="stack">
+        <form onSubmit={savePassword} className="stack" data-voice="form">
           <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum")}>
             <TextInput
               type="password"

@@ -33,7 +33,7 @@ export function SearchSetup({ user }: { user: User }) {
   }
 
   return (
-    <Card title={t("Que cherchez-vous ?")}>
+    <Card title={t("Que cherchez-vous ?")} voice="setup">
       <form className="stack" onSubmit={submit}>
         <p className="muted">{t("Une seule fois, pour trouver les bonnes offres. Vous pourrez tout changer dans votre profil.")}</p>
         <SearchFields value={search} onChange={setSearch} />

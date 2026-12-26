@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthContext";
 import { MessagesPage } from "./components/Chat";
 import { CompanyLayout, Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
+import { VoiceAssistant } from "./voice/VoiceAssistant";
 import { AlertsPage } from "./pages/AlertsPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
@@ -75,26 +76,29 @@ export function App() {
   if (unreachable && !user) return <Problem message={unreachable} />;
   const company = user?.account_type === "company";
   return (
-    <Routes>
-      {user ? null : <Route index element={<HomePage />} />}
-      {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
-      <Route path="/connexion" element={<LoginPage />} />
-      <Route path="/connexion/google" element={<GoogleReturnPage />} />
-      <Route path="/inscription" element={<RegisterPage />} />
-      <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
-      <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-      <Route path="/mentions-legales" element={<LegalPage />} />
-      <Route path="/confidentialite" element={<PrivacyPage />} />
-      <Route
-        element={
-          <RequireAuth>
-            {company ? <CompanyLayout /> : <Layout />}
-          </RequireAuth>
-        }
-      >
-        {company ? COMPANY_ROUTES : CANDIDATE_ROUTES}
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        {user ? null : <Route index element={<HomePage />} />}
+        {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
+        <Route path="/connexion" element={<LoginPage />} />
+        <Route path="/connexion/google" element={<GoogleReturnPage />} />
+        <Route path="/inscription" element={<RegisterPage />} />
+        <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
+        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+        <Route path="/mentions-legales" element={<LegalPage />} />
+        <Route path="/confidentialite" element={<PrivacyPage />} />
+        <Route
+          element={
+            <RequireAuth>
+              {company ? <CompanyLayout /> : <Layout />}
+            </RequireAuth>
+          }
+        >
+          {company ? COMPANY_ROUTES : CANDIDATE_ROUTES}
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <VoiceAssistant />
+    </>
   );
 }

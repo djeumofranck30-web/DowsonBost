@@ -66,9 +66,9 @@ export function SupportPage() {
 
   return (
     <div className="page">
-      <h1>{t("Support")}</h1>
+      <h1 data-voice="title">{t("Support")}</h1>
       <p className="muted">{t("Une question, un blocage ? L'équipe vous répond ici.")}</p>
-      <div>
+      <div data-voice="tour">
         <Button type="button" variant="secondary" onClick={replayTour}>
           {t("Revoir la visite guidée")}
         </Button>
@@ -119,7 +119,7 @@ export function SupportPage() {
             ))}
             <div ref={bottom} />
           </div>
-          <form className="stack composer" onSubmit={onSubmit}>
+          <form className="stack composer" data-voice="composer" onSubmit={onSubmit}>
             <TextArea
               rows={3}
               aria-label={t("Votre message")}

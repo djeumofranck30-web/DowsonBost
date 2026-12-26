@@ -18,6 +18,12 @@ const PATHS = {
   moon: "M20 14.3A8.3 8.3 0 1 1 9.7 4a6.7 6.7 0 0 0 10.3 10.3z",
   sun: "M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
   menu: "M4 7h16M4 12h16M4 17h16",
+  headphones: "M4 16.5V12.5a8 8 0 0 1 16 0v4M4 14.5h3v6H5a1 1 0 0 1-1-1zM20 14.5h-3v6h2a1 1 0 0 0 1-1z",
+  play: "M8 5.5v13l10.5-6.5z",
+  pause: "M8.5 5.5v13M15.5 5.5v13",
+  replay: "M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4h4",
+  previous: "M17.5 6v12L9 12zM6.5 6v12",
+  next: "M6.5 6v12L15 12zM17.5 6v12",
 } as const;
 
 export type IconName = keyof typeof PATHS;

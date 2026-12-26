@@ -88,7 +88,7 @@ export function CompanyHomePage() {
           ]}
         />
       ) : null}
-      <Card title={t("Mes offres")}>
+      <Card title={t("Mes offres")} voice="offers">
         {data.offers.length === 0 ? (
           <Empty picture="offers" title={t("Aucune offre pour le moment.")}>
             <p className="muted">{t("Déposez la première : les candidats qui correspondent la verront dans leurs offres.")}</p>

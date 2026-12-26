@@ -47,7 +47,7 @@ export function CandidateSearchPage() {
       <h1>{t("Rechercher des candidats")}</h1>
       <StatusNotice status={status} />
       <form className="stack" onSubmit={submit}>
-        <Card>
+        <Card voice="search">
           <div className="stack">
             <Field label={t("Poste recherché")}>
               <TextInput
@@ -68,7 +68,7 @@ export function CandidateSearchPage() {
             </div>
           </div>
         </Card>
-        <FoldCard title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>
+        <FoldCard voice="criteria" title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>
           <div className="stack">
             <AtsFields value={value} onChange={set} />
             <Checkbox
@@ -87,7 +87,7 @@ export function CandidateSearchPage() {
       </form>
       {search.data ? (
         <>
-          <h2>{t("Candidats trouvés : {count}", { count: search.data.length })}</h2>
+          <h2 data-voice="results">{t("Candidats trouvés : {count}", { count: search.data.length })}</h2>
           <CandidateList candidates={search.data} />
         </>
       ) : null}

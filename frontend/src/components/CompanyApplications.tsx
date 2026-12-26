@@ -45,7 +45,7 @@ function ApplicationRow({ application }: { application: MyApplication }) {
 export function CompanyApplications({ applications }: { applications: MyApplication[] }) {
   if (applications.length === 0) return null;
   return (
-    <Card title={t("Mes candidatures auprès des entreprises")}>
+    <Card title={t("Mes candidatures auprès des entreprises")} voice="company-applications">
       <div className="app-list">
         {applications.map((application) => (
           <ApplicationRow key={application.id} application={application} />

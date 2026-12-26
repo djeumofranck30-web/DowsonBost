@@ -107,7 +107,7 @@ export function CompanyPage() {
           <Link to="/profil">{t("Modifier ma page")}</Link>
         </Alert>
       ) : null}
-      <header className="company-top">
+      <header className="company-top" data-voice="company">
         <div className="company-banner">
           {company.banner ? <img src={imageUrl(company.banner)} alt="" /> : <DefaultPicture id={company.id} />}
         </div>
@@ -141,7 +141,7 @@ export function CompanyPage() {
       ) : null}
       <h2>{offers.length ? t("Offres en cours ({count})", { count: offers.length }) : t("Offres en cours")}</h2>
       {offers.length ? (
-        <div className="jobs">
+        <div className="jobs" data-voice="company-offers">
           {offers.map((offer) => (
             <OpenOffer key={offer.id} offer={offer} company={company} owner={owner} />
           ))}

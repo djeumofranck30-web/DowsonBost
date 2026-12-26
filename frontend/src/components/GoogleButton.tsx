@@ -29,7 +29,7 @@ export function GoogleButton() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack" data-voice="google">
       <button type="button" className="google-button" disabled={busy} onClick={() => void leave()}>
         <GoogleLogo />
         {t("Continuer avec Google")}

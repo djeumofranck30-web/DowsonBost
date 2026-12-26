@@ -39,6 +39,7 @@ export function TwoFactorCard() {
   if (!data) return null;
   return (
     <FoldCard
+      voice="two-factor"
       title={t("Double authentification")}
       summary={data.enabled ? t("Activée") : t("Désactivée : un mot de passe volé suffit pour entrer")}
     >

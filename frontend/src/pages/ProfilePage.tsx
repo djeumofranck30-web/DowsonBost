@@ -130,7 +130,7 @@ function ProfileForm({ user }: { user: User }) {
         </div>
       </FoldCard>
 
-      <FoldCard id="search" title={t("Recherche")} open>
+      <FoldCard voice="search" id="search" title={t("Recherche")} open>
         <div className="stack">
           <SearchFields value={search} onChange={setSearch} optional={searchLater}>
             <Field label={t("Télétravail")}>
@@ -168,7 +168,7 @@ function ProfileForm({ user }: { user: User }) {
         </div>
       </FoldCard>
 
-      <FoldCard id="area" title={t("Zone de recherche")} summary={searchLater && areaIsBlank(area) ? t("À choisir avant la première analyse") : areaSummary(area)}>
+      <FoldCard voice="area" id="area" title={t("Zone de recherche")} summary={searchLater && areaIsBlank(area) ? t("À choisir avant la première analyse") : areaSummary(area)}>
         <AreaPicker value={area} onChange={setArea} />
       </FoldCard>
 
@@ -177,7 +177,7 @@ function ProfileForm({ user }: { user: User }) {
 
       <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
       <Alert kind="success">{save.isSuccess ? save.data.message || t("Profil enregistré.") : ""}</Alert>
-      <div>
+      <div data-voice="save">
         <Button type="submit" busy={save.isPending}>
           {t("Enregistrer le profil")}
         </Button>
@@ -307,7 +307,7 @@ export function DataCard() {
   const remove = useMutation({ mutationFn: () => del("/users/me"), onSuccess: logout });
 
   return (
-    <FoldCard title={t("Mes données")} summary={t("Télécharger mes données, supprimer mon compte")}>
+    <FoldCard voice="data" title={t("Mes données")} summary={t("Télécharger mes données, supprimer mon compte")}>
       <div className="stack">
         <Link to="/confidentialite">{t("Ce que DowsonBost garde et pendant combien de temps")}</Link>
         <div>

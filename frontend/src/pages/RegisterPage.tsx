@@ -60,7 +60,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title={t("Créer un compte")} subtitle={t("Moins d'une minute. Vous compléterez votre profil quand vous voudrez.")}>
-      <form onSubmit={submit} className="stack">
+      <form onSubmit={submit} className="stack" data-voice="form">
         {google ? (
           <Alert kind="success">{t("Votre adresse {email} est confirmée par Google. Vérifiez votre nom et c'est prêt.", { email: google.email })}</Alert>
         ) : (
@@ -91,7 +91,7 @@ export function RegisterPage() {
           {t("Créer mon compte")}
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-links" data-voice="links">
         <Link to="/connexion">{t("J'ai déjà un compte")}</Link>
         <Link to="/confidentialite">{t("Comment vos données sont utilisées")}</Link>
       </div>
