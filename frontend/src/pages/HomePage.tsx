@@ -48,7 +48,7 @@ function ExampleOffer() {
     [t("Localisation"), 60],
   ];
   return (
-    <article className="card">
+    <article className="card" data-voice="score">
       <div className="job-head">
         <ScoreBadge score={91} />
         <div className="job-main">
@@ -78,7 +78,7 @@ function Films() {
   const film = FILMS[shown];
   return (
     <section>
-      <div className="welcome-wrap films">
+      <div className="welcome-wrap films" data-voice="film">
         <div className="films-head">
           <h2>{t("DowsonBost en une minute")}</h2>
           <div className="switch">
@@ -113,7 +113,7 @@ export function HomePage() {
       </header>
       <main>
         <Hero title={t("Le bon poste, sans éplucher cent annonces")} text={t("DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.")}>
-          <div className="row">
+          <div className="row" data-voice="start">
             <Link className="btn btn-primary" to="/inscription">
               {t("Créer un compte")}
             </Link>
@@ -124,7 +124,7 @@ export function HomePage() {
         </Hero>
 
         <section className="climb">
-          <div className="welcome-wrap climb-stairs">
+          <div className="welcome-wrap climb-stairs" data-voice="steps">
             <div className="climb-title">
               <h2>{t("Trois marches entre votre CV et l'entretien")}</h2>
             </div>
@@ -152,7 +152,7 @@ export function HomePage() {
         <Films />
 
         <section className="hiring">
-          <div className="welcome-wrap">
+          <div className="welcome-wrap" data-voice="hiring">
             <div className="hiring-text">
               <h2>{t("Vous recrutez ? Parlez aux bons profils")}</h2>
               <p>{t("Chaque entreprise est vérifiée avant que ses offres soient visibles.")}</p>
@@ -172,7 +172,7 @@ export function HomePage() {
         </section>
 
         <section>
-          <div className="welcome-wrap control">
+          <div className="welcome-wrap control" data-voice="control">
             <h2>{t("Vous gardez la main")}</h2>
             <dl>
               {CONTROL.map(({ title, text }) => (

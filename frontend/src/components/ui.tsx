@@ -74,9 +74,10 @@ export function Button({
   );
 }
 
-export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
+/** `voice`: name of the card for the voice assistant, see voice/guides.ts. */
+export function Card({ title, children, actions, voice }: { title?: string; children: ReactNode; actions?: ReactNode; voice?: string }) {
   return (
-    <section className="card">
+    <section className="card" data-voice={voice}>
       {title || actions ? (
         <header className="card-head">
           {title ? <h2>{title}</h2> : <span />}
@@ -94,6 +95,7 @@ export function FoldCard({
   title,
   summary,
   open = false,
+  voice,
   children,
 }: {
   /** To open it from elsewhere, see `openCard`. */
@@ -101,10 +103,11 @@ export function FoldCard({
   title: string;
   summary?: string;
   open?: boolean;
+  voice?: string;
   children: ReactNode;
 }) {
   return (
-    <details className="card fold" id={id} open={open}>
+    <details className="card fold" id={id} open={open} data-voice={voice}>
       <summary>
         <h2>{title}</h2>
         {summary ? <span className="muted small fold-summary">{summary}</span> : null}

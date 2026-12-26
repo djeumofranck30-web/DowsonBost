@@ -14,7 +14,7 @@ export function JobProgress({ job, scene = false }: { job: AnalysisJob; scene?: 
   const percent = Math.max(3, Math.min(100, Math.round(job.progress_percent || 0)));
   const shown = useCountUp(percent);
   return (
-    <Card title={t("Analyse en cours")}>
+    <Card title={t("Analyse en cours")} voice="progress">
       <div className="working">
         {scene ? (
           <div className="working-scene">

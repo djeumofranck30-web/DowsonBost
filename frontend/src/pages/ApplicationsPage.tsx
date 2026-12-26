@@ -181,7 +181,7 @@ export function ApplicationsPage() {
         title={t("Mes candidatures ({count})", { count: applications.data?.length ?? 0 })}
         actions={
           <div className="row">
-            <div className="switch" role="group" aria-label={t("Affichage")}>
+            <div className="switch" data-voice="display" role="group" aria-label={t("Affichage")}>
               {[false, true].map((asBoard) => (
                 <button key={String(asBoard)} type="button" aria-pressed={board === asBoard} onClick={() => showBoard(asBoard)}>
                   {asBoard ? t("Tableau") : t("Liste")}
@@ -237,7 +237,7 @@ export function ApplicationsPage() {
           </Empty>
         ) : null}
         {board && applications.data?.length ? <ApplicationBoard applications={applications.data} statuses={columns} /> : null}
-        <div className="app-list" ref={list} hidden={board}>
+        <div className="app-list" ref={list} hidden={board} data-voice={visible.length ? "applications" : undefined}>
           {visible.map((entry) => (
             <ApplicationRow key={entry.result_id} entry={entry} due={followupIds.has(entry.result_id)} />
           ))}

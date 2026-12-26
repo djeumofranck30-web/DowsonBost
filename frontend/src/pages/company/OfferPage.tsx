@@ -173,7 +173,7 @@ export function OfferPage() {
       {offer.expired ? (
         <Alert kind="info">{t("La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.")}</Alert>
       ) : null}
-      <div className="row">
+      <div className="row" data-voice="actions">
         <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
           {offer.expired ? t("Prolonger") : t("Modifier")}
         </Link>
@@ -202,7 +202,7 @@ export function OfferPage() {
         </div>
       </FoldCard>
 
-      <Card title={t("Candidatures reçues ({count})", { count: received.length })}>
+      <Card title={t("Candidatures reçues ({count})", { count: received.length })} voice="applications">
         {status && status !== "approved" ? (
           <p className="muted">{t("Les candidatures s'affichent quand votre compte est validé.")}</p>
         ) : null}
@@ -225,7 +225,7 @@ export function OfferPage() {
       </Card>
 
       {candidates.data ? (
-        <Card title={t("Candidats qui correspondent ({count})", { count: candidates.data.length })}>
+        <Card title={t("Candidats qui correspondent ({count})", { count: candidates.data.length })} voice="candidates">
           <CandidateList candidates={candidates.data} offerId={offer.id} />
         </Card>
       ) : null}

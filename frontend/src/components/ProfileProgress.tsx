@@ -36,7 +36,7 @@ export function ProfileProgress({ user, background, onRead }: { user: User; back
   });
 
   return (
-    <Card title={t("Profil complet à {percent} %", { percent })}>
+    <Card title={t("Profil complet à {percent} %", { percent })} voice="progress">
       <div className="stack">
         <ProfileMeter percent={percent} />
         <p>

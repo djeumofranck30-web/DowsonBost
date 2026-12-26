@@ -45,7 +45,7 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
 function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
   const [all, setAll] = useState(false);
   return (
-    <Card title={t("Mes analyses")}>
+    <Card title={t("Mes analyses")} voice="analyses">
       <table className="table">
         <thead>
           <tr>
@@ -138,6 +138,7 @@ export function DashboardPage() {
 
       {followups.length > 0 ? (
         <Card
+          voice="followups"
           title={t("À relancer ({count})", { count: followups.length })}
           actions={followups.length > FOLLOWUPS_SHOWN ? <Link to="/candidatures">{t("Tout voir")}</Link> : null}
         >
@@ -152,7 +153,7 @@ export function DashboardPage() {
       {offers.length > 0 ? (
         <>
           <h2>{t("Vos meilleures offres du moment")}</h2>
-          <div className="jobs">
+          <div className="jobs" data-voice="offers">
             {offers.map((offer) => (
               <JobCard key={offer.result_id} result={offer} />
             ))}
@@ -163,7 +164,7 @@ export function DashboardPage() {
       {data.analyses.length > 0 ? (
         <Analyses analyses={data.analyses} />
       ) : (
-        <Card title={t("Pour commencer")}>
+        <Card title={t("Pour commencer")} voice="start">
           <p>
             {data.profile.target_job_title
               ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {

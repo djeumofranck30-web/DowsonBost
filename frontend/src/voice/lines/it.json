@@ -1,0 +1,1566 @@
+{
+ "Ici, vous choisissez si les entreprises peuvent voir votre profil. Sans votre accord, vous restez invisible.": {
+  "file": "0f12ecdb7257",
+  "text": "Qui scegli se le aziende possono vedere il tuo profilo. Senza il tuo accordo, resti invisibile.",
+  "at": [
+   0.085,
+   0.31,
+   0.66,
+   0.76,
+   0.86,
+   1.235,
+   1.61,
+   1.96,
+   2.06,
+   2.235,
+   3.185,
+   3.51,
+   3.635,
+   3.81,
+   4.41,
+   4.735
+  ],
+  "end": 5.57
+ },
+ "Vos données restent à vous : téléchargez-les ou supprimez votre compte ici.": {
+  "file": "9abcb8378aab",
+  "text": "I tuoi dati restano tuoi: scaricali o elimina il tuo account qui.",
+  "at": [
+   0.125,
+   0.225,
+   0.425,
+   0.65,
+   1.075,
+   1.55,
+   2.15,
+   2.25,
+   2.65,
+   2.775,
+   2.925,
+   3.35
+  ],
+  "end": 3.73
+ },
+ "Vous n'avez pas encore de message. Ils apparaîtront ici dès le premier échange.": {
+  "file": "fec90f039356",
+  "text": "Non hai ancora messaggi. Appariranno qui dal primo contatto.",
+  "at": [
+   0.135,
+   0.31,
+   0.41,
+   0.785,
+   1.51,
+   2.135,
+   2.26,
+   2.435,
+   2.735
+  ],
+  "end": 3.51
+ },
+ "Vos conversations sont réunies ici. Cliquez sur un nom pour ouvrir les messages.": {
+  "file": "b6fd7bef08c6",
+  "text": "Le tue conversazioni sono raccolte qui. Clicca su un nome per aprire i messaggi.",
+  "at": [
+   0.1,
+   0.25,
+   0.475,
+   1.35,
+   1.55,
+   2.075,
+   2.55,
+   2.9,
+   3.025,
+   3.15,
+   3.425,
+   3.575,
+   3.9,
+   3.95
+  ],
+  "end": 4.7
+ },
+ "Écrivez votre réponse ici, puis cliquez sur Envoyer.": {
+  "file": "94b6bd7bb185",
+  "text": "Scrivi qui la tua risposta, poi clicca su Invia.",
+  "at": [
+   0.12,
+   0.52,
+   0.645,
+   0.795,
+   0.945,
+   1.62,
+   1.845,
+   2.195,
+   2.345
+  ],
+  "end": 2.94
+ },
+ "Une question, un blocage ? L'équipe vous répond sur cette page.": {
+  "file": "cd5def2c08b8",
+  "text": "Una domanda, un problema? Il team ti risponde in questa pagina.",
+  "at": [
+   0.075,
+   0.275,
+   0.725,
+   0.85,
+   1.55,
+   1.7,
+   1.95,
+   2.05,
+   2.55,
+   2.625,
+   2.95
+  ],
+  "end": 3.57
+ },
+ "Décrivez ce qui vous bloque, puis envoyez votre message.": {
+  "file": "53e89ebc1eb9",
+  "text": "Descrivi che cosa ti blocca, poi invia il tuo messaggio.",
+  "at": [
+   0.12,
+   0.62,
+   0.77,
+   1.07,
+   1.22,
+   1.72,
+   1.895,
+   2.22,
+   2.345,
+   2.495
+  ],
+  "end": 3.29
+ },
+ "Vous pouvez aussi revoir la visite guidée du site.": {
+  "file": "4e471fd6e776",
+  "text": "Puoi anche rivedere la visita guidata del sito.",
+  "at": [
+   0.085,
+   0.36,
+   0.66,
+   1.11,
+   1.21,
+   1.56,
+   1.985,
+   2.21
+  ],
+  "end": 2.76
+ },
+ "Décrivez le poste : l'intitulé, les missions, le contrat, le lieu et le salaire.": {
+  "file": "f2097c0a9edd",
+  "text": "Descrivi il posto: il titolo, i compiti, il contratto, il luogo e lo stipendio.",
+  "at": [
+   0.11,
+   0.585,
+   0.71,
+   1.285,
+   1.435,
+   1.86,
+   1.935,
+   2.41,
+   2.535,
+   3.135,
+   3.26,
+   3.61,
+   3.66,
+   3.785
+  ],
+  "end": 4.58
+ },
+ "Ajoutez une image si vous le souhaitez. Elle s'affiche en haut de votre offre.": {
+  "file": "d1a815523da9",
+  "text": "Aggiungi un'immagine, se vuoi. Appare in alto nella tua offerta.",
+  "at": [
+   0.135,
+   0.51,
+   1.21,
+   1.36,
+   1.885,
+   2.21,
+   2.31,
+   2.585,
+   2.86,
+   3.01
+  ],
+  "end": 3.75
+ },
+ "Fixez vos critères et le score minimum. Votre offre est ensuite proposée aux candidats qui correspondent.": {
+  "file": "abb914e64494",
+  "text": "Fissa i tuoi criteri e il punteggio minimo. Poi la tua offerta viene proposta ai candidati adatti.",
+  "at": [
+   0.1,
+   0.375,
+   0.45,
+   0.675,
+   1.2,
+   1.275,
+   1.4,
+   1.9,
+   2.625,
+   2.8,
+   2.95,
+   3.1,
+   3.575,
+   3.875,
+   4.375,
+   4.5,
+   5.025
+  ],
+  "end": 5.66
+ },
+ "Publiez l'offre, ou gardez-la en brouillon pour la finir plus tard.": {
+  "file": "da8668583391",
+  "text": "Pubblica l'offerta, o tienila come bozza per finirla più tardi.",
+  "at": [
+   0.075,
+   0.55,
+   1.25,
+   1.35,
+   1.725,
+   1.975,
+   2.325,
+   2.525,
+   2.95,
+   3.15
+  ],
+  "end": 3.74
+ },
+ "Voici la page de l'entreprise, avec sa présentation, ses photos et ses offres en cours.": {
+  "file": "06c685765eab",
+  "text": "Questa è la pagina dell'azienda, con la sua presentazione, le sue foto e le sue offerte attuali.",
+  "at": [
+   0.075,
+   0.375,
+   0.45,
+   0.575,
+   0.925,
+   1.725,
+   1.875,
+   2.0,
+   2.175,
+   3.1,
+   3.25,
+   3.475,
+   3.85,
+   3.9,
+   4.05,
+   4.225,
+   4.675
+  ],
+  "end": 5.34
+ },
+ "Ouvrez une offre pour lire le détail, puis postulez si elle vous plaît.": {
+  "file": "439a9b9fb942",
+  "text": "Apri un'offerta per leggere i dettagli, e invia la tua candidatura se ti piace.",
+  "at": [
+   0.11,
+   0.36,
+   0.96,
+   1.11,
+   1.535,
+   1.585,
+   2.36,
+   2.46,
+   2.785,
+   2.935,
+   3.11,
+   3.785,
+   3.935,
+   4.085
+  ],
+  "end": 4.72
+ },
+ "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
+  "file": "115cf3db0bfb",
+  "text": "Puoi accedere con il tuo account Google, in un clic.",
+  "at": [
+   0.085,
+   0.385,
+   0.885,
+   1.035,
+   1.16,
+   1.285,
+   1.685,
+   2.135,
+   2.235,
+   2.385
+  ],
+  "end": 2.93
+ },
+ "Saisissez votre e-mail et votre mot de passe, puis cliquez sur Se connecter.": {
+  "file": "fcbf9fbb7a81",
+  "text": "Inserisci la tua email e la tua password, poi clicca su Accedi.",
+  "at": [
+   0.125,
+   0.65,
+   0.8,
+   1.0,
+   1.4,
+   1.45,
+   1.6,
+   1.8,
+   2.325,
+   2.55,
+   2.9,
+   3.025
+  ],
+  "end": 3.68
+ },
+ "Mot de passe oublié, ou pas encore de compte ? Les liens sont ici.": {
+  "file": "f88920268d2b",
+  "text": "Password dimenticata, o non hai ancora un account? I link sono qui.",
+  "at": [
+   0.065,
+   0.54,
+   1.34,
+   1.415,
+   1.59,
+   1.69,
+   2.065,
+   2.19,
+   2.89,
+   2.99,
+   3.265,
+   3.515
+  ],
+  "end": 3.88
+ },
+ "Le plus rapide est de créer votre compte avec Google.": {
+  "file": "9db32ed284e7",
+  "text": "Il modo più rapido è creare il tuo account con Google.",
+  "at": [
+   0.125,
+   0.25,
+   0.525,
+   0.675,
+   1.15,
+   1.25,
+   1.625,
+   1.75,
+   1.9,
+   2.325,
+   2.525
+  ],
+  "end": 3.12
+ },
+ "Indiquez votre nom et votre e-mail, puis choisissez un mot de passe d'au moins huit caractères.": {
+  "file": "e99d6dd475da",
+  "text": "Indica il tuo nome e la tua email, poi scegli una password di almeno otto caratteri.",
+  "at": [
+   0.09,
+   0.44,
+   0.565,
+   0.74,
+   1.04,
+   1.09,
+   1.24,
+   1.44,
+   1.965,
+   2.215,
+   2.49,
+   2.69,
+   3.14,
+   3.24,
+   3.64,
+   3.915
+  ],
+  "end": 4.64
+ },
+ "Vous avez déjà un compte ? Connectez-vous ici.": {
+  "file": "631ff725edee",
+  "text": "Hai già un account? Accedi qui.",
+  "at": [
+   0.13,
+   0.28,
+   0.43,
+   0.555,
+   1.105,
+   1.53
+  ],
+  "end": 1.98
+ },
+ "Créez votre accès en deux étapes : d'abord vos coordonnées, ensuite votre entreprise.": {
+  "file": "189f9da03f76",
+  "text": "Crea il tuo accesso in due tappe: prima i tuoi contatti, poi la tua azienda.",
+  "at": [
+   0.11,
+   0.36,
+   0.485,
+   0.635,
+   1.035,
+   1.16,
+   1.36,
+   1.91,
+   2.185,
+   2.26,
+   2.46,
+   3.06,
+   3.235,
+   3.385,
+   3.535
+  ],
+  "end": 4.22
+ },
+ "L'administrateur vérifie chaque entreprise avant de rendre ses offres visibles.": {
+  "file": "15e7de406cee",
+  "text": "L'amministratore verifica ogni azienda prima di rendere visibili le sue offerte.",
+  "at": [
+   0.115,
+   0.965,
+   1.64,
+   1.89,
+   2.34,
+   2.615,
+   2.715,
+   3.14,
+   3.615,
+   3.765,
+   3.94
+  ],
+  "end": 4.67
+ },
+ "Indiquez l'e-mail et le nom de votre compte. Vous recevez un code par e-mail, puis vous choisissez un nouveau mot de passe.": {
+  "file": "561fca8ed511",
+  "text": "Indica l'email e il nome del tuo account. Ricevi un codice per email, poi scegli una nuova password.",
+  "at": [
+   0.09,
+   0.465,
+   0.915,
+   0.99,
+   1.115,
+   1.34,
+   1.515,
+   1.665,
+   2.44,
+   2.815,
+   2.915,
+   3.34,
+   3.515,
+   3.915,
+   4.165,
+   4.44,
+   4.59,
+   4.915
+  ],
+  "end": 5.63
+ },
+ "Cette page explique ce que DowsonBost garde, pourquoi, et pendant combien de temps.": {
+  "file": "45aeefb8da96",
+  "text": "Questa pagina spiega che cosa conserva DowsonBost, perché e per quanto tempo.",
+  "at": [
+   0.085,
+   0.36,
+   0.71,
+   1.135,
+   1.285,
+   1.56,
+   2.06,
+   2.96,
+   3.335,
+   3.435,
+   3.585,
+   3.91
+  ],
+  "end": 4.47
+ },
+ "Vos données ne sont ni vendues, ni utilisées pour de la publicité.": {
+  "file": "96afda951a2f",
+  "text": "I tuoi dati non vengono venduti, né usati per la pubblicità.",
+  "at": [
+   0.135,
+   0.235,
+   0.435,
+   0.76,
+   0.91,
+   1.285,
+   1.96,
+   2.11,
+   2.535,
+   2.685,
+   2.81
+  ],
+  "end": 3.66
+ },
+ "Vous pouvez les télécharger ou les supprimer quand vous voulez, depuis votre profil.": {
+  "file": "826fa000dfd9",
+  "text": "Puoi scaricarli o eliminarli quando vuoi, dal tuo profilo.",
+  "at": [
+   0.085,
+   0.36,
+   1.035,
+   1.135,
+   1.735,
+   2.01,
+   2.31,
+   2.51,
+   2.685
+  ],
+  "end": 3.38
+ },
+ "Bienvenue sur DowsonBost. Le site lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.": {
+  "file": "7af9656c0144",
+  "text": "Benvenuto su DowsonBost. Il sito legge il tuo CV, trova le offerte adatte a te e le ordina per te.",
+  "at": [
+   0.1,
+   0.625,
+   0.75,
+   1.925,
+   2.075,
+   2.35,
+   2.625,
+   2.725,
+   2.925,
+   3.275,
+   3.55,
+   3.625,
+   4.075,
+   4.45,
+   4.525,
+   4.675,
+   4.75,
+   4.9,
+   5.325,
+   5.525
+  ],
+  "end": 5.86
+ },
+ "Tout se fait en trois étapes : importez votre CV, regardez vos offres classées, puis postulez et suivez vos réponses.": {
+  "file": "92d161a5f6a3",
+  "text": "Tutto si fa in tre tappe: carica il tuo CV, guarda le tue offerte ordinate, poi invia la tua candidatura e segui le risposte.",
+  "at": [
+   0.09,
+   0.415,
+   0.565,
+   0.69,
+   0.815,
+   1.015,
+   1.79,
+   2.14,
+   2.265,
+   2.465,
+   2.79,
+   3.115,
+   3.265,
+   3.44,
+   3.89,
+   4.515,
+   4.74,
+   5.065,
+   5.19,
+   5.365,
+   6.065,
+   6.165,
+   6.465,
+   6.565
+  ],
+  "end": 7.34
+ },
+ "Chaque offre reçoit une note sur cent. Vous voyez ce qui correspond à votre profil, et ce qui manque.": {
+  "file": "1d6b0a422156",
+  "text": "Ogni offerta riceve un voto su cento. Vedi che cosa corrisponde al tuo profilo e che cosa manca.",
+  "at": [
+   0.09,
+   0.34,
+   0.79,
+   1.19,
+   1.315,
+   1.59,
+   1.74,
+   2.59,
+   2.84,
+   2.99,
+   3.265,
+   3.915,
+   4.04,
+   4.215,
+   4.765,
+   4.865,
+   5.015,
+   5.315
+  ],
+  "end": 5.94
+ },
+ "Cette vidéo d'une minute montre le site en action. Choisissez la version candidat ou la version entreprise.": {
+  "file": "b9ee0323ed29",
+  "text": "Questo video di un minuto mostra il sito in azione. Scegli la versione candidato o la versione azienda.",
+  "at": [
+   0.09,
+   0.365,
+   0.64,
+   0.715,
+   0.79,
+   1.19,
+   1.515,
+   1.665,
+   1.915,
+   2.04,
+   2.94,
+   3.215,
+   3.315,
+   3.815,
+   4.49,
+   4.565,
+   4.665,
+   5.14
+  ],
+  "end": 5.86
+ },
+ "Vous recrutez ? Créez un compte entreprise, déposez vos offres et invitez les bons candidats.": {
+  "file": "02ff962c6b2b",
+  "text": "Cerchi personale? Crea un account aziendale, pubblica le tue offerte e invita i candidati giusti.",
+  "at": [
+   0.135,
+   0.485,
+   1.285,
+   1.51,
+   1.585,
+   1.935,
+   2.585,
+   2.96,
+   3.11,
+   3.285,
+   3.835,
+   3.935,
+   4.335,
+   4.41,
+   4.96
+  ],
+  "end": 5.53
+ },
+ "Vous gardez la main : aucune candidature ne part sans votre accord.": {
+  "file": "bd13110a5453",
+  "text": "Decidi tu: nessuna candidatura parte senza il tuo accordo.",
+  "at": [
+   0.11,
+   0.56,
+   0.76,
+   1.185,
+   1.86,
+   2.235,
+   2.56,
+   2.685,
+   2.835
+  ],
+  "end": 3.53
+ },
+ "Pour commencer, cliquez sur Créer un compte.": {
+  "file": "d63c3dad1e26",
+  "text": "Per iniziare, clicca su Crea un account.",
+  "at": [
+   0.085,
+   0.26,
+   0.885,
+   1.235,
+   1.385,
+   1.635,
+   1.76
+  ],
+  "end": 2.52
+ },
+ "Voici votre accueil. Vous y retrouvez l'essentiel de votre recherche d'emploi.": {
+  "file": "196f00ea1d27",
+  "text": "Questa è la tua pagina iniziale. Qui trovi l'essenziale della tua ricerca di lavoro.",
+  "at": [
+   0.085,
+   0.385,
+   0.46,
+   0.61,
+   0.785,
+   1.135,
+   1.985,
+   2.135,
+   2.41,
+   3.135,
+   3.435,
+   3.585,
+   4.06,
+   4.16
+  ],
+  "end": 4.74
+ },
+ "Commencez ici : importez votre CV et complétez votre profil. DowsonBost cherche ensuite les offres pour vous.": {
+  "file": "a3de95e7315d",
+  "text": "Inizia qui: carica il tuo CV e completa il tuo profilo. Poi DowsonBost cerca le offerte per te.",
+  "at": [
+   0.115,
+   0.565,
+   0.79,
+   1.14,
+   1.24,
+   1.415,
+   1.74,
+   1.815,
+   2.29,
+   2.415,
+   2.565,
+   3.44,
+   3.615,
+   4.34,
+   4.665,
+   4.765,
+   5.265,
+   5.465
+  ],
+  "end": 5.81
+ },
+ "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
+  "file": "7aba4d7353c7",
+  "text": "Queste cifre riassumono le offerte trovate, le tue candidature e le tue risposte.",
+  "at": [
+   0.085,
+   0.41,
+   0.735,
+   1.31,
+   1.41,
+   1.885,
+   2.485,
+   2.635,
+   2.835,
+   3.535,
+   3.61,
+   3.76,
+   3.96
+  ],
+  "end": 4.73
+ },
+ "Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.": {
+  "file": "4e2f3edaf2cd",
+  "text": "Queste candidature aspettano una risposta. Clicca su Sollecita per scrivere al selezionatore.",
+  "at": [
+   0.085,
+   0.41,
+   1.06,
+   1.585,
+   1.735,
+   2.71,
+   3.06,
+   3.21,
+   3.86,
+   4.06,
+   4.535,
+   4.685
+  ],
+  "end": 5.7
+ },
+ "Voici vos meilleures offres du moment. Le score va de zéro à cent : plus il est haut, plus l'offre vous correspond.": {
+  "file": "1576696f1391",
+  "text": "Ecco le tue migliori offerte del momento. Il punteggio va da zero a cento: più è alto, più l'offerta è adatta a te.",
+  "at": [
+   0.1,
+   0.325,
+   0.475,
+   0.625,
+   1.0,
+   1.45,
+   1.625,
+   2.55,
+   2.675,
+   3.125,
+   3.225,
+   3.375,
+   3.625,
+   3.7,
+   4.15,
+   4.35,
+   4.45,
+   4.775,
+   4.925,
+   5.525,
+   5.625,
+   6.0,
+   6.1
+  ],
+  "end": 6.43
+ },
+ "Vos analyses restent ici. Cliquez sur un poste pour revoir ses offres.": {
+  "file": "c5d176b00d7d",
+  "text": "Le tue analisi restano qui. Clicca su un lavoro per rivedere le sue offerte.",
+  "at": [
+   0.125,
+   0.275,
+   0.45,
+   0.9,
+   1.375,
+   1.825,
+   2.175,
+   2.275,
+   2.375,
+   2.75,
+   2.9,
+   3.35,
+   3.5,
+   3.675
+  ],
+  "end": 4.43
+ },
+ "Ici, DowsonBost lit votre CV et cherche les offres qui vous correspondent.": {
+  "file": "d8ef1578bdc9",
+  "text": "Qui DowsonBost legge il tuo CV e cerca le offerte adatte a te.",
+  "at": [
+   0.085,
+   0.26,
+   0.985,
+   1.285,
+   1.385,
+   1.56,
+   1.935,
+   2.06,
+   2.385,
+   2.485,
+   2.935,
+   3.335,
+   3.435
+  ],
+  "end": 3.78
+ },
+ "Une analyse est en cours. Vous pouvez quitter cette page, elle continue sans vous.": {
+  "file": "be856dcdd60a",
+  "text": "Un'analisi è in corso. Puoi lasciare questa pagina, continua senza di te.",
+  "at": [
+   0.115,
+   0.665,
+   0.715,
+   0.84,
+   1.49,
+   1.715,
+   2.115,
+   2.44,
+   2.915,
+   3.44,
+   3.815,
+   3.965
+  ],
+  "end": 4.3
+ },
+ "Dites d'abord quel métier vous cherchez, et où.": {
+  "file": "964d96986635",
+  "text": "Prima di tutto, indica quale lavoro cerchi, e dove.",
+  "at": [
+   0.085,
+   0.36,
+   0.51,
+   0.885,
+   1.26,
+   1.51,
+   1.885,
+   2.335,
+   2.435
+  ],
+  "end": 2.97
+ },
+ "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.": {
+  "file": "48e21966d0c4",
+  "text": "Scegli il tuo CV, in PDF o in Word, poi clicca su Avvia l'analisi.",
+  "at": [
+   0.145,
+   0.395,
+   0.495,
+   0.67,
+   1.02,
+   1.145,
+   1.72,
+   1.82,
+   1.945,
+   2.295,
+   2.52,
+   2.895,
+   2.995,
+   3.27
+  ],
+  "end": 4.0
+ },
+ "Les options avancées sont facultatives. Vous pouvez les laisser telles quelles.": {
+  "file": "a90e2a130739",
+  "text": "Le opzioni avanzate sono facoltative. Puoi lasciarle così come sono.",
+  "at": [
+   0.125,
+   0.25,
+   0.65,
+   1.225,
+   1.425,
+   2.425,
+   2.65,
+   3.15,
+   3.45,
+   3.7
+  ],
+  "end": 4.18
+ },
+ "Voici les offres trouvées par cette analyse, les plus proches de votre profil en premier.": {
+  "file": "c8630c1a1176",
+  "text": "Ecco le offerte trovate da questa analisi, prima le più vicine al tuo profilo.",
+  "at": [
+   0.11,
+   0.36,
+   0.46,
+   0.96,
+   1.385,
+   1.485,
+   1.76,
+   2.41,
+   2.685,
+   2.81,
+   2.96,
+   3.36,
+   3.485,
+   3.66
+  ],
+  "end": 4.38
+ },
+ "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.": {
+  "file": "2f89635245af",
+  "text": "Filtra per parola, per punteggio minimo, o cambia l'ordine della lista.",
+  "at": [
+   0.1,
+   0.4,
+   0.6,
+   1.0,
+   1.175,
+   1.675,
+   2.2,
+   2.3,
+   2.7,
+   3.1,
+   3.325
+  ],
+  "end": 3.9
+ },
+ "Ouvrez une analyse pour comprendre le score. Vous pouvez ensuite enregistrer l'offre, l'écarter ou préparer votre candidature.": {
+  "file": "4ede5092abfa",
+  "text": "Apri un'analisi per capire il punteggio. Poi puoi salvare l'offerta, scartarla o preparare la tua candidatura.",
+  "at": [
+   0.1,
+   0.35,
+   0.925,
+   1.1,
+   1.475,
+   1.6,
+   2.575,
+   2.8,
+   3.075,
+   3.475,
+   4.1,
+   4.75,
+   4.85,
+   5.425,
+   5.575,
+   5.75
+  ],
+  "end": 6.6
+ },
+ "Rien ne part sans votre accord : vous relisez la lettre et le CV avant l'envoi.": {
+  "file": "edaf3675e799",
+  "text": "Niente parte senza il tuo accordo: rileggi la lettera e il CV prima dell'invio.",
+  "at": [
+   0.115,
+   0.49,
+   0.84,
+   1.14,
+   1.265,
+   1.415,
+   2.24,
+   2.615,
+   2.715,
+   3.215,
+   3.315,
+   3.44,
+   3.69,
+   3.99
+  ],
+  "end": 4.77
+ },
+ "Ces offres sont déposées directement sur DowsonBost par des entreprises vérifiées.": {
+  "file": "75064fd89333",
+  "text": "Queste offerte sono pubblicate direttamente su DowsonBost da aziende verificate.",
+  "at": [
+   0.085,
+   0.385,
+   0.91,
+   1.135,
+   1.835,
+   2.585,
+   2.735,
+   3.535,
+   3.66,
+   4.06
+  ],
+  "end": 4.94
+ },
+ "Elles sont classées selon votre profil. Ouvrez le détail, puis cliquez sur Postuler si l'offre vous plaît.": {
+  "file": "c9bd9e5217b0",
+  "text": "Sono ordinate secondo il tuo profilo. Apri i dettagli, poi clicca su Candidati se l'offerta ti piace.",
+  "at": [
+   0.145,
+   0.37,
+   0.895,
+   1.27,
+   1.37,
+   1.545,
+   2.495,
+   2.745,
+   2.795,
+   3.395,
+   3.62,
+   3.92,
+   4.045,
+   4.57,
+   4.67,
+   5.22,
+   5.37
+  ],
+  "end": 6.0
+ },
+ "Cochez cette case pour recevoir un e-mail quand une nouvelle offre vous correspond.": {
+  "file": "d8a32a3cb740",
+  "text": "Spunta questa casella per ricevere un'email quando una nuova offerta è adatta a te.",
+  "at": [
+   0.12,
+   0.52,
+   0.845,
+   1.37,
+   1.52,
+   2.045,
+   2.52,
+   2.745,
+   2.895,
+   3.17,
+   3.795,
+   3.895,
+   4.295,
+   4.395
+  ],
+  "end": 4.72
+ },
+ "Voici le détail de l'offre : votre correspondance, le poste et ce que l'entreprise demande.": {
+  "file": "b2be22e48bbb",
+  "text": "Ecco i dettagli dell'offerta: la tua corrispondenza, il posto e che cosa chiede l'azienda.",
+  "at": [
+   0.11,
+   0.36,
+   0.41,
+   0.81,
+   1.91,
+   2.06,
+   2.26,
+   3.235,
+   3.385,
+   3.71,
+   3.785,
+   3.935,
+   4.235,
+   4.485
+  ],
+  "end": 5.26
+ },
+ "Si elle vous plaît, cliquez sur Postuler. Vous confirmez toujours avant l'envoi.": {
+  "file": "7ca6fc6573a6",
+  "text": "Se ti piace, clicca su Candidati. Confermi sempre prima dell'invio.",
+  "at": [
+   0.13,
+   0.28,
+   0.43,
+   0.88,
+   1.23,
+   1.38,
+   2.155,
+   2.68,
+   3.055,
+   3.355
+  ],
+  "end": 4.15
+ },
+ "Ces chiffres montrent vos candidatures envoyées, celles en attente et votre taux de réponse.": {
+  "file": "12422d9264bd",
+  "text": "Queste cifre mostrano le candidature inviate, quelle in attesa e il tuo tasso di risposta.",
+  "at": [
+   0.09,
+   0.415,
+   0.765,
+   1.19,
+   1.34,
+   1.965,
+   2.69,
+   2.915,
+   3.04,
+   3.565,
+   3.64,
+   3.79,
+   4.015,
+   4.29,
+   4.39
+  ],
+  "end": 5.19
+ },
+ "Chaque candidature a un statut. Changez-le quand vous recevez une réponse, et ajoutez vos notes.": {
+  "file": "00137f864d17",
+  "text": "Ogni candidatura ha uno stato. Cambialo quando ricevi una risposta, e aggiungi le tue note.",
+  "at": [
+   0.09,
+   0.39,
+   1.015,
+   1.065,
+   1.29,
+   2.015,
+   2.465,
+   2.715,
+   3.115,
+   3.265,
+   3.94,
+   4.04,
+   4.465,
+   4.615,
+   4.84
+  ],
+  "end": 5.37
+ },
+ "Choisissez l'affichage en liste, ou en tableau pour déplacer vos candidatures d'une étape à l'autre.": {
+  "file": "17f94b8ec6a0",
+  "text": "Scegli la lista, o la bacheca per spostare le tue candidature da una tappa all'altra.",
+  "at": [
+   0.145,
+   0.445,
+   0.545,
+   1.045,
+   1.12,
+   1.22,
+   1.645,
+   1.82,
+   2.345,
+   2.495,
+   2.695,
+   3.345,
+   3.42,
+   3.62,
+   3.895
+  ],
+  "end": 4.61
+ },
+ "Les candidatures envoyées aux entreprises de DowsonBost sont ici.": {
+  "file": "17d37b12a045",
+  "text": "Le candidature inviate alle aziende di DowsonBost sono qui.",
+  "at": [
+   0.1,
+   0.25,
+   0.9,
+   1.45,
+   1.65,
+   2.025,
+   2.125,
+   3.0,
+   3.3
+  ],
+  "end": 3.65
+ },
+ "Activez cette alerte pour recevoir un e-mail dès qu'une nouvelle offre atteint votre score.": {
+  "file": "8a20b58bca3c",
+  "text": "Attiva questo avviso per ricevere un'email appena una nuova offerta raggiunge il tuo punteggio.",
+  "at": [
+   0.135,
+   0.485,
+   0.76,
+   1.21,
+   1.36,
+   1.885,
+   2.385,
+   2.71,
+   2.86,
+   3.16,
+   3.61,
+   4.085,
+   4.21,
+   4.36
+  ],
+  "end": 5.11
+ },
+ "La recherche automatique relance votre analyse au jour et à l'heure que vous choisissez.": {
+  "file": "83974f566d8c",
+  "text": "La ricerca automatica ripete la tua analisi nel giorno e all'ora che scegli.",
+  "at": [
+   0.115,
+   0.215,
+   0.665,
+   1.365,
+   1.74,
+   1.89,
+   2.065,
+   2.465,
+   2.69,
+   3.165,
+   3.265,
+   3.64,
+   3.815
+  ],
+  "end": 4.37
+ },
+ "Nous pouvons aussi vous rappeler les candidatures restées sans réponse.": {
+  "file": "c5a0286822ac",
+  "text": "Possiamo anche ricordarti le candidature rimaste senza risposta.",
+  "at": [
+   0.075,
+   0.575,
+   0.85,
+   1.525,
+   1.675,
+   2.325,
+   2.85,
+   3.2
+  ],
+  "end": 4.0
+ },
+ "N'oubliez pas d'enregistrer vos choix, en bas de la page.": {
+  "file": "f17f6e9684a9",
+  "text": "Non dimenticare di salvare le tue scelte, in fondo alla pagina.",
+  "at": [
+   0.125,
+   0.275,
+   0.925,
+   1.075,
+   1.5,
+   1.65,
+   1.875,
+   2.4,
+   2.55,
+   2.825,
+   3.05
+  ],
+  "end": 3.67
+ },
+ "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.": {
+  "file": "1ac5ececc127",
+  "text": "Carica il tuo CV: compila il profilo al posto tuo. Poi controlla ogni sezione.",
+  "at": [
+   0.1,
+   0.475,
+   0.6,
+   0.8,
+   1.15,
+   1.575,
+   1.675,
+   2.1,
+   2.2,
+   2.55,
+   2.975,
+   3.2,
+   3.7,
+   3.975
+  ],
+  "end": 4.73
+ },
+ "Indiquez le métier, le contrat et le télétravail que vous souhaitez.": {
+  "file": "aed4c7eec4c8",
+  "text": "Indica il lavoro, il contratto e il telelavoro che desideri.",
+  "at": [
+   0.1,
+   0.475,
+   0.575,
+   1.05,
+   1.175,
+   1.825,
+   1.9,
+   2.05,
+   2.65,
+   2.8
+  ],
+  "end": 3.53
+ },
+ "Choisissez les pays, les régions ou les villes où vous voulez travailler.": {
+  "file": "21311d5256e0",
+  "text": "Scegli i paesi, le regioni o le città dove vuoi lavorare.",
+  "at": [
+   0.155,
+   0.455,
+   0.53,
+   1.03,
+   1.13,
+   1.605,
+   1.655,
+   1.805,
+   2.105,
+   2.33,
+   2.58
+  ],
+  "end": 3.27
+ },
+ "Enregistrez vos changements avec ce bouton.": {
+  "file": "5d05e18dc7db",
+  "text": "Salva le tue modifiche con questo pulsante.",
+  "at": [
+   0.155,
+   0.455,
+   0.605,
+   0.805,
+   1.405,
+   1.555,
+   1.88
+  ],
+  "end": 2.76
+ },
+ "Voici votre espace entreprise. Cliquez sur Déposer une offre pour commencer.": {
+  "file": "31a885ab1c75",
+  "text": "Questo è il tuo spazio aziendale. Clicca su Pubblica un'offerta per iniziare.",
+  "at": [
+   0.085,
+   0.385,
+   0.46,
+   0.56,
+   0.71,
+   1.135,
+   1.985,
+   2.335,
+   2.485,
+   2.885,
+   3.51,
+   3.685
+  ],
+  "end": 4.45
+ },
+ "Ces chiffres résument vos offres en ligne, les candidatures reçues et les messages à lire.": {
+  "file": "1e14292a4b36",
+  "text": "Queste cifre riassumono le tue offerte online, le candidature ricevute e i messaggi da leggere.",
+  "at": [
+   0.09,
+   0.415,
+   0.74,
+   1.315,
+   1.465,
+   1.64,
+   2.09,
+   2.74,
+   2.89,
+   3.515,
+   4.14,
+   4.24,
+   4.29,
+   4.765,
+   4.89
+  ],
+  "end": 5.53
+ },
+ "Vos offres sont listées ici. Ouvrez-en une pour lire ses candidatures.": {
+  "file": "cecadf9a9a21",
+  "text": "Le tue offerte sono elencate qui. Aprine una per leggere le sue candidature.",
+  "at": [
+   0.1,
+   0.25,
+   0.425,
+   0.925,
+   1.125,
+   1.675,
+   2.225,
+   2.575,
+   2.775,
+   2.975,
+   3.425,
+   3.575,
+   3.775
+  ],
+  "end": 4.67
+ },
+ "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
+  "file": "ee2a08f45fc9",
+  "text": "Da qui puoi modificare la tua offerta, pubblicarla o chiuderla.",
+  "at": [
+   0.11,
+   0.235,
+   0.385,
+   0.61,
+   1.21,
+   1.36,
+   1.51,
+   2.135,
+   2.835,
+   2.935
+  ],
+  "end": 3.64
+ },
+ "Les candidatures reçues sont ici. Ouvrez un dossier pour lire le CV, puis changez son statut.": {
+  "file": "ff3fa8303214",
+  "text": "Le candidature ricevute sono qui. Aprine una per leggere il CV, poi cambia il suo stato.",
+  "at": [
+   0.115,
+   0.265,
+   0.915,
+   1.49,
+   1.74,
+   2.265,
+   2.615,
+   2.79,
+   2.965,
+   3.315,
+   3.415,
+   3.74,
+   3.965,
+   4.315,
+   4.415,
+   4.59
+  ],
+  "end": 5.17
+ },
+ "Ces candidats correspondent à votre offre. Vous pouvez leur écrire ou les inviter à postuler.": {
+  "file": "5e802c2a2aa7",
+  "text": "Questi candidati corrispondono alla tua offerta. Puoi scrivere loro o invitarli a candidarsi.",
+  "at": [
+   0.085,
+   0.41,
+   0.985,
+   1.71,
+   1.96,
+   2.135,
+   2.985,
+   3.26,
+   3.76,
+   4.035,
+   4.135,
+   4.685,
+   4.76
+  ],
+  "end": 5.63
+ },
+ "Cherchez par métier, par lieu et par disponibilité.": {
+  "file": "8c0d49d69b8c",
+  "text": "Cerca per lavoro, per luogo e per disponibilità.",
+  "at": [
+   0.13,
+   0.48,
+   0.63,
+   1.055,
+   1.23,
+   1.605,
+   1.705,
+   1.88
+  ],
+  "end": 2.91
+ },
+ "Ouvrez les filtres pour préciser les compétences, l'expérience ou les langues.": {
+  "file": "9a714a57653a",
+  "text": "Apri i filtri per precisare le competenze, l'esperienza o le lingue.",
+  "at": [
+   0.11,
+   0.335,
+   0.41,
+   0.785,
+   0.96,
+   1.51,
+   1.635,
+   2.46,
+   3.235,
+   3.31,
+   3.435
+  ],
+  "end": 3.99
+ },
+ "Voici les candidats trouvés. Écrivez-leur, ou invitez-les à postuler.": {
+  "file": "5a9e4538a55c",
+  "text": "Ecco i candidati trovati. Scrivi loro, o invitali a candidarsi.",
+  "at": [
+   0.11,
+   0.335,
+   0.41,
+   0.96,
+   1.56,
+   1.96,
+   2.335,
+   2.435,
+   2.935,
+   3.01
+  ],
+  "end": 3.88
+ },
+ "Seuls les candidats qui ont accepté d'être visibles apparaissent ici.": {
+  "file": "e6d980bdfe47",
+  "text": "Qui appaiono solo i candidati che hanno accettato di essere visibili.",
+  "at": [
+   0.085,
+   0.235,
+   0.71,
+   0.96,
+   1.035,
+   1.71,
+   1.835,
+   2.085,
+   2.635,
+   2.735,
+   3.085
+  ],
+  "end": 3.79
+ },
+ "Ajoutez votre logo : il s'affiche sur toutes vos offres.": {
+  "file": "10c955ed372c",
+  "text": "Aggiungi il tuo logo: appare su tutte le tue offerte.",
+  "at": [
+   0.135,
+   0.51,
+   0.66,
+   0.835,
+   1.335,
+   1.685,
+   1.835,
+   2.11,
+   2.26,
+   2.435
+  ],
+  "end": 3.2
+ },
+ "Choisissez ici la bannière et les photos de votre page publique.": {
+  "file": "cccb46e07e4e",
+  "text": "Scegli qui il banner e le foto della tua pagina pubblica.",
+  "at": [
+   0.155,
+   0.48,
+   0.605,
+   0.73,
+   1.23,
+   1.305,
+   1.455,
+   1.73,
+   2.005,
+   2.18,
+   2.605
+  ],
+  "end": 3.33
+ },
+ "Tenez ces informations à jour. Changer le nom, le pays ou l'immatriculation demande une nouvelle validation.": {
+  "file": "40a0b61a9914",
+  "text": "Tieni aggiornate queste informazioni. Cambiare il nome, il paese o il numero di registrazione richiede una nuova verifica.",
+  "at": [
+   0.09,
+   0.44,
+   0.99,
+   1.265,
+   2.515,
+   2.965,
+   3.09,
+   3.54,
+   3.665,
+   4.14,
+   4.24,
+   4.365,
+   4.69,
+   4.79,
+   5.64,
+   6.04,
+   6.19,
+   6.49
+  ],
+  "end": 7.19
+ },
+ "Protégez les CV que vous recevez avec un code sur votre téléphone, à chaque connexion.": {
+  "file": "1cab2f522c6f",
+  "text": "Proteggi i CV che ricevi con un codice sul tuo telefono, a ogni accesso.",
+  "at": [
+   0.075,
+   0.575,
+   0.65,
+   0.975,
+   1.075,
+   1.5,
+   1.65,
+   1.775,
+   2.25,
+   2.425,
+   2.575,
+   3.25,
+   3.325,
+   3.575
+  ],
+  "end": 4.27
+ }
+}

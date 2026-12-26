@@ -42,7 +42,7 @@ function CandidateCount({ offer }: { offer: OfferContent }) {
 function PictureCard({ id, offer, onChange }: { id?: number; offer: OfferContent; onChange: (image: string) => void }) {
   const company = useCompanyHome().data?.company;
   return (
-    <Card title={t("Image de l'offre")}>
+    <Card title={t("Image de l'offre")} voice="picture">
       <div className="stack">
         <ImagePicker
           label={t("Choisir l'image de l'offre")}
@@ -97,7 +97,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
 
   return (
     <form className="stack" onSubmit={submit}>
-      <Card title={t("Le poste")}>
+      <Card title={t("Le poste")} voice="job">
         <div className="stack">
           <Field label={t("Intitulé du poste")}>
             <TextInput
@@ -132,7 +132,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
       </Card>
 
       <PictureCard id={offer?.id} offer={value} onChange={(image) => set({ image })} />
-      <Card title={t("Filtres ATS")}>
+      <Card title={t("Filtres ATS")} voice="criteria">
         <div className="stack">
           <p className="muted">
             {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
@@ -143,7 +143,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
       </Card>
 
       <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
-      <div className="row">
+      <div className="row" data-voice={offer?.status === "published" ? undefined : "publish"}>
         <Button type="submit" busy={save.isPending}>
           {offer?.status === "published" ? t("Enregistrer") : t("Publier l'offre")}
         </Button>

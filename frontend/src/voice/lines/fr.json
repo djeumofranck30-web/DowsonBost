@@ -1,0 +1,1564 @@
+{
+ "Ici, vous choisissez si les entreprises peuvent voir votre profil. Sans votre accord, vous restez invisible.": {
+  "file": "9cbb54de0894",
+  "text": "Ici, vous choisissez si les entreprises peuvent voir votre profil. Sans votre accord, vous restez invisible.",
+  "at": [
+   0.135,
+   0.56,
+   0.735,
+   1.285,
+   1.41,
+   1.635,
+   2.185,
+   2.41,
+   2.635,
+   2.885,
+   3.785,
+   3.96,
+   4.21,
+   4.885,
+   5.035,
+   5.46
+  ],
+  "end": 6.27
+ },
+ "Vos données restent à vous : téléchargez-les ou supprimez votre compte ici.": {
+  "file": "ae75a71953a4",
+  "text": "Vos données restent à vous : téléchargez-les ou supprimez votre compte ici.",
+  "at": [
+   0.16,
+   0.31,
+   0.635,
+   0.985,
+   1.085,
+   1.51,
+   2.26,
+   2.36,
+   2.835,
+   3.11,
+   3.335
+  ],
+  "end": 3.77
+ },
+ "Vous n'avez pas encore de message. Ils apparaîtront ici dès le premier échange.": {
+  "file": "ed85f1ddba23",
+  "text": "Vous n'avez pas encore de message. Ils apparaîtront ici dès le premier échange.",
+  "at": [
+   0.16,
+   0.31,
+   0.635,
+   0.86,
+   1.16,
+   1.235,
+   2.16,
+   2.385,
+   2.985,
+   3.31,
+   3.41,
+   3.51,
+   3.885
+  ],
+  "end": 4.57
+ },
+ "Vos conversations sont réunies ici. Cliquez sur un nom pour ouvrir les messages.": {
+  "file": "61b824a7c104",
+  "text": "Vos conversations sont réunies ici. Cliquez sur un nom pour ouvrir les messages.",
+  "at": [
+   0.16,
+   0.31,
+   1.185,
+   1.36,
+   1.81,
+   2.41,
+   2.81,
+   3.01,
+   3.135,
+   3.335,
+   3.535,
+   3.86,
+   3.96
+  ],
+  "end": 4.68
+ },
+ "Écrivez votre réponse ici, puis cliquez sur Envoyer.": {
+  "file": "7459cf012a15",
+  "text": "Écrivez votre réponse ici, puis cliquez sur Envoyer.",
+  "at": [
+   0.135,
+   0.585,
+   0.86,
+   1.285,
+   1.81,
+   2.01,
+   2.385,
+   2.535
+  ],
+  "end": 3.17
+ },
+ "Une question, un blocage ? L'équipe vous répond sur cette page.": {
+  "file": "975144b34821",
+  "text": "Une question, un blocage ? L'équipe vous répond sur cette page.",
+  "at": [
+   0.135,
+   0.31,
+   0.735,
+   0.835,
+   1.76,
+   2.135,
+   2.285,
+   2.585,
+   2.785,
+   2.985
+  ],
+  "end": 3.55
+ },
+ "Décrivez ce qui vous bloque, puis envoyez votre message.": {
+  "file": "b39d6d303ef5",
+  "text": "Décrivez ce qui vous bloque, puis envoyez votre message.",
+  "at": [
+   0.17,
+   0.695,
+   0.82,
+   0.945,
+   1.095,
+   1.67,
+   1.92,
+   2.295,
+   2.545
+  ],
+  "end": 3.29
+ },
+ "Vous pouvez aussi revoir la visite guidée du site.": {
+  "file": "bd9ab5872d3b",
+  "text": "Vous pouvez aussi revoir la visite guidée du site.",
+  "at": [
+   0.16,
+   0.31,
+   0.66,
+   1.235,
+   1.585,
+   1.735,
+   2.085,
+   2.31,
+   2.485
+  ],
+  "end": 2.96
+ },
+ "Décrivez le poste : l'intitulé, les missions, le contrat, le lieu et le salaire.": {
+  "file": "b73a1f3cc01a",
+  "text": "Décrivez le poste : l'intitulé, les missions, le contrat, le lieu et le salaire.",
+  "at": [
+   0.17,
+   0.62,
+   0.795,
+   1.495,
+   2.145,
+   2.295,
+   2.77,
+   2.92,
+   3.37,
+   3.52,
+   3.77,
+   3.82,
+   3.97
+  ],
+  "end": 4.54
+ },
+ "Ajoutez une image si vous le souhaitez. Elle s'affiche en haut de votre offre.": {
+  "file": "4ce75cd1ce7b",
+  "text": "Ajoutez une image si vous le souhaitez. Elle s'affiche en haut de votre offre.",
+  "at": [
+   0.135,
+   0.61,
+   0.76,
+   1.16,
+   1.285,
+   1.36,
+   1.485,
+   2.26,
+   2.435,
+   2.91,
+   3.01,
+   3.085,
+   3.16,
+   3.46
+  ],
+  "end": 3.99
+ },
+ "Fixez vos critères et le score minimum. Votre offre est ensuite proposée aux candidats qui correspondent.": {
+  "file": "3a836535cfbe",
+  "text": "Fixez vos critères et le score minimum. Votre offre est ensuite proposée aux candidats qui correspondent.",
+  "at": [
+   0.13,
+   0.53,
+   0.68,
+   1.455,
+   1.505,
+   1.655,
+   1.955,
+   2.98,
+   3.28,
+   3.605,
+   3.755,
+   4.155,
+   4.705,
+   4.805,
+   5.28,
+   5.43
+  ],
+  "end": 6.28
+ },
+ "Publiez l'offre, ou gardez-la en brouillon pour la finir plus tard.": {
+  "file": "175a71e61320",
+  "text": "Publiez l'offre, ou gardez-la en brouillon pour la finir plus tard.",
+  "at": [
+   0.085,
+   0.51,
+   1.235,
+   1.335,
+   1.835,
+   1.96,
+   2.335,
+   2.485,
+   2.635,
+   2.985,
+   3.185
+  ],
+  "end": 3.6
+ },
+ "Voici la page de l'entreprise, avec sa présentation, ses photos et ses offres en cours.": {
+  "file": "3da17035a79b",
+  "text": "Voici la page de l'entreprise, avec sa présentation, ses photos et ses offres en cours.",
+  "at": [
+   0.16,
+   0.485,
+   0.635,
+   0.935,
+   1.035,
+   2.06,
+   2.31,
+   2.485,
+   3.485,
+   3.635,
+   4.01,
+   4.11,
+   4.31,
+   4.585,
+   4.76
+  ],
+  "end": 5.21
+ },
+ "Ouvrez une offre pour lire le détail, puis postulez si elle vous plaît.": {
+  "file": "6598d965c304",
+  "text": "Ouvrez une offre pour lire le détail, puis postulez si elle vous plaît.",
+  "at": [
+   0.135,
+   0.535,
+   0.685,
+   1.01,
+   1.16,
+   1.335,
+   1.41,
+   2.185,
+   2.385,
+   2.885,
+   3.01,
+   3.135,
+   3.31
+  ],
+  "end": 3.66
+ },
+ "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
+  "file": "06229e91eefe",
+  "text": "Vous pouvez vous connecter avec votre compte Google, en un clic.",
+  "at": [
+   0.16,
+   0.31,
+   0.635,
+   0.785,
+   1.36,
+   1.585,
+   1.86,
+   2.11,
+   2.71,
+   2.885,
+   3.035
+  ],
+  "end": 3.54
+ },
+ "Saisissez votre e-mail et votre mot de passe, puis cliquez sur Se connecter.": {
+  "file": "7958c1f6aca6",
+  "text": "Saisissez votre e-mail et votre mot de passe, puis cliquez sur Se connecter.",
+  "at": [
+   0.16,
+   0.71,
+   1.01,
+   1.485,
+   1.585,
+   1.86,
+   1.96,
+   2.085,
+   2.685,
+   2.885,
+   3.285,
+   3.485,
+   3.61
+  ],
+  "end": 4.27
+ },
+ "Mot de passe oublié, ou pas encore de compte ? Les liens sont ici.": {
+  "file": "a77da500cf16",
+  "text": "Mot de passe oublié, ou pas encore de compte ? Les liens sont ici.",
+  "at": [
+   0.16,
+   0.31,
+   0.46,
+   0.735,
+   1.31,
+   1.41,
+   1.56,
+   1.86,
+   2.01,
+   2.485,
+   2.61,
+   2.81,
+   3.035
+  ],
+  "end": 3.48
+ },
+ "Le plus rapide est de créer votre compte avec Google.": {
+  "file": "31b23ed748ba",
+  "text": "Le plus rapide est de créer votre compte avec Google.",
+  "at": [
+   0.135,
+   0.285,
+   0.46,
+   1.21,
+   1.31,
+   1.46,
+   1.76,
+   2.06,
+   2.235,
+   2.485
+  ],
+  "end": 3.1
+ },
+ "Indiquez votre nom et votre e-mail, puis choisissez un mot de passe d'au moins huit caractères.": {
+  "file": "454c94db9dfd",
+  "text": "Indiquez votre nom et votre e-mail, puis choisissez un mot de passe d'au moins huit caractères.",
+  "at": [
+   0.135,
+   0.61,
+   0.935,
+   1.285,
+   1.385,
+   1.685,
+   2.36,
+   2.56,
+   3.135,
+   3.26,
+   3.36,
+   3.51,
+   3.76,
+   3.91,
+   4.135,
+   4.235
+  ],
+  "end": 4.98
+ },
+ "Vous avez déjà un compte ? Connectez-vous ici.": {
+  "file": "8dcadf26356b",
+  "text": "Vous avez déjà un compte ? Connectez-vous ici.",
+  "at": [
+   0.16,
+   0.385,
+   0.585,
+   0.885,
+   1.035,
+   1.535,
+   2.16
+  ],
+  "end": 2.6
+ },
+ "Créez votre accès en deux étapes : d'abord vos coordonnées, ensuite votre entreprise.": {
+  "file": "e6d7bc26f303",
+  "text": "Créez votre accès en deux étapes : d'abord vos coordonnées, ensuite votre entreprise.",
+  "at": [
+   0.105,
+   0.455,
+   0.73,
+   1.08,
+   1.205,
+   1.405,
+   2.18,
+   2.58,
+   2.73,
+   3.405,
+   3.83,
+   4.03
+  ],
+  "end": 4.9
+ },
+ "L'administrateur vérifie chaque entreprise avant de rendre ses offres visibles.": {
+  "file": "e572ba7de3d1",
+  "text": "L'administrateur vérifie chaque entreprise avant de rendre ses offres visibles.",
+  "at": [
+   0.16,
+   1.36,
+   1.86,
+   2.06,
+   2.835,
+   3.01,
+   3.16,
+   3.535,
+   3.71,
+   3.985
+  ],
+  "end": 4.66
+ },
+ "Indiquez l'e-mail et le nom de votre compte. Vous recevez un code par e-mail, puis vous choisissez un nouveau mot de passe.": {
+  "file": "c7c61220ce9f",
+  "text": "Indiquez l'e-mail et le nom de votre compte. Vous recevez un code par e-mail, puis vous choisissez un nouveau mot de passe.",
+  "at": [
+   0.135,
+   0.61,
+   1.31,
+   1.41,
+   1.56,
+   1.71,
+   1.81,
+   2.135,
+   2.935,
+   3.085,
+   3.585,
+   3.735,
+   3.96,
+   4.16,
+   4.785,
+   5.035,
+   5.21,
+   5.785,
+   5.86,
+   6.135,
+   6.235,
+   6.36
+  ],
+  "end": 6.92
+ },
+ "Cette page explique ce que DowsonBost garde, pourquoi, et pendant combien de temps.": {
+  "file": "c73cd2c83dba",
+  "text": "Cette page explique ce que DowsonBost garde, pourquoi, et pendant combien de temps.",
+  "at": [
+   0.155,
+   0.38,
+   0.68,
+   1.205,
+   1.355,
+   1.505,
+   2.23,
+   2.755,
+   3.405,
+   3.505,
+   3.83,
+   4.155,
+   4.305
+  ],
+  "end": 4.64
+ },
+ "Vos données ne sont ni vendues, ni utilisées pour de la publicité.": {
+  "file": "95bb977fcf64",
+  "text": "Vos données ne sont ni vendues, ni utilisées pour de la publicité.",
+  "at": [
+   0.185,
+   0.335,
+   0.635,
+   0.785,
+   0.935,
+   1.085,
+   1.785,
+   1.935,
+   2.51,
+   2.66,
+   2.735,
+   2.885
+  ],
+  "end": 3.66
+ },
+ "Vous pouvez les télécharger ou les supprimer quand vous voulez, depuis votre profil.": {
+  "file": "7efbe6eea3f3",
+  "text": "Vous pouvez les télécharger ou les supprimer quand vous voulez, depuis votre profil.",
+  "at": [
+   0.16,
+   0.335,
+   0.66,
+   0.81,
+   1.535,
+   1.61,
+   1.76,
+   2.26,
+   2.41,
+   2.56,
+   3.085,
+   3.385,
+   3.66
+  ],
+  "end": 4.39
+ },
+ "Bienvenue sur DowsonBost. Le site lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.": {
+  "file": "973eaf75fd40",
+  "text": "Bienvenue sur DowsonBost. Le site lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.",
+  "at": [
+   0.17,
+   0.67,
+   0.895,
+   2.145,
+   2.32,
+   2.595,
+   2.77,
+   3.07,
+   3.695,
+   3.945,
+   4.195,
+   4.52,
+   4.67,
+   4.82,
+   5.495,
+   5.545,
+   5.695,
+   5.97,
+   6.17
+  ],
+  "end": 6.47
+ },
+ "Tout se fait en trois étapes : importez votre CV, regardez vos offres classées, puis postulez et suivez vos réponses.": {
+  "file": "aa19d64b1a72",
+  "text": "Tout se fait en trois étapes : importez votre CV, regardez vos offres classées, puis postulez et suivez vos réponses.",
+  "at": [
+   0.095,
+   0.27,
+   0.445,
+   0.695,
+   0.82,
+   1.12,
+   1.895,
+   2.395,
+   2.695,
+   3.27,
+   3.77,
+   3.945,
+   4.195,
+   4.845,
+   5.045,
+   5.595,
+   5.695,
+   5.995,
+   6.12
+  ],
+  "end": 6.83
+ },
+ "Chaque offre reçoit une note sur cent. Vous voyez ce qui correspond à votre profil, et ce qui manque.": {
+  "file": "6bba73ad2a71",
+  "text": "Chaque offre reçoit une note sur cent. Vous voyez ce qui correspond à votre profil, et ce qui manque.",
+  "at": [
+   0.17,
+   0.395,
+   0.695,
+   1.17,
+   1.295,
+   1.52,
+   1.77,
+   2.32,
+   2.47,
+   2.845,
+   2.995,
+   3.145,
+   3.67,
+   3.72,
+   3.995,
+   4.695,
+   4.795,
+   4.945,
+   5.095
+  ],
+  "end": 5.64
+ },
+ "Cette vidéo d'une minute montre le site en action. Choisissez la version candidat ou la version entreprise.": {
+  "file": "146c80298f8a",
+  "text": "Cette vidéo d'une minute montre le site en action. Choisissez la version candidat ou la version entreprise.",
+  "at": [
+   0.155,
+   0.405,
+   0.955,
+   1.13,
+   1.58,
+   1.93,
+   2.08,
+   2.28,
+   2.405,
+   3.155,
+   3.705,
+   3.855,
+   4.33,
+   4.955,
+   5.03,
+   5.13,
+   5.53
+  ],
+  "end": 6.41
+ },
+ "Vous recrutez ? Créez un compte entreprise, déposez vos offres et invitez les bons candidats.": {
+  "file": "6ca7876c8520",
+  "text": "Vous recrutez ? Créez un compte entreprise, déposez vos offres et invitez les bons candidats.",
+  "at": [
+   0.16,
+   0.31,
+   1.085,
+   1.435,
+   1.56,
+   1.76,
+   2.76,
+   3.235,
+   3.46,
+   3.885,
+   3.985,
+   4.385,
+   4.535,
+   4.685
+  ],
+  "end": 5.29
+ },
+ "Vous gardez la main : aucune candidature ne part sans votre accord.": {
+  "file": "1cafabf71a6b",
+  "text": "Vous gardez la main : aucune candidature ne part sans votre accord.",
+  "at": [
+   0.16,
+   0.31,
+   0.66,
+   0.81,
+   1.335,
+   1.66,
+   2.31,
+   2.46,
+   2.71,
+   2.86,
+   3.085
+  ],
+  "end": 3.6
+ },
+ "Pour commencer, cliquez sur Créer un compte.": {
+  "file": "069d11f4241c",
+  "text": "Pour commencer, cliquez sur Créer un compte.",
+  "at": [
+   0.085,
+   0.285,
+   0.91,
+   1.26,
+   1.46,
+   1.71,
+   1.86
+  ],
+  "end": 2.43
+ },
+ "Voici votre accueil. Vous y retrouvez l'essentiel de votre recherche d'emploi.": {
+  "file": "26fc51da2637",
+  "text": "Voici votre accueil. Vous y retrouvez l'essentiel de votre recherche d'emploi.",
+  "at": [
+   0.16,
+   0.56,
+   0.835,
+   1.635,
+   1.86,
+   1.935,
+   2.435,
+   3.11,
+   3.26,
+   3.535,
+   3.96
+  ],
+  "end": 4.55
+ },
+ "Commencez ici : importez votre CV et complétez votre profil. DowsonBost cherche ensuite les offres pour vous.": {
+  "file": "312c36f0bd9f",
+  "text": "Commencez ici : importez votre CV et complétez votre profil. DowsonBost cherche ensuite les offres pour vous.",
+  "at": [
+   0.095,
+   0.62,
+   1.245,
+   1.745,
+   2.045,
+   2.42,
+   2.52,
+   2.995,
+   3.245,
+   4.145,
+   4.97,
+   5.27,
+   5.72,
+   5.92,
+   6.195,
+   6.395
+  ],
+  "end": 6.69
+ },
+ "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
+  "file": "004f360c20f5",
+  "text": "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.",
+  "at": [
+   0.16,
+   0.385,
+   0.71,
+   1.185,
+   1.385,
+   1.66,
+   2.31,
+   2.46,
+   3.21,
+   3.285,
+   3.435
+  ],
+  "end": 4.13
+ },
+ "Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.": {
+  "file": "7092b27a6e42",
+  "text": "Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.",
+  "at": [
+   0.145,
+   0.32,
+   1.245,
+   1.67,
+   1.795,
+   2.695,
+   3.095,
+   3.295,
+   3.795,
+   3.995,
+   4.395,
+   4.47
+  ],
+  "end": 5.22
+ },
+ "Voici vos meilleures offres du moment. Le score va de zéro à cent : plus il est haut, plus l'offre vous correspond.": {
+  "file": "f4d7f3c98f08",
+  "text": "Voici vos meilleures offres du moment. Le score va de zéro à cent : plus il est haut, plus l'offre vous correspond.",
+  "at": [
+   0.16,
+   0.56,
+   0.71,
+   1.21,
+   1.51,
+   1.635,
+   2.335,
+   2.485,
+   2.86,
+   2.985,
+   3.11,
+   3.435,
+   3.585,
+   3.985,
+   4.26,
+   4.41,
+   4.51,
+   4.76,
+   4.96,
+   5.285,
+   5.435
+  ],
+  "end": 6.13
+ },
+ "Vos analyses restent ici. Cliquez sur un poste pour revoir ses offres.": {
+  "file": "8156b63f0898",
+  "text": "Vos analyses restent ici. Cliquez sur un poste pour revoir ses offres.",
+  "at": [
+   0.16,
+   0.385,
+   0.86,
+   1.21,
+   1.785,
+   2.16,
+   2.335,
+   2.51,
+   2.885,
+   3.06,
+   3.41,
+   3.635
+  ],
+  "end": 4.17
+ },
+ "Ici, DowsonBost lit votre CV et cherche les offres qui vous correspondent.": {
+  "file": "78a610e6e038",
+  "text": "Ici, DowsonBost lit votre CV et cherche les offres qui vous correspondent.",
+  "at": [
+   0.135,
+   0.56,
+   1.335,
+   1.51,
+   1.81,
+   2.26,
+   2.385,
+   2.76,
+   2.96,
+   3.26,
+   3.36,
+   3.51
+  ],
+  "end": 4.33
+ },
+ "Une analyse est en cours. Vous pouvez quitter cette page, elle continue sans vous.": {
+  "file": "debd59b56e34",
+  "text": "Une analyse est en cours. Vous pouvez quitter cette page, elle continue sans vous.",
+  "at": [
+   0.135,
+   0.31,
+   0.735,
+   0.885,
+   1.06,
+   1.685,
+   1.835,
+   2.135,
+   2.435,
+   2.66,
+   3.235,
+   3.385,
+   3.86,
+   4.11
+  ],
+  "end": 4.41
+ },
+ "Dites d'abord quel métier vous cherchez, et où.": {
+  "file": "870bbeeb4bf3",
+  "text": "Dites d'abord quel métier vous cherchez, et où.",
+  "at": [
+   0.18,
+   0.43,
+   0.805,
+   0.955,
+   1.23,
+   1.38,
+   2.005,
+   2.13
+  ],
+  "end": 2.4
+ },
+ "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.": {
+  "file": "fac7ae403d28",
+  "text": "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.",
+  "at": [
+   0.145,
+   0.645,
+   0.945,
+   1.57,
+   1.695,
+   2.17,
+   2.27,
+   2.395,
+   3.045,
+   3.245,
+   3.645,
+   3.795,
+   4.12
+  ],
+  "end": 4.91
+ },
+ "Les options avancées sont facultatives. Vous pouvez les laisser telles quelles.": {
+  "file": "cc527ea96f6d",
+  "text": "Les options avancées sont facultatives. Vous pouvez les laisser telles quelles.",
+  "at": [
+   0.135,
+   0.36,
+   0.71,
+   1.185,
+   1.335,
+   2.56,
+   2.71,
+   2.985,
+   3.085,
+   3.435,
+   3.685
+  ],
+  "end": 4.18
+ },
+ "Voici les offres trouvées par cette analyse, les plus proches de votre profil en premier.": {
+  "file": "8fcf84dd496f",
+  "text": "Voici les offres trouvées par cette analyse, les plus proches de votre profil en premier.",
+  "at": [
+   0.16,
+   0.51,
+   0.71,
+   1.085,
+   1.46,
+   1.66,
+   1.86,
+   2.785,
+   2.935,
+   3.16,
+   3.485,
+   3.635,
+   3.91,
+   4.31,
+   4.435
+  ],
+  "end": 4.98
+ },
+ "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.": {
+  "file": "e826d185e186",
+  "text": "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.",
+  "at": [
+   0.135,
+   0.51,
+   0.76,
+   1.06,
+   1.26,
+   1.56,
+   2.31,
+   2.435,
+   2.835,
+   3.16,
+   3.235,
+   3.36
+  ],
+  "end": 3.93
+ },
+ "Ouvrez une analyse pour comprendre le score. Vous pouvez ensuite enregistrer l'offre, l'écarter ou préparer votre candidature.": {
+  "file": "620acca0a0cf",
+  "text": "Ouvrez une analyse pour comprendre le score. Vous pouvez ensuite enregistrer l'offre, l'écarter ou préparer votre candidature.",
+  "at": [
+   0.135,
+   0.61,
+   0.76,
+   1.285,
+   1.485,
+   1.935,
+   2.085,
+   2.81,
+   2.96,
+   3.31,
+   3.71,
+   4.285,
+   5.01,
+   5.56,
+   5.66,
+   6.185,
+   6.46
+  ],
+  "end": 7.35
+ },
+ "Rien ne part sans votre accord : vous relisez la lettre et le CV avant l'envoi.": {
+  "file": "dfb3892a907f",
+  "text": "Rien ne part sans votre accord : vous relisez la lettre et le CV avant l'envoi.",
+  "at": [
+   0.16,
+   0.435,
+   0.585,
+   0.835,
+   0.985,
+   1.21,
+   1.91,
+   2.06,
+   2.435,
+   2.585,
+   3.01,
+   3.06,
+   3.235,
+   3.585,
+   3.76
+  ],
+  "end": 4.3
+ },
+ "Ces offres sont déposées directement sur DowsonBost par des entreprises vérifiées.": {
+  "file": "0655fff6be90",
+  "text": "Ces offres sont déposées directement sur DowsonBost par des entreprises vérifiées.",
+  "at": [
+   0.16,
+   0.435,
+   0.885,
+   1.16,
+   1.76,
+   2.485,
+   2.685,
+   3.635,
+   3.835,
+   3.985,
+   4.485
+  ],
+  "end": 5.1
+ },
+ "Elles sont classées selon votre profil. Ouvrez le détail, puis cliquez sur Postuler si l'offre vous plaît.": {
+  "file": "1616ab186879",
+  "text": "Elles sont classées selon votre profil. Ouvrez le détail, puis cliquez sur Postuler si l'offre vous plaît.",
+  "at": [
+   0.135,
+   0.335,
+   0.535,
+   1.01,
+   1.26,
+   1.535,
+   2.435,
+   2.66,
+   2.785,
+   3.535,
+   3.735,
+   4.135,
+   4.335,
+   4.835,
+   4.985,
+   5.285,
+   5.46
+  ],
+  "end": 5.81
+ },
+ "Cochez cette case pour recevoir un e-mail quand une nouvelle offre vous correspond.": {
+  "file": "a6c669fd5448",
+  "text": "Cochez cette case pour recevoir un e-mail quand une nouvelle offre vous correspond.",
+  "at": [
+   0.095,
+   0.47,
+   0.67,
+   1.095,
+   1.27,
+   1.77,
+   1.895,
+   2.47,
+   2.695,
+   2.795,
+   3.17,
+   3.47,
+   3.62
+  ],
+  "end": 4.28
+ },
+ "Voici le détail de l'offre : votre correspondance, le poste et ce que l'entreprise demande.": {
+  "file": "9584932666ab",
+  "text": "Voici le détail de l'offre : votre correspondance, le poste et ce que l'entreprise demande.",
+  "at": [
+   0.16,
+   0.51,
+   0.66,
+   1.035,
+   1.185,
+   1.885,
+   2.16,
+   3.235,
+   3.41,
+   3.86,
+   3.96,
+   4.11,
+   4.21,
+   4.785
+  ],
+  "end": 5.45
+ },
+ "Si elle vous plaît, cliquez sur Postuler. Vous confirmez toujours avant l'envoi.": {
+  "file": "3d9bd0532d3f",
+  "text": "Si elle vous plaît, cliquez sur Postuler. Vous confirmez toujours avant l'envoi.",
+  "at": [
+   0.165,
+   0.315,
+   0.44,
+   0.615,
+   0.94,
+   1.315,
+   1.515,
+   2.39,
+   2.54,
+   3.165,
+   3.565,
+   3.74
+  ],
+  "end": 4.29
+ },
+ "Ces chiffres montrent vos candidatures envoyées, celles en attente et votre taux de réponse.": {
+  "file": "bdc602ffd852",
+  "text": "Ces chiffres montrent vos candidatures envoyées, celles en attente et votre taux de réponse.",
+  "at": [
+   0.16,
+   0.385,
+   0.76,
+   1.31,
+   1.46,
+   2.11,
+   2.935,
+   3.21,
+   3.36,
+   3.76,
+   3.86,
+   4.16,
+   4.26,
+   4.36
+  ],
+  "end": 5.1
+ },
+ "Chaque candidature a un statut. Changez-le quand vous recevez une réponse, et ajoutez vos notes.": {
+  "file": "e327c386195d",
+  "text": "Chaque candidature a un statut. Changez-le quand vous recevez une réponse, et ajoutez vos notes.",
+  "at": [
+   0.16,
+   0.41,
+   1.11,
+   1.185,
+   1.26,
+   2.035,
+   2.535,
+   2.685,
+   2.835,
+   3.31,
+   3.435,
+   4.21,
+   4.31,
+   4.71,
+   4.86
+  ],
+  "end": 5.36
+ },
+ "Choisissez l'affichage en liste, ou en tableau pour déplacer vos candidatures d'une étape à l'autre.": {
+  "file": "f64d5a5cc0f5",
+  "text": "Choisissez l'affichage en liste, ou en tableau pour déplacer vos candidatures d'une étape à l'autre.",
+  "at": [
+   0.145,
+   0.695,
+   1.32,
+   1.445,
+   2.22,
+   2.32,
+   2.47,
+   2.845,
+   2.995,
+   3.545,
+   3.695,
+   4.345,
+   4.495,
+   4.82,
+   4.895
+  ],
+  "end": 5.47
+ },
+ "Les candidatures envoyées aux entreprises de DowsonBost sont ici.": {
+  "file": "6a086ad49ae8",
+  "text": "Les candidatures envoyées aux entreprises de DowsonBost sont ici.",
+  "at": [
+   0.135,
+   0.285,
+   1.085,
+   1.735,
+   1.885,
+   2.435,
+   2.56,
+   3.335,
+   3.585
+  ],
+  "end": 4.02
+ },
+ "Activez cette alerte pour recevoir un e-mail dès qu'une nouvelle offre atteint votre score.": {
+  "file": "3645adb5b535",
+  "text": "Activez cette alerte pour recevoir un e-mail dès qu'une nouvelle offre atteint votre score.",
+  "at": [
+   0.135,
+   0.635,
+   0.86,
+   1.51,
+   1.685,
+   2.21,
+   2.36,
+   2.81,
+   2.96,
+   3.135,
+   3.61,
+   3.935,
+   4.135,
+   4.41
+  ],
+  "end": 4.93
+ },
+ "La recherche automatique relance votre analyse au jour et à l'heure que vous choisissez.": {
+  "file": "4168ea4721b0",
+  "text": "La recherche automatique relance votre analyse au jour et à l'heure que vous choisissez.",
+  "at": [
+   0.135,
+   0.285,
+   1.01,
+   1.635,
+   2.035,
+   2.235,
+   2.66,
+   2.785,
+   3.385,
+   3.485,
+   3.585,
+   3.86,
+   3.96,
+   4.11
+  ],
+  "end": 4.78
+ },
+ "Nous pouvons aussi vous rappeler les candidatures restées sans réponse.": {
+  "file": "fbe3bccd9e28",
+  "text": "Nous pouvons aussi vous rappeler les candidatures restées sans réponse.",
+  "at": [
+   0.135,
+   0.31,
+   0.685,
+   1.36,
+   1.51,
+   1.935,
+   2.085,
+   2.76,
+   3.16,
+   3.31
+  ],
+  "end": 4.02
+ },
+ "N'oubliez pas d'enregistrer vos choix, en bas de la page.": {
+  "file": "82c9b3973004",
+  "text": "N'oubliez pas d'enregistrer vos choix, en bas de la page.",
+  "at": [
+   0.145,
+   0.57,
+   0.72,
+   1.27,
+   1.47,
+   1.92,
+   2.045,
+   2.17,
+   2.245,
+   2.395
+  ],
+  "end": 2.96
+ },
+ "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.": {
+  "file": "804e99490ea3",
+  "text": "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.",
+  "at": [
+   0.135,
+   0.66,
+   0.96,
+   1.61,
+   1.735,
+   2.085,
+   2.36,
+   2.735,
+   2.785,
+   3.06,
+   3.885,
+   4.485,
+   4.91,
+   5.11
+  ],
+  "end": 5.8
+ },
+ "Indiquez le métier, le contrat et le télétravail que vous souhaitez.": {
+  "file": "f5204aecbb36",
+  "text": "Indiquez le métier, le contrat et le télétravail que vous souhaitez.",
+  "at": [
+   0.135,
+   0.51,
+   0.61,
+   1.26,
+   1.41,
+   1.86,
+   1.91,
+   2.06,
+   2.76,
+   2.86,
+   3.01
+  ],
+  "end": 3.59
+ },
+ "Choisissez les pays, les régions ou les villes où vous voulez travailler.": {
+  "file": "28183bf0d0b8",
+  "text": "Choisissez les pays, les régions ou les villes où vous voulez travailler.",
+  "at": [
+   0.145,
+   0.62,
+   0.77,
+   1.345,
+   1.495,
+   1.945,
+   1.995,
+   2.145,
+   2.395,
+   2.47,
+   2.62,
+   2.845
+  ],
+  "end": 3.5
+ },
+ "Enregistrez vos changements avec ce bouton.": {
+  "file": "fd6887ad6f91",
+  "text": "Enregistrez vos changements avec ce bouton.",
+  "at": [
+   0.135,
+   0.785,
+   0.96,
+   1.385,
+   1.635,
+   1.76
+  ],
+  "end": 2.28
+ },
+ "Voici votre espace entreprise. Cliquez sur Déposer une offre pour commencer.": {
+  "file": "1746f71f87e3",
+  "text": "Voici votre espace entreprise. Cliquez sur Déposer une offre pour commencer.",
+  "at": [
+   0.16,
+   0.535,
+   0.785,
+   1.185,
+   2.235,
+   2.635,
+   2.86,
+   3.36,
+   3.51,
+   3.81,
+   3.985
+  ],
+  "end": 4.64
+ },
+ "Ces chiffres résument vos offres en ligne, les candidatures reçues et les messages à lire.": {
+  "file": "b9eefcabcba7",
+  "text": "Ces chiffres résument vos offres en ligne, les candidatures reçues et les messages à lire.",
+  "at": [
+   0.145,
+   0.37,
+   0.72,
+   1.245,
+   1.445,
+   1.77,
+   1.895,
+   2.52,
+   2.67,
+   3.32,
+   3.695,
+   3.745,
+   3.845,
+   4.32,
+   4.42
+  ],
+  "end": 4.84
+ },
+ "Vos offres sont listées ici. Ouvrez-en une pour lire ses candidatures.": {
+  "file": "48c9bd123acf",
+  "text": "Vos offres sont listées ici. Ouvrez-en une pour lire ses candidatures.",
+  "at": [
+   0.16,
+   0.385,
+   0.685,
+   0.835,
+   1.26,
+   1.935,
+   2.41,
+   2.535,
+   2.735,
+   2.96,
+   3.11
+  ],
+  "end": 4.01
+ },
+ "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
+  "file": "5c11f5ed02b9",
+  "text": "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.",
+  "at": [
+   0.16,
+   0.56,
+   0.71,
+   1.085,
+   1.385,
+   2.06,
+   2.185,
+   2.335,
+   2.785,
+   2.885,
+   2.985,
+   3.135
+  ],
+  "end": 3.63
+ },
+ "Les candidatures reçues sont ici. Ouvrez un dossier pour lire le CV, puis changez son statut.": {
+  "file": "4a23b039892e",
+  "text": "Les candidatures reçues sont ici. Ouvrez un dossier pour lire le CV, puis changez son statut.",
+  "at": [
+   0.135,
+   0.285,
+   1.11,
+   1.41,
+   1.66,
+   2.36,
+   2.735,
+   2.835,
+   3.16,
+   3.36,
+   3.535,
+   3.685,
+   4.26,
+   4.485,
+   4.885,
+   5.035
+  ],
+  "end": 5.59
+ },
+ "Ces candidats correspondent à votre offre. Vous pouvez leur écrire ou les inviter à postuler.": {
+  "file": "8edee017dfee",
+  "text": "Ces candidats correspondent à votre offre. Vous pouvez leur écrire ou les inviter à postuler.",
+  "at": [
+   0.155,
+   0.33,
+   0.83,
+   1.48,
+   1.53,
+   1.83,
+   2.58,
+   2.73,
+   3.03,
+   3.23,
+   3.805,
+   3.88,
+   4.105,
+   4.48,
+   4.555
+  ],
+  "end": 5.21
+ },
+ "Cherchez par métier, par lieu et par disponibilité.": {
+  "file": "07c57829da33",
+  "text": "Cherchez par métier, par lieu et par disponibilité.",
+  "at": [
+   0.16,
+   0.51,
+   0.66,
+   1.21,
+   1.46,
+   1.71,
+   1.81,
+   1.985
+  ],
+  "end": 2.97
+ },
+ "Ouvrez les filtres pour préciser les compétences, l'expérience ou les langues.": {
+  "file": "4d0aef67a385",
+  "text": "Ouvrez les filtres pour préciser les compétences, l'expérience ou les langues.",
+  "at": [
+   0.135,
+   0.435,
+   0.61,
+   1.06,
+   1.26,
+   1.71,
+   1.86,
+   2.835,
+   3.61,
+   3.66,
+   3.81
+  ],
+  "end": 4.36
+ },
+ "Voici les candidats trouvés. Écrivez-leur, ou invitez-les à postuler.": {
+  "file": "76240f3665f3",
+  "text": "Voici les candidats trouvés. Écrivez-leur, ou invitez-les à postuler.",
+  "at": [
+   0.16,
+   0.46,
+   0.61,
+   1.06,
+   1.735,
+   2.56,
+   2.66,
+   3.185,
+   3.26
+  ],
+  "end": 3.93
+ },
+ "Seuls les candidats qui ont accepté d'être visibles apparaissent ici.": {
+  "file": "56eaec8a12c5",
+  "text": "Seuls les candidats qui ont accepté d'être visibles apparaissent ici.",
+  "at": [
+   0.185,
+   0.485,
+   0.635,
+   1.285,
+   1.435,
+   1.635,
+   2.185,
+   2.51,
+   2.96,
+   3.435
+  ],
+  "end": 3.87
+ },
+ "Ajoutez votre logo : il s'affiche sur toutes vos offres.": {
+  "file": "d463b6883f65",
+  "text": "Ajoutez votre logo : il s'affiche sur toutes vos offres.",
+  "at": [
+   0.135,
+   0.56,
+   0.86,
+   1.46,
+   1.61,
+   2.01,
+   2.21,
+   2.435,
+   2.66
+  ],
+  "end": 3.19
+ },
+ "Choisissez ici la bannière et les photos de votre page publique.": {
+  "file": "8f58533e7597",
+  "text": "Choisissez ici la bannière et les photos de votre page publique.",
+  "at": [
+   0.16,
+   0.785,
+   1.11,
+   1.235,
+   1.835,
+   1.885,
+   2.035,
+   2.285,
+   2.36,
+   2.66,
+   2.91
+  ],
+  "end": 3.53
+ },
+ "Tenez ces informations à jour. Changer le nom, le pays ou l'immatriculation demande une nouvelle validation.": {
+  "file": "7f01832201ee",
+  "text": "Tenez ces informations à jour. Changer le nom, le pays ou l'immatriculation demande une nouvelle validation.",
+  "at": [
+   0.095,
+   0.445,
+   0.67,
+   1.32,
+   1.445,
+   2.07,
+   2.445,
+   2.595,
+   3.02,
+   3.17,
+   3.595,
+   3.695,
+   4.62,
+   5.045,
+   5.17,
+   5.52
+  ],
+  "end": 6.29
+ },
+ "Protégez les CV que vous recevez avec un code sur votre téléphone, à chaque connexion.": {
+  "file": "4757e9eb4fd9",
+  "text": "Protégez les CV que vous recevez avec un code sur votre téléphone, à chaque connexion.",
+  "at": [
+   0.095,
+   0.645,
+   0.82,
+   1.37,
+   1.495,
+   1.645,
+   2.12,
+   2.37,
+   2.52,
+   2.845,
+   3.045,
+   3.32,
+   4.195,
+   4.295,
+   4.52
+  ],
+  "end": 5.23
+ }
+}

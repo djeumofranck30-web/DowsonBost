@@ -29,7 +29,7 @@ const COMPANY_STEPS: Step[] = [
   { to: "/support", title: msg("Besoin d'aide ?"), text: msg("Écrivez-nous ici. Vous pouvez aussi y revoir cette visite.") },
 ];
 
-const REPLAY = "dowsonbost:tour";
+export const REPLAY = "dowsonbost:tour";
 const seenKey = (userId: number) => `dowsonbost.tour.${userId}`;
 
 export function replayTour(): void {
@@ -55,7 +55,7 @@ export function useTour(userId: number | undefined, fresh: boolean) {
 }
 
 const GAP = 16;
-const PHONE = 760; // same limit as in styles.css
+export const PHONE = 760; // same limit as in styles.css
 
 interface Places {
   spot?: { left: number; top: number; width: number; height: number };

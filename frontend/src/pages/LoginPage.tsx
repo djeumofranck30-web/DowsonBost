@@ -58,7 +58,7 @@ export function LoginPage() {
     <AuthLayout title={t("Connexion")} subtitle={t("Votre recherche d'emploi, analysée par l'IA.")}>
       <Alert kind="success">{notice}</Alert>
       <GoogleButton />
-      <form onSubmit={onSubmit} className="stack">
+      <form onSubmit={onSubmit} className="stack" data-voice="form">
         <Field label="E-mail">
           <TextInput type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
@@ -76,7 +76,7 @@ export function LoginPage() {
           {t("Se connecter")}
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-links" data-voice="links">
         <Link to="/mot-de-passe-oublie">{t("Mot de passe oublié ?")}</Link>
         <Link to="/inscription">{t("Créer un compte")}</Link>
         <Link to="/inscription-entreprise">{t("Je recrute")}</Link>

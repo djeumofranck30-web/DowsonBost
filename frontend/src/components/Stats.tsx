@@ -22,7 +22,7 @@ function StatTile({ icon, value, label, format = String }: Stat) {
 
 export function Stats({ items }: { items: Stat[] }) {
   return (
-    <div className="stats">
+    <div className="stats" data-voice="stats">
       {items.map((item) => (
         <StatTile key={item.label} {...item} />
       ))}

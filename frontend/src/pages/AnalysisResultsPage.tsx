@@ -110,7 +110,7 @@ export function AnalysisResultsPage() {
   return (
     <div className="page">
       <Link to="/analyse">{t("← Nouvelle analyse")}</Link>
-      <h1>{first?.target_job_title || t("Offres analysées")}</h1>
+      <h1 data-voice="title">{first?.target_job_title || t("Offres analysées")}</h1>
       <p className="muted">
         {[
           t("{count} offres", { count: (data?.length ?? 0) - setAside }),
@@ -129,7 +129,7 @@ export function AnalysisResultsPage() {
         </Alert>
       ) : null}
 
-      <Card>
+      <Card voice="filters">
         <div className="filters">
           <Field label={t("Rechercher")}>
             <TextInput placeholder={t("Poste, entreprise, ville")} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -156,7 +156,7 @@ export function AnalysisResultsPage() {
           }}
         />
       ) : (
-        <div className="jobs" ref={list}>
+        <div className="jobs" ref={list} data-voice="offers">
           {visible.slice(0, shown).map((r) => (
             <JobCard key={r.result_id} result={r} />
           ))}
