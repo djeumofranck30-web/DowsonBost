@@ -77,6 +77,31 @@ export interface CompanyDetails {
   description: string;
 }
 
+/** Parts of the public page that the company writes apart from its legal details. */
+export interface PageTexts {
+  culture: string;
+  commitment_social: string;
+  commitment_environment: string;
+  commitment_diversity: string;
+  commitment_wellbeing: string;
+}
+
+export type PostKind = "news" | "testimonial" | "job_sheet";
+
+export interface CompanyPost {
+  id: number;
+  kind: PostKind;
+  /** Name of the person for a testimonial, of the job for a job sheet. */
+  title: string;
+  /** Function of the person, or prospects of the job. */
+  detail: string;
+  body: string;
+  image: string;
+  created_at: string;
+  /** Taken down by the administrator. Only told to its company. */
+  removed?: boolean;
+}
+
 export interface CompanyHome {
   company: CompanyDetails & {
     user_id: number;
@@ -86,7 +111,11 @@ export interface CompanyHome {
     banner: string;
     /** Tokens of the photos of the public page. */
     photos: string[];
-  };
+    video_url: string;
+    page_views: number;
+    followers: number;
+    posts: CompanyPost[];
+  } & PageTexts;
   offers: CompanyOffer[];
   unread: number;
   support_unread: number;
@@ -202,7 +231,13 @@ export interface CompanyCard {
 export type PublicOffer = Omit<OfferContent, "department_code" | "min_score" | "strict_filters"> & { id: number; published_at: string };
 
 export interface CompanyPageData {
-  company: CompanyCard & { banner: string; photos: string[] };
+  company: CompanyCard &
+    PageTexts & {
+      banner: string;
+      photos: string[];
+      video: { provider: string; player: string } | null;
+      posts: CompanyPost[];
+    };
   offers: PublicOffer[];
   /** False while the company, alone, previews its page. */
   online: boolean;
@@ -284,14 +319,31 @@ export const useCompanyHome = () =>
 export const useMatchingOffers = (enabled = true) =>
   useQuery({ queryKey: ["company-offers"], queryFn: () => get<MatchingOffers>("/company-offers"), enabled });
 
-/** Tells the server that this offer is being read. It counts a visitor once per half hour, without a name. */
-export function useOfferView(offerId: number, open: boolean): void {
+/** Tells the server that something is being read. It counts a visitor once per half hour, without a name. */
+function useView(path: string, open: boolean): void {
   const { user } = useAuth();
   const counts = open && user?.account_type !== "company";
   useEffect(() => {
-    if (counts) post(`/company-offers/${offerId}/view`).catch(() => {}); // Never in the way of the reader.
-  }, [offerId, counts]);
+    if (counts) post(path).catch(() => {}); // Never in the way of the reader.
+  }, [path, counts]);
 }
+export const useOfferView = (offerId: number, open: boolean) => useView(`/company-offers/${offerId}/view`, open);
+export const usePageView = (companyId: number, open: boolean) => useView(`/companies/${companyId}/view`, open);
+
+export interface FollowedCompany {
+  id: number;
+  name: string;
+  logo: string;
+  /** False while its account is suspended. */
+  online: boolean;
+}
+
+export const useFollowedCompanies = (enabled = true) =>
+  useQuery({
+    queryKey: ["followed-companies"],
+    queryFn: () => get<{ companies: FollowedCompany[] }>("/me/followed-companies"),
+    enabled,
+  });
 
 export const useCompanyOptions = () =>
   useQuery({

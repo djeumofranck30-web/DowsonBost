@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { get, api } from "../api/client";
 import type { AnalysisOptions, ApplyReadiness, NotificationSettings } from "../api/types";
 import { Alert, Button, Card, Checkbox, Field, Loading, Select, TextInput } from "../components/ui";
+import { FollowedCompanies } from "../components/FollowCompany";
 import { formatDate } from "../lib/format";
 import { localToUtcHour, utcToLocalHour } from "../lib/time";
 import { msg, t } from "../i18n";
@@ -130,6 +131,8 @@ export function AlertsPage() {
             {form.company_offers_enabled && noEmail ? <Alert>{t(NO_EMAIL)}</Alert> : null}
           </div>
         </Card>
+
+        <FollowedCompanies />
 
         <Card title={t("Résumé des analyses par e-mail")}>
           <div className="stack">

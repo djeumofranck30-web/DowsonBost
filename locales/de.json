@@ -694,5 +694,15 @@
   "company.mail.interview_reminder_text": "Ihr Gespräch mit {sender} für „{title}“ findet bald statt.",
   "company.error.note_empty": "Schreiben Sie Ihre Notiz, bevor Sie sie speichern.",
   "company.error.note": "Notiz nicht gefunden.",
-  "company.error.too_many_notes": "Diese Bewerbung hat zu viele Notizen. Löschen Sie eine, bevor Sie eine neue hinzufügen."
+  "company.error.too_many_notes": "Diese Bewerbung hat zu viele Notizen. Löschen Sie eine, bevor Sie eine neue hinzufügen.",
+  "company.error.video": "Fügen Sie die Adresse eines Videos von YouTube, Vimeo oder Dailymotion ein.",
+  "company.error.post_empty": "Füllen Sie Titel und Text aus.",
+  "company.error.post_not_found": "Dieser Inhalt existiert nicht mehr.",
+  "company.error.too_many_posts": "Sie haben in dieser Rubrik bereits {count} Inhalte. Löschen Sie einen, um einen neuen hinzuzufügen.",
+  "company.error.consent": "Bestätigen Sie, dass diese Person mit dem Erscheinen auf Ihrer Seite einverstanden ist.",
+  "company.mail.post_removed_subject": "Ein Inhalt Ihrer Seite wurde entfernt",
+  "company.mail.post_removed_text": "Der Administrator hat einen Inhalt von Ihrer öffentlichen Seite entfernt, weil er für die Website nicht geeignet ist. In Ihrem Bereich bleibt er mit dem Hinweis „Entfernt“ sichtbar. Schreiben Sie dem Administrator, wenn Sie eine Frage haben.",
+  "email.followed_offers_subject": "[DowsonBost] {count} neue Stelle(n) von Unternehmen, denen Sie folgen",
+  "email.followed_offers_intro": "Unternehmen, denen Sie folgen, haben neue Stellen auf DowsonBost veröffentlicht:",
+  "email.followed_company": "Gefolgtes Unternehmen"
 }

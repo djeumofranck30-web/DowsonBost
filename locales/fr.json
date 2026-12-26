@@ -1074,5 +1074,15 @@
   "company.mail.interview_reminder_text": "Votre entretien avec {sender} pour « {title} » a lieu bientôt.",
   "company.error.note_empty": "Écrivez votre note avant de l'enregistrer.",
   "company.error.note": "Note introuvable.",
-  "company.error.too_many_notes": "Cette candidature a trop de notes. Supprimez-en une avant d'en ajouter."
+  "company.error.too_many_notes": "Cette candidature a trop de notes. Supprimez-en une avant d'en ajouter.",
+  "company.error.video": "Collez l'adresse d'une vidéo YouTube, Vimeo ou Dailymotion.",
+  "company.error.post_empty": "Remplissez le titre et le texte.",
+  "company.error.post_not_found": "Ce contenu n'existe plus.",
+  "company.error.too_many_posts": "Vous avez déjà {count} contenus dans cette rubrique. Supprimez-en un pour en ajouter un autre.",
+  "company.error.consent": "Confirmez que cette personne accepte d'apparaître sur votre page.",
+  "company.mail.post_removed_subject": "Un contenu de votre page a été retiré",
+  "company.mail.post_removed_text": "L'administrateur a retiré un contenu de votre page publique, car il ne convient pas au site. Il reste visible dans votre espace, avec la mention « Retiré ». Écrivez à l'administrateur si vous avez une question.",
+  "email.followed_offers_subject": "[DowsonBost] {count} nouvelle(s) offre(s) des entreprises que vous suivez",
+  "email.followed_offers_intro": "Des entreprises que vous suivez ont publié de nouvelles offres sur DowsonBost :",
+  "email.followed_company": "Entreprise suivie"
 }

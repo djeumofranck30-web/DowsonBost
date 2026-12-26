@@ -11,6 +11,7 @@ import math
 import re
 import threading
 import time
+from collections.abc import Callable
 
 from fastapi import HTTPException, Request, status
 
@@ -30,8 +31,8 @@ _lock = threading.Lock()
 _failures: dict[str, list[float]] = {}
 _cv_readings: list[tuple[float, int]] = []
 _public_forms: list[tuple[float, str]] = []
-# (visitor, offer) -> time of the view that was counted, oldest first.
-_offer_views: dict[tuple[str, int], float] = {}
+# (visitor, "offer" or "company", its number) -> time of the view that was counted, oldest first.
+_views: dict[tuple[str, str, int], float] = {}
 _ROBOT = re.compile(r"bot|crawl|spider|slurp|preview|headless|externalhit", re.IGNORECASE)
 
 
@@ -98,26 +99,24 @@ def check_public_form_limit(request: Request) -> None:
         _public_forms.append((now, ip))
 
 
-def count_offer_view(request: Request, offer_id: int) -> None:
-    """Adds a view to an open offer: not for robots, nor for a visitor who comes back soon.
+def count_view(request: Request, kind: str, number: int, add: Callable[[int], None]) -> None:
+    """Adds a view to an open offer or to a company page: not for robots, nor for a visitor who comes back soon.
 
     The address stays in memory for the window; the database only keeps a number.
     """
-    from services.company_offers import add_view
-
     if _ROBOT.search(request.headers.get("user-agent", "")):
         return
-    key, now = (client_ip(request), int(offer_id)), time.monotonic()
+    key, now = (client_ip(request), kind, int(number)), time.monotonic()
     with _lock:
-        while _offer_views:
-            oldest = next(iter(_offer_views))
-            if now - _offer_views[oldest] < OFFER_VIEW_WINDOW_SECONDS:
+        while _views:
+            oldest = next(iter(_views))
+            if now - _views[oldest] < OFFER_VIEW_WINDOW_SECONDS:
                 break
-            del _offer_views[oldest]
-        if key in _offer_views:
+            del _views[oldest]
+        if key in _views:
             return
-        _offer_views[key] = now
-    add_view(offer_id)
+        _views[key] = now
+    add(number)
 
 
 def check_cv_reading_limit(user_id: int) -> None:
@@ -138,4 +137,4 @@ def reset_login_attempts() -> None:
         _failures.clear()
         _cv_readings.clear()
         _public_forms.clear()
-        _offer_views.clear()
+        _views.clear()
