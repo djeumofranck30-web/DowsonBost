@@ -189,6 +189,7 @@ export function HomePage() {
         <Logo />
         <ThemeButton />
         <Link to="/confidentialite">{t("Vos données")}</Link>
+        <Link to="/regles">{t("Règles de publication")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </footer>
     </div>

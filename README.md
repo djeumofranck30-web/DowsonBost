@@ -51,6 +51,7 @@ Routes utiles pour l'UI :
 - `POST /hunter/email` — e-mail recruteur
 - `GET /companies/{id}` — page publique d'une entreprise validée, sans connexion
 - `GET /public-offers/{id}` — une offre en ligne, sans connexion
+- `POST /reports` — signaler une offre, une page ou un message (`services/reports.py`), sans connexion sauf pour un message
 - `POST /company-offers/{id}/view` — compte une vue de l'offre, sans connexion ni donnée personnelle
 
 Hors de `/api` : `/emplois/{id}-{titre}` (page d'une offre, avec les données `JobPosting` de
@@ -88,6 +89,8 @@ ADMIN_PASSWORDS='["$2b$12$...hash-1...", "$2b$12$...hash-2..."]'
 Ce mot de passe admin est indépendant des comptes candidats. Après modification de `.env`, relancez avec `docker compose up -d`.
 
 Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature) et supprimer un compte. Le panneau **Configuration & tests** est aussi réservé à cet espace.
+
+L'onglet **Signalements** réunit les contenus signalés. Chaque décision part par e-mail à la personne qui a signalé et, si le contenu est retiré, à son auteur avec vos raisons (règlement européen 2022/2065, articles 16 et 17). Renseignez `PRIVACY_CONTACT_EMAIL` : c'est l'adresse donnée pour contester.
 
 En local, le même espace est servi par l'API sur `http://localhost:8000/dashboard`.
 

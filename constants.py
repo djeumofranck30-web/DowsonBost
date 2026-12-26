@@ -48,6 +48,8 @@ AI_CACHE_DAYS = 30
 ANALYSIS_RETENTION_MONTHS = 3
 # Applications to companies and chats, after the last contact (CNIL: two years at most).
 COMPANY_RETENTION_MONTHS = 24
+# Reports about a content, after the decision: time to complain or to go to court.
+REPORT_RETENTION_MONTHS = 12
 # New-offer alert: recent offers only, and a cap on what one run can cost.
 OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30
@@ -110,6 +112,8 @@ LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
 # Sign-ups and password resets sent by one visitor in the same window.
 PUBLIC_FORM_MAX_PER_IP = 40
+# Contents reported by one visitor in the same window: each one sends e-mails.
+REPORT_MAX_PER_IP = 10
 # The same visitor opening the same offer or the same company page again counts as one view.
 OFFER_VIEW_WINDOW_SECONDS = 1800
 # CV read to fill in the profile: each reading is a paid AI call.

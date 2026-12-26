@@ -16,6 +16,7 @@ from constants import (
     ANALYSIS_JOB_MAX_PDF_BYTES,
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
+    REPORT_RETENTION_MONTHS,
 )
 from services.google_sign_in import google_configured
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
@@ -114,6 +115,7 @@ def privacy_facts() -> dict[str, Any]:
         "google_sign_in": google_configured(),
         "analysis_retention_months": ANALYSIS_RETENTION_MONTHS,
         "company_retention_months": COMPANY_RETENTION_MONTHS,
+        "report_retention_months": REPORT_RETENTION_MONTHS,
         "ai_cache_days": AI_CACHE_DAYS,
         "backup_days": _backup_keep_days(),
     }
