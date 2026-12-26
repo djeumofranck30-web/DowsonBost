@@ -664,6 +664,8 @@ def _migrate_analysis_results_columns(conn: Any) -> None:
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
     for column in (
         "application_method",
+        # CV of an application made on the site of the offer: original or adapted.
+        "applied_cv",
         "followup_sent_at",
         "interview_prep_json",
         "confirmed_skills_json",
@@ -1796,8 +1798,12 @@ def record_application(
     *,
     status: str = "applied",
     notes: str | None = None,
+    cv: str | None = None,
 ) -> bool:
-    """Persist how the user applied (manual vs automatic). An e-mail sent by the app is never forgotten."""
+    """Persist how the user applied (manual vs automatic). An e-mail sent by the app is never forgotten.
+
+    ``cv`` is the one the candidate says they sent themselves: ``original`` or ``adapted``.
+    """
     if method not in APPLICATION_METHODS:
         return False
     if status not in APPLICATION_STATUSES:
@@ -1810,25 +1816,25 @@ def record_application(
                 adapt_sql(
                     """
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, application_method = CASE
+                    SET application_status = ?, status_updated_at = ?, applied_cv = ?, application_method = CASE
                             WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, method, result_id, user_id),
+                (status, updated_at, cv, method, result_id, user_id),
             )
         else:
             cur = conn.execute(
                 adapt_sql(
                     """
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, notes = ?,
+                    SET application_status = ?, status_updated_at = ?, applied_cv = ?, notes = ?,
                         application_method = CASE
                             WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, notes, method, result_id, user_id),
+                (status, updated_at, cv, notes, method, result_id, user_id),
             )
         return bool(getattr(cur, "rowcount", 0))
 
@@ -1842,7 +1848,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 f"""
                 SELECT ar.id AS result_id, ar.analysis_id, ar.application_status,
                        ar.application_method, ar.status_updated_at, ar.notes,
-                       ar.followup_sent_at,
+                       ar.followup_sent_at, ar.applied_cv,
                        ar.score, a.target_job_title, a.created_at AS analysis_created_at,
                        {_analysis_result_select_preview_sql()}
                 FROM analysis_results ar
@@ -1874,6 +1880,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 "analysis_id": row["analysis_id"],
                 "application_status": status,
                 "application_method": method,
+                "applied_cv": row["applied_cv"],
                 "channel": channel,
                 "status_updated_at": row["status_updated_at"],
                 "followup_sent_at": row["followup_sent_at"],

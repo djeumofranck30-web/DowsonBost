@@ -26,47 +26,30 @@ export function DownloadCv({ path, filename, label }: { path: string; filename: 
   );
 }
 
-/** The CV file companies receive with an application: see it, change it, remove it. */
-export function MyCvFile({ removable = false }: { removable?: boolean }) {
-  const queryClient = useQueryClient();
-  const input = useRef<HTMLInputElement>(null);
-  const { data, error } = useQuery({
+export function useCvFile() {
+  return useQuery({
     queryKey: ["cv-file"],
     queryFn: () => get<{ file: CvFileInfo | null }>("/me/cv-file").then((r) => r.file),
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["cv-file"] });
+}
+
+/** Button that keeps a CV file on the server, in place of the former one. */
+export function UploadCv({ label }: { label: string }) {
+  const queryClient = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: (file: File) => {
       const form = new FormData();
       form.append("file", file);
       return put("/me/cv-file", form);
     },
-    onSuccess: refresh,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cv-file"] }),
   });
-  const remove = useMutation({ mutationFn: () => del("/me/cv-file"), onSuccess: refresh });
-  if (data === undefined) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
-  const problem = upload.error ?? remove.error;
   return (
-    <div className="stack">
-      <p>
-        {data
-          ? t("Votre CV ({kind}) ajouté le {date} est prêt à être joint.", {
-              kind: data.kind === "pdf" ? "PDF" : "Word",
-              date: formatDate(data.uploaded_at, false),
-            })
-          : t("Votre fichier CV n'est pas encore enregistré : sans lui, l'entreprise reçoit seulement le texte.")}
-      </p>
-      <div className="row">
-        {data ? <DownloadCv path="/me/cv-file/content" filename={`CV.${data.kind}`} label={t("Voir mon CV")} /> : null}
-        <Button type="button" variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>
-          {data ? t("Changer de fichier") : t("Joindre mon CV")}
-        </Button>
-        {data && removable ? (
-          <Button type="button" variant="secondary" busy={remove.isPending} onClick={() => remove.mutate()}>
-            {t("Retirer le fichier")}
-          </Button>
-        ) : null}
-      </div>
+    <>
+      <Button type="button" variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>
+        {label}
+      </Button>
       <input
         ref={input}
         type="file"
@@ -79,7 +62,40 @@ export function MyCvFile({ removable = false }: { removable?: boolean }) {
           if (file) upload.mutate(file);
         }}
       />
-      <Alert>{problem instanceof Error ? problem.message : ""}</Alert>
+      <Alert>{upload.error instanceof Error ? upload.error.message : ""}</Alert>
+    </>
+  );
+}
+
+/** The CV file companies receive with an application: see it, change it, remove it. */
+export function MyCvFile({ removable = false }: { removable?: boolean }) {
+  const queryClient = useQueryClient();
+  const { data, error } = useCvFile();
+  const remove = useMutation({
+    mutationFn: () => del("/me/cv-file"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cv-file"] }),
+  });
+  if (data === undefined) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
+  return (
+    <div className="stack">
+      <p>
+        {data
+          ? t("Votre CV ({kind}) ajouté le {date} est prêt à être joint.", {
+              kind: data.kind === "pdf" ? "PDF" : "Word",
+              date: formatDate(data.uploaded_at, false),
+            })
+          : t("Votre fichier CV n'est pas encore enregistré : sans lui, l'entreprise reçoit seulement le texte.")}
+      </p>
+      <div className="row">
+        {data ? <DownloadCv path="/me/cv-file/content" filename={`CV.${data.kind}`} label={t("Voir mon CV")} /> : null}
+        <UploadCv label={data ? t("Changer de fichier") : t("Joindre mon CV")} />
+        {data && removable ? (
+          <Button type="button" variant="secondary" busy={remove.isPending} onClick={() => remove.mutate()}>
+            {t("Retirer le fichier")}
+          </Button>
+        ) : null}
+      </div>
+      <Alert>{remove.error instanceof Error ? remove.error.message : ""}</Alert>
     </div>
   );
 }

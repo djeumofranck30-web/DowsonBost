@@ -13,6 +13,7 @@ import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
 import { SavedOffers } from "../components/SaveOffer";
 import { Stats } from "../components/Stats";
+import { SelfApply } from "../components/SelfApply";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
 import { downloadText } from "../lib/download";
@@ -63,7 +64,9 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
 function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
   const [following, setFollowing] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  const [applying, setApplying] = useState(false);
   const link = entry.job.apply_url || entry.job.url;
+  const toSend = Boolean(link) && ["new", "saved"].includes(entry.application_status);
   return (
     <article className="app-row" data-key={entry.result_id}>
       <div className="app-main">
@@ -79,6 +82,8 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
             t("score {score}", { score: entry.score }),
             entry.application_method === "auto_email" ? t("envoyée par DowsonBost") : "",
             entry.application_method === "auto_prepared" ? t("dossier prêt, à envoyer vous-même") : "",
+            entry.applied_cv === "adapted" ? t("postulé avec le CV adapté") : "",
+            entry.applied_cv === "original" ? t("postulé avec le CV d'origine") : "",
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -94,12 +99,20 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
               {t("Voir l'offre")}
             </a>
           ) : null}
+          {toSend ? (
+            <button type="button" className="btn btn-secondary btn-small" aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
+              {t("Postuler moi-même")}
+            </button>
+          ) : null}
           <button type="button" className="link-button" aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
             {preparing ? t("Masquer l'entretien") : t("Préparer l'entretien")}
           </button>
           <NotesEditor entry={entry} />
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
+        <Collapse open={toSend && applying}>
+          <SelfApply resultId={entry.result_id} link={link} onClose={() => setApplying(false)} />
+        </Collapse>
         <Collapse open={preparing}>
           <InterviewPanel resultId={entry.result_id} />
         </Collapse>

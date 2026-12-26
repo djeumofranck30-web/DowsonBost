@@ -125,6 +125,19 @@ def test_workspace_bundles_dashboard_payload(sqlite_db):
     assert body["analyses"][0]["id"] == analysis_id
     assert body["analyses"][0]["job_provider"] == "wttj"
 
+    def kept_cv():
+        return client.get("/applications", headers=headers).json()["applications"][0]["applied_cv"]
+
+    # The candidate says which CV they sent on the site of the offer.
+    sent = {"result_id": result_id, "channel": "manual", "status": "applied"}
+    assert kept_cv() is None
+    assert client.post("/applications", json={**sent, "cv": "adapted"}, headers=headers).status_code == 200
+    assert kept_cv() == "adapted"
+    assert client.post("/applications", json={**sent, "cv": "other"}, headers=headers).status_code == 422
+    # Said again without a CV: the former answer no longer holds.
+    assert client.post("/applications", json=sent, headers=headers).status_code == 200
+    assert kept_cv() is None
+
     dashboard = client.get(f"/analyses/{analysis_id}/dashboard", headers=headers)
     assert dashboard.status_code == 200, dashboard.text
     rows = dashboard.json()["results"]
