@@ -118,6 +118,28 @@ export interface CandidateCard {
   applied_offers: number[];
 }
 
+/** Moments are in UTC; the pages show them in the time zone of the device. */
+export interface Interview {
+  status: "proposed" | "accepted" | "declined" | "cancelled";
+  slots: string[];
+  /** Date chosen by the candidate. */
+  starts_at: string | null;
+  /** In minutes. */
+  duration: number;
+  mode: "onsite" | "video" | "phone";
+  /** Address, link of the call or phone number. */
+  place: string;
+  note: string;
+  /** Message of the candidate with their answer. */
+  answer: string;
+}
+
+export const INTERVIEW_MODES: Record<Interview["mode"], string> = {
+  onsite: msg("Sur place"),
+  video: msg("En visio"),
+  phone: msg("Par téléphone"),
+};
+
 export interface Application {
   id: number;
   offer_id: number;
@@ -128,6 +150,7 @@ export interface Application {
   score: number;
   seen: boolean;
   created_at: string;
+  interview?: Interview | null;
 }
 
 export interface ApplicationFile extends Application {
@@ -188,6 +211,7 @@ export interface MyApplication {
   created_at: string;
   title: string;
   company: string;
+  interview?: Interview | null;
 }
 
 export interface MatchingOffers {

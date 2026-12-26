@@ -17,6 +17,7 @@ import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
+import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
@@ -112,6 +113,7 @@ function ApplicationCard({ application }: { application: Application }) {
         </div>
       </div>
       <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+      <CompanyInterview application={application} />
       <Collapse open={open}>
         <ApplicationDetail id={application.id} />
       </Collapse>
