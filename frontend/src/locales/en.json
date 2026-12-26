@@ -384,7 +384,6 @@
   "Contrat": "Contract",
   "Offres publiées depuis": "Jobs published in",
   "{days} j": "{days} d",
-  "Secteurs (facultatif)": "Sectors (optional)",
   "Statut de la candidature": "Application status",
   "Présentes": "Present",
   "Partielles": "Partial",
@@ -949,5 +948,7 @@
   "Phrase {step} sur {total}": "Sentence {step} of {total}",
   "Fermer l'assistance vocale": "Close the voice assistant",
   "La voix n'a pas pu être chargée. Vous pouvez lire le texte ici.": "The voice could not be loaded. You can read the text here.",
-  "Appuyez sur lecture pour écouter l'explication de cette page.": "Press play to hear about this page."
+  "Appuyez sur lecture pour écouter l'explication de cette page.": "Press play to hear about this page.",
+  "Domaines préférés (facultatif)": "Preferred sectors (optional)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Jobs in these sectors move up the list. The others stay visible."
 }

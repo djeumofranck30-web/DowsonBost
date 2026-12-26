@@ -384,7 +384,6 @@
   "Contrat": "Vertragsart",
   "Offres publiées depuis": "Stellen veröffentlicht in",
   "{days} j": "{days} T.",
-  "Secteurs (facultatif)": "Branchen (freiwillig)",
   "Statut de la candidature": "Status der Bewerbung",
   "Présentes": "Vorhanden",
   "Partielles": "Teilweise",
@@ -949,5 +948,7 @@
   "Phrase {step} sur {total}": "Satz {step} von {total}",
   "Fermer l'assistance vocale": "Sprachassistenz schließen",
   "La voix n'a pas pu être chargée. Vous pouvez lire le texte ici.": "Die Stimme konnte nicht geladen werden. Sie können den Text hier lesen.",
-  "Appuyez sur lecture pour écouter l'explication de cette page.": "Drücken Sie auf Abspielen, um die Erklärung zu dieser Seite zu hören."
+  "Appuyez sur lecture pour écouter l'explication de cette page.": "Drücken Sie auf Abspielen, um die Erklärung zu dieser Seite zu hören.",
+  "Domaines préférés (facultatif)": "Bevorzugte Branchen (freiwillig)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Stellen aus diesen Branchen rücken in der Liste nach oben. Die anderen bleiben sichtbar."
 }

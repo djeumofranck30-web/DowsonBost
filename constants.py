@@ -9,6 +9,8 @@ MIN_CV_TEXT_LENGTH = 50
 MAX_OCR_PAGES = 5
 CACHE_TTL_SECONDS = 86_400  # 24 h
 TOP_MATCHING_JOBS = 60
+# In the first ranking, as much as a well-known employer.
+PREFERRED_SECTOR_BONUS = 80
 MATCHING_CANDIDATE_POOL = 60
 GROQ_RATE_LIMIT_RETRY_SEC = 3.0
 # Limits per minute: Groq never asks for more, unless the day is used up.

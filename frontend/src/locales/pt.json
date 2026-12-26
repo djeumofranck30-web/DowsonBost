@@ -384,7 +384,6 @@
   "Contrat": "Contrato",
   "Offres publiées depuis": "Vagas publicadas em",
   "{days} j": "{days} d",
-  "Secteurs (facultatif)": "Setores (opcional)",
   "Statut de la candidature": "Status da candidatura",
   "Présentes": "Presentes",
   "Partielles": "Parciais",
@@ -949,5 +948,7 @@
   "Phrase {step} sur {total}": "Frase {step} de {total}",
   "Fermer l'assistance vocale": "Fechar a assistência por voz",
   "La voix n'a pas pu être chargée. Vous pouvez lire le texte ici.": "Não foi possível carregar a voz. Você pode ler o texto aqui.",
-  "Appuyez sur lecture pour écouter l'explication de cette page.": "Toque em ouvir para escutar a explicação desta página."
+  "Appuyez sur lecture pour écouter l'explication de cette page.": "Toque em ouvir para escutar a explicação desta página.",
+  "Domaines préférés (facultatif)": "Setores preferidos (opcional)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "As vagas desses setores sobem na lista. As outras continuam visíveis."
 }

@@ -11,7 +11,7 @@ import { BackgroundFields } from "../components/BackgroundFields";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { ProfileProgress } from "../components/ProfileProgress";
-import { SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
+import { PreferredSectors, SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
 import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
 import { CvStyle } from "../components/CvStyle";
@@ -131,38 +131,41 @@ function ProfileForm({ user }: { user: User }) {
       </FoldCard>
 
       <FoldCard voice="search" id="search" title={t("Recherche")} open>
-        <SearchFields value={search} onChange={setSearch} optional={searchLater}>
-          <Field label={t("Télétravail")}>
-            <Select value={filters.work_mode} onChange={(e) => setFilters({ ...filters, work_mode: e.target.value })}>
-              {WORK_MODES.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {t(label)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {search.contract_type === "Freelance" ? (
-            <Field label={t("Tarif journalier (€)")} hint={t("Facultatif")}>
-              <TextInput
-                type="number"
-                min={0}
-                max={5000}
-                value={filters.daily_rate}
-                onChange={(e) => setFilters({ ...filters, daily_rate: e.target.value })}
-              />
+        <div className="stack">
+          <SearchFields value={search} onChange={setSearch} optional={searchLater}>
+            <Field label={t("Télétravail")}>
+              <Select value={filters.work_mode} onChange={(e) => setFilters({ ...filters, work_mode: e.target.value })}>
+                {WORK_MODES.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </Select>
             </Field>
-          ) : (
-            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.")}>
-              <TextInput
-                type="number"
-                min={0}
-                max={500000}
-                value={filters.salary_min}
-                onChange={(e) => setFilters({ ...filters, salary_min: e.target.value })}
-              />
-            </Field>
-          )}
-        </SearchFields>
+            {search.contract_type === "Freelance" ? (
+              <Field label={t("Tarif journalier (€)")} hint={t("Facultatif")}>
+                <TextInput
+                  type="number"
+                  min={0}
+                  max={5000}
+                  value={filters.daily_rate}
+                  onChange={(e) => setFilters({ ...filters, daily_rate: e.target.value })}
+                />
+              </Field>
+            ) : (
+              <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.")}>
+                <TextInput
+                  type="number"
+                  min={0}
+                  max={500000}
+                  value={filters.salary_min}
+                  onChange={(e) => setFilters({ ...filters, salary_min: e.target.value })}
+                />
+              </Field>
+            )}
+          </SearchFields>
+          <PreferredSectors value={search.target_sectors} onChange={(target_sectors) => setSearch({ ...search, target_sectors })} />
+        </div>
       </FoldCard>
 
       <FoldCard voice="area" id="area" title={t("Zone de recherche")} summary={searchLater && areaIsBlank(area) ? t("À choisir avant la première analyse") : areaSummary(area)}>
