@@ -1413,6 +1413,50 @@
   ],
   "end": 4.37
  },
+ "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": {
+  "file": "1e183d8225c2",
+  "text": "Estes números reúnem todas as suas vagas: as visualizações, as candidaturas e as contratações.",
+  "at": [
+   0.085,
+   0.41,
+   0.835,
+   1.26,
+   1.61,
+   1.71,
+   1.935,
+   2.76,
+   2.885,
+   3.885,
+   4.01,
+   4.835,
+   4.91,
+   5.035
+  ],
+  "end": 6.04
+ },
+ "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": {
+  "file": "6b245815946f",
+  "text": "Suas vagas estão classificadas aqui, da mais eficaz à menos eficaz. Você pode mudar a classificação.",
+  "at": [
+   0.085,
+   0.31,
+   0.66,
+   0.96,
+   1.76,
+   2.185,
+   2.335,
+   2.585,
+   2.835,
+   3.185,
+   3.46,
+   4.41,
+   4.685,
+   4.935,
+   5.285,
+   5.36
+  ],
+  "end": 6.29
+ },
  "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
   "file": "1df205862f6b",
   "text": "Daqui, você altera a sua vaga, publica ou encerra.",

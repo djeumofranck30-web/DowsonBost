@@ -136,6 +136,17 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .stat-value { font-family: var(--title); font-size: 1.9rem; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-label { grid-column: 1 / -1; color: var(--muted); font-size: .92rem; }
 
+/* Offers of a company, best first */
+.ranking { list-style: none; margin: 0 0 1rem; padding: 0; }
+.ranking li { padding: .9rem 0; border-bottom: 1px solid var(--border); }
+.ranking li:first-child { padding-top: 0; }
+.ranking h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.rank-track { height: 10px; margin: .5rem 0 .4rem; background: var(--primary-soft); border-radius: 4px; overflow: hidden; }
+.rank-bar { height: 100%; background: var(--primary); border-radius: 0 4px 4px 0; transition: width .6s var(--ease); }
+.rank-figures { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin: 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.rank-by { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
+.rank-by .input { width: auto; }
+
 /* Opening of the home pages */
 .hero { position: relative; overflow: hidden; background: var(--scene); border-radius: 22px; min-height: 250px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
 .hero-text { padding: 2.2rem 0 2.2rem 2.2rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .8rem; z-index: 1; }

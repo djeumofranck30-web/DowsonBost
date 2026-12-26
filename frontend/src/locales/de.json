@@ -1145,5 +1145,19 @@
   "Retiré par l'administrateur": "Vom Administrator entfernt",
   "Modifier : {title}": "Bearbeiten: {title}",
   "Supprimer : {title}": "Löschen: {title}",
-  "Supprimer « {title} » ?": "„{title}“ löschen?"
+  "Supprimer « {title} » ?": "„{title}“ löschen?",
+  "Statistiques": "Statistiken",
+  "vues de vos offres": "Aufrufe Ihrer Angebote",
+  "recrutements": "Einstellungen",
+  "Vos offres qui marchent le mieux": "Ihre erfolgreichsten Angebote",
+  "Classer par": "Sortieren nach",
+  "Vues": "Aufrufe",
+  "Recrutements": "Einstellungen",
+  "Recrutements : {count}": "Einstellungen: {count}",
+  "Voir toutes les offres ({count})": "Alle Angebote anzeigen ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Eine zurückgezogene oder nach zwei Jahren gelöschte Bewerbung wird nicht mehr gezählt. Ein gelöschtes Angebot auch nicht.",
+  "Aucun chiffre pour le moment.": "Noch keine Zahlen.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Veröffentlichen Sie ein Angebot: Seine Aufrufe und Bewerbungen werden hier gezählt.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Diese Zahlen fassen alle Ihre Angebote zusammen: Aufrufe, Bewerbungen und Einstellungen.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Ihre Angebote sind hier sortiert, vom erfolgreichsten bis zum schwächsten. Sie können die Sortierung ändern."
 }

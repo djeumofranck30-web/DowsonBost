@@ -905,6 +905,7 @@ def test_offer_statistics(client, approved, candidate):
     approved("PATCH", f"/company/applications/{row}", {"status": "hired"})
     days = figures(offer)[1]
     assert days > 2000
+    assert {o["id"]: o["hired"] for o in approved("GET", "/company")["offers"]} == {offer: 1, draft: 0}
     # Publishing again to look for someone else does not change the first delay.
     approved("PUT", f"/company/offers/{offer}", {**OFFER, "status": "closed"})
     approved("PUT", f"/company/offers/{offer}", OFFER)

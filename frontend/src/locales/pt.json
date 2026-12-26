@@ -1145,5 +1145,19 @@
   "Retiré par l'administrateur": "Removido pelo administrador",
   "Modifier : {title}": "Editar: {title}",
   "Supprimer : {title}": "Eliminar: {title}",
-  "Supprimer « {title} » ?": "Eliminar «{title}»?"
+  "Supprimer « {title} » ?": "Eliminar «{title}»?",
+  "Statistiques": "Estatísticas",
+  "vues de vos offres": "visualizações das suas vagas",
+  "recrutements": "contratações",
+  "Vos offres qui marchent le mieux": "Suas vagas com melhor resultado",
+  "Classer par": "Classificar por",
+  "Vues": "Visualizações",
+  "Recrutements": "Contratações",
+  "Recrutements : {count}": "Contratações: {count}",
+  "Voir toutes les offres ({count})": "Ver todas as vagas ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Uma candidatura retirada, ou apagada depois de dois anos, não é mais contada. Uma vaga excluída também não.",
+  "Aucun chiffre pour le moment.": "Nenhum número por enquanto.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Publique uma vaga: as visualizações e candidaturas serão contadas aqui.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Estes números reúnem todas as suas vagas: as visualizações, as candidaturas e as contratações.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Suas vagas estão classificadas aqui, da mais eficaz à menos eficaz. Você pode mudar a classificação."
 }
