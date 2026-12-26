@@ -306,9 +306,9 @@
   ],
   "end": 4.8
  },
- "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": {
-  "file": "cbf4983999ef",
-  "text": "Abre una oferta para leerla entera. Con una cuenta de candidato, también puedes guardarla para más tarde.",
+ "Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.": {
+  "file": "74dd78050cc1",
+  "text": "Abre una oferta para leerla entera. También puedes guardarla para más tarde.",
   "at": [
    0.085,
    0.335,
@@ -316,19 +316,14 @@
    0.96,
    1.135,
    1.485,
-   2.385,
-   2.535,
-   2.735,
-   3.01,
-   3.085,
-   3.885,
-   4.26,
-   4.56,
-   5.11,
-   5.285,
-   5.51
+   2.26,
+   2.635,
+   2.935,
+   3.485,
+   3.66,
+   3.885
   ],
-  "end": 6.0
+  "end": 4.38
  },
  "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
   "file": "84b1b4a28d62",

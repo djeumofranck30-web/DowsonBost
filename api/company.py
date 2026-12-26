@@ -365,12 +365,6 @@ def read_public_offer(offer_id: int) -> dict[str, Any]:
     return company_offers.public_offer(offer_id)
 
 
-@router.get("/public-offers")
-def browse_public_offers(filters: offer_browse.Filters = Depends()) -> dict[str, Any]:
-    """Every open offer, without signing in."""
-    return offer_browse.browse(filters)
-
-
 @router.post("/company/offer-images")
 def post_offer_image(
     file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)

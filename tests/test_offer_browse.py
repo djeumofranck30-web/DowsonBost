@@ -53,12 +53,19 @@ def offers(approved):  # noqa: F811
         ("?page=2", []),
     ],
 )
-def test_visitors_search_every_open_offer(client, offers, query, found):  # noqa: F811
-    answer = client.get(f"/public-offers{query}").json()
+def test_candidates_search_every_open_offer(candidate, offers, query, found):  # noqa: F811
+    answer = candidate("GET", f"/company-offers/all{query}")
     names = {number: name for name, number in offers.items()}
     assert [names[offer["id"]] for offer in answer["offers"]] == found
     # The company's sorting criteria stay private.
-    assert not any({"min_score", "strict_filters", "score"} & set(offer) for offer in answer["offers"])
+    assert not any({"min_score", "strict_filters"} & set(offer) for offer in answer["offers"])
+
+
+def test_the_list_is_only_for_signed_in_candidates(client, approved, offers):  # noqa: F811
+    assert client.get("/company-offers/all").status_code == 401
+    approved("GET", "/company-offers/all", code=403)
+    # Each offer keeps its own public page, for the search engines.
+    assert client.get(f"/public-offers/{offers['python']}").status_code == 200
 
 
 def test_candidate_sees_scores_and_offers_outside_the_profile(candidate, offers):  # noqa: F811

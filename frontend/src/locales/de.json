@@ -1164,7 +1164,6 @@
   "ex. Vendeur": "z. B. Verkäufer",
   "ex. Atelier Nova": "z. B. Atelier Nova",
   "ex. Lyon": "z. B. Lyon",
-  "Offres d'emploi": "Stellenangebote",
   "Toutes les offres déposées sur DowsonBost par des entreprises vérifiées.": "Alle Stellen, die geprüfte Unternehmen auf DowsonBost veröffentlicht haben.",
   "1 offre": "1 Stelle",
   "Essayez un mot plus court, une autre ville ou un autre contrat.": "Versuchen Sie ein kürzeres Wort, eine andere Stadt oder einen anderen Vertrag.",
@@ -1177,7 +1176,6 @@
   "Voir toutes les offres": "Alle Stellen ansehen",
   "Toutes les offres des entreprises vérifiées sont réunies ici.": "Hier finden Sie alle Stellen der geprüften Unternehmen.",
   "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": "Suchen Sie nach Beruf, Unternehmen oder Stadt, und wählen Sie einen oder mehrere Verträge.",
-  "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": "Öffnen Sie eine Stelle, um sie ganz zu lesen. Mit einem Kandidatenkonto können Sie sie auch für später merken.",
   "Seulement les candidats qui se disent disponibles": "Nur Kandidaten, die sich als verfügbar angeben",
   "Statistiques": "Statistiken",
   "vues de vos offres": "Aufrufe Ihrer Angebote",
@@ -1222,5 +1220,6 @@
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "Hat Ihr Unternehmen schon ein Konto? Bitten Sie die Person, die es erstellt hat, um eine Einladung.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "Sie können Ihre Kollegen einladen, sobald Ihr Konto freigegeben ist.",
   "Vous êtes connecté avec un autre compte. Il sera déconnecté sur cet appareil.": "Sie sind mit einem anderen Konto angemeldet. Es wird auf diesem Gerät abgemeldet.",
-  "vous": "Sie"
+  "vous": "Sie",
+  "Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.": "Öffnen Sie eine Stelle, um sie ganz zu lesen. Sie können sie auch für später merken."
 }

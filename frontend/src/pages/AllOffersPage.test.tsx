@@ -10,7 +10,11 @@ import { mockApi, renderPage } from "../test/utils";
 
 const company = { id: 12, name: "Atelier Nova", sector: "", size: "", city: "Lyon", country: "France", website: "", description: "", logo: "" };
 const offer = (id: number, title: string) => ({ ...EMPTY_OFFER, id, title, city: "Lyon", published_at: "2026-12-20T10:00:00Z", company });
-const OPTIONS = { "/api/meta/options": { contract_types: ["CDI", "CDD", "Stage"] } };
+const CANDIDATE = {
+  "/api/users/me": { id: 1, full_name: "Jane Doe", account_type: "candidate", onboarded: true },
+  "/api/meta/options": { contract_types: ["CDI", "CDD", "Stage"] },
+  "/api/me/saved-offers": { offers: [] },
+};
 const open = (path = "/emplois") =>
   renderPage(
     <AuthProvider>
@@ -24,13 +28,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("lets a visitor search every offer, by several contracts at once", async () => {
-  const fetchMock = mockApi({ ...OPTIONS, "/api/public-offers": { offers: [offer(3, "Mécanicien")], total: 1, page_size: 20 } });
-  const lastSearch = () => new URLSearchParams(fetchMock.mock.calls.filter(([url]) => url.startsWith("/api/public-offers?")).at(-1)![0].split("?")[1]);
+it("asks a visitor to sign in first", async () => {
+  const fetchMock = mockApi({});
+  open();
+  expect(await screen.findByRole("button", { name: "Se connecter" })).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => url.includes("offers"))).toBe(false);
+});
+
+it("searches every offer, by several contracts at once", async () => {
+  setToken("token");
+  const fetchMock = mockApi({ ...CANDIDATE, "/api/company-offers/all": { offers: [offer(3, "Mécanicien")], total: 1, page_size: 20 } });
+  const lastSearch = () => new URLSearchParams(fetchMock.mock.calls.filter(([url]) => url.startsWith("/api/company-offers/all?")).at(-1)![0].split("?")[1]);
   open();
   expect(await screen.findByRole("link", { name: "Voir l'offre : Mécanicien" })).toHaveAttribute("href", expect.stringMatching(/^\/emplois\/3/));
   expect(screen.getByText("1 offre")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Enregistrer/ })).not.toBeInTheDocument();
 
   await userEvent.type(screen.getByLabelText("Métier"), "méca");
   // Chosen while the words still wait to be sent: neither is lost.
@@ -45,8 +56,9 @@ it("lets a visitor search every offer, by several contracts at once", async () =
 });
 
 it("shows the next page below the first one", async () => {
+  setToken("token");
   let page = 0;
-  mockApi({ ...OPTIONS, "/api/public-offers": () => ({ offers: [offer(++page, `Offre ${page}`)], total: 2, page_size: 1 }) });
+  mockApi({ ...CANDIDATE, "/api/company-offers/all": () => ({ offers: [offer(++page, `Offre ${page}`)], total: 2, page_size: 1 }) });
   open();
   await userEvent.click(await screen.findByRole("button", { name: "Afficher plus d'offres (1 restantes)" }));
   expect(await screen.findByText("Offre 2")).toBeInTheDocument();
@@ -59,8 +71,7 @@ it("lets a candidate keep an offer, then find it with the applications", async (
   let kept: unknown[] = [];
   const saved = { id: 3, title: "Mécanicien", company: "Atelier Nova", created_at: "2026-12-26T10:00:00Z", online: true, closes_on: "" };
   mockApi({
-    ...OPTIONS,
-    "/api/users/me": { id: 1, full_name: "Jane Doe", account_type: "candidate", onboarded: true },
+    ...CANDIDATE,
     "/api/company-offers/all": { offers: [{ ...offer(3, "Mécanicien"), score: 71, application_status: "" }], total: 1, page_size: 20 },
     "/api/me/saved-offers": () => ({ offers: kept }),
     "/api/me/saved-offers/3": (init?: RequestInit) => {

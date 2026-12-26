@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { companyPath, offerPath, WORK_MODES, type BrowsedOffer, type OfferPageOf } from "../api/company";
 import { get } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
 import { Empty } from "../components/Empty";
 import { placeLine } from "../components/Match";
 import { CompanyLogo } from "../components/OfferImage";
@@ -11,7 +10,6 @@ import { SaveOffer } from "../components/SaveOffer";
 import { ScoreBadge } from "../components/Score";
 import { ContractChips } from "../components/SearchFields";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
-import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 
@@ -63,7 +61,6 @@ function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
 
 /** Every open offer of the companies, with a free search. The address holds the search: it can be shared, and « back » finds it again. */
 export function AllOffersPage() {
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const asked = params.toString();
   const [texts, setTexts] = useState(() => TEXTS.map((name) => params.get(name) ?? ""));
@@ -93,11 +90,11 @@ export function AllOffersPage() {
   }, [typed, asked]); // « asked »: a contract chosen meanwhile is not lost
 
   const { data, error, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: ["all-offers", Boolean(user), asked],
+    queryKey: ["all-offers", asked],
     queryFn: ({ pageParam }) => {
       const query = new URLSearchParams(asked);
       query.set("page", String(pageParam));
-      return get<OfferPageOf>(`${user ? "/company-offers/all" : "/public-offers"}?${query}`);
+      return get<OfferPageOf>(`/company-offers/all?${query}`);
     },
     initialPageParam: 1,
     getNextPageParam: (last, pages) => (pages.length * last.page_size < last.total ? pages.length + 1 : undefined),
@@ -116,8 +113,8 @@ export function AllOffersPage() {
 
   return (
     <div className="page">
-      <h1 data-voice="title">{user ? t("Offres des entreprises") : t("Offres d'emploi")}</h1>
-      {user ? <OffersSwitch /> : null}
+      <h1 data-voice="title">{t("Offres des entreprises")}</h1>
+      <OffersSwitch />
       <p className="muted">{t("Toutes les offres déposées sur DowsonBost par des entreprises vérifiées.")}</p>
       <Card voice="filters">
         <form role="search" className="stack" onSubmit={(event) => event.preventDefault()}>
@@ -186,14 +183,5 @@ export function AllOffersPage() {
         </Button>
       ) : null}
     </div>
-  );
-}
-
-/** The same page for a visitor who is not signed in. */
-export function VisitorOffersPage() {
-  return (
-    <VisitorFrame>
-      <AllOffersPage />
-    </VisitorFrame>
   );
 }

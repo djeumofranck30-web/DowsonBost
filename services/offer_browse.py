@@ -57,12 +57,12 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
     )
 
 
-def browse(filters: Filters, user: dict[str, Any] | None = None) -> dict[str, Any]:
-    """One page of the open offers, newest first. ``total``: on every page. A candidate also gets their scores."""
+def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
+    """One page of the open offers, newest first, with the scores of the candidate. ``total``: on every page."""
     found = [offer for offer in open_offers() if _fits(offer, filters)]
     shown = found[(filters.page - 1) * PAGE_SIZE : filters.page * PAGE_SIZE]
     offers = [{**public_view(offer), "company": offer["company"]} for offer in shown]
-    if user and shown:
+    if shown:
         candidate = candidate_of(user)
         applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
         for view, offer in zip(offers, shown, strict=True):

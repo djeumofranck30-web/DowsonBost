@@ -120,9 +120,6 @@ export function HomePage() {
             <Link className="btn btn-secondary" to="/inscription-entreprise">
               {t("Je recrute")}
             </Link>
-            <Link className="row-link" to="/emplois">
-              {t("Voir les offres")}
-            </Link>
           </div>
         </Hero>
 

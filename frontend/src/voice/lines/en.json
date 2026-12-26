@@ -303,31 +303,27 @@
   ],
   "end": 3.98
  },
- "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": {
-  "file": "d1ce01a0f8d8",
-  "text": "Open a job to read it in full. With a candidate account, you can also save it for later.",
+ "Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.": {
+  "file": "e45188e1dc3d",
+  "text": "Open a job to read it in full. You can also save it for later.",
   "at": [
    0.09,
    0.415,
    0.54,
    0.89,
    1.015,
-   1.215,
-   1.34,
-   1.515,
-   2.315,
-   2.465,
-   2.54,
-   3.04,
-   3.715,
-   3.815,
-   3.94,
-   4.34,
-   4.565,
-   4.665,
-   4.815
+   1.19,
+   1.315,
+   1.49,
+   2.14,
+   2.24,
+   2.365,
+   2.74,
+   2.965,
+   3.065,
+   3.19
   ],
-  "end": 5.33
+  "end": 3.69
  },
  "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
   "file": "c71ea5ce8b09",

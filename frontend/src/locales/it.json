@@ -1164,7 +1164,6 @@
   "ex. Vendeur": "es. Commesso",
   "ex. Atelier Nova": "es. Atelier Nova",
   "ex. Lyon": "es. Lyon",
-  "Offres d'emploi": "Offerte di lavoro",
   "Toutes les offres déposées sur DowsonBost par des entreprises vérifiées.": "Tutte le offerte pubblicate su DowsonBost da aziende verificate.",
   "1 offre": "1 offerta",
   "Essayez un mot plus court, une autre ville ou un autre contrat.": "Prova una parola più corta, un'altra città o un altro contratto.",
@@ -1177,7 +1176,6 @@
   "Voir toutes les offres": "Vedi tutte le offerte",
   "Toutes les offres des entreprises vérifiées sont réunies ici.": "Qui trovi tutte le offerte delle aziende verificate.",
   "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": "Cerca per professione, azienda o città, e scegli uno o più contratti.",
-  "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": "Apri un'offerta per leggerla per intero. Con un account candidato puoi anche salvarla per dopo.",
   "Seulement les candidats qui se disent disponibles": "Solo i candidati che si dichiarano disponibili",
   "Statistiques": "Statistiche",
   "vues de vos offres": "visualizzazioni delle sue offerte",
@@ -1222,5 +1220,6 @@
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "La sua azienda ha già un account? Chieda un invito alla persona che lo ha creato.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "Potrà invitare i colleghi appena il suo account sarà convalidato.",
   "Vous êtes connecté avec un autre compte. Il sera déconnecté sur cet appareil.": "Ha effettuato l'accesso con un altro account. Verrà disconnesso su questo dispositivo.",
-  "vous": "lei"
+  "vous": "lei",
+  "Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.": "Apri un'offerta per leggerla per intero. Puoi anche salvarla per dopo."
 }
