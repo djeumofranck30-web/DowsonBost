@@ -980,5 +980,12 @@
   "Valider": "Aceptar",
   "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Si usas los comandos de voz: tu navegador convierte tu voz en texto y puede enviar el sonido a su fabricante (por ejemplo Google, Apple o Microsoft). DowsonBost no recibe ni el sonido ni el texto. El micrófono solo se abre cuando haces clic en él, y puedes escribir en su lugar.",
   "Domaines préférés (facultatif)": "Sectores preferidos (opcional)",
-  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Las ofertas de estos sectores suben en la lista. Las demás siguen visibles."
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Las ofertas de estos sectores suben en la lista. Las demás siguen visibles.",
+  "Vues : {count}": "Vistas: {count}",
+  "Statistiques de l'offre": "Estadísticas de la oferta",
+  "vues de l'offre": "vistas de la oferta",
+  "des vues donnent une candidature": "de las vistas dan una candidatura",
+  "entre la publication et le premier recrutement": "entre la publicación y la primera contratación",
+  "{count} j": "{count} d",
+  "Les entreprises voient combien de fois leurs offres sont ouvertes, jamais par qui.": "Las empresas ven cuántas veces se abren sus ofertas, nunca quién las abre."
 }

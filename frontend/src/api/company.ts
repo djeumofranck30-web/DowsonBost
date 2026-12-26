@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { get } from "./client";
+import { useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { get, post } from "./client";
 import type { Background } from "./background";
 import { msg } from "../i18n";
 
@@ -52,6 +54,10 @@ export interface CompanyOffer extends OfferContent {
   published_at: string;
   applications?: number;
   new_applications?: number;
+  /** Times it was opened. Only told to its company. */
+  views?: number;
+  /** Days from the publication to the first hire; null before that. */
+  days_to_hire?: number | null;
 }
 
 export interface CompanyDetails {
@@ -228,6 +234,15 @@ export const useCompanyHome = () =>
 
 export const useMatchingOffers = (enabled = true) =>
   useQuery({ queryKey: ["company-offers"], queryFn: () => get<MatchingOffers>("/company-offers"), enabled });
+
+/** Tells the server that this offer is being read. It counts a visitor once per half hour, without a name. */
+export function useOfferView(offerId: number, open: boolean): void {
+  const { user } = useAuth();
+  const counts = open && user?.account_type !== "company";
+  useEffect(() => {
+    if (counts) post(`/company-offers/${offerId}/view`).catch(() => {}); // Never in the way of the reader.
+  }, [offerId, counts]);
+}
 
 export const useCompanyOptions = () =>
   useQuery({

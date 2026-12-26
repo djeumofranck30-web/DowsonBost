@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import math
+import re
 import threading
 import time
 
@@ -20,6 +21,7 @@ from constants import (
     LOGIN_MAX_FAILURES_PER_ACCOUNT,
     LOGIN_MAX_FAILURES_PER_IP,
     LOGIN_WINDOW_SECONDS,
+    OFFER_VIEW_WINDOW_SECONDS,
     PUBLIC_FORM_MAX_PER_IP,
 )
 from i18n import t
@@ -28,6 +30,9 @@ _lock = threading.Lock()
 _failures: dict[str, list[float]] = {}
 _cv_readings: list[tuple[float, int]] = []
 _public_forms: list[tuple[float, str]] = []
+# (visitor, offer) -> time of the view that was counted, oldest first.
+_offer_views: dict[tuple[str, int], float] = {}
+_ROBOT = re.compile(r"bot|crawl|spider|slurp|preview|headless|externalhit", re.IGNORECASE)
 
 
 def client_ip(request: Request) -> str:
@@ -93,6 +98,28 @@ def check_public_form_limit(request: Request) -> None:
         _public_forms.append((now, ip))
 
 
+def count_offer_view(request: Request, offer_id: int) -> None:
+    """Adds a view to an open offer: not for robots, nor for a visitor who comes back soon.
+
+    The address stays in memory for the window; the database only keeps a number.
+    """
+    from services.company_offers import add_view
+
+    if _ROBOT.search(request.headers.get("user-agent", "")):
+        return
+    key, now = (client_ip(request), int(offer_id)), time.monotonic()
+    with _lock:
+        while _offer_views:
+            oldest = next(iter(_offer_views))
+            if now - _offer_views[oldest] < OFFER_VIEW_WINDOW_SECONDS:
+                break
+            del _offer_views[oldest]
+        if key in _offer_views:
+            return
+        _offer_views[key] = now
+    add_view(offer_id)
+
+
 def check_cv_reading_limit(user_id: int) -> None:
     """Refuse with 429 past the limit of this candidate, or of all candidates together."""
     now = time.monotonic()
@@ -111,3 +138,4 @@ def reset_login_attempts() -> None:
         _failures.clear()
         _cv_readings.clear()
         _public_forms.clear()
+        _offer_views.clear()

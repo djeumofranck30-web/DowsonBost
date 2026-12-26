@@ -108,6 +108,8 @@ LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
 # Sign-ups and password resets sent by one visitor in the same window.
 PUBLIC_FORM_MAX_PER_IP = 40
+# The same visitor opening the same offer again counts as one view.
+OFFER_VIEW_WINDOW_SECONDS = 1800
 # CV read to fill in the profile: each reading is a paid AI call.
 CV_PREFILL_WINDOW_SECONDS = 3600
 CV_PREFILL_MAX_PER_USER = 5
