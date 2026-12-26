@@ -384,7 +384,6 @@
   "Contrat": "Contract",
   "Offres publiées depuis": "Jobs published in",
   "{days} j": "{days} d",
-  "Secteurs (facultatif)": "Sectors (optional)",
   "Statut de la candidature": "Application status",
   "Présentes": "Present",
   "Partielles": "Partial",
@@ -860,5 +859,7 @@
   "Couleur du nom et des titres": "Colour of the name and headings",
   "Actualiser l'aperçu": "Refresh the preview",
   "Voir l'aperçu": "Show the preview",
-  "Aperçu du CV": "CV preview"
+  "Aperçu du CV": "CV preview",
+  "Domaines préférés (facultatif)": "Preferred sectors (optional)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Jobs in these sectors move up the list. The others stay visible."
 }

@@ -17,7 +17,9 @@ from job_filters import (
     build_profile_search_locations,
     build_skill_mission_search_queries,
     format_filter_rejection_hint,
+    in_preferred_sector,
     job_max_age_label,
+    normalize_text,
     resolve_experience_level,
 )
 from priority_employers import (
@@ -39,20 +41,23 @@ from constants import (
     MATCHING_CANDIDATE_POOL,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
+    PREFERRED_SECTOR_BONUS,
     RECRUITER_EMAILS_EXTRA_WAIT_SEC,
     TOP_MATCHING_JOBS,
 )
 from persistence import HANDLED_STATUSES, SeenOffers
 from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
-from services.job_titles import offer_languages
+from services.job_titles import compare_jobs, offer_languages
 from services.live_results import LiveResults
 from services.application import (
     prefetch_recruiter_emails_for_results,
     stored_recruiter_email,
 )
 from job_providers import (
+    _title_matches_ats_query,
     serpapi_quota_exhausted,
+    title_word_groups,
 )
 
 from services import job_search as _job_search
@@ -76,6 +81,25 @@ from services.cv_extraction import (  # noqa: F401
     extract_cv_text,
 )
 
+
+
+def job_closeness(job_title: str, target_job_title: str) -> int:
+    """3: the title names the job wanted, 2: same job, 1: maybe, 0: another job.
+
+    « Business Analyst » shares a word with « Data analyst », nothing more.
+    """
+    wanted = title_word_groups(target_job_title)
+    if not wanted:
+        return 1
+    words = normalize_text(job_title)
+    relation = compare_jobs(target_job_title, job_title)
+    named = [any(name in words for name in names) for names in wanted]
+    if all(named):
+        return 3
+    # « Business Developer » for « Développeur ». No word in common can be the same job in another language.
+    if any(named) and not _title_matches_ats_query(job_title, target_job_title):
+        return 0
+    return {"same": 2, "different": 0}.get(relation, 1)
 
 
 def rank_jobs_for_cv(
@@ -125,6 +149,7 @@ def rank_jobs_for_cv(
             if is_priority_employer(job, countries=employer_countries)
             else 0
         )
+        sector_bonus = PREFERRED_SECTOR_BONUS if in_preferred_sector(job, user_profile) else 0
         return (
             hits * 8
             + cv_hits * 5
@@ -132,9 +157,14 @@ def rank_jobs_for_cv(
             + metier_overlap * 12
             + phase_bonus
             + employer_bonus
+            + sector_bonus
         )
 
-    return sorted(jobs, key=quick_score, reverse=True)[:top_n]
+    def rank(job: dict[str, Any]) -> tuple[int, int]:
+        # The job first: a well-known employer or the right sector never makes up for another job.
+        return job_closeness(str(job.get("title", "")), target_job_title), quick_score(job)
+
+    return sorted(jobs, key=rank, reverse=True)[:top_n]
 
 
 def build_matching_results(
@@ -277,6 +307,7 @@ def build_matching_results(
         key=lambda entry: (
             int(entry["match"].get("score_correspondance", 0)),
             matching_priority_key(entry.get("job") or {}, countries=employer_countries),
+            in_preferred_sector(entry.get("job") or {}, user_profile),
         ),
         reverse=True,
     )
@@ -634,7 +665,6 @@ def run_cv_analysis_pipeline(
                     contract=filter_stats.get("rejected_contract", 0),
                     geo=filter_stats.get("rejected_geo", 0),
                     experience=filter_stats.get("rejected_experience", 0),
-                    sector=filter_stats.get("rejected_sector", 0),
                     age=filter_stats.get("rejected_publication_age", 0),
                 ),
             }

@@ -1,4 +1,4 @@
-"""Strict job filtering by contract, geography, experience and sector."""
+"""Strict job filtering by contract, geography and experience."""
 
 from __future__ import annotations
 
@@ -262,34 +262,27 @@ EXPERIENCE_ALIASES: dict[str, tuple[str, ...]] = {
     ),
 }
 
-SECTOR_ALIASES: dict[str, tuple[str, ...]] = {
-    "Informatique": (
-        "informatique",
-        "it ",
-        " tech",
-        "software",
-        "digital",
-        "cyber",
-        "systeme",
-        "système",
-        "developpeur",
-        "développeur",
-        "devops",
-        "data",
+# Starts of words, on normalized text (lowercase, no accents). "Autre" says nothing: no word.
+SECTOR_WORDS: dict[str, tuple[str, ...]] = {
+    "Informatique": ("informati", "logiciel", "software", "cyber", "devops", "developpeu", "saas", "cloud"),
+    "Télécoms": ("telecom", "fibre optique", "5g", "operateur mobile", "reseaux mobiles"),
+    "Finance": ("financ", "banque", "bancaire", "banking", "assurance", "insurance", "fintech", "comptab"),
+    "Santé": (
+        "sante", "health", "medical", "medecin", "infirmier", "soignant", "patient", "hopita", "hospital",
+        "clinique", "ehpad", "pharma",
     ),
-    "Télécoms": ("telecom", "télécom", "reseau", "réseau", "fibre", "5g", "operateur"),
-    "Finance": ("finance", "banque", "banking", "assurance", "fintech", "comptab"),
-    "Santé": ("sante", "santé", "medical", "médical", "hopital", "hôpital", "pharma"),
-    "Industrie": ("industrie", "industrial", "manufacturing", "usine", "production"),
-    "Commerce": ("commerce", "retail", "distribution", "e-commerce", "vente"),
-    "Transport": ("transport", "logistique", "supply chain", "mobilite"),
-    "Énergie": ("energie", "énergie", "energy", "utilities", "renouvelable"),
-    "Consulting": ("consulting", "conseil", "cabinet", "audit", "esi"),
-    "Public": ("public", "collectivite", "collectivité", "administration", "service public"),
-    "Éducation": ("education", "éducation", "ecole", "école", "universite", "formation"),
-    "Immobilier": ("immobilier", "real estate", "promotion immobiliere"),
-    "Média": ("media", "média", "communication", "marketing", "publicite"),
-    "Autre": (),
+    "Industrie": ("industri", "manufactur", "usine", "atelier de production", "ligne de production"),
+    "Commerce": ("commerce", "retail", "magasin", "e-commerce", "grande distribution", "vendeu", "point de vente"),
+    "Transport": ("transport", "logisti", "supply chain", "entrepot", "livraison", "ferroviaire", "aerien"),
+    "Énergie": ("energ", "electricite", "nucleaire", "petrol", "eolien", "photovoltai", "renouvelable"),
+    "Consulting": ("consulting", "consultan", "cabinet de conseil", "societe de conseil", "audit"),
+    "Public": (
+        "service public", "secteur public", "fonction publique", "collectivite", "ministere", "mairie",
+        "prefecture", "public sector",
+    ),
+    "Éducation": ("educati", "enseign", "ecole", "universit", "pedagog", "professeur", "e-learning"),
+    "Immobilier": ("immobilie", "real estate", "foncier", "syndic", "copropriete"),
+    "Média": ("media", "journalis", "publicit", "audiovisu", "edition", "presse", "advertising"),
 }
 
 def build_domicile_location(profile: dict[str, Any]) -> str:
@@ -970,9 +963,6 @@ def format_filter_rejection_hint(
         )
     if stats.get("rejected_experience", 0):
         parts.append(f"niveau **{stats.get('experience_level', '—')}**")
-    if stats.get("rejected_sector", 0):
-        sectors = stats.get("target_sectors") or []
-        parts.append(f"secteur(s) **{', '.join(sectors) if sectors else 'CV'}**")
     if stats.get("rejected_publication_age", 0):
         parts.append(
             f"date de publication (**{job_max_age_label(profile.get('job_max_age_days', 7))}**)"
@@ -1033,20 +1023,6 @@ def resolve_experience_level(
     return "confirme"
 
 
-def resolve_target_sectors(
-    profile: dict[str, Any],
-    cv_profile: dict[str, Any] | None = None,
-) -> list[str]:
-    sectors = parse_target_sectors(profile.get("target_sectors"))
-    if sectors:
-        return sectors
-    if cv_profile:
-        cv_sectors = cv_profile.get("secteurs") or []
-        if isinstance(cv_sectors, list):
-            return [str(s).strip() for s in cv_sectors if str(s).strip()]
-    return []
-
-
 def is_company_career_job(job: dict[str, Any]) -> bool:
     """True for openings taken from a company career / ATS page."""
     source = normalize_text(str(job.get("source") or ""))
@@ -1103,18 +1079,6 @@ def infer_job_experience_level(job: dict[str, Any]) -> str:
     return "confirme" if _CONFIRMED_IN_TEXT.search(text) else ""
 
 
-def infer_job_sector(job: dict[str, Any]) -> str:
-    blob = normalize_text(
-        " ".join([str(job.get("title", "")), str(job.get("description", ""))])
-    )
-    for sector, aliases in SECTOR_ALIASES.items():
-        if normalize_text(sector) in blob:
-            return sector
-        if any(alias in blob for alias in aliases):
-            return sector
-    return ""
-
-
 def job_matches_experience_level(job: dict[str, Any], expected_level: str) -> bool:
     """Keep unknown levels; drop only a clear mismatch with the profile."""
     expected = normalize_experience_level(expected_level)
@@ -1126,24 +1090,26 @@ def job_matches_experience_level(job: dict[str, Any], expected_level: str) -> bo
     return inferred == expected
 
 
-def job_matches_sector(job: dict[str, Any], target_sectors: list[str]) -> bool:
-    """Strict sector filter — job must match at least one target sector."""
-    if not target_sectors:
+@lru_cache(maxsize=None)
+def _sector_pattern(sector: str) -> re.Pattern[str]:
+    words = "|".join(re.escape(word) for word in SECTOR_WORDS[sector])
+    return re.compile(rf"(?<!\w)(?:{words})")
+
+
+def in_preferred_sector(job: dict[str, Any], profile: dict[str, Any] | None) -> bool:
+    """Offer of a sector the candidate prefers. It only moves the offer up: none is dropped for it.
+
+    One word in the title or the company name is enough. Descriptions quote other
+    sectors (customers, benefits): two different words are needed there.
+    """
+    sectors = [s for s in parse_target_sectors((profile or {}).get("target_sectors")) if s in SECTOR_WORDS]
+    if not sectors:
+        return False
+    headline = normalize_text(f"{job.get('title', '')} {job.get('company', '')}")
+    if any(_sector_pattern(sector).search(headline) for sector in sectors):
         return True
-    blob = normalize_text(
-        " ".join([str(job.get("title", "")), str(job.get("description", ""))])
-    )
-    for sector in target_sectors:
-        sector_norm = normalize_text(sector)
-        if sector_norm in blob:
-            return True
-        for alias in SECTOR_ALIASES.get(sector, ()):
-            if alias in blob:
-                return True
-    inferred = infer_job_sector(job)
-    if inferred and inferred in target_sectors:
-        return True
-    return False
+    text = normalize_text(str(job.get("description", "")))
+    return any(len(set(_sector_pattern(sector).findall(text))) >= 2 for sector in sectors)
 
 
 def job_matches_contract(job: dict[str, Any], user_contract: str) -> bool:
@@ -1263,7 +1229,6 @@ def _enrich_filtered_job(job: dict[str, Any], country: str = "") -> dict[str, An
     enriched = dict(job)
     enriched["inferred_contract"] = infer_job_contract(job)
     enriched["inferred_experience"] = infer_job_experience_level(job)
-    enriched["inferred_sector"] = infer_job_sector(job)
     enriched["inferred_work_mode"] = infer_job_work_mode(job)
     enriched["inferred_salary_min"] = infer_job_salary_min(job, country)
     if str(job.get("listing_kind") or "") == "mission" or str(
@@ -1290,7 +1255,7 @@ def apply_strict_job_filters(
     *,
     min_keep: int = 0,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Filter jobs by contract, geography, experience, sector and publication date.
+    """Filter jobs by contract, geography, experience and publication date.
 
     ``min_keep`` is ignored: older offers are not backfilled to fake a depth
     target. The search loop must keep querying until enough *matching* offers
@@ -1300,7 +1265,6 @@ def apply_strict_job_filters(
     user_contract = normalize_contract_type(str(profile.get("contract_type", "CDI")))
     freelance = is_freelance_mode(profile) or user_contract == "Freelance"
     experience_level = resolve_experience_level(profile, cv_profile)
-    target_sectors = resolve_target_sectors(profile, cv_profile)
     max_age_days = normalize_job_max_age_days(profile.get("job_max_age_days"))
     work_mode = normalize_work_mode(profile.get("work_mode"))
     salary_min = normalize_salary_min(profile.get("salary_min"))
@@ -1315,7 +1279,6 @@ def apply_strict_job_filters(
         "rejected_contract": 0,
         "rejected_geo": 0,
         "rejected_experience": 0,
-        "rejected_sector": 0,
         "rejected_publication_age": 0,
         "rejected_work_mode": 0,
         "rejected_salary": 0,
@@ -1324,7 +1287,6 @@ def apply_strict_job_filters(
         "kept_strict": 0,
         "backfilled_older": 0,
         "experience_level": experience_level,
-        "target_sectors": target_sectors,
         "job_max_age_days": max_age_days,
     }
 
@@ -1337,9 +1299,6 @@ def apply_strict_job_filters(
             continue
         if not job_matches_experience_level(job, experience_level):
             stats["rejected_experience"] += 1
-            continue
-        if not job_matches_sector(job, target_sectors):
-            stats["rejected_sector"] += 1
             continue
         if not job_matches_work_mode(job, work_mode):
             stats["rejected_work_mode"] += 1

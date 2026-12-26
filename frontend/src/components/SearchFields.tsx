@@ -35,19 +35,10 @@ export const searchValuesFrom = (user: User): SearchValues => ({
   job_max_age_days: user.job_max_age_days ?? 7,
 });
 
-/** Job title, contract, experience, sectors and offer age — shared by the profile and the first analysis. */
+/** Job title, contract, experience and offer age — shared by the profile and the first analysis. */
 export function SearchFields({ value, onChange, children, optional = false }: Props) {
   const options = useFormOptions().data;
   const set = <K extends keyof SearchValues>(key: K, v: SearchValues[K]) => onChange({ ...value, [key]: v });
-
-  function toggleSector(sector: string) {
-    set(
-      "target_sectors",
-      value.target_sectors.includes(sector)
-        ? value.target_sectors.filter((s) => s !== sector)
-        : [...value.target_sectors, sector],
-    );
-  }
 
   return (
     <div className="stack">
@@ -95,21 +86,31 @@ export function SearchFields({ value, onChange, children, optional = false }: Pr
         </Field>
         {children}
       </div>
-      <Field label={t("Secteurs (facultatif)")} group>
-        <div className="chips">
-          {(options?.sectors ?? []).map((s) => (
+    </div>
+  );
+}
+
+/** Sectors whose offers come first. The others stay in the list: this is not a filter. */
+export function PreferredSectors({ value, onChange }: { value: string[]; onChange: (sectors: string[]) => void }) {
+  const sectors = (useFormOptions().data?.sectors ?? []).filter((sector) => sector.value !== "Autre");
+  return (
+    <Field label={t("Domaines préférés (facultatif)")} hint={t("Les offres de ces domaines remontent dans la liste. Les autres restent visibles.")} group>
+      <div className="chips">
+        {sectors.map((sector) => {
+          const on = value.includes(sector.value);
+          return (
             <button
               type="button"
-              key={s.value}
-              className={`chip ${value.target_sectors.includes(s.value) ? "chip-on" : ""}`}
-              aria-pressed={value.target_sectors.includes(s.value)}
-              onClick={() => toggleSector(s.value)}
+              key={sector.value}
+              className={`chip ${on ? "chip-on" : ""}`}
+              aria-pressed={on}
+              onClick={() => onChange(on ? value.filter((other) => other !== sector.value) : [...value, sector.value])}
             >
-              {s.label}
+              {sector.label}
             </button>
-          ))}
-        </div>
-      </Field>
-    </div>
+          );
+        })}
+      </div>
+    </Field>
   );
 }
