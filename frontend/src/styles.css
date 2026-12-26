@@ -490,8 +490,10 @@ a.btn { text-decoration: none; display: inline-block; }
 }
 
 .job-dismissed { flex-direction: row; justify-content: space-between; align-items: center; font-size: .9rem; }
-.app-row > .btn { align-self: center; }
-@media (max-width: 760px) { .app-row > .btn { align-self: flex-start; } }
+.app-row > .btn, .app-row > .row { align-self: center; }
+.app-row > .row { align-items: center; }
+.row-link { align-self: center; padding: .4rem; }
+@media (max-width: 760px) { .app-row > .btn, .app-row > .row { align-self: flex-start; } }
 
 /* Applications by status: a click filters the list. */
 .pipeline { display: flex; gap: 4px; margin-bottom: .8rem; }
