@@ -126,7 +126,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
 
       <h2>{t("Cookies")}</h2>
       <p>
-        {t("Aucun cookie publicitaire ni outil de mesure d'audience. Votre navigateur garde seulement ce qui vous laisse connecté et la langue choisie.")}
+        {t("Aucun cookie publicitaire ni outil de mesure d'audience. Votre navigateur garde seulement ce qui vous laisse connecté et vos choix d'affichage, comme la langue ou le mode sombre.")}
       </p>
     </div>
   );

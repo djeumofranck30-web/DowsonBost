@@ -5,7 +5,16 @@ import { cleanup } from "@testing-library/react";
 // Visitors of the tests read French, as the texts written in the code.
 Object.defineProperty(navigator, "languages", { value: ["fr-FR"], configurable: true });
 
+// jsdom does not open dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false;
+};
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });

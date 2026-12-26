@@ -5,6 +5,7 @@ import type { ChatMessage, Conversation } from "../api/company";
 import { get, post, put } from "../api/client";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
+import { Empty } from "./Empty";
 import { Alert, Button, Card, TextArea } from "./ui";
 
 const POLL_MS = 10000;
@@ -68,11 +69,21 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
   if (!current) {
     return (
       <Card>
-        <p className="muted">
-          {side === "company"
-            ? t("Aucune conversation. Écrivez à un candidat depuis une offre ou depuis la recherche.")
-            : t("Aucun message. Les entreprises vous écrivent ici quand vous acceptez d'être visible ou quand vous postulez.")}
-        </p>
+        {side === "company" ? (
+          <Empty picture="messages" title={t("Aucune conversation pour le moment.")}>
+            <p className="muted">{t("Écrivez à un candidat depuis une offre ou depuis la recherche.")}</p>
+            <Link className="btn btn-primary" to="/candidats">
+              {t("Rechercher des candidats")}
+            </Link>
+          </Empty>
+        ) : (
+          <Empty picture="messages" title={t("Aucun message pour le moment.")}>
+            <p className="muted">{t("Les entreprises vous écrivent ici quand vous acceptez d'être visible ou quand vous postulez.")}</p>
+            <Link className="btn btn-primary" to="/offres">
+              {t("Offres des entreprises")}
+            </Link>
+          </Empty>
+        )}
       </Card>
     );
   }
@@ -118,7 +129,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
           </p>
         ) : null}
         <div className="chat" aria-live="polite">
-          {messages.length === 0 && !thread.isLoading ? <p className="muted">{t("Écrivez votre premier message.")}</p> : null}
+          {messages.length === 0 && !thread.isLoading ? <Empty picture="messages" title={t("Écrivez votre premier message.")} /> : null}
           {messages.map((m) => (
             <div key={m.id} className={`bubble ${m.sender === side ? "bubble-me" : "bubble-them"}`}>
               <p className="pre">{m.body}</p>

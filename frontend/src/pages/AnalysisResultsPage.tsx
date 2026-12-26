@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { get } from "../api/client";
 import type { DashboardResult } from "../api/types";
+import { Empty } from "../components/Empty";
 import { JobCard } from "../components/JobCard";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
@@ -16,6 +17,38 @@ type Sort = "score" | "date" | "company";
 /** Already shown by an earlier analysis and left aside, or marked as not interesting. */
 const isSetAside = (r: DashboardResult) =>
   r.application_status === "archived" || (r.application_status === "new" && Boolean(r.job.already_seen));
+
+/** Why no offer is shown, and what to do about it. */
+function Nothing({ kind, onReset }: { kind: "none" | "seen" | "filtered"; onReset: () => void }) {
+  if (kind === "none") {
+    return (
+      <Empty picture="search" title={t("Aucune offre trouvée cette fois.")}>
+        <p className="muted">{t("Élargissez la zone de recherche ou essayez un intitulé de poste plus courant.")}</p>
+        <Link className="btn btn-primary" to="/profil">
+          {t("Modifier ma recherche")}
+        </Link>
+      </Empty>
+    );
+  }
+  if (kind === "seen") {
+    return (
+      <Empty picture="offers" title={t("Rien de nouveau depuis vos analyses précédentes.")}>
+        <p className="muted">{t("Une alerte peut relancer la recherche à votre place et vous prévenir.")}</p>
+        <Link className="btn btn-primary" to="/alertes">
+          {t("Régler mes alertes")}
+        </Link>
+      </Empty>
+    );
+  }
+  return (
+    <Empty picture="search" title={t("Aucune offre ne correspond à ces filtres.")}>
+      <p className="muted">{t("Baissez le score minimum ou effacez votre recherche.")}</p>
+      <Button type="button" variant="secondary" onClick={onReset}>
+        {t("Effacer les filtres")}
+      </Button>
+    </Empty>
+  );
+}
 
 export function AnalysisResultsPage() {
   const { id } = useParams();
@@ -115,11 +148,13 @@ export function AnalysisResultsPage() {
       </Card>
 
       {visible.length === 0 ? (
-        <p className="muted">
-          {setAside > 0 && setAside === data?.length && !withSetAside
-            ? t("Rien de nouveau depuis vos analyses précédentes.")
-            : t("Aucune offre ne correspond à ces filtres.")}
-        </p>
+        <Nothing
+          kind={!data?.length ? "none" : setAside === data.length && !withSetAside ? "seen" : "filtered"}
+          onReset={() => {
+            setMinScore(0);
+            setQuery("");
+          }}
+        />
       ) : (
         <div className="jobs" ref={list}>
           {visible.slice(0, shown).map((r) => (

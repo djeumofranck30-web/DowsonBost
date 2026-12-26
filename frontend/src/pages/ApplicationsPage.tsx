@@ -7,6 +7,7 @@ import type { ApplicationEntry, ControlCenter } from "../api/types";
 import { ApplicationBoard } from "../components/ApplicationBoard";
 import { Collapse } from "../components/Collapse";
 import { CompanyApplications } from "../components/CompanyApplications";
+import { Empty } from "../components/Empty";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
@@ -220,14 +221,22 @@ export function ApplicationsPage() {
         ) : null}
         {applications.isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
         {applications.error ? <Alert>{(applications.error as Error).message}</Alert> : null}
-        {applications.data && !board && visible.length === 0 ? (
-          <p className="muted">
-            {rich("Aucune candidature pour l'instant. Marquez une offre « Postulé » depuis {link}.", {
-              link: <Link to="/analyse">{t("vos analyses")}</Link>,
-            })}
-          </p>
+        {applications.data?.length === 0 ? (
+          <Empty picture="applications" title={t("Aucune candidature pour l'instant.")}>
+            <p className="muted">
+              {rich("Marquez une offre « Postulé » depuis {link} : vous suivrez ici chaque réponse.", {
+                link: <Link to="/analyse">{t("vos analyses")}</Link>,
+              })}
+            </p>
+          </Empty>
+        ) : !board && applications.data && visible.length === 0 ? (
+          <Empty picture="search" title={t("Aucune candidature avec ce statut.")}>
+            <Button type="button" variant="secondary" onClick={() => setStatusFilter("all")}>
+              {t("Voir toutes les candidatures")}
+            </Button>
+          </Empty>
         ) : null}
-        {board ? <ApplicationBoard applications={applications.data ?? []} statuses={columns} /> : null}
+        {board && applications.data?.length ? <ApplicationBoard applications={applications.data} statuses={columns} /> : null}
         <div className="app-list" ref={list} hidden={board}>
           {visible.map((entry) => (
             <ApplicationRow key={entry.result_id} entry={entry} due={followupIds.has(entry.result_id)} />

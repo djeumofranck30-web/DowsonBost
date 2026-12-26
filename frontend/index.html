@@ -6,6 +6,10 @@
     <title>DowsonBost</title>
     <meta name="description" content="DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Before the first drawing, so that a dark page never flashes white. See src/lib/theme.ts.
+      document.documentElement.dataset.theme = localStorage.getItem("dowsonbost.theme") === "dark" ? "dark" : "light";
+    </script>
   </head>
   <body>
     <div id="root"></div>
