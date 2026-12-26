@@ -1,0 +1,33 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { t } from "../i18n";
+import { LanguageSelect } from "./LanguageSelect";
+import { Logo } from "./Logo";
+import { ThemeButton } from "./ThemeButton";
+
+/** Around a public page, for a visitor who is not signed in. */
+export function VisitorFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="visitor">
+      <header className="welcome-wrap welcome-bar">
+        <Link className="brand-link" to="/">
+          <Logo />
+        </Link>
+        <LanguageSelect />
+        <ThemeButton />
+        <Link className="btn btn-secondary" to="/connexion">
+          {t("Se connecter")}
+        </Link>
+      </header>
+      <main className="welcome-wrap">
+        {children}
+      </main>
+      <footer className="welcome-wrap welcome-foot">
+        <Logo />
+        <ThemeButton />
+        <Link to="/confidentialite">{t("Vos données")}</Link>
+        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
+      </footer>
+    </div>
+  );
+}

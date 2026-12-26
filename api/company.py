@@ -243,6 +243,12 @@ def read_company_page(company_id: int) -> dict[str, Any]:
     return company_offers.company_page(company_id)
 
 
+@router.get("/public-offers/{offer_id}")
+def read_public_offer(offer_id: int) -> dict[str, Any]:
+    """One offer online, without sign-in."""
+    return company_offers.public_offer(offer_id)
+
+
 @router.post("/company/offer-images")
 def post_offer_image(
     file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)

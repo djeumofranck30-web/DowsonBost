@@ -1,44 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { companyPath, useMatchingOffers, type CompanyPageData, type PublicOffer } from "../api/company";
+import { companyPath, offerPath, type CompanyPageData, type PublicOffer } from "../api/company";
 import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Collapse } from "../components/Collapse";
 import { PhotoGallery, ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
-import { LanguageSelect } from "../components/LanguageSelect";
-import { Logo } from "../components/Logo";
 import { placeLine, Requirements } from "../components/Match";
+import { OfferAction } from "../components/OfferAction";
 import { CompanyLogo, DefaultPicture, imageUrl, OfferBanner } from "../components/OfferImage";
-import { ThemeButton } from "../components/ThemeButton";
 import { Alert, Card, Loading } from "../components/ui";
+import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
-
-/** What the reader can do with an offer: it depends on who they are. */
-function OfferAction({ offer, owner }: { offer: PublicOffer; owner: boolean }) {
-  const { user } = useAuth();
-  const candidate = user?.account_type === "candidate";
-  const matching = useMatchingOffers(candidate);
-  if (!user) {
-    return (
-      <Link className="btn btn-primary btn-small" to="/inscription">
-        {t("Créer un compte pour postuler")}
-      </Link>
-    );
-  }
-  if (owner) return <Link to={`/offres/${offer.id}`}>{t("Gérer cette offre")}</Link>;
-  if (!candidate || !matching.data) return null;
-  const mine = matching.data.offers.find(({ id }) => id === offer.id);
-  if (!mine) return <span className="muted">{t("Votre profil ne correspond pas aux critères de cette offre.")}</span>;
-  if (mine.application_status) return <span className="tag tag-flat">{t("Candidature envoyée")}</span>;
-  return (
-    <Link className="btn btn-primary btn-small" to={`/offres/${offer.id}`}>
-      {t("Postuler")}
-    </Link>
-  );
-}
 
 function OpenOffer({ offer, company, owner }: { offer: PublicOffer; company: CompanyPageData["company"]; owner: boolean }) {
   const [open, setOpen] = useState(false);
@@ -46,7 +21,9 @@ function OpenOffer({ offer, company, owner }: { offer: PublicOffer; company: Com
     <article className="job">
       {offer.image ? <OfferBanner offer={offer} company={company} whole={open} /> : null}
       <div className="job-main">
-        <h3>{offer.title}</h3>
+        <h3>
+          <Link to={offerPath(offer)}>{offer.title}</Link>
+        </h3>
         <p className="muted">{placeLine(offer)}</p>
       </div>
       <div className="row links">
@@ -86,7 +63,7 @@ export function CompanyPage() {
     queryFn: () => get<CompanyPageData>(owner ? "/company/page" : `/companies/${id}`),
   });
   const name = data?.company.name;
-  useEffect(() => window.scrollTo?.(0, 0), [id]);
+  useEffect(() => void window.scrollTo?.(0, 0), [id]);
   useEffect(() => {
     if (!name) return;
     const before = document.title;
@@ -156,26 +133,8 @@ export function CompanyPage() {
 /** The same page for a visitor who is not signed in. */
 export function PublicCompanyPage() {
   return (
-    <div className="visitor">
-      <header className="welcome-wrap welcome-bar">
-        <Link className="brand-link" to="/">
-          <Logo />
-        </Link>
-        <LanguageSelect />
-        <ThemeButton />
-        <Link className="btn btn-secondary" to="/connexion">
-          {t("Se connecter")}
-        </Link>
-      </header>
-      <main className="welcome-wrap">
-        <CompanyPage />
-      </main>
-      <footer className="welcome-wrap welcome-foot">
-        <Logo />
-        <ThemeButton />
-        <Link to="/confidentialite">{t("Vos données")}</Link>
-        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
-      </footer>
-    </div>
+    <VisitorFrame>
+      <CompanyPage />
+    </VisitorFrame>
   );
 }

@@ -980,5 +980,9 @@
   "Valider": "Go",
   "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "If you use voice commands: your browser turns your voice into text and may send the sound to its maker (for example Google, Apple or Microsoft). DowsonBost receives neither the sound nor the text. The microphone opens only when you click it, and you can type instead.",
   "Domaines préférés (facultatif)": "Preferred sectors (optional)",
-  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Jobs in these sectors move up the list. The others stay visible."
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Jobs in these sectors move up the list. The others stay visible.",
+  "Complétez votre profil pour savoir si vous pouvez postuler.": "Complete your profile to see whether you can apply.",
+  "Cette offre n'est plus en ligne.": "This job is no longer online.",
+  "Voir la page publique": "See the public page",
+  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Once published, the job has a page open to everyone, which can appear in Google."
 }

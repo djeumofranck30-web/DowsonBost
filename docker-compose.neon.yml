@@ -35,6 +35,8 @@ services:
       <<: *app-env
       # Réveille le worker dès qu'une analyse est demandée.
       ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake
+      # Page de l'interface, complétée par l'API pour chaque offre (services/offer_pages.py).
+      FRONTEND_INDEX_URL: http://frontend/
     command: ["python", "scripts/run_api.py"]
 
   # Analyses de CV. Il attend le signal de l'API au lieu d'interroger la base

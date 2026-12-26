@@ -7,6 +7,7 @@ import { finishGoogleTrip, type GoogleIdentity } from "../auth/google";
 import { AuthLayout } from "../components/AuthLayout";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { t } from "../i18n";
+import { returnPath } from "../lib/returnTo";
 
 /** Google sends the browser back here, with a code or a refusal in the address. */
 export function GoogleReturnPage() {
@@ -29,7 +30,7 @@ export function GoogleReturnPage() {
       .then(async (answer) => {
         if (answer.status === "signed_in") {
           await openSession(answer);
-          navigate("/", { replace: true });
+          navigate(returnPath(), { replace: true });
         } else if (answer.status === "sign_up") {
           const { ticket, email, full_name } = answer;
           navigate("/inscription", { replace: true, state: { google: { ticket, email, full_name } } });
@@ -65,7 +66,7 @@ function LinkAccount({ account }: { account: GoogleIdentity }) {
       await openSession(
         await post<{ access_token: string; user: User }>("/auth/google/link", { ticket: account.ticket, password }),
       );
-      navigate("/", { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Connexion impossible."));
     } finally {

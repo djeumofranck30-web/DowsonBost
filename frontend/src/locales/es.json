@@ -980,5 +980,9 @@
   "Valider": "Aceptar",
   "Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.": "Si usas los comandos de voz: tu navegador convierte tu voz en texto y puede enviar el sonido a su fabricante (por ejemplo Google, Apple o Microsoft). DowsonBost no recibe ni el sonido ni el texto. El micrófono solo se abre cuando haces clic en él, y puedes escribir en su lugar.",
   "Domaines préférés (facultatif)": "Sectores preferidos (opcional)",
-  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Las ofertas de estos sectores suben en la lista. Las demás siguen visibles."
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Las ofertas de estos sectores suben en la lista. Las demás siguen visibles.",
+  "Complétez votre profil pour savoir si vous pouvez postuler.": "Completa tu perfil para saber si puedes postularte.",
+  "Cette offre n'est plus en ligne.": "Esta oferta ya no está en línea.",
+  "Voir la page publique": "Ver la página pública",
+  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Una vez publicada, la oferta tiene una página abierta a todos, que puede aparecer en Google."
 }
