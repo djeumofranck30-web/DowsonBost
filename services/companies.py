@@ -210,7 +210,9 @@ def delete_company_links(conn: Any, user_id: int) -> None:
         ),
         (user_id, user_id),
     )
-    for table in ("company_conversations", "company_interviews", "company_applications", "company_invitations"):
+    for table in (
+        "company_conversations", "company_interviews", "company_applications", "company_invitations", "company_follows",
+    ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
     delete_unused_cv_files(conn)
 
@@ -419,6 +421,7 @@ def list_companies() -> list[dict[str, Any]]:
                 (SELECT COUNT(*) FROM company_offers o
                  WHERE o.user_id = c.user_id AND o.status = 'published') AS offers,
                 (SELECT COUNT(*) FROM company_applications a WHERE a.company_id = c.user_id) AS applications,
+                (SELECT COUNT(*) FROM company_posts p WHERE p.user_id = c.user_id) AS posts,
                 (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = c.user_id AND f.enabled = 1) AS two_factor
             FROM companies c JOIN users u ON u.id = c.user_id
             ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC

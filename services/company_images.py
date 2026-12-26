@@ -1,6 +1,7 @@
-"""Pictures of a company: logo, banner and photos of its page, and pictures of its offers.
+"""Pictures of a company: logo, banner and photos of its page, and pictures of its offers and posts.
 
-``companies.logo``, ``companies.banner`` and ``company_offers.image`` hold the token of a picture;
+``companies.logo``, ``companies.banner``, ``company_offers.image`` and ``company_posts.image`` hold the
+token of a picture;
 the photos of the page are the rows with ``album = 1``. A picture is
 redrawn on arrival: small, without the place and the device a phone writes in its photos.
 """
@@ -20,12 +21,13 @@ from services.companies import CompanyError, now_iso
 MIME_TYPE = "image/webp"
 LOGO, BANNER, PHOTO, OFFER = "logo", "banner", "photo", "offer"
 _MAX_SIZE = {LOGO: (320, 320), BANNER: (1800, 1200), PHOTO: (1400, 1400), OFFER: (1200, 1600)}
-# Pictures sent while an offer is being written, and never saved with it.
+# Pictures sent while an offer or a post is being written, and never saved with it.
 _MAX_UNUSED = 5
 _IN_USE = """
     company_images.album = 1
     OR EXISTS (SELECT 1 FROM companies c WHERE company_images.token IN (c.logo, c.banner))
     OR EXISTS (SELECT 1 FROM company_offers o WHERE o.image = company_images.token)
+    OR EXISTS (SELECT 1 FROM company_posts p WHERE p.image = company_images.token)
 """
 
 
@@ -87,7 +89,7 @@ def delete_if_unused(conn: Any, token: str) -> None:
 
 
 def upload_offer_image(user_id: int, data: bytes) -> str:
-    """Picture for an offer being written: it is linked when the offer is saved."""
+    """Picture for an offer or a post being written: it is linked when it is saved."""
     picture = _redraw(data, OFFER)
     with connect() as conn:
         token = _store(conn, user_id, picture)
@@ -164,7 +166,7 @@ def read_image(token: str) -> bytes:
 
 
 def images_by_company() -> dict[int, list[dict[str, str]]]:
-    """Administration: pictures in use. ``title`` is the offer, empty for the other kinds."""
+    """Administration: pictures in use. ``title`` is the offer or the post, empty for the other kinds."""
     with connect() as conn:
         rows = conn.execute(
             """
@@ -179,6 +181,9 @@ def images_by_company() -> dict[int, list[dict[str, str]]]:
             UNION ALL
             SELECT user_id, image AS token, 'offer' AS kind, title, 3 AS place, id AS rank
             FROM company_offers WHERE image <> ''
+            UNION ALL
+            SELECT user_id, image AS token, 'post' AS kind, title, 4 AS place, id AS rank
+            FROM company_posts WHERE image <> ''
             ORDER BY place, rank
             """
         ).fetchall()
@@ -198,6 +203,7 @@ def remove_by_admin(token: str) -> int:
             raise CompanyError("company_image.error.missing", status=404)
         for column in (LOGO, BANNER):
             conn.execute(adapt_sql(f"UPDATE companies SET {column} = '' WHERE {column} = ?"), (token,))
-        conn.execute(adapt_sql("UPDATE company_offers SET image = '' WHERE image = ?"), (token,))
+        for table in ("company_offers", "company_posts"):
+            conn.execute(adapt_sql(f"UPDATE {table} SET image = '' WHERE image = ?"), (token,))
         conn.execute(adapt_sql("DELETE FROM company_images WHERE token = ?"), (token,))
     return int(row["user_id"])

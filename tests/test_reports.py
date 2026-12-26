@@ -142,13 +142,18 @@ def test_company_page_text_then_suspension(client, admin, approved, offer, mails
 
     company_id = approved.user["id"]
     approved("PUT", "/company", {**COMPANY, "description": "Texte à retirer."})
+    approved("PUT", "/company/page", {"culture": "Culture à retirer.", "video_url": "https://youtu.be/dQw4w9WgXcQ"})
     send(client, company_id, kind="company")
     row = admin("GET", "/api/admin/reports")["reports"][0]
+    assert "youtu.be" in row["excerpt"] and "Culture à retirer." in row["excerpt"]
     path = f"/api/admin/reports/{row['id']}"
     admin("POST", f"{path}/decision", {"outcome": "removed", "measure": "text", **REASONING})
-    assert client.get(f"/companies/{company_id}").json()["company"]["description"] == ""
+    page = client.get(f"/companies/{company_id}").json()["company"]
+    assert (page["description"], page["culture"], page["video"]) == ("", "", None)
     admin("POST", f"{path}/restore")
-    assert get_company(company_id)["description"] == "Texte à retirer."
+    back = get_company(company_id)
+    assert (back["description"], back["culture"]) == ("Texte à retirer.", "Culture à retirer.")
+    assert back["video_url"] == "https://youtu.be/dQw4w9WgXcQ"
 
     suspended = admin(
         "POST", "/api/admin/restrictions",
@@ -159,6 +164,22 @@ def test_company_page_text_then_suspension(client, admin, approved, offer, mails
     assert "propres contrôles" in approved("GET", "/api/support/messages")["messages"][-1]["body"]
     admin("POST", f"/api/admin/reports/{suspended['reports'][0]['id']}/restore")
     assert client.get(f"/companies/{company_id}").status_code == 200
+
+
+def test_post_of_a_company_page(client, admin, approved, mails):  # noqa: F811
+    approved("POST", "/company/posts", {"kind": "job_sheet", "title": "Soudeur", "detail": "Chef", "body": "Texte."})
+    page = f"/companies/{approved.user['id']}"
+    post = client.get(page).json()["company"]["posts"][0]["id"]
+    approved("POST", "/reports", {"kind": "post", "target_id": str(post), **REPORT}, code=400)  # its own
+    send(client, post, kind="post")
+    row = admin("GET", "/api/admin/reports")["reports"][0]
+    assert (row["title"], row["excerpt"]) == ("Soudeur", "Chef\n\nTexte.")
+    path = f"/api/admin/reports/{row['id']}"
+    admin("POST", f"{path}/decision", {"outcome": "removed", "measure": "post", **REASONING})
+    assert client.get(page).json()["company"]["posts"] == []
+    send(client, post, 404, kind="post", email="zoe@example.com")
+    admin("POST", f"{path}/restore")
+    assert len(client.get(page).json()["company"]["posts"]) == 1
 
 
 def test_content_already_gone_and_deleted_accounts(client, admin, approved, offer, candidate, mails):  # noqa: F811

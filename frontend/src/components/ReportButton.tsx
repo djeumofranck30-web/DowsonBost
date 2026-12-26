@@ -23,6 +23,7 @@ const TITLES = {
   offer: msg("Signaler cette offre"),
   company: msg("Signaler cette page"),
   message: msg("Signaler ce message"),
+  post: msg("Signaler ce contenu"),
 };
 
 interface Props {
@@ -36,7 +37,7 @@ export function ReportButton({ kind, id }: Props) {
   return (
     <>
       <button type="button" className="link-button report-link" aria-label={t(TITLES[kind])} onClick={() => setOpen(true)}>
-        {kind === "message" ? t("Signaler") : t(TITLES[kind])}
+        {kind === "message" || kind === "post" ? t("Signaler") : t(TITLES[kind])}
       </button>
       {open ? <ReportDialog kind={kind} id={id} onClose={() => setOpen(false)} /> : null}
     </>

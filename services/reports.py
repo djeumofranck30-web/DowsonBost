@@ -9,6 +9,7 @@ To make another kind of content reportable, add it to ``TARGETS``, then its name
 
 from __future__ import annotations
 
+import json
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,6 +28,7 @@ from services.companies import (
     now_iso,
     set_company_status,
 )
+from services.company_showcase import PAGE_TEXTS, set_post_removed
 
 logger = get_logger(__name__)
 
@@ -56,6 +58,9 @@ RESTORED = "restored"  # put back after a complaint
 OUTCOMES = (REMOVED, KEPT, GONE)
 # What the decision is based on: the law, or the publication rules of the site.
 GROUNDS = ("law", "rules")
+
+# What a company writes on its page: columns of ``companies``.
+PAGE_CONTENT = ("video_url", "description", *PAGE_TEXTS)
 
 
 @dataclass(frozen=True)
@@ -134,7 +139,8 @@ def _read_company(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
         return None
     return {
         "author_id": company["user_id"], "author_name": company["name"],
-        "title": company["name"], "excerpt": company["description"], "path": f"/entreprises/{company['user_id']}",
+        "title": company["name"], "excerpt": "\n\n".join(company[name] for name in PAGE_CONTENT if company[name]),
+        "path": f"/entreprises/{company['user_id']}",
     }
 
 
@@ -160,16 +166,28 @@ def _end_suspension(target_id: str, before: str) -> None:
     set_company_status(_number(target_id), before)
 
 
+def _write_page(target_id: str, texts: dict[str, str]) -> None:
+    assignments = ", ".join(f"{name} = ?" for name in PAGE_CONTENT)
+    _write(
+        f"UPDATE companies SET {assignments} WHERE user_id = ?",
+        *(texts.get(name, "") for name in PAGE_CONTENT), _number(target_id),
+    )
+
+
 def _remove_text(target_id: str) -> str:
-    before = _company(target_id)["description"]
-    _write("UPDATE companies SET description = '' WHERE user_id = ?", _number(target_id))
-    return before
+    company = _company(target_id)
+    before = {name: company[name] for name in PAGE_CONTENT if company[name]}
+    if not before:
+        raise CompanyError("Cette page n'a plus de texte ni de vidéo.")
+    _write_page(target_id, {})
+    return json.dumps(before, ensure_ascii=False)
 
 
 def _restore_text(target_id: str, before: str) -> None:
-    if _company(target_id)["description"]:
-        raise CompanyError("L'entreprise a déjà écrit une nouvelle présentation.")
-    _write("UPDATE companies SET description = ? WHERE user_id = ?", before, _number(target_id))
+    company = _company(target_id)
+    if any(company[name] for name in PAGE_CONTENT):
+        raise CompanyError("L'entreprise a déjà écrit de nouveaux textes.")
+    _write_page(target_id, json.loads(before))
 
 
 def _remove_pictures(target_id: str) -> str:
@@ -178,6 +196,36 @@ def _remove_pictures(target_id: str) -> str:
         if token:
             company_images.remove_by_admin(token)
     return ""
+
+
+# --- News, testimonials and job sheets -----------------------------------
+
+
+def _read_post(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+    row = _one(
+        f"""
+        SELECT p.*, c.name FROM company_posts p JOIN companies c ON c.user_id = p.user_id
+        WHERE p.id = ? AND p.removed = 0 AND c.status = '{STATUS_APPROVED}'
+        """,
+        _number(target_id),
+    )
+    if not row:
+        return None
+    return {
+        "author_id": row["user_id"], "author_name": row["name"], "title": row["title"],
+        "excerpt": "\n\n".join(text for text in (row["detail"], row["body"]) if text),
+        "path": f"/entreprises/{row['user_id']}",
+    }
+
+
+def _remove_post(target_id: str) -> str:
+    if not set_post_removed(_number(target_id), True):
+        raise CompanyError("Ce contenu est déjà retiré.")
+    return ""
+
+
+def _restore_post(target_id: str, _before: str) -> None:
+    set_post_removed(_number(target_id), False)
 
 
 # --- Pictures -------------------------------------------------------------
@@ -249,6 +297,7 @@ TARGETS: dict[str, Target] = {
         },
     ),
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
+    "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),
 }
 

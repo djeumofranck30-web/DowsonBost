@@ -267,6 +267,9 @@
     .company-images figure { margin: 0; width: 104px; }
     .company-images img { display: block; width: 104px; height: 66px; object-fit: contain; background: #f1f2f7; border-radius: 8px; }
     .company-images figcaption { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .company-posts article { margin-top: .6rem; padding: .6rem .8rem; background: #f1f2f7; border-radius: 8px; max-width: 46rem; overflow-wrap: anywhere; }
+    .company-posts p { margin: .25rem 0; white-space: pre-line; font-size: .88rem; }
+    .company-posts button { font-size: .75rem; padding: .2rem .55rem; min-height: 0; }
     .company-images button { font-size: .75rem; padding: .2rem .55rem; min-height: 0; margin-top: .25rem; }
   </style>
 </head>
@@ -652,7 +655,7 @@
           <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
           <td style="white-space:nowrap"></td>`;
         (c.images || []).forEach((image) => {
-          const label = image.kind === "offer" ? "Offre : " + image.title : { logo: "Logo", banner: "Bannière", photo: "Photo" }[image.kind];
+          const label = image.kind === "offer" ? "Offre : " + image.title : image.kind === "post" ? "Contenu : " + image.title : { logo: "Logo", banner: "Bannière", photo: "Photo" }[image.kind];
           const url = "/api/company-images/" + encodeURIComponent(image.token);
           const figure = document.createElement("figure");
           figure.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${escapeHtml(label)}" loading="lazy" /></a>
@@ -668,8 +671,12 @@
           }
           tr.querySelector(".company-images").appendChild(figure);
         });
+        const postsRow = document.createElement("tr");
+        postsRow.className = "hidden";
+        postsRow.innerHTML = '<td colspan="5" class="company-posts"></td>';
         const actions = [];
         if (c.status === "approved") actions.push(["ghost", "Voir la page", () => { window.open("/entreprises/" + Number(c.user_id), "_blank", "noopener"); }]);
+        if (c.posts) actions.push(["ghost", "Contenus (" + Number(c.posts) + ")", () => showCompanyPosts(c, postsRow.firstElementChild)]);
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status === "approved") actions.push(["ghost", "Suspendre", () => suspendCompany(c)]);
@@ -686,7 +693,7 @@
           btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
           tr.lastElementChild.appendChild(btn);
         });
-        body.appendChild(tr);
+        body.append(tr, postsRow);
       });
     }
 
@@ -1232,16 +1239,17 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", image: "Image" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", post: "Contenu de page", image: "Image" };
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
       offer: [["offer", "Retirer l’offre"]],
       company: [
-        ["text", "Retirer le texte de présentation"],
+        ["text", "Retirer les textes et la vidéo"],
         ["images", "Retirer le logo, la bannière et les photos", true],
         ["suspend", "Suspendre l’entreprise : sa page et ses offres ne sont plus en ligne"],
       ],
       message: [["message", "Retirer le message"]],
+      post: [["post", "Retirer ce contenu"]],
       image: [["image", "Retirer l’image", true]],
     };
     const REPORT_STATUS = {
@@ -1381,6 +1389,33 @@
       openDecision({
         title: "Retirer cette image ?", text: company.name + " (" + label + ")", kind: "image",
         submit: restrict("image", image.token), hint: COMPANY_HINT,
+      });
+    }
+
+    const POST_KINDS = { news: "Actualité", testimonial: "Témoignage", job_sheet: "Fiche métier" };
+
+    /* News, testimonials and job sheets of a company, in the row under it. */
+    async function showCompanyPosts(company, target) {
+      const { posts } = await api("/api/admin/companies/" + Number(company.user_id) + "/posts");
+      target.innerHTML = "";
+      show(target.parentElement, true);
+      posts.forEach((post) => {
+        const item = document.createElement("article");
+        item.innerHTML = `<small>${escapeHtml(POST_KINDS[post.kind] || post.kind)}${post.removed ? " · <strong>Retiré</strong> (pour le remettre en ligne : onglet Signalements)" : ""}</small>
+          <p><strong>${escapeHtml(post.title)}</strong></p><p>${escapeHtml([post.detail, post.body].filter(Boolean).join("\n"))}</p>`;
+        if (!post.removed) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ghost";
+          btn.textContent = "Retirer";
+          btn.setAttribute("aria-label", "Retirer : " + post.title);
+          btn.addEventListener("click", () => openDecision({
+            title: "Retirer ce contenu ?", text: company.name + " (" + post.title + ")", kind: "post",
+            submit: restrict("post", post.id), hint: COMPANY_HINT,
+          }));
+          item.appendChild(btn);
+        }
+        target.appendChild(item);
       });
     }
 

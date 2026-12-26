@@ -28,6 +28,7 @@ from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services import reports
+from services.company_showcase import list_posts
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -211,9 +212,15 @@ def admin_restore_content(
 def admin_restrict_content(
     body: Restriction, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, Any]:
-    """Suspended company or unsuitable picture, without any report: the company is told why."""
+    """Suspended company, unsuitable picture or post, without any report: the company is told why."""
     background.add_task(reports.tell_decision, [reports.restrict(body.model_dump())])
     return _after_decision()
+
+
+@router.get("/companies/{company_id}/posts")
+def admin_company_posts(company_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """News, testimonials and job sheets of a company, taken down or not."""
+    return {"posts": list_posts(int(company_id), removed=True)}
 
 
 @router.post("/companies/{company_id}/two-factor/reset")

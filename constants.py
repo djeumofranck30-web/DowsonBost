@@ -91,6 +91,8 @@ PROFILE_PHOTO_SIDEBAR_PX = 64
 COMPANY_IMAGE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 COMPANY_IMAGE_MAX_PIXELS = 24_000_000
 COMPANY_MAX_PHOTOS = 8
+# News, testimonials and job sheets on the page of a company: for each kind.
+COMPANY_MAX_POSTS = 20
 
 PASSWORD_RESET_TOKEN_TTL_HOURS = 24
 PASSWORD_RESET_CODE_LENGTH = 8
@@ -112,7 +114,7 @@ LOGIN_MAX_FAILURES_PER_IP = 50
 PUBLIC_FORM_MAX_PER_IP = 40
 # Contents reported by one visitor in the same window: each one sends e-mails.
 REPORT_MAX_PER_IP = 10
-# The same visitor opening the same offer again counts as one view.
+# The same visitor opening the same offer or the same company page again counts as one view.
 OFFER_VIEW_WINDOW_SECONDS = 1800
 # CV read to fill in the profile: each reading is a paid AI call.
 CV_PREFILL_WINDOW_SECONDS = 3600

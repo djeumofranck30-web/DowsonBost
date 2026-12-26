@@ -35,7 +35,7 @@ export function RulesPage() {
 
         <h2>{t("Comment nous décidons")}</h2>
         <p>{t("Une personne lit chaque signalement et décide. Aucun outil automatique ne retire un contenu.")}</p>
-        <p>{t("Selon la gravité, nous pouvons laisser le contenu en ligne, retirer une offre, un message, un texte ou une image, ou suspendre une entreprise.")}</p>
+        <p>{t("Selon la gravité, nous pouvons laisser le contenu en ligne, retirer une offre, un message, un texte, une image ou une vidéo, ou suspendre une entreprise.")}</p>
         <p>{t("L'auteur reçoit nos raisons par e-mail et dans sa page Support. Nous ne lui disons pas qui a signalé.")}</p>
 
         <h2>{t("Contester une décision")}</h2>

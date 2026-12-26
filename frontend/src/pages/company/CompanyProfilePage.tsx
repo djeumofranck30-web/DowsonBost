@@ -14,6 +14,7 @@ import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
 import { t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
+import { PageTextsCard, PostsCard } from "./ShowcaseCards";
 import { StatusNotice } from "./CompanyHomePage";
 
 const MAX_PHOTOS = 8;
@@ -98,6 +99,10 @@ function PublicPageCard({ company }: { company: CompanyHome["company"] }) {
           </Link>
           {company.status === "approved" ? <ShareButton path={path} title={company.name} /> : null}
         </div>
+        <p>
+          {t("Visites de la page : {count}", { count: company.page_views })} · {t("Abonnés : {count}", { count: company.followers })}
+        </p>
+        <p className="muted small">{t("Les abonnés reçoivent un e-mail quand vous publiez une offre. Vous voyez leur nombre, jamais leurs noms.")}</p>
         <h3 className="page-part">{t("Bannière")}</h3>
         {company.banner ? <img className="banner-preview" src={imageUrl(company.banner)} alt="" /> : null}
         <ImagePicker
@@ -150,6 +155,10 @@ export function CompanyProfilePage() {
       <StatusNotice status={data?.company.status} />
       {data ? <LogoCard company={data.company} /> : null}
       {data ? <PublicPageCard company={data.company} /> : null}
+      {data ? <PageTextsCard company={data.company} /> : null}
+      {data ? <PostsCard kind="job_sheet" posts={data.company.posts} /> : null}
+      {data ? <PostsCard kind="testimonial" posts={data.company.posts} /> : null}
+      {data ? <PostsCard kind="news" posts={data.company.posts} /> : null}
       {data ? <CompanyForm company={data.company} /> : <p className="muted">{t("Chargement…")}</p>}
       <FoldCard title={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>
