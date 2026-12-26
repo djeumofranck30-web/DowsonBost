@@ -7,6 +7,11 @@ export function formatDate(value: string | null | undefined, withTime = true): s
   return date.toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 
+/** "mardi 5 janvier 2027 à 10:00", in the time zone of the device. */
+export function formatMoment(value: string): string {
+  return new Date(value).toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), { dateStyle: "full", timeStyle: "short" });
+}
+
 export function scoreTone(score: number): "high" | "mid" | "low" {
   if (score >= 75) return "high";
   if (score >= 50) return "mid";

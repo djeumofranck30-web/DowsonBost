@@ -4,6 +4,7 @@ import { del } from "../api/client";
 import { APPLICATION_STATUSES, type MyApplication } from "../api/company";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
+import { CandidateInterview } from "./Interview";
 import { Alert, Button, Card } from "./ui";
 
 function ApplicationRow({ application }: { application: MyApplication }) {
@@ -27,6 +28,7 @@ function ApplicationRow({ application }: { application: MyApplication }) {
         <p className="muted small">
           {application.company} · {formatDate(application.created_at, false)}
         </p>
+        <CandidateInterview application={application} />
         <Alert>{withdraw.error instanceof Error ? withdraw.error.message : ""}</Alert>
       </div>
       <Button

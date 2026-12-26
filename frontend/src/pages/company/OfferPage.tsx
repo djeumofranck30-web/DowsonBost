@@ -19,6 +19,7 @@ import { Collapse } from "../../components/Collapse";
 import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
+import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
 import { Stats } from "../../components/Stats";
@@ -115,6 +116,7 @@ function ApplicationCard({ application }: { application: Application }) {
         </div>
       </div>
       <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+      <CompanyInterview application={application} />
       <Collapse open={open}>
         <ApplicationDetail id={application.id} />
       </Collapse>

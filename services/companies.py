@@ -7,6 +7,7 @@ confirmation, forgotten password, support chat and account deletion are shared.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
@@ -19,6 +20,7 @@ from auth import (
     preserve_person_name,
 )
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
+from email_layout import Item, Link, render_email
 from i18n import normalize_locale, t
 from job_filters import SECTOR_OPTIONS
 from observability import get_logger
@@ -147,6 +149,29 @@ def ensure_company_tables(conn: Any) -> None:
             PRIMARY KEY (user_id, offer_id)
         )
         """,
+        """
+        CREATE TABLE IF NOT EXISTS company_interviews (
+            application_id INTEGER PRIMARY KEY REFERENCES company_applications(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            status TEXT NOT NULL,
+            slots_json TEXT NOT NULL,
+            starts_at TEXT,
+            duration INTEGER NOT NULL,
+            mode TEXT NOT NULL,
+            place TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            answer TEXT NOT NULL DEFAULT '',
+            timezone TEXT NOT NULL,
+            answered_at TEXT,
+            candidate_reminded_at TEXT,
+            company_reminded_at TEXT,
+            updated_at TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_interviews_company_idx ON company_interviews (company_id)",
+        "CREATE INDEX IF NOT EXISTS company_interviews_user_idx ON company_interviews (user_id)",
+        "CREATE INDEX IF NOT EXISTS company_interviews_due_idx ON company_interviews (status, starts_at)",
         "CREATE INDEX IF NOT EXISTS company_invitations_company_idx ON company_invitations (company_id)",
         "CREATE INDEX IF NOT EXISTS company_messages_conversation_idx ON company_messages (conversation_id, id)",
     ):
@@ -183,7 +208,9 @@ def delete_company_links(conn: Any, user_id: int) -> None:
         ),
         (user_id, user_id),
     )
-    for table in ("company_conversations", "company_applications", "company_invitations", "company_follows"):
+    for table in (
+        "company_conversations", "company_interviews", "company_applications", "company_invitations", "company_follows",
+    ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
     delete_unused_cv_files(conn)
 
@@ -422,18 +449,24 @@ def company_names() -> dict[int, str]:
     return {int(row["user_id"]): str(row["name"]) for row in rows}
 
 
-def notify(user_id: int, kind: str, path: str = "/", **values: Any) -> None:
-    """Short e-mail with a link (texts ``company.mail.<kind>_*``). Never raises: run in background."""
+def notify(
+    user_id: int, kind: str, path: str = "/", *, details: Callable[[str], list[Item]] | None = None, **values: Any
+) -> bool:
+    """Short e-mail with a link (texts ``company.mail.<kind>_*``). Never raises: run in background.
+
+    ``details`` writes the lines under the text, in the language it is given. True when the e-mail left.
+    """
     try:
         user = get_user_by_id(int(user_id))
     except Exception:  # noqa: BLE001
         logger.exception("Company e-mail %s failed", kind)
-        return
-    if user:
-        _send_mail(
-            str(user["email"]), str(user.get("full_name") or ""), str(user.get("preferred_language") or "fr"),
-            kind, path, values,
-        )
+        return False
+    if not user:
+        return False
+    return _send_mail(
+        str(user["email"]), str(user.get("full_name") or ""), str(user.get("preferred_language") or "fr"),
+        kind, path, values, details,
+    )
 
 
 def notify_admins(company_name: str) -> None:
@@ -444,14 +477,16 @@ def notify_admins(company_name: str) -> None:
         _send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
 
 
-def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any]) -> None:
+def _send_mail(
+    email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any],
+    details: Callable[[str], list[Item]] | None = None,
+) -> bool:
     from config import get_app_base_url
-    from email_layout import Link, render_email
     from email_service import email_configured, send_alert_email
 
     try:
         if not email_configured():
-            return
+            return False
         subject = " ".join(t(f"company.mail.{kind}_subject", locale=locale, **values).split())
         text = t(f"company.mail.{kind}_text", locale=locale, **values)
         url = f"{get_app_base_url()}{path}"
@@ -460,6 +495,7 @@ def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values:
             heading=subject,
             name=name,
             intro=[text],
+            items=details(locale) if details else None,
             button=Link(t("company.mail.open", locale=locale), url),
         )
         sent, detail = send_alert_email(
@@ -471,5 +507,7 @@ def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values:
         )
         if not sent:
             logger.warning("Company e-mail %s not sent: %s", kind, detail)
+        return sent
     except Exception:  # noqa: BLE001
         logger.exception("Company e-mail %s failed", kind)
+        return False

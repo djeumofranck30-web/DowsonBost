@@ -461,6 +461,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .links .job-status .input, .btn-small { padding: .3rem .7rem; font-size: .9rem; }
 .notes-editor { flex: 1 1 100%; }
 .followup { margin-top: .75rem; }
+.interview-plan { gap: .6rem; }
+.interview-plan p, .interview-plan ul { margin: 0 0 .35rem; }
 .interview { margin-top: .75rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .interview details { border-bottom: 1px solid var(--border); padding-bottom: .6rem; }
 .interview details p { margin: .35rem 0 0; }
