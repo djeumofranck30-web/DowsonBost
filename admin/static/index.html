@@ -312,6 +312,7 @@
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
           <button type="button" data-tab="reports" id="tab-reports-btn">Signalements</button>
+          <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
         <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
@@ -437,6 +438,36 @@
           <div id="reports-done-feed" class="event-feed" style="margin-top:.8rem"></div>
         </details>
       </article>
+    </section>
+
+    <section id="tab-collection" class="hidden">
+      <p id="collection-status" class="muted" style="margin-top:1.2rem"></p>
+      <div id="collection-body" class="hidden">
+        <div class="kpis">
+          <article class="kpi"><div class="label">Offres prêtes</div><div class="value" id="kpi-offers">0</div><div class="hint">lues à l’avance</div></article>
+          <article class="kpi" id="kpi-collected-card"><div class="label">Dernière lecture</div><div class="value" id="kpi-collected" style="font-size:1.45rem"></div><div class="hint" id="kpi-collected-hint"></div></article>
+          <article class="kpi" id="kpi-boards-card"><div class="label">Sites carrières lus</div><div class="value" id="kpi-boards"></div><div class="hint" id="kpi-boards-hint"></div></article>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <h2>Offres par pays</h2>
+            <div id="collection-countries" class="title-bars"></div>
+          </article>
+          <article class="card">
+            <h2>France Travail</h2>
+            <div id="collection-france-travail"></div>
+          </article>
+        </div>
+        <article class="card">
+          <h2>Sites carrières</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Entreprise</th><th>État</th><th>Offres</th><th>Dernière lecture réussie</th></tr></thead>
+              <tbody id="collection-boards"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section id="tab-support" class="hidden">
@@ -921,6 +952,67 @@
       }
     }
 
+    // --- Collecte des offres ---
+
+    const COUNTRIES_SHOWN = 8;
+
+    function renderCountries(countries, total) {
+      const shown = countries.length > COUNTRIES_SHOWN + 1 ? COUNTRIES_SHOWN : countries.length;
+      const rows = countries.slice(0, shown);
+      const others = countries.slice(shown);
+      if (others.length) {
+        rows.push({ name: others.length + " autres pays", offers: others.reduce((sum, item) => sum + item.offers, 0) });
+      }
+      $("collection-countries").innerHTML = rows.length
+        ? rows.map((item) => '<div class="title-bar"><strong>' + escapeHtml(item.name) + '</strong><span class="meta">'
+            + fmt.format(item.offers) + '</span><div class="title-track"><i style="width:'
+            + (100 * item.offers / Math.max(1, total)).toFixed(1) + '%"></i></div></div>').join("")
+        : emptyInsight("Aucune offre", "La première lecture n’est pas encore terminée.");
+    }
+
+    function franceTravailState(source) {
+      if (!source.configured) {
+        return emptyInsight("Pas encore branché", "Ajoutez FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET dans le fichier .env du serveur.");
+      }
+      const figures = '<p><strong>' + fmt.format(source.offers) + ' offres</strong> pour ' + fmt.format(source.searches)
+        + ' recherche(s) de candidats.</p><p class="muted">Dernière lecture réussie : ' + escapeHtml(formatDate(source.succeeded_at)) + '</p>';
+      return source.error
+        ? '<div class="event-card error"><strong>En panne depuis le ' + escapeHtml(formatDate(source.failing_since))
+          + '</strong><div class="meta">' + escapeHtml(source.error) + '</div></div>' + figures
+        : figures;
+    }
+
+    function renderCollection(data) {
+      const failing = data.boards.filter((board) => board.error).length;
+      countTo("kpi-offers", data.offers);
+      $("kpi-collected").textContent = formatDate(data.collected_at);
+      $("kpi-collected-hint").textContent = !data.enabled ? "Collecte désactivée sur le serveur"
+        : data.stopped ? "La collecte ne tourne plus : vérifiez le programme « scheduler » du serveur"
+        : "une nouvelle lecture toutes les " + data.every_hours + " heures";
+      $("kpi-collected-card").classList.toggle("warn-kpi", data.stopped);
+      $("kpi-boards").textContent = (data.boards.length - failing) + " / " + data.boards.length;
+      $("kpi-boards-hint").textContent = failing ? failing + " à vérifier" : "tout fonctionne";
+      $("kpi-boards-card").classList.toggle("warn-kpi", failing > 0);
+      renderCountries(data.countries, data.offers);
+      $("collection-france-travail").innerHTML = franceTravailState(data.france_travail);
+      $("collection-boards").innerHTML = data.boards.map((board) => '<tr><td><strong>' + escapeHtml(board.company) + '</strong></td><td>'
+        + (board.error ? '<span class="chip" style="background:#fff5f6;color:var(--danger)">À vérifier</span><small style="display:block;color:var(--muted)">'
+            + escapeHtml(board.error) + ' Depuis le ' + escapeHtml(formatDate(board.failing_since)) + '</small>'
+          : board.succeeded_at ? "Lu" : "En attente") + '</td><td>' + fmt.format(board.offers) + '</td><td>'
+        + escapeHtml(formatDate(board.succeeded_at)) + '</td></tr>').join("");
+    }
+
+    async function loadCollection() {
+      if ($("collection-body").classList.contains("hidden")) $("collection-status").textContent = "Chargement…";
+      try {
+        renderCollection(await api("/api/admin/collection"));
+        show($("collection-body"), true);
+        $("collection-status").textContent = "";
+      } catch (err) {
+        $("collection-status").textContent = err.message;
+      }
+    }
+
     function renderApp(data) {
       state.data = data;
       show($("login-view"), false);
@@ -949,6 +1041,8 @@
       show($("tab-companies"), name === "companies");
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
+      show($("tab-collection"), name === "collection");
+      if (name === "collection") loadCollection();
       if (name === "support") renderSupportInbox();
     }
 

@@ -46,6 +46,7 @@ from persistence import (
     save_generated_documents,
     save_interview_prep,
     save_result_recruiter_email,
+    set_result_offline,
 )
 from services.application import (
     auto_apply_readiness,
@@ -58,6 +59,7 @@ from services.application import (
 from services.interview_prep import write_interview_prep
 from services.llm import call_llm
 from services.llm_usage import bind_usage_user_id
+from services.offer_status import CLOSED, UNKNOWN, check_offer
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 
 router = APIRouter(tags=["applying"])
@@ -147,6 +149,19 @@ def read_apply_readiness(user: dict[str, Any] = Depends(current_candidate)) -> d
     """Which server keys automatic applications need (Hunter, e-mail, LLM)."""
     del user
     return auto_apply_readiness()
+
+
+@router.post("/results/{result_id}/availability")
+def check_availability(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
+    """Whether the offer is still on its site: ``open``, ``closed`` or ``unknown``. Never blocks."""
+    user_id = int(user["id"])
+    result = get_analysis_result(user_id, int(result_id))
+    if not result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api.offer_not_found"))
+    answer = check_offer(dict(result.get("job") or {}))
+    if answer != UNKNOWN:
+        set_result_offline(user_id, int(result_id), answer == CLOSED)
+    return {"status": answer}
 
 
 @router.post("/results/{result_id}/skills")

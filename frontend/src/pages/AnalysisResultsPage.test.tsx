@@ -178,3 +178,10 @@ it("shows the offers before their scores, then the scores", async () => {
   expect(screen.queryByText(/sur 2/)).not.toBeInTheDocument();
   vi.useRealTimers();
 });
+
+it("links the other sites of an offer and marks the one that is gone", async () => {
+  const twice = { ...RESULTS[0], job: { ...RESULTS[0].job, offline: true, other_sources: [{ source: "France Travail", url: "https://example.org/ft" }] } };
+  setup([twice, RESULTS[1]]);
+  expect(await screen.findByRole("link", { name: "France Travail" })).toHaveAttribute("href", "https://example.org/ft");
+  expect(screen.getAllByText("Plus en ligne")).toHaveLength(1);
+});

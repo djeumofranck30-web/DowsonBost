@@ -752,5 +752,7 @@
   "company.mail.team_subject": "{sender} convida-o a juntar-se a {company}",
   "company.mail.team_text": "{sender} convida-o a gerir os recrutamentos de {company} no DowsonBost. Abra esta ligação para escolher a sua palavra-passe. É pessoal e válida durante {days} dias. Se não conhece esta empresa, ignore este e-mail.",
   "company.mail.team_button": "Escolher a minha palavra-passe",
-  "company.mail.team_reason": "Recebe este e-mail porque {sender} o convidou para o DowsonBost."
+  "company.mail.team_reason": "Recebe este e-mail porque {sender} o convidou para o DowsonBost.",
+  "company.mail.offer_closing_subject": "A sua oferta fecha dentro de {days} dias: {title}",
+  "company.mail.offer_closing_text": "A sua oferta «{title}» está online há quase dois meses sem data limite. Para evitar ofertas desatualizadas, será fechada dentro de {days} dias. Se ainda está a recrutar, abra-a e clique em «Manter online»."
 }

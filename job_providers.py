@@ -1698,17 +1698,29 @@ def _board_cached(key: Any, load: Callable[[], Any]) -> Any:
     return value
 
 
+_board_failure = threading.local()
+
+
+def take_board_failure() -> str:
+    """Why the last board read by this thread gave nothing, once."""
+    reason = getattr(_board_failure, "reason", "")
+    _board_failure.reason = ""
+    return reason
+
+
 def _board_json(url: str, company: str, params: dict[str, Any] | None = None) -> Any:
     """JSON of a public board, or None. Failures are logged, dead addresses reported."""
     try:
         response = requests.get(url, params=params, timeout=15)
         if not response.ok:
+            _board_failure.reason = f"Le site a répondu par une erreur {response.status_code}."
             _logger.warning("Career board of %s answered %s: %s", company, response.status_code, url)
             if response.status_code in {404, 410}:
                 _report_board_down(company, url, response.status_code)
             return None
         return response.json()
     except (requests.RequestException, ValueError, TypeError) as exc:
+        _board_failure.reason = "Le site n'a pas répondu."
         _logger.warning("Career board of %s unreachable: %s", company, exc)
         return None
 

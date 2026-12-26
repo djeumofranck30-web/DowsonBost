@@ -124,7 +124,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
             <Field label={t("Salaire maximum (€ brut par an)")} hint={t("Facultatif")}>
               <TextInput type="number" min={0} value={value.salary_max || ""} onChange={(e) => set({ salary_max: Number(e.target.value) || 0 })} />
             </Field>
-            <Field label={t("Date limite de candidature")} hint={t("Facultatif")}>
+            <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
               <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
             </Field>
           </div>

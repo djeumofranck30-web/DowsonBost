@@ -12,6 +12,7 @@ from typing import Any
 
 from constants import OFFER_WATCH_INTERVAL_HOURS
 from database import adapt_sql, connect, database_backend, existing_columns, lock_schema_changes
+from same_offer import offer_identities, offer_links
 
 APPLICATION_STATUSES = (
     "new",
@@ -1021,6 +1022,8 @@ def job_card_preview(job: dict[str, Any] | None) -> dict[str, Any]:
         "company_url": data.get("company_url") or "",
         "listing_kind": data.get("listing_kind") or "",
         "apply_url": data.get("apply_url") or "",
+        "other_sources": data.get("other_sources") or [],
+        "offline": bool(data.get("offline")),
     }
     email = str(data.get("recruiter_email") or "").strip()
     if email:
@@ -1068,6 +1071,8 @@ def _job_preview_from_row(row: Any) -> dict[str, Any]:
         "contract_type": row["job_contract_type"] or "",
         "inferred_contract": row["job_inferred_contract"] or "",
         "already_seen": bool(row["job_already_seen"]),
+        "offline": bool(row["job_offline"]),
+        "other_sources": _json_loads(row["job_other_sources"], []) or [],
     }
     if "job_listing_kind" in keys:
         preview["listing_kind"] = str(row["job_listing_kind"] or "")
@@ -1121,6 +1126,8 @@ def _analysis_result_select_preview_sql() -> str:
         {_sql_json_text(job, "contract_type")} AS job_contract_type,
         {_sql_json_text(job, "inferred_contract")} AS job_inferred_contract,
         {_sql_json_text(job, "already_seen")} AS job_already_seen,
+        {_sql_json_text(job, "offline")} AS job_offline,
+        {_sql_json_text(job, "other_sources")} AS job_other_sources,
         {_sql_json_text(job, "listing_kind")} AS job_listing_kind,
         {_sql_json_text(job, "apply_url")} AS job_apply_url,
         {_sql_json_text(job, "company_url")} AS job_company_url,
@@ -1952,6 +1959,7 @@ def already_applied_to_offer(
     if not url and not title:
         return None
     key = job_offer_key(payload)
+    links = offer_links(payload)
     skip = int(exclude_result_id) if exclude_result_id else None
     for entry in list_user_applications(user_id):
         if skip and int(entry.get("result_id") or 0) == skip:
@@ -1959,8 +1967,8 @@ def already_applied_to_offer(
         status = str(entry.get("application_status") or "")
         if status not in _APPLIED_HISTORY_STATUSES:
             continue
-        other = job_offer_key(entry.get("job") or {})
-        if other and other == key:
+        other = entry.get("job") or {}
+        if job_offer_key(other) == key or not links.isdisjoint(offer_links(other)):
             return entry
     return None
 
@@ -2213,6 +2221,25 @@ def get_analysis_results_by_ids(
             (user_id, *ids),
         ).fetchall()
     return {int(row["result_id"]): _row_to_analysis_result(row) for row in rows}
+
+
+def set_result_offline(user_id: int, result_id: int, offline: bool) -> None:
+    """The offer is no longer on its site, or is there again."""
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql("SELECT job_json FROM analysis_results WHERE id = ? AND user_id = ?"),
+            (int(result_id), int(user_id)),
+        ).fetchone()
+        job = _json_loads(row["job_json"], {}) if row else {}
+        if not job or bool(job.get("offline")) == offline:
+            return
+        job.pop("offline", None)
+        if offline:
+            job["offline"] = 1
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET job_json = ? WHERE id = ? AND user_id = ?"),
+            (_json_dumps(job), int(result_id), int(user_id)),
+        )
 
 
 def save_result_recruiter_email(
@@ -2693,12 +2720,6 @@ def claim_offer_watch(row: dict[str, Any]) -> bool:
         return int(updated.rowcount or 0) > 0
 
 
-def offer_identity(job: dict[str, Any]) -> str:
-    """Same offer whatever its link: job boards put a new tracking code in each URL."""
-    parts = (str(job.get(field) or "") for field in ("title", "company", "location"))
-    return "|".join(" ".join(part.lower().split()) for part in parts)
-
-
 class SeenOffers:
     """Offers already in the candidate's analyses, whatever their link: ``job in seen``.
 
@@ -2711,10 +2732,12 @@ class SeenOffers:
         self._urls, self._identities = _list_seen_offers(user_id, statuses, except_analysis)
 
     def __contains__(self, job: dict[str, Any]) -> bool:
-        return str(job.get("url") or "").strip() in self._urls or offer_identity(job) in self._identities
+        return not self._urls.isdisjoint(offer_links(job)) or not self._identities.isdisjoint(
+            offer_identities(job)
+        )
 
     def add(self, job: dict[str, Any]) -> None:
-        self._identities.add(offer_identity(job))
+        self._identities |= offer_identities(job)
 
 
 def _list_seen_offers(
@@ -2734,7 +2757,7 @@ def _list_seen_offers(
     seen = [{field: row[field] for field in fields} for row in rows]
     urls = {str(job["url"]).strip() for job in seen if job["url"]}
     # An offer without title nor company cannot be recognised.
-    return urls, {offer_identity(job) for job in seen if job["title"] or job["company"]}
+    return urls, {name for job in seen if job["title"] or job["company"] for name in offer_identities(job)}
 
 
 def best_open_offers(user_id: int, *, limit: int = 5) -> list[dict[str, Any]]:
@@ -2745,7 +2768,7 @@ def best_open_offers(user_id: int, *, limit: int = 5) -> list[dict[str, Any]]:
     for row in list_dashboard_results(
         user_id, since_iso=since.replace(microsecond=0).isoformat(), limit=200
     ):
-        if row["job"] in done:
+        if row["job"]["offline"] or row["job"] in done:
             continue
         done.add(row["job"])
         best.append(row)

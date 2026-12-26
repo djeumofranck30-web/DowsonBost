@@ -151,7 +151,15 @@ def _offer_from_row(row: Any) -> dict[str, Any]:
 
 def _figures(row: Any) -> dict[str, Any]:
     """For the company only: ``_offer_from_row`` is also what candidates read."""
-    return {"views": int(row["views"]), "days_to_hire": row["days_to_hire"]}
+    from services.company_offer_closing import closes_automatically_on
+
+    return {
+        "views": int(row["views"]),
+        "days_to_hire": row["days_to_hire"],
+        "auto_closes_on": closes_automatically_on(row),
+        # The company was told that it closes soon.
+        "closing_soon": bool(row["closing_notice_at"]) and row["status"] == "published" and not row["closes_on"],
+    }
 
 
 def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
@@ -237,6 +245,11 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
             published_at = before["published_at"]
             if status == "published" and before["status"] != "published":
                 published_at = now
+            if closes_on or published_at != before["published_at"]:
+                conn.execute(
+                    adapt_sql("UPDATE company_offers SET renewed_at = '', closing_notice_at = '' WHERE id = ?"),
+                    (int(offer_id),),
+                )
             conn.execute(
                 adapt_sql(
                     """

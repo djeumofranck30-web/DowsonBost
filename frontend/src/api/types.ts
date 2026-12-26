@@ -185,6 +185,10 @@ export interface JobPreview {
   description?: string;
   /** Shown by an earlier analysis. */
   already_seen?: boolean;
+  /** No longer on its site, as seen when the candidate was about to apply. */
+  offline?: boolean;
+  /** The same offer on other sites. */
+  other_sources?: Array<{ source: string; url: string }>;
   [key: string]: unknown;
 }
 

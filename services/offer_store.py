@@ -75,6 +75,16 @@ def ensure_offer_tables(conn: Any) -> None:
         )
         """,
         "CREATE INDEX IF NOT EXISTS offer_links_offer_idx ON offer_links (offer_key)",
+        # Last try of each board and of France Travail, kept when the offers are gone.
+        """
+        CREATE TABLE IF NOT EXISTS offer_collections (
+            name TEXT PRIMARY KEY,
+            tried_at TEXT NOT NULL,
+            succeeded_at TEXT NOT NULL DEFAULT '',
+            failing_since TEXT NOT NULL DEFAULT '',
+            error TEXT NOT NULL DEFAULT ''
+        )
+        """,
     ):
         conn.execute(sql)
 
@@ -229,6 +239,74 @@ def searches_to_collect() -> list[tuple[str, str]]:
             (SEARCH, OFFER_STORE_MAX_SEARCHES),
         ).fetchall()
     return [(str(row["source_key"]), str(row["query"])) for row in rows]
+
+
+def record_collection(name: str, error: str = "") -> None:
+    """How the last try went, for the administrators."""
+    now = _iso(datetime.now(timezone.utc))
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                """
+                INSERT INTO offer_collections (name, tried_at, succeeded_at, failing_since, error)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (name) DO UPDATE SET
+                    tried_at = excluded.tried_at,
+                    error = excluded.error,
+                    succeeded_at = CASE WHEN excluded.error = '' THEN excluded.succeeded_at
+                                        ELSE offer_collections.succeeded_at END,
+                    failing_since = CASE WHEN excluded.error = '' THEN ''
+                                         WHEN offer_collections.failing_since <> '' THEN offer_collections.failing_since
+                                         ELSE excluded.failing_since END
+                """
+            ),
+            (name, now, "" if error else now, now if error else "", error[:300]),
+        )
+
+
+def collections() -> dict[str, dict[str, str]]:
+    with connect() as conn:
+        rows = conn.execute("SELECT * FROM offer_collections").fetchall()
+    return {str(row["name"]): dict(row) for row in rows}
+
+
+def offers_by_country() -> dict[str, int]:
+    with connect() as conn:
+        rows = conn.execute("SELECT country, COUNT(*) AS n FROM job_offers GROUP BY country").fetchall()
+    return {str(row["country"]): int(row["n"]) for row in rows}
+
+
+def sources_by_kind(kind: str) -> dict[str, dict[str, Any]]:
+    """Number of offers and last collection of each source."""
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT s.source_key, s.collected_at, COUNT(l.offer_key) AS offers
+                FROM offer_sources s LEFT JOIN offer_links l ON l.source_key = s.source_key
+                WHERE s.kind = ? GROUP BY s.source_key, s.collected_at
+                """
+            ),
+            (kind,),
+        ).fetchall()
+    return {
+        str(row["source_key"]): {"collected_at": row["collected_at"], "offers": int(row["offers"])} for row in rows
+    }
+
+
+def count_search_offers() -> int:
+    """Offers of France Travail, once each: several searches may find the same one."""
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                """
+                SELECT COUNT(DISTINCT l.offer_key) AS n FROM offer_links l
+                JOIN offer_sources s ON s.source_key = l.source_key WHERE s.kind = ?
+                """
+            ),
+            (SEARCH,),
+        ).fetchone()
+    return int(row["n"])
 
 
 def count_offers() -> int:

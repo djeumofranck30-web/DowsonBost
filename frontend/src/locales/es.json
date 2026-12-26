@@ -1239,5 +1239,17 @@
   "Avez-vous envoyé votre candidature ?": "¿Has enviado tu candidatura?",
   "Oui, j'ai postulé": "Sí, he postulado",
   "postulé avec le CV adapté": "postulado con el CV adaptado",
-  "postulé avec le CV d'origine": "postulado con el CV original"
+  "postulé avec le CV d'origine": "postulado con el CV original",
+  "Nous vérifions que l'offre est toujours en ligne…": "Comprobamos que la oferta sigue en línea…",
+  "Vérifié à l'instant : l'offre est toujours en ligne.": "Comprobado ahora mismo: la oferta sigue en línea.",
+  "Cette offre n'est plus en ligne.": "Esta oferta ya no está en línea.",
+  "Le poste est sans doute pourvu, ou l'annonce a été retirée.": "Es probable que el puesto esté cubierto o que se haya retirado el anuncio.",
+  "Retirer de ma liste": "Quitar de mi lista",
+  "Continuer quand même": "Continuar de todos modos",
+  "Plus en ligne": "Ya no está en línea",
+  "Aussi sur :": "También en:",
+  "Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.": "Opcional. Sin fecha, la oferta se cierra a los 60 días: le avisamos una semana antes.",
+  "Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?": "Esta oferta no tiene fecha límite. Se cerrará el {date}. ¿Sigue buscando?",
+  "Garder en ligne": "Mantener en línea",
+  "Sans date limite, cette offre se fermera d'elle-même le {date}. Nous vous préviendrons une semaine avant.": "Sin fecha límite, esta oferta se cerrará sola el {date}. Le avisaremos una semana antes."
 }

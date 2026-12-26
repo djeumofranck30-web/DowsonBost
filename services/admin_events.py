@@ -37,6 +37,7 @@ KIND_LABELS: dict[str, str] = {
     "llm.switch": "Bascule IA",
     "search.quota": "Limite recherche",
     "search.board_down": "Site carrière injoignable",
+    "collect.failed": "Collecte arrêtée",
     "backup.failed": "Sauvegarde en échec",
     "email.failed": "E-mail non parti",
     "email.outage": "Panne des e-mails signalée",
@@ -55,6 +56,7 @@ KIND_GROUPS: dict[str, tuple[str, ...]] = {
         "analysis.blocked",
         "llm.quota",
         "search.quota",
+        "collect.failed",
         "backup.failed",
         "email.failed",
         "email.outage",
@@ -71,6 +73,7 @@ KIND_GROUPS: dict[str, tuple[str, ...]] = {
         "llm.switch",
         "search.quota",
         "search.board_down",
+        "collect.failed",
     ),
     "candidatures": ("apply.sent", "apply.failed"),
     "support": ("support.message",),
@@ -773,10 +776,41 @@ def record_search_quota(*, detail: str = "") -> None:
     )
 
 
+def _recorded_today(kind: str, title: str) -> bool:
+    """In the last 24 hours. The collection runs in a new process each time: only the database remembers."""
+    since = (datetime.now(timezone.utc) - timedelta(hours=24)).replace(microsecond=0).isoformat()
+    ensure_admin_events_table()
+    with connect() as conn:
+        return bool(
+            conn.execute(
+                adapt_sql("SELECT 1 FROM admin_events WHERE kind = ? AND title = ? AND created_at > ? LIMIT 1"),
+                (kind, title, since),
+            ).fetchone()
+        )
+
+
+def record_collection_stopped(*, source: str, reason: str) -> None:
+    """At most once a day per source."""
+    title = f"Collecte arrêtée · {source}"
+    if _recorded_today("collect.failed", title):
+        return
+    record_admin_event(
+        "collect.failed",
+        title=title,
+        message=f"Les offres de {source} ne sont plus mises à jour. {reason}",
+        severity=SEVERITY_ERROR,
+        source="collect",
+    )
+
+
 def record_board_down(*, company: str, address: str, status: int) -> None:
+    """At most once a day per company."""
+    title = f"Site carrière injoignable · {company}"
+    if _recorded_today("search.board_down", title):
+        return
     record_admin_event(
         "search.board_down",
-        title=f"Site carrière injoignable · {company}",
+        title=title,
         message=(
             f"L'adresse des offres de {company} n'existe plus (erreur {status}). "
             f"Corrigez ou retirez cette entreprise dans company_boards.py. {address}"

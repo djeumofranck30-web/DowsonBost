@@ -55,6 +55,10 @@ OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30
 OFFER_WATCH_INTERVAL_HOURS = (6, 12, 24)
 
+# Offers of companies without a closing date (services/company_offer_closing.py).
+COMPANY_OFFER_MAX_DAYS = 60
+COMPANY_OFFER_NOTICE_DAYS = 7
+
 # Offers collected in advance (services/offer_store.py). A source is collected every
 # few hours and still used a little longer, in case a collection fails.
 OFFER_COLLECT_EVERY_HOURS = 4

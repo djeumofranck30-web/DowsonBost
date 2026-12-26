@@ -752,5 +752,7 @@
   "company.mail.team_subject": "{sender} lädt Sie zu {company} ein",
   "company.mail.team_text": "{sender} lädt Sie ein, die Einstellungen von {company} auf DowsonBost mitzuverwalten. Öffnen Sie diesen Link, um Ihr Passwort zu wählen. Er ist persönlich und {days} Tage gültig. Wenn Sie dieses Unternehmen nicht kennen, ignorieren Sie diese E-Mail.",
   "company.mail.team_button": "Mein Passwort wählen",
-  "company.mail.team_reason": "Sie erhalten diese E-Mail, weil {sender} Sie zu DowsonBost eingeladen hat."
+  "company.mail.team_reason": "Sie erhalten diese E-Mail, weil {sender} Sie zu DowsonBost eingeladen hat.",
+  "company.mail.offer_closing_subject": "Ihre Stelle wird in {days} Tagen geschlossen: {title}",
+  "company.mail.offer_closing_text": "Ihre Stelle „{title}“ ist seit fast zwei Monaten ohne Bewerbungsfrist online. Um veraltete Stellen zu vermeiden, wird sie in {days} Tagen geschlossen. Wenn Sie weiterhin suchen, öffnen Sie sie und klicken Sie auf „Online lassen“."
 }

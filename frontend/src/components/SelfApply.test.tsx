@@ -76,3 +76,20 @@ it("still opens the site when there is no CV file, and offers to add one", async
   await userEvent.click(screen.getByRole("button", { name: "Oui, j'ai postulé" }));
   await waitFor(() => expect(body("/api/applications")).toMatchObject({ cv: null }));
 });
+
+it("says that the offer is gone before anything else, and lets the candidate go on", async () => {
+  mockApi({
+    "/api/results/1/availability": { status: "closed" },
+    "/api/results/1": { result_id: 1, analysis_id: 7 },
+    "/api/me/cv-file": { file: FILE },
+  });
+  const onDismiss = vi.fn();
+  renderPage(<SelfApply resultId={1} link="https://example.com/1" onClose={vi.fn()} onDismiss={onDismiss} />);
+  expect(await screen.findByText("Cette offre n'est plus en ligne.")).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Retirer de ma liste" }));
+  expect(onDismiss).toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Continuer quand même" }));
+  expect(screen.getByRole("link", { name: "2. Ouvrir le site de l'offre" })).toBeInTheDocument();
+  expect(screen.getByText("Cette offre n'est plus en ligne.")).toBeInTheDocument();
+});

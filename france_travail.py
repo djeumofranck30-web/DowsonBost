@@ -22,6 +22,8 @@ logger = get_logger(__name__)
 
 TOKEN_URL = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire"
 SEARCH_URL = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
+# Answers 204 for an offer that was withdrawn.
+DETAIL_URL = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/{}"
 OFFER_URL = "https://candidat.francetravail.fr/offres/recherche/detail/{}"
 SCOPE = "api_offresdemploiv2 o2dsoffre"
 TIMEOUT_SEC = 20
@@ -149,6 +151,22 @@ def _search_page(params: dict[str, Any], client_id: str, client_secret: str) -> 
         if response.status_code != 401:
             break
     return response
+
+
+def offer_is_online(offer_id: str, client_id: str, client_secret: str) -> bool | None:
+    """None when the service does not answer."""
+    try:
+        token = _access_token(client_id, client_secret)
+        response = requests.get(
+            DETAIL_URL.format(offer_id),
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            timeout=TIMEOUT_SEC,
+        )
+    except (requests.RequestException, RuntimeError):
+        return None
+    if response.status_code in (204, 404):
+        return False
+    return True if response.status_code == 200 else None
 
 
 def _without_contact(text: str) -> str:

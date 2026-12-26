@@ -1,4 +1,5 @@
-"""Tell the administrators about failed analyses, exhausted AI quota, failed backups and lost e-mails.
+"""Tell the administrators about failed analyses, exhausted AI quota, failed backups,
+lost e-mails and a collection of offers that stopped.
 
 One grouped e-mail. When it cannot leave either, a notification goes to ALERT_PUSH_URL (ntfy).
 """
@@ -28,7 +29,7 @@ from services.admin_events import (
 
 logger = get_logger(__name__)
 
-INCIDENT_KINDS = ("analysis.failed", "llm.quota", "backup.failed", "email.failed")
+INCIDENT_KINDS = ("analysis.failed", "llm.quota", "backup.failed", "email.failed", "collect.failed")
 # At most one e-mail per period, whatever the number of incidents.
 MIN_HOURS_BETWEEN_EMAILS = 6
 # Sooner after a lost e-mail: this one also tells whether the service works again.
@@ -156,6 +157,8 @@ def run_due_incident_alerts() -> str:
         subject = "[DowsonBost] Un e-mail n'est pas parti"
     elif failures:
         subject = f"[DowsonBost] {failures} analyse(s) en échec"
+    elif any(event["kind"] == "collect.failed" for event in events):
+        subject = "[DowsonBost] La collecte des offres est arrêtée"
     else:
         subject = "[DowsonBost] Limite de l'IA atteinte"
     html_body, text_body = _incident_email(subject, events)

@@ -219,6 +219,9 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_offers", "views", "INTEGER NOT NULL DEFAULT 0"),
         # From the publication to the first candidate hired.
         ("company_offers", "days_to_hire", "INTEGER"),
+        # See ``company_offer_closing``.
+        ("company_offers", "renewed_at", "TEXT NOT NULL DEFAULT ''"),
+        ("company_offers", "closing_notice_at", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "logo", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "banner", "TEXT NOT NULL DEFAULT ''"),
     ):
