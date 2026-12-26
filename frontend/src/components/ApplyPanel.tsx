@@ -239,7 +239,7 @@ export function ApplyPanel({ result }: { result: FullResult }) {
             </>
           ) : (
             <p>
-              {t("Aucune adresse de recruteur trouvée. DowsonBost peut vous envoyer la lettre et le CV par e-mail, puis vous postulez sur le site avec « Voir l'offre ».")}
+              {t("Aucune adresse de recruteur trouvée. DowsonBost peut vous envoyer la lettre et le CV par e-mail, puis vous postulez sur le site avec « Postuler moi-même ».")}
             </p>
           )}
           {to.same_company && to.email ? (

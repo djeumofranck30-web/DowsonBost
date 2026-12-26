@@ -6,6 +6,7 @@ import { useSwipe } from "../lib/swipe";
 import { ApplyPanel } from "./ApplyPanel";
 import { Collapse } from "./Collapse";
 import { InterviewPanel } from "./InterviewPanel";
+import { SelfApply } from "./SelfApply";
 import { ScoreBadge } from "./Score";
 import { StatusSelect, useStatusChange } from "./StatusSelect";
 import { Alert, Button, Loading } from "./ui";
@@ -109,6 +110,7 @@ function ResultDetail({ resultId }: { resultId: number }) {
 export function JobCard({ result }: { result: DashboardResult }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const dismiss = useMutation({
     mutationFn: (hide: boolean) =>
@@ -180,6 +182,11 @@ export function JobCard({ result }: { result: DashboardResult }) {
               {t("Voir l'offre")}
             </a>
           ) : null}
+          {link && canDismiss ? (
+            <button type="button" className="btn btn-secondary btn-small" aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
+              {t("Postuler moi-même")}
+            </button>
+          ) : null}
           {canDismiss ? (
             <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
               {t("Pas intéressé")}
@@ -195,6 +202,19 @@ export function JobCard({ result }: { result: DashboardResult }) {
           </div>
         </div>
         <Alert>{[dismiss.error, save.error].map((error) => (error instanceof Error ? error.message : "")).join("")}</Alert>
+        {link ? (
+          <Collapse open={applying && canDismiss}>
+            <SelfApply
+              resultId={result.result_id}
+              link={link}
+              onPrepare={() => {
+                setApplying(false);
+                setOpen(true);
+              }}
+              onClose={() => setApplying(false)}
+            />
+          </Collapse>
+        ) : null}
         <Collapse open={open}>
           <ResultDetail resultId={result.result_id} />
         </Collapse>

@@ -137,6 +137,8 @@ class ApplicationRecordRequest(BaseModel):
     status: str = "applied"
     # None: the notes already written stay.
     notes: str | None = None
+    # Which CV the candidate sent on the site of the offer. None: not said.
+    cv: Literal["original", "adapted"] | None = None
 
 
 class ApplicationStatusRequest(BaseModel):
@@ -511,6 +513,7 @@ def post_application(
         body.channel,
         status=body.status,
         notes=body.notes,
+        cv=body.cv,
     )
     if not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.save_failed"))

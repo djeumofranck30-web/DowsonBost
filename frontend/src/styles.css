@@ -415,6 +415,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .apply-panel { animation: unfold .4s var(--ease); border-top: 1px solid var(--border); padding-top: .8rem; }
 .confirm { background: var(--sun-soft); border-radius: 14px; padding: 1rem 1.2rem; animation: unfold .4s var(--ease); }
 .confirm p { margin: 0 0 .6rem; }
+.self-apply { margin-top: .8rem; }
+.self-apply > .row { margin-bottom: .6rem; }
+.self-apply > .field { margin-bottom: .8rem; }
+.self-apply .alert { margin-bottom: .8rem; }
+.self-apply-done { border-top: 1px solid var(--border); padding-top: .8rem; }
 .skill-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .4rem 1rem; margin-bottom: .8rem; }
 
 /* Look of the CVs */

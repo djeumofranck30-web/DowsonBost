@@ -104,6 +104,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
                 "result_id": entry.get("result_id"),
                 "status": entry.get("application_status"),
                 "method": entry.get("application_method"),
+                "cv": entry.get("applied_cv"),
                 "score": entry.get("score"),
                 "updated_at": entry.get("status_updated_at"),
                 "title": job.get("title"),
