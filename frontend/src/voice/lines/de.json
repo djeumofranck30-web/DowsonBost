@@ -1388,6 +1388,46 @@
   ],
   "end": 4.09
  },
+ "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": {
+  "file": "48203f268acc",
+  "text": "Diese Zahlen fassen alle Ihre Angebote zusammen: Aufrufe, Bewerbungen und Einstellungen.",
+  "at": [
+   0.035,
+   0.325,
+   0.639,
+   0.987,
+   1.219,
+   1.463,
+   1.997,
+   2.717,
+   3.471,
+   4.261,
+   4.447
+  ],
+  "end": 5.155
+ },
+ "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": {
+  "file": "38cd07ee0772",
+  "text": "Ihre Angebote sind hier sortiert, vom erfolgreichsten bis zum schwächsten. Sie können die Sortierung ändern.",
+  "at": [
+   0.046,
+   0.313,
+   0.906,
+   1.068,
+   1.219,
+   1.869,
+   2.032,
+   2.775,
+   2.914,
+   3.111,
+   4.076,
+   4.297,
+   4.541,
+   4.634,
+   5.11
+  ],
+  "end": 5.563
+ },
  "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
   "file": "f26e51fb9745",
   "text": "Hier können Sie Ihre Anzeige ändern, veröffentlichen oder schließen.",

@@ -25,6 +25,7 @@ import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
 import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
 import { CompanyHomePage } from "./pages/company/CompanyHomePage";
 import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
+import { CompanyStatsPage } from "./pages/company/CompanyStatsPage";
 import { OfferFormPage } from "./pages/company/OfferFormPage";
 import { OfferPage } from "./pages/company/OfferPage";
 import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
@@ -64,6 +65,7 @@ const COMPANY_ROUTES = (
     <Route path="offres/:id/modifier" element={<OfferFormPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
+    <Route path="statistiques" element={<CompanyStatsPage />} />
     <Route path="candidats" element={<CandidateSearchPage />} />
     <Route path="messages" element={<MessagesPage side="company" />} />
     <Route path="support" element={<SupportPage />} />

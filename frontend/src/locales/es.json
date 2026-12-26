@@ -1080,5 +1080,19 @@
   "Retiré par l'administrateur": "Retirado por el administrador",
   "Modifier : {title}": "Modificar: {title}",
   "Supprimer : {title}": "Eliminar: {title}",
-  "Supprimer « {title} » ?": "¿Eliminar «{title}»?"
+  "Supprimer « {title} » ?": "¿Eliminar «{title}»?",
+  "Statistiques": "Estadísticas",
+  "vues de vos offres": "visitas a sus ofertas",
+  "recrutements": "contrataciones",
+  "Vos offres qui marchent le mieux": "Sus ofertas que mejor funcionan",
+  "Classer par": "Ordenar por",
+  "Vues": "Visitas",
+  "Recrutements": "Contrataciones",
+  "Recrutements : {count}": "Contrataciones: {count}",
+  "Voir toutes les offres ({count})": "Ver todas las ofertas ({count})",
+  "Une candidature retirée, ou effacée après deux ans, n'est plus comptée. Une offre supprimée non plus.": "Una candidatura retirada, o borrada después de dos años, ya no se cuenta. Una oferta eliminada tampoco.",
+  "Aucun chiffre pour le moment.": "Todavía no hay cifras.",
+  "Publiez une offre : ses vues et ses candidatures seront comptées ici.": "Publique una oferta: sus visitas y candidaturas se contarán aquí.",
+  "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": "Estas cifras reúnen todas sus ofertas: las visitas, las candidaturas y las contrataciones.",
+  "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": "Sus ofertas están ordenadas aquí, de la más a la menos eficaz. Puede cambiar el orden."
 }

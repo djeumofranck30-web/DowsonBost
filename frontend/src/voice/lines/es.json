@@ -1347,6 +1347,49 @@
   ],
   "end": 3.99
  },
+ "Ces chiffres réunissent toutes vos offres : les vues, les candidatures et les recrutements.": {
+  "file": "0cd0a8b7f383",
+  "text": "Estas cifras reúnen todas sus ofertas: las visitas, las candidaturas y las contrataciones.",
+  "at": [
+   0.06,
+   0.36,
+   0.835,
+   1.26,
+   1.535,
+   1.735,
+   2.66,
+   2.835,
+   3.51,
+   3.685,
+   4.485,
+   4.535,
+   4.685
+  ],
+  "end": 5.63
+ },
+ "Vos offres sont classées ici, de la plus efficace à la moins efficace. Vous pouvez changer le classement.": {
+  "file": "8559037d07bd",
+  "text": "Sus ofertas están ordenadas aquí, de la más a la menos eficaz. Puede cambiar el orden.",
+  "at": [
+   0.085,
+   0.285,
+   0.81,
+   1.135,
+   1.735,
+   2.185,
+   2.285,
+   2.435,
+   2.685,
+   2.735,
+   2.835,
+   3.11,
+   3.935,
+   4.21,
+   4.585,
+   4.685
+  ],
+  "end": 5.185
+ },
  "D'ici, vous modifiez votre offre, vous la publiez ou vous la fermez.": {
   "file": "bd32cc1746fc",
   "text": "Desde aquí, modificas tu oferta, la publicas o la cierras.",
