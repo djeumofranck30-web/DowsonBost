@@ -62,16 +62,18 @@ it("says so when the page is not online", async () => {
   expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toBeInTheDocument();
 });
 
-it("lets a candidate apply only to the offers that match", async () => {
+it("lets a candidate open or keep every offer", async () => {
   setToken("token");
   mockApi({
     "/api/users/me": { id: 1, full_name: "Jane Doe", account_type: "candidate" },
     "/api/companies/12": PAGE,
     "/api/company-offers": { offers: [{ ...PAGE.offers[0], company: PAGE.company }], applications: [] },
+    "/api/me/saved-offers": { offers: [] },
   });
   open();
-  expect(await screen.findByRole("link", { name: "Postuler" })).toHaveAttribute("href", "/offres/3");
-  expect(screen.getByText("Votre profil ne correspond pas aux critères de cette offre.")).toBeInTheDocument();
+  const links = await screen.findAllByRole("link", { name: "Postuler" });
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(["/offres/3", "/offres/4"]); // the second one does not match: its page says why
+  expect(await screen.findByRole("button", { name: "Enregistrer : Comptable" })).toBeInTheDocument();
 });
 
 it("previews the page for its company, and takes several photos at once", async () => {

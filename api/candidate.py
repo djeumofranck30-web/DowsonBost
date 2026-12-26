@@ -80,6 +80,8 @@ class ProfileUpdateRequest(BaseModel):
     all_cities: bool = False
     country: str = "France"
     contract_type: str = "CDI"
+    # Every contract accepted. None: ``contract_type`` alone.
+    contract_types: list[str] | None = None
     geo_filter_mode: str = "departement"
     search_radius_km: int = 20
     experience_level: str = ""
@@ -238,6 +240,7 @@ def patch_current_user(
         salary_min=body.salary_min,
         daily_rate=body.daily_rate,
         background=body.background,
+        contract_types=body.contract_types,
     )
     _http_error(ok, message)
     return {"message": message, "user": public_user(updated or user)}

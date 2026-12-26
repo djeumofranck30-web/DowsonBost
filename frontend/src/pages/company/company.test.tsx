@@ -105,7 +105,7 @@ it("publishes an offer with its own ATS filters", async () => {
 
 it("searches candidates once the company is approved", async () => {
   const candidate = {
-    id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "junior", contract_type: "CDI", work_mode: "hybrid",
+    id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "junior", contract_types: ["CDI", "CDD"], search_status: "open", work_mode: "hybrid",
     places: ["Paris"], diploma: "bac3", languages: ["Anglais"], skills: ["Python"], conversation_id: null, invited_offers: [], applied_offers: [],
     profile: { ...EMPTY_BACKGROUND, available_from: "now", experiences: [{ title: "Développeuse", company: "", city: "", start: "2021", end: "", current: true, description: "API" }] },
     match: { score: 78, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
@@ -119,13 +119,14 @@ it("searches candidates once the company is approved", async () => {
   expect(await screen.findByText("Jeanne M. · Développeuse Python")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Écrire" })).toBeInTheDocument();
   expect(screen.getByText(/Disponible immédiatement/)).toBeInTheDocument();
+  expect(screen.getByText("En poste, à l'écoute")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Voir le profil" }));
   expect(screen.getByText("Développeuse · 2021 – aujourd'hui")).toBeInTheDocument();
 });
 
 it("invites a candidate to apply to one of the open offers", async () => {
   const candidate = {
-    id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "", contract_type: "CDI", work_mode: "tous",
+    id: 7, name: "Jeanne M.", title: "Développeuse Python", experience_level: "", contract_types: ["CDI"], search_status: "", work_mode: "tous",
     places: [], diploma: "", languages: [], skills: [], conversation_id: null, invited_offers: [3], applied_offers: [], profile: EMPTY_BACKGROUND,
     match: { score: 78, found: [], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], missing_certifications: ["Permis B"], failed: [], unknown: ["certifications"] },
   };
@@ -140,12 +141,13 @@ it("invites a candidate to apply to one of the open offers", async () => {
   renderPage(<CandidateSearchPage />);
   type("Poste recherché", "Python");
   type("Disponible au plus tard le", "2030-01-01");
+  await userEvent.click(screen.getByLabelText("Seulement les candidats qui se disent disponibles"));
   const button = screen.getByRole("button", { name: "Rechercher" });
   await vi.waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
   await userEvent.click(await screen.findByRole("button", { name: "Inviter à postuler" }));
   expect(screen.getByText("Permis B")).toBeInTheDocument();
-  expect(bodyOf(fetchMock, "/api/company/candidates/search")).toMatchObject({ available_by: "2030-01-01", confirmed_only: false });
+  expect(bodyOf(fetchMock, "/api/company/candidates/search")).toMatchObject({ available_by: "2030-01-01", confirmed_only: false, available_only: true });
   expect(screen.getAllByRole("option").filter((o) => ["Déjà proposée", "Brouillon"].includes(o.textContent!))).toEqual([]);
   await userEvent.selectOptions(screen.getByLabelText("Pour quelle offre ?"), "Data");
   expect(screen.getByLabelText("Votre message")).toHaveValue("Bonjour Jeanne, votre profil correspond à notre offre « Data ». Souhaitez-vous postuler ?");

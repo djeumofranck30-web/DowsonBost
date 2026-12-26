@@ -269,6 +269,62 @@
   ],
   "end": 3.49
  },
+ "Toutes les offres des entreprises vérifiées sont réunies ici.": {
+  "file": "9c58314172c8",
+  "text": "All the jobs from verified companies are here.",
+  "at": [
+   0.095,
+   0.32,
+   0.445,
+   0.845,
+   1.045,
+   1.57,
+   2.22,
+   2.37
+  ],
+  "end": 2.8
+ },
+ "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": {
+  "file": "1f2f7b32636d",
+  "text": "Search by job, company or city, and choose one or more contracts.",
+  "at": [
+   0.145,
+   0.445,
+   0.645,
+   1.12,
+   1.495,
+   1.67,
+   2.245,
+   2.395,
+   2.72,
+   2.945,
+   3.02,
+   3.195
+  ],
+  "end": 3.98
+ },
+ "Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.": {
+  "file": "e45188e1dc3d",
+  "text": "Open a job to read it in full. You can also save it for later.",
+  "at": [
+   0.09,
+   0.415,
+   0.54,
+   0.89,
+   1.015,
+   1.19,
+   1.315,
+   1.49,
+   2.14,
+   2.24,
+   2.365,
+   2.74,
+   2.965,
+   3.065,
+   3.19
+  ],
+  "end": 3.69
+ },
  "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
   "file": "c71ea5ce8b09",
   "text": "You can sign in with your Google account, in one click.",

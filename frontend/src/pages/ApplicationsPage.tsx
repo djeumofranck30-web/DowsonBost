@@ -11,6 +11,7 @@ import { Empty } from "../components/Empty";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { InterviewPanel } from "../components/InterviewPanel";
 import { useFormOptions } from "../components/SearchFields";
+import { SavedOffers } from "../components/SaveOffer";
 import { Stats } from "../components/Stats";
 import { StatusSelect } from "../components/StatusSelect";
 import { Alert, Button, Card, Select, TextArea } from "../components/ui";
@@ -244,6 +245,7 @@ export function ApplicationsPage() {
         </div>
       </Card>
       <Alert>{company.error instanceof Error ? company.error.message : ""}</Alert>
+      <SavedOffers />
       <CompanyApplications applications={company.data ?? []} />
     </div>
   );

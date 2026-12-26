@@ -6,6 +6,7 @@ import { CompanyLayout, Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { VoiceAssistant } from "./voice/VoiceAssistant";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AllOffersPage } from "./pages/AllOffersPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
@@ -51,6 +52,7 @@ const CANDIDATE_ROUTES = (
     <Route path="offres" element={<MatchingOffersPage />} />
     <Route path="offres/:id" element={<MatchingOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
+    <Route path="emplois" element={<AllOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />

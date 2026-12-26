@@ -240,13 +240,13 @@ def normalize_search_mode(value: str | None) -> str:
 
 
 def profile_search_mode(profile: dict[str, Any] | None) -> str:
-    """emploi unless the student explicitly chose freelance mode."""
+    """emploi unless the student explicitly chose freelance mode, or no other contract."""
     profile = profile or {}
     stored = normalize_search_mode(str(profile.get("search_mode") or ""))
     if stored == SEARCH_MODE_FREELANCE:
         return SEARCH_MODE_FREELANCE
-    contract = str(profile.get("contract_type") or "").strip().lower()
-    if contract == "freelance":
+    contracts = {str(profile.get("contract_type") or ""), *(profile.get("contract_types") or [])} - {""}
+    if {name.strip().lower() for name in contracts} == {"freelance"}:
         return SEARCH_MODE_FREELANCE
     return SEARCH_MODE_EMPLOI
 

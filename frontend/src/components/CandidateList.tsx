@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { availabilityText } from "../api/background";
-import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, useCompanyHome, type CandidateCard, type CompanyOffer } from "../api/company";
+import { DIPLOMAS, LANGUAGE_NAMES, SEARCH_STATUSES, WORK_MODES, useCompanyHome, type CandidateCard, type CompanyOffer } from "../api/company";
 import { post } from "../api/client";
 import { t } from "../i18n";
 import { BackgroundView, hasBackground } from "./BackgroundView";
@@ -113,11 +113,12 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
         <div className="job-main">
           <h3>
             {[candidate.name, candidate.title].filter(Boolean).join(" · ")}
+            {SEARCH_STATUSES[candidate.search_status] ? <span className="tag">{t(SEARCH_STATUSES[candidate.search_status])}</span> : null}
           </h3>
           <p className="muted">
             {[
               levels.find((level) => level.value === candidate.experience_level)?.label,
-              t(candidate.contract_type),
+              candidate.contract_types.map((contract) => t(contract)).join(", "),
               candidate.work_mode in WORK_MODES ? t(WORK_MODES[candidate.work_mode]) : "",
               candidate.diploma ? t(DIPLOMAS[candidate.diploma]) : "",
               candidate.places.map((place) => t(place)).join(", "),

@@ -14,6 +14,7 @@ const user = {
   target_job_title: "Dev Python",
   experience_level: "junior",
   contract_type: "CDI",
+  contract_types: ["CDI"],
   country: "France",
   selected_countries: ["France"],
   admin_regions: ["Île-de-France"],
@@ -54,13 +55,14 @@ it("saves the remote-work and salary filters", async () => {
 
 it("asks a freelancer for a daily rate instead, and an empty box removes it", async () => {
   const saved = setup();
-  await screen.findByRole("option", { name: "Freelance" });
-  await userEvent.selectOptions(screen.getByLabelText("Contrat"), "Freelance");
+  await userEvent.click(await screen.findByRole("button", { name: "Freelance" }));
+  expect(screen.getByLabelText(/Salaire minimum/)).toBeInTheDocument(); // both contracts: both amounts
+  await userEvent.click(screen.getByRole("button", { name: "CDI" }));
   expect(screen.queryByLabelText(/Salaire minimum/)).not.toBeInTheDocument();
   await userEvent.clear(screen.getByLabelText(/Tarif journalier/));
   await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
   await screen.findByText("Profil enregistré.");
-  expect(saved()).toMatchObject({ contract_type: "Freelance", daily_rate: 0 });
+  expect(saved()).toMatchObject({ contract_types: ["Freelance"], daily_rate: 0 });
 });
 
 it("saves the detailed profile with the rest", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
 import { useCompanyHome } from "../api/company";
@@ -111,7 +111,9 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
   const tour = useTour(user?.id, fresh);
   const marker = useMarker(pathname);
   // The new page comes from below when its entry is lower in the menu, from above otherwise.
-  const place = nav.findIndex((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
+  // « Toutes les offres » is a part of « Offres des entreprises ».
+  const current = pathname.startsWith("/emplois") ? "/offres" : pathname;
+  const place = nav.findIndex((item) => (item.end ? current === item.to : current.startsWith(item.to)));
   const [travel, setTravel] = useState({ place, down: true });
   if (travel.place !== place) setTravel({ place, down: place > travel.place });
 
@@ -131,8 +133,14 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
         </button>
         <nav ref={marker.nav}>
           <span className="nav-marker" style={{ transform: `translateY(${marker.place.top}px)`, height: marker.place.height }} />
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link" onClick={() => setMenuOpen(false)}>
+          {nav.map((item, index) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`nav-link ${index === place ? "active" : ""}`}
+              aria-current={index === place ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
               <Icon name={item.icon} />
               <span className="nav-label">{t(item.label)}</span>
               {unread && unread[item.to] > 0 ? (
@@ -140,7 +148,7 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
                   {unread[item.to]}
                 </span>
               ) : null}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="sidebar-user">

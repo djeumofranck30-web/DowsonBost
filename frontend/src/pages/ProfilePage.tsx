@@ -142,7 +142,7 @@ function ProfileForm({ user }: { user: User }) {
                 ))}
               </Select>
             </Field>
-            {search.contract_type === "Freelance" ? (
+            {search.contract_types.includes("Freelance") ? (
               <Field label={t("Tarif journalier (€)")} hint={t("Facultatif")}>
                 <TextInput
                   type="number"
@@ -152,7 +152,8 @@ function ProfileForm({ user }: { user: User }) {
                   onChange={(e) => setFilters({ ...filters, daily_rate: e.target.value })}
                 />
               </Field>
-            ) : (
+            ) : null}
+            {search.contract_types.some((contract) => contract !== "Freelance") ? (
               <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.")}>
                 <TextInput
                   type="number"
@@ -162,7 +163,7 @@ function ProfileForm({ user }: { user: User }) {
                   onChange={(e) => setFilters({ ...filters, salary_min: e.target.value })}
                 />
               </Field>
-            )}
+            ) : null}
           </SearchFields>
           <PreferredSectors value={search.target_sectors} onChange={(target_sectors) => setSearch({ ...search, target_sectors })} />
         </div>

@@ -49,8 +49,10 @@ from job_filters import (
     normalize_job_max_age_days,
     normalize_salary_min,
     normalize_work_mode,
+    parse_contracts,
     parse_target_sectors,
     serialize_target_sectors,
+    wanted_contracts,
 )
 from world_geo import (
     COUNTRY_OPTIONS,
@@ -112,6 +114,10 @@ _USER_COLUMNS = [
     ("account_type", "TEXT NOT NULL DEFAULT 'candidate'", "TEXT NOT NULL DEFAULT 'candidate'"),
     # Companies only find the candidates who said yes.
     ("visible_to_companies", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    # Contracts accepted besides ``contract_type`` (JSON list).
+    ("other_contracts", "TEXT NOT NULL DEFAULT '[]'", "TEXT NOT NULL DEFAULT '[]'"),
+    # Said by the candidate: "" until then, or one of ``SEARCH_STATUSES``.
+    ("search_status", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # Google account linked to a candidate ("" without one).
     ("google_sub", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # Detailed profile (see ``services.candidate_profile``), "" until it is saved once.
@@ -120,6 +126,10 @@ _USER_COLUMNS = [
     ("cv_template", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("cv_color", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
+
+
+# Looking for a job, has one but stays open to offers, not looking.
+SEARCH_STATUSES = ("available", "open", "closed")
 
 
 class EmailNotConfirmed(Exception):
@@ -865,7 +875,8 @@ _USER_SELECT_SQL = """
     target_job_title, job_max_age_days, preferred_language, phone,
     is_admin, last_login_at, work_mode, salary_min, skills_text,
     diplomas_text, experiences_text, daily_rate, portfolio_url,
-    account_type, visible_to_companies, background_json, cv_template, cv_color
+    account_type, visible_to_companies, background_json, cv_template, cv_color,
+    other_contracts, search_status
 """
 
 # How the person signs in: for one account at a time, not for lists of candidates.
@@ -966,6 +977,10 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "all_cities": all_cities,
         "country": row["country"] or "France",
         "contract_type": row["contract_type"],
+        "contract_types": wanted_contracts(
+            {"contract_type": row["contract_type"], "contract_types": parse_contracts(row["other_contracts"])}
+        ),
+        "search_status": row["search_status"],
         "search_radius_km": row["search_radius_km"],
         "geo_filter_mode": normalize_geo_filter_mode(row["geo_filter_mode"]),
         "experience_level": row["experience_level"],
@@ -1477,8 +1492,12 @@ def update_user_profile(
     salary_min: int = 0,
     daily_rate: int = 0,
     background: dict[str, Any] | None = None,
+    contract_types: list[str] | None = None,
 ) -> tuple[bool, str, dict | None]:
-    """Update user profile and job-matching preferences. Without ``background``, the detailed profile stays."""
+    """Update user profile and job-matching preferences. Without ``background``, the detailed profile stays.
+
+    ``contract_types``: every contract accepted. Without it, ``contract_type`` alone.
+    """
     full_name = preserve_person_name(full_name)
     phone_clean = " ".join(phone.strip().split()) if phone is not None else None
     home_city = " ".join(home_city.strip().split())
@@ -1510,7 +1529,8 @@ def update_user_profile(
             }
         )
     country = countries[0] if countries else "France"
-    contract_type = normalize_contract_type(contract_type)
+    contracts = wanted_contracts({"contract_types": contract_types or [contract_type]})
+    contract_type = contracts[0]
     geo_filter_mode = normalize_geo_filter_mode(geo_filter_mode)
     experience_level = normalize_experience_level(experience_level)
     sectors = target_sectors or []
@@ -1519,6 +1539,9 @@ def update_user_profile(
 
     if len(full_name) < 2:
         return False, t("auth.name.min"), None
+
+    if any(name not in CONTRACT_TYPES for name in contracts):
+        return False, t("auth.validation.contract"), None
 
     valid_profile, profile_msg = _validate_profile_fields(
         home_city,
@@ -1625,7 +1648,7 @@ def update_user_profile(
             adapt_sql(
                 """
                 UPDATE users
-                SET work_mode = ?, salary_min = ?, daily_rate = ?
+                SET work_mode = ?, salary_min = ?, daily_rate = ?, other_contracts = ?
                 WHERE id = ?
                 """
             ),
@@ -1633,6 +1656,7 @@ def update_user_profile(
                 normalize_work_mode(work_mode),
                 normalize_salary_min(salary_min),
                 max(0, min(5000, int(daily_rate or 0))),
+                json.dumps(contracts[1:], ensure_ascii=False),
                 user_id,
             ),
         )

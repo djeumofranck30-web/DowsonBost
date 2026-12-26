@@ -62,6 +62,8 @@ export interface User {
   postal_code?: string;
   country?: string;
   contract_type?: string;
+  /** Every contract accepted; `contract_type` is the first. */
+  contract_types?: string[];
   experience_level?: string;
   target_job_title?: string;
   target_sectors?: string[] | string | null;
@@ -88,6 +90,7 @@ export interface User {
   /** For a recruiter: the account that created the company, their own when they did. */
   company_id?: number;
   visible_to_companies?: boolean;
+  search_status?: string;
 }
 
 export interface AnalysisSummary {

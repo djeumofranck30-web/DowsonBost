@@ -21,6 +21,7 @@ from job_filters import (
     job_max_age_label,
     normalize_text,
     resolve_experience_level,
+    wanted_contracts,
 )
 from priority_employers import (
     PRIORITY_EMPLOYER_RANK_BONUS,
@@ -649,7 +650,7 @@ def run_cv_analysis_pipeline(
                 "level": "warning",
                 "text": t(
                     "pipeline.no_filtered",
-                    contract=user_profile.get("contract_type"),
+                    contract=" / ".join(wanted_contracts(user_profile)),
                     level=level_label,
                     countries=format_countries_summary(user_profile),
                 ),

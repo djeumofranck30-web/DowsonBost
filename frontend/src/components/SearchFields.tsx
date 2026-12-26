@@ -8,7 +8,7 @@ import { t } from "../i18n";
 
 export interface SearchValues {
   target_job_title: string;
-  contract_type: string;
+  contract_types: string[];
   experience_level: string;
   target_sectors: string[];
   job_max_age_days: number;
@@ -29,11 +29,51 @@ interface Props {
 
 export const searchValuesFrom = (user: User): SearchValues => ({
   target_job_title: user.target_job_title ?? "",
-  contract_type: user.contract_type ?? "CDI",
+  contract_types: user.contract_types ?? [user.contract_type ?? "CDI"],
   experience_level: user.experience_level ?? "",
   target_sectors: asList<string>(user.target_sectors),
   job_max_age_days: user.job_max_age_days ?? 7,
 });
+
+/** Contracts to pick, several if wanted. With `required`, the last one stays. */
+export function ContractChips({
+  label,
+  hint,
+  value,
+  onChange,
+  required = false,
+}: {
+  label: string;
+  hint?: string;
+  value: string[];
+  onChange: (contracts: string[]) => void;
+  required?: boolean;
+}) {
+  const contracts = useFormOptions().data?.contract_types ?? value;
+  return (
+    <Field label={label} hint={hint} group>
+      <div className="chips">
+        {contracts.map((contract) => {
+          const on = value.includes(contract);
+          return (
+            <button
+              type="button"
+              key={contract}
+              className={`chip ${on ? "chip-on" : ""}`}
+              aria-pressed={on}
+              onClick={() => {
+                const next = on ? value.filter((other) => other !== contract) : [...value, contract];
+                if (next.length || !required) onChange(next);
+              }}
+            >
+              {t(contract)}
+            </button>
+          );
+        })}
+      </div>
+    </Field>
+  );
+}
 
 /** Job title, contract, experience and offer age — shared by the profile and the first analysis. */
 export function SearchFields({ value, onChange, children, optional = false }: Props) {
@@ -51,16 +91,14 @@ export function SearchFields({ value, onChange, children, optional = false }: Pr
           onChange={(e) => set("target_job_title", e.target.value)}
         />
       </Field>
+      <ContractChips
+        label={t("Contrats acceptés")}
+        hint={t("Choisissez-en un ou plusieurs.")}
+        value={value.contract_types}
+        onChange={(contracts) => set("contract_types", contracts)}
+        required
+      />
       <div className="grid-2">
-        <Field label={t("Contrat")}>
-          <Select value={value.contract_type} onChange={(e) => set("contract_type", e.target.value)}>
-            {(options?.contract_types ?? [value.contract_type]).map((c) => (
-              <option key={c} value={c}>
-                {t(c)}
-              </option>
-            ))}
-          </Select>
-        </Field>
         <Field label={t("Expérience")}>
           <Select required={!optional} value={value.experience_level} onChange={(e) => set("experience_level", e.target.value)}>
             {value.experience_level ? null : <option value="">{t("Choisissez…")}</option>}
@@ -73,8 +111,6 @@ export function SearchFields({ value, onChange, children, optional = false }: Pr
             ))}
           </Select>
         </Field>
-      </div>
-      <div className="grid-2">
         <Field label={t("Offres publiées depuis")}>
           <Select value={value.job_max_age_days} onChange={(e) => set("job_max_age_days", Number(e.target.value))}>
             {(options?.job_max_age_days ?? [{ value: value.job_max_age_days, label: t("{days} j", { days: value.job_max_age_days }) }]).map((o) => (

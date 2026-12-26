@@ -38,6 +38,12 @@ const COMPANY_PAGE: Step[] = [
   { target: "company-offers", text: msg("Ouvrez une offre pour lire le détail, puis postulez si elle vous plaît.") },
 ];
 
+const ALL_OFFERS: Step[] = [
+  { target: "title", text: msg("Toutes les offres des entreprises vérifiées sont réunies ici.") },
+  { target: "filters", text: msg("Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.") },
+  { target: "offers", text: msg("Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.") },
+];
+
 type Guides = Array<[path: RegExp, steps: Step[]]>;
 
 /** Before signing in, and the pages open to everybody. */
@@ -161,6 +167,7 @@ const CANDIDATE: Guides = [
     ],
   ],
   [/^\/entreprises\/[^/]+$/, COMPANY_PAGE],
+  [/^\/emplois$/, ALL_OFFERS],
   [/^\/messages$/, MESSAGES],
   [/^\/support$/, SUPPORT],
   [

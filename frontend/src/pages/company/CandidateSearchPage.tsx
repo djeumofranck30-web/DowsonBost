@@ -27,6 +27,7 @@ const START: CandidateSearch = {
   strict_filters: false,
   available_by: "",
   confirmed_only: false,
+  available_only: false,
 };
 
 export function CandidateSearchPage() {
@@ -66,6 +67,11 @@ export function CandidateSearchPage() {
                 <TextInput type="date" value={value.available_by} onChange={(e) => set({ available_by: e.target.value })} />
               </Field>
             </div>
+            <Checkbox
+              label={t("Seulement les candidats qui se disent disponibles")}
+              checked={value.available_only}
+              onChange={(e) => set({ available_only: e.target.checked })}
+            />
           </div>
         </Card>
         <FoldCard voice="criteria" title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>

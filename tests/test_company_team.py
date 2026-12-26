@@ -154,7 +154,7 @@ def test_every_recruiter_is_told(approved, candidate, colleague, monkeypatch):  
     monkeypatch.setattr(companies, "notify", lambda user_id, kind, *_args, **_values: told.append((user_id, kind)))
     offer = approved("POST", "/company/offers", OFFER)["id"]
     candidate("POST", f"/company-offers/{offer}/apply")
-    assert told == [(approved.user["id"], "application"), (colleague.user["id"], "application")]
+    assert told == [(approved.user["id"], "application"), (colleague.user["id"], "application"), (candidate.user["id"], "applied")]
 
 
 @pytest.mark.parametrize(
