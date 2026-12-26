@@ -384,7 +384,6 @@
   "Contrat": "Contrato",
   "Offres publiées depuis": "Ofertas publicadas en",
   "{days} j": "{days} d",
-  "Secteurs (facultatif)": "Sectores (opcional)",
   "Statut de la candidature": "Estado de la candidatura",
   "Présentes": "Presentes",
   "Partielles": "Parciales",
@@ -860,5 +859,7 @@
   "Couleur du nom et des titres": "Color del nombre y de los títulos",
   "Actualiser l'aperçu": "Actualizar la vista previa",
   "Voir l'aperçu": "Ver la vista previa",
-  "Aperçu du CV": "Vista previa del CV"
+  "Aperçu du CV": "Vista previa del CV",
+  "Domaines préférés (facultatif)": "Sectores preferidos (opcional)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Las ofertas de estos sectores suben en la lista. Las demás siguen visibles."
 }

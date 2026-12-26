@@ -384,7 +384,6 @@ MESSAGES: dict[str, str] = {
     "filter.rejected_contract": "écart contrat",
     "filter.rejected_geo": "écart géographie",
     "filter.rejected_experience": "écart expérience",
-    "filter.rejected_sector": "écart secteur",
     "filter.rejected_age": "écart date publication",
     # Job card (extended)
     "job.company_label": "Entreprise :",
@@ -482,7 +481,7 @@ MESSAGES: dict[str, str] = {
     "pipeline.query_tested": "Requête testée : `{query}` · Périmètre : `{location}`",
     "pipeline.no_filtered": "Aucune offre ne correspond à vos filtres stricts ({contract} · {level} · {countries}).",
     "pipeline.main_block": "Principal blocage : {hint}.",
-    "pipeline.rejection_stats": "{total} offre(s) brutes · {contract} rejetées contrat · {geo} rejetées zone · {experience} rejetées niveau · {sector} rejetées secteur · {age} rejetées publication.",
+    "pipeline.rejection_stats": "{total} offre(s) brutes · {contract} rejetées contrat · {geo} rejetées zone · {experience} rejetées niveau · {age} rejetées publication.",
     "pipeline.expanded_search": "Recherche élargie ({strategy}) — `{query}` · {raw} offre(s) brutes, {filtered} après filtrage.",
     "pipeline.filter_backfill": "Le filtre « {age} » ne laissait que {strict} offre(s). **{added}** offre(s) plus anciennes (même zone et contrat) ont été ajoutées pour viser **{target}**.",
     "pipeline.filter_shortfall": "Seulement **{kept}** offre(s) correspondent à vos filtres (zone, contrat, niveau) sur {total} trouvées — le mode d'analyse demandait **{target}**.",

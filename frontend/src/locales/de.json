@@ -384,7 +384,6 @@
   "Contrat": "Vertragsart",
   "Offres publiées depuis": "Stellen veröffentlicht in",
   "{days} j": "{days} T.",
-  "Secteurs (facultatif)": "Branchen (freiwillig)",
   "Statut de la candidature": "Status der Bewerbung",
   "Présentes": "Vorhanden",
   "Partielles": "Teilweise",
@@ -860,5 +859,7 @@
   "Couleur du nom et des titres": "Farbe des Namens und der Überschriften",
   "Actualiser l'aperçu": "Vorschau aktualisieren",
   "Voir l'aperçu": "Vorschau anzeigen",
-  "Aperçu du CV": "Vorschau des Lebenslaufs"
+  "Aperçu du CV": "Vorschau des Lebenslaufs",
+  "Domaines préférés (facultatif)": "Bevorzugte Branchen (freiwillig)",
+  "Les offres de ces domaines remontent dans la liste. Les autres restent visibles.": "Stellen aus diesen Branchen rücken in der Liste nach oben. Die anderen bleiben sichtbar."
 }
