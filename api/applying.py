@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from api.deps import current_candidate
 from api.serializers import public_user
 from freelance_platforms import is_freelance_mode
-from cv_layout import application_document
+from cv_layout import application_document, pdf_picture
 from document_generation import (
     generate_followup_message,
     generate_freelance_proposal,
@@ -252,6 +252,8 @@ class DocumentPdfRequest(BaseModel):
     kind: Literal["letter", "cv"]
     # The text on screen, saved or not.
     text: str = Field(min_length=1, max_length=30_000)
+    # A picture of the page, to look at before downloading.
+    picture: bool = False
 
 
 @router.post("/results/{result_id}/documents/pdf")
@@ -275,6 +277,8 @@ def download_document(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)
         ) from exc
+    if body.picture:
+        return Response(pdf_picture(content), media_type="image/png")
     return Response(
         content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )

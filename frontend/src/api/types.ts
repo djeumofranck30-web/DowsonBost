@@ -74,6 +74,9 @@ export interface User {
   selected_countries?: string[] | string | null;
   geo_by_country?: Record<string, unknown> | string | null;
   preferred_language?: string;
+  /** Look of the CVs and letters; empty for the one of the profession. */
+  cv_template?: string;
+  cv_color?: string;
   work_mode?: string;
   salary_min?: number;
   daily_rate?: number;

@@ -58,6 +58,7 @@ function setup(results = RESULTS) {
   return fetchMock;
 }
 
+vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 }, setUser: vi.fn() }) }));
 afterEach(() => vi.unstubAllGlobals());
 
 it("lists offers by best score and filters them", async () => {

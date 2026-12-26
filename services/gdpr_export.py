@@ -56,6 +56,8 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "selected_countries",
             "home_city",
             "preferred_language",
+            "cv_template",
+            "cv_color",
             "google_linked",
             "two_factor",
         )

@@ -116,6 +116,9 @@ _USER_COLUMNS = [
     ("google_sub", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # Detailed profile (see ``services.candidate_profile``), "" until it is saved once.
     ("background_json", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # Look of the CVs and letters (``cv_layout.CV_MODELS``), "" for the one of the profession.
+    ("cv_template", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    ("cv_color", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -862,7 +865,7 @@ _USER_SELECT_SQL = """
     target_job_title, job_max_age_days, preferred_language, phone,
     is_admin, last_login_at, work_mode, salary_min, skills_text,
     diplomas_text, experiences_text, daily_rate, portfolio_url,
-    account_type, visible_to_companies, background_json
+    account_type, visible_to_companies, background_json, cv_template, cv_color
 """
 
 # How the person signs in: for one account at a time, not for lists of candidates.
@@ -1004,6 +1007,8 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "portfolio_url": _row_text(row, "portfolio_url"),
         "account_type": _row_text(row, "account_type") or "candidate",
         "visible_to_companies": _row_flag(row, "visible_to_companies"),
+        "cv_template": _row_text(row, "cv_template"),
+        "cv_color": _row_text(row, "cv_color"),
         "has_password": _row_flag(row, "has_password"),
         "google_linked": _row_flag(row, "google_linked"),
         "two_factor": _row_flag(row, "two_factor"),
@@ -1754,6 +1759,17 @@ def update_user_preferred_language(user_id: int, locale: str) -> tuple[bool, str
     if not row:
         return False, t("auth.profile.not_found"), None
     return True, t("auth.profile.updated"), _row_to_user(row, include_created=True)
+
+
+def update_user_cv_style(user_id: int, template: str, color: str) -> dict | None:
+    """Look of the CVs and letters of a candidate; the values are checked by the caller."""
+    init_db()
+    with _connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE users SET cv_template = ?, cv_color = ? WHERE id = ?"),
+            (template, color, user_id),
+        )
+    return get_user_by_id(user_id)
 
 
 def format_member_since(iso_date: str) -> str:

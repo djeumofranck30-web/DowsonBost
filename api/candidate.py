@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
@@ -19,13 +19,16 @@ from auth import (
     change_password,
     delete_user_account,
     get_user_by_id,
+    update_user_cv_style,
     update_user_preferred_language,
     update_user_profile,
 )
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES
+from cv_layout import application_document, pdf_picture
 from database import connect
 from i18n import get_locale, t
 from job_filters import profile_ready_for_matching
+from latex_engine import LatexError
 from persistence import (
     already_applied_to_company,
     already_applied_to_offer,
@@ -95,6 +98,13 @@ class ProfileUpdateRequest(BaseModel):
 
 class LanguageUpdateRequest(BaseModel):
     preferred_language: str = Field(min_length=2, max_length=8)
+
+
+class CvStyleRequest(BaseModel):
+    """Keys of ``cv_layout.CV_MODELS`` and ``cv_layout.CV_COLORS``."""
+
+    cv_template: Literal["", "classic", "modern"]
+    cv_color: Literal["black", "navy", "blue", "green", "burgundy"] = "black"
 
 
 class PasswordChangeRequest(BaseModel):
@@ -243,6 +253,33 @@ def patch_language(
     )
     _http_error(ok, message)
     return {"message": message, "user": public_user(updated or user)}
+
+
+@router.patch("/users/me/cv-style")
+def patch_cv_style(
+    body: CvStyleRequest,
+    user: dict[str, Any] = Depends(current_candidate),
+) -> dict[str, Any]:
+    """Look of the next CVs and letters, downloaded or sent."""
+    updated = update_user_cv_style(int(user["id"]), body.cv_template, body.cv_color)
+    return {"user": public_user(updated or user)}
+
+
+@router.get("/users/me/cv-style/preview")
+def preview_cv_style(user: dict[str, Any] = Depends(current_candidate)) -> Response:
+    """Picture of an example CV with the saved look and the name of the candidate."""
+    french = str(user.get("preferred_language") or "fr") == "fr"
+    profile = {**public_user(user), "preferred_language": "fr" if french else "en"}
+    title = str(user.get("target_job_title") or "")
+    try:
+        _, pdf, _ = application_document(
+            "cv", t("cv.example", locale=profile["preferred_language"]), job={"title": title}, user_profile=profile
+        )
+    except LatexError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)
+        ) from exc
+    return Response(pdf_picture(pdf), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 _PHOTO_ERRORS = {"empty", "too_large", "invalid"}
