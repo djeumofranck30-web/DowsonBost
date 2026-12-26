@@ -116,7 +116,7 @@ _USER_COLUMNS = [
     ("google_sub", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # Detailed profile (see ``services.candidate_profile``), "" until it is saved once.
     ("background_json", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
-    # Look of the CVs and letters (``cv_layout.CV_MODELS``), "" for the one of the profession.
+    # Look of the CVs and letters (``cv_layout.chosen_template``), "" for the usual one.
     ("cv_template", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("cv_color", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]

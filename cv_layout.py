@@ -1272,7 +1272,9 @@ def detect_job_family(
     return _rank_families(full_scores)
 
 
-# Sober looks a candidate can prefer to the one of their profession ("").
+# Sober looks. A candidate can prefer PROFESSION_MODEL: the band and colours of their profession.
+PROFESSION_MODEL = "profession"
+DEFAULT_CV_MODEL, DEFAULT_CV_COLOR = "classic", "navy"
 SOBER_LAYOUTS = ("centered", "left")
 CV_MODELS = {"classic": ("centered", "Times"), "modern": ("left", "Helvetica")}
 # Only the name and the section titles are coloured: dark enough to read on white paper.
@@ -1287,15 +1289,15 @@ CV_COLORS: dict[str, Rgb] = {
 
 def chosen_template(tpl: CvTemplate, model: str, color: str) -> CvTemplate:
     """The template of the profession, dressed as the candidate prefers. The order of its sections stays."""
-    if model not in CV_MODELS:
+    if model == PROFESSION_MODEL:
         return tpl
-    layout, font = CV_MODELS[model]
+    layout, font = CV_MODELS.get(model) or CV_MODELS[DEFAULT_CV_MODEL]
     muted = (85, 88, 96)
     return replace(
         tpl,
         layout=layout,
         font=font,
-        primary=CV_COLORS.get(color, CV_COLORS["black"]),
+        primary=CV_COLORS.get(color) or CV_COLORS[DEFAULT_CV_COLOR],
         accent=muted,
         ink=(26, 26, 30),
         muted=muted,
@@ -1350,7 +1352,7 @@ class StructuredCV:
     raw_body: str = ""
     # Skills ticked by the candidate: never merged with another nor cut for lack of room.
     confirmed_skills: tuple[str, ...] = ()
-    # Look chosen by the candidate: keys of CV_MODELS and CV_COLORS.
+    # Look chosen by the candidate: see ``chosen_template``.
     model: str = ""
     color: str = ""
 

@@ -24,15 +24,20 @@ it("saves the look at once, and draws the preview only when asked", async () => 
   const preview = vi.fn(async () => new Blob(["png"]));
   renderPage(<Page preview={preview} />);
 
+  expect(screen.getByRole("radio", { name: /Classique/ })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Bleu marine" })).toBeChecked();
+
   // The colours of the profession are not a choice.
-  expect(screen.getByRole("radio", { name: /Selon le métier/ })).toBeChecked();
-  expect(screen.queryByRole("radio", { name: "Vert" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("radio", { name: /Selon le métier/ }));
+  await waitFor(() => expect(screen.queryByRole("radio", { name: "Vert" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("radio", { name: /Classique/ })).toBeEnabled());
 
   await userEvent.click(screen.getByRole("radio", { name: /Classique/ }));
   await userEvent.click(await screen.findByRole("radio", { name: "Vert" }));
   await waitFor(() => expect(screen.getByRole("radio", { name: "Vert" })).toBeChecked());
   expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init!.body as string))).toEqual([
-    { cv_template: "classic", cv_color: "black" },
+    { cv_template: "profession", cv_color: "navy" },
+    { cv_template: "classic", cv_color: "navy" },
     { cv_template: "classic", cv_color: "green" },
   ]);
   expect(preview).not.toHaveBeenCalled();

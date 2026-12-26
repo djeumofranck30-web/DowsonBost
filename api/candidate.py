@@ -101,10 +101,10 @@ class LanguageUpdateRequest(BaseModel):
 
 
 class CvStyleRequest(BaseModel):
-    """Keys of ``cv_layout.CV_MODELS`` and ``cv_layout.CV_COLORS``."""
+    """Values read by ``cv_layout.chosen_template``."""
 
-    cv_template: Literal["", "classic", "modern"]
-    cv_color: Literal["black", "navy", "blue", "green", "burgundy"] = "black"
+    cv_template: Literal["classic", "modern", "profession"]
+    cv_color: Literal["black", "navy", "blue", "green", "burgundy"] = "navy"
 
 
 class PasswordChangeRequest(BaseModel):

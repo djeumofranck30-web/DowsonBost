@@ -7,9 +7,9 @@ import { msg, t } from "../i18n";
 import { Alert, Button, Field } from "./ui";
 
 const MODELS = [
-  { value: "", label: msg("Selon le métier"), hint: msg("Bandeau et couleurs choisis pour votre métier") },
   { value: "classic", label: msg("Classique"), hint: msg("Titre centré, lettres avec empattements") },
   { value: "modern", label: msg("Moderne"), hint: msg("Aligné à gauche, lettres simples") },
+  { value: "profession", label: msg("Selon le métier"), hint: msg("Bandeau et couleurs choisis pour votre métier") },
 ];
 /** Same names and tones as `CV_COLORS` on the server. */
 const COLORS = [
@@ -26,8 +26,8 @@ export function CvStyle({ preview, hint }: { preview: () => Promise<Blob | null>
   const id = useId();
   // Number of the picture asked for: 0 before the first one.
   const [asked, setAsked] = useState(0);
-  const template = user?.cv_template ?? "";
-  const color = user?.cv_color || "black";
+  const template = user?.cv_template || "classic";
+  const color = user?.cv_color || "navy";
 
   const save = useMutation({
     mutationFn: (style: { cv_template: string; cv_color: string }) => patch<{ user: User }>("/users/me/cv-style", style),
@@ -75,7 +75,7 @@ export function CvStyle({ preview, hint }: { preview: () => Promise<Blob | null>
           ))}
         </div>
       </Field>
-      {shown.cv_template ? (
+      {shown.cv_template !== "profession" ? (
         <Field label={t("Couleur du nom et des titres")} group>
           <div className="row">
             {COLORS.map(({ value, label, tone }) => (

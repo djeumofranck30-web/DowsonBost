@@ -256,9 +256,9 @@ def test_sober_models_have_no_coloured_background(model, color):
             assert all(min(shape["rect"].width, shape["rect"].height) < 2 for shape in doc[0].get_drawings())
 
 
-@pytest.mark.parametrize("model", ["classic", "modern"])
+@pytest.mark.parametrize("model", ["modern", "profession"])
 @pytest.mark.parametrize("lang", ALPHABETS)
-def test_sober_models_print_every_alphabet(model, lang):
+def test_other_models_print_every_alphabet(model, lang):
     title, greeting, body = ALPHABETS[lang]
     job = ExperienceEntry(title=title, company="Acme", period="2019 - 2024", bullets=[body])
     cv = StructuredCV(
@@ -277,7 +277,10 @@ def test_sober_models_print_every_alphabet(model, lang):
             assert all(page.rect.contains(pymupdf.Rect(word[:4])) for word in page.get_text("words"))
 
 
-def test_an_unknown_model_or_color_keeps_the_usual_look():
-    usual = cv_latex_source(StructuredCV(name="Jane"))
-    assert cv_latex_source(StructuredCV(name="Jane", model="fancy", color="pink")) == usual
-    assert cv_latex_source(StructuredCV(name="Jane", color="green")) == usual
+def test_the_usual_look_is_the_classic_one_in_navy():
+    def source(**look):
+        return cv_latex_source(StructuredCV(name="Jane", skills=["Python"], **look))
+
+    assert source() == source(model="classic", color="navy") == source(model="fancy", color="pink")
+    # The look of the profession has its own colours.
+    assert source(model="profession") == source(model="profession", color="green") != source()

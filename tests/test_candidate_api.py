@@ -239,8 +239,8 @@ def test_cv_style_keys_are_those_of_the_layouts():
     from typing import get_args
 
     from api.candidate import CvStyleRequest
-    from cv_layout import CV_COLORS, CV_MODELS
+    from cv_layout import CV_COLORS, CV_MODELS, PROFESSION_MODEL
 
     fields = CvStyleRequest.model_fields
-    assert set(get_args(fields["cv_template"].annotation)) == {"", *CV_MODELS}
+    assert set(get_args(fields["cv_template"].annotation)) == {PROFESSION_MODEL, *CV_MODELS}
     assert set(get_args(fields["cv_color"].annotation)) == set(CV_COLORS)
