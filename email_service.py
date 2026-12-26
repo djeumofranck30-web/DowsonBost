@@ -13,10 +13,9 @@ from typing import Any
 
 import requests
 
+from config import get_app_base_url, get_secret
+from email_layout import Item, Link, render_email
 from i18n import get_locale, t
-
-
-from config import get_secret
 
 BREVO_SMTP_URL = "https://api.brevo.com/v3/smtp/email"
 
@@ -317,70 +316,78 @@ def _send(
     return False, t("email.not_configured", locale=locale)
 
 
-def build_followup_html(
+def _heading(subject: str) -> str:
+    """The subject as a title: the brand is already on the band above it."""
+    return subject.removeprefix("[DowsonBost]").strip()
+
+
+def stop_link(locale: str) -> Link:
+    """Link to the alert settings, at the foot of every e-mail the candidate can turn off."""
+    return Link(t("email.company_offers_stop", locale=locale), f"{get_app_base_url()}/alertes")
+
+
+def build_followup_email(
     user_name: str,
     applications: list[dict[str, Any]],
     *,
     locale: str,
     app_url: str,
-) -> str:
-    """Reminder listing ``{"job", "days"}`` applications, ten at most."""
-    rows = []
-    for entry in applications[:10]:
-        job = entry["job"]
-        title = html.escape(str(job.get("title") or t("email.default_job", locale=locale)))
-        company = html.escape(str(job.get("company") or ""))
-        since = t("email.followup_since", locale=locale, days=entry["days"])
-        rows.append(f"<li><strong>{title}</strong> — {company} — {since}</li>")
-    return f"""
-    <html><body>
-    <p>{t("email.greeting", locale=locale, name=html.escape(user_name))}</p>
-    <p>{t("email.followup_intro", locale=locale, count=len(applications))}</p>
-    <ul>{"".join(rows)}</ul>
-    <p><a href="{html.escape(app_url)}">{t("email.followup_link", locale=locale)}</a></p>
-    </body></html>
-    """
+) -> tuple[str, str]:
+    """(HTML, text) reminder listing ``{"job", "days"}`` applications, ten at most."""
+    return render_email(
+        locale=locale,
+        heading=t("email.followup_heading", locale=locale),
+        name=user_name,
+        intro=[t("email.followup_intro", locale=locale, count=len(applications))],
+        items=[
+            Item(
+                str(entry["job"].get("title") or t("email.default_job", locale=locale)),
+                " · ".join(
+                    part
+                    for part in (
+                        str(entry["job"].get("company") or ""),
+                        t("email.followup_since", locale=locale, days=entry["days"]),
+                    )
+                    if part
+                ),
+            )
+            for entry in applications[:10]
+        ],
+        button=Link(t("email.followup_link", locale=locale), app_url),
+        stop=stop_link(locale),
+    )
 
 
-def build_alert_html(
+def build_alert_email(
     user_name: str,
     target_title: str,
     offers: list[dict[str, Any]],
     *,
     locale: str | None = None,
     app_url: str = "",
-) -> str:
-    """Offers come from job boards: their text is escaped before going into the e-mail."""
+) -> tuple[str, str]:
+    """(HTML, text) of the new offers. ``app_url``: page opened by the button, the site by default."""
     lang = locale or get_locale()
-    rows = []
+    items = []
     for entry in offers:
         job = entry.get("job") or {}
-        score = entry.get("score", 0)
-        title = html.escape(str(job.get("title") or t("email.default_job", locale=lang)))
-        company = html.escape(str(job.get("company") or ""))
-        url = str(job.get("url") or "").strip()
-        link = (
-            f'<a href="{html.escape(url)}">{t("email.view_offer", locale=lang)}</a>'
-            if url.lower().startswith(("https://", "http://"))
-            else ""
+        items.append(
+            Item(
+                str(job.get("title") or t("email.default_job", locale=lang)),
+                str(job.get("company") or ""),
+                f"{entry.get('score', 0)}/100",
+                Link(t("email.view_offer", locale=lang), str(job.get("url") or "").strip()),
+            )
         )
-        rows.append(
-            f"<li><strong>{title}</strong> — {company} — score {score}% {link}</li>"
-        )
-    items = "\n".join(rows) if rows else f"<li>{t('email.no_offers', locale=lang)}</li>"
-    greeting = t("email.greeting", locale=lang, name=html.escape(user_name))
-    intro = t("email.intro", locale=lang, title=f"<strong>{html.escape(target_title)}</strong>")
-    footer = t("email.footer", locale=lang)
-    if app_url:
-        footer = f'<a href="{html.escape(app_url)}">{footer}</a>'
-    return f"""
-    <html><body>
-    <p>{greeting}</p>
-    <p>{intro}</p>
-    <ul>{items}</ul>
-    <p>{footer}</p>
-    </body></html>
-    """
+    return render_email(
+        locale=lang,
+        heading=t("email.alert_heading", locale=lang),
+        name=user_name,
+        intro=[t("email.intro", locale=lang, title=target_title)],
+        items=items or [Item(t("email.no_offers", locale=lang))],
+        button=Link(t("email.alert_button", locale=lang), app_url or get_app_base_url()),
+        stop=stop_link(lang),
+    )
 
 
 def send_alert_email(
@@ -432,12 +439,16 @@ def maybe_send_analysis_alert(
         count=len(filtered),
         title=target_title,
     )
-    body = build_alert_html(user_name, target_title, filtered, locale=lang)
-    return send_alert_email(user_email, subject, body, locale=lang)
+    html_body, text_body = build_alert_email(user_name, target_title, filtered, locale=lang)
+    return send_alert_email(user_email, subject, html_body, text_body=text_body, locale=lang)
 
 
 def _plain_to_simple_html(text: str) -> str:
-    """Turn a short plain-text mail into readable HTML paragraphs."""
+    """Turn a short plain-text mail into readable HTML paragraphs.
+
+    Applications are personal letters to a recruiter: they stay plain on purpose,
+    without the DowsonBost layout, which would read as advertising (and as spam).
+    """
     blocks = [
         html.escape(part.strip())
         for part in (text or "").replace("\r\n", "\n").split("\n\n")
@@ -505,21 +516,14 @@ def _send_code_email(kind: str, user_email: str, code: str, locale: str | None) 
     lang = locale or get_locale()
     if not email_configured():
         return False, t("email.service_not_configured", locale=lang)
-    safe_code = html.escape(str(code or "").strip().upper())
     subject = t(f"email.{kind}_subject", locale=lang)
-    html_body = f"""
-    <html><body style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5;color:#0B1220">
-      <p>{t(f"email.{kind}_intro", locale=lang)}</p>
-      <p style="margin:1.2rem 0;padding:1rem 1.15rem;background:#F5F7F8;border:1px solid #E5E7EB;border-radius:12px;text-align:center;font-size:1.65rem;letter-spacing:0.28em;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">{safe_code}</p>
-      <p>{t(f"email.{kind}_ttl", locale=lang)}</p>
-      <p style="color:#64748b;font-size:12px">{t(f"email.{kind}_footer", locale=lang)}</p>
-    </body></html>
-    """
-    text_body = (
-        f"{t(f'email.{kind}_intro', locale=lang)}\n\n"
-        f"{code}\n\n"
-        f"{t(f'email.{kind}_ttl', locale=lang)}\n"
-        f"{t(f'email.{kind}_footer', locale=lang)}\n"
+    html_body, text_body = render_email(
+        locale=lang,
+        heading=_heading(subject),
+        intro=[t(f"email.{kind}_intro", locale=lang)],
+        code=str(code or "").strip().upper(),
+        after=[t(f"email.{kind}_ttl", locale=lang)],
+        note=t(f"email.{kind}_footer", locale=lang),
     )
     return send_alert_email(
         user_email, subject, html_body, text_body=text_body, locale=lang
@@ -532,14 +536,14 @@ def send_password_reset_email(user_email: str, reset_url: str, *, locale: str | 
     if not email_configured():
         return False, t("email.service_not_configured", locale=lang)
     subject = t("email.reset_subject", locale=lang)
-    html = f"""
-    <html><body style="font-family:sans-serif;line-height:1.5">
-      <p>{t("email.reset_intro", locale=lang)}</p>
-      <p><a href="{reset_url}">{t("email.reset_button", locale=lang)}</a></p>
-      <p style="color:#64748b;font-size:12px">{t("email.reset_footer", locale=lang)}</p>
-    </body></html>
-    """
-    return send_alert_email(user_email, subject, html, locale=lang)
+    html_body, text_body = render_email(
+        locale=lang,
+        heading=_heading(subject),
+        intro=[t("email.reset_intro", locale=lang)],
+        button=Link(t("email.reset_button", locale=lang), reset_url),
+        note=t("email.reset_footer", locale=lang),
+    )
+    return send_alert_email(user_email, subject, html_body, text_body=text_body, locale=lang)
 
 
 def send_application_confirmation_email(
@@ -561,65 +565,27 @@ def send_application_confirmation_email(
     title = str(job.get("title") or t("email.default_job", locale=lang)).strip()
     company = str(job.get("company") or "").strip()
     job_url = str(job.get("url") or job.get("apply_url") or "").strip()
-    safe_name = html.escape(user_name or user_email)
-    safe_title = html.escape(title)
-    safe_company = html.escape(company)
-    safe_url = html.escape(job_url, quote=True)
-
     if method == "email" and recruiter_email:
-        method_html = t(
-            "email.apply_confirm_method_email",
-            locale=lang,
-            email=html.escape(recruiter_email),
-        )
-        method_text = t(
-            "email.apply_confirm_method_email",
-            locale=lang,
-            email=recruiter_email,
-        )
+        method_text = t("email.apply_confirm_method_email", locale=lang, email=recruiter_email)
     elif method in {"external_prepared", "auto_prepared"}:
-        method_html = method_text = t("email.apply_confirm_method_prepared", locale=lang)
+        method_text = t("email.apply_confirm_method_prepared", locale=lang)
     else:
-        method_html = method_text = t("email.apply_confirm_method_manual", locale=lang)
+        method_text = t("email.apply_confirm_method_manual", locale=lang)
 
     subject = t("email.apply_confirm_subject", locale=lang, title=title)
-    offer_link = (
-        f'<p><a href="{safe_url}">{t("email.apply_confirm_view", locale=lang)}</a></p>'
-        if job_url
-        else ""
-    )
-    company_html = (
-        f"<p>{t('email.apply_confirm_company', locale=lang, company=safe_company)}</p>"
-        if company
-        else ""
-    )
-    html_body = f"""
-    <html><body style="font-family:sans-serif;line-height:1.5">
-      <p>{t("email.greeting", locale=lang, name=safe_name)}</p>
-      <p>{t("email.apply_confirm_intro", locale=lang)}</p>
-      <p>{t("email.apply_confirm_job", locale=lang, title=safe_title)}</p>
-      {company_html}
-      <p>{method_html}</p>
-      {offer_link}
-      <p style="color:#64748b;font-size:12px">{t("email.apply_confirm_footer", locale=lang)}</p>
-    </body></html>
-    """
-    text_parts = [
-        t("email.greeting", locale=lang, name=user_name or user_email),
-        "",
-        t("email.apply_confirm_intro", locale=lang),
-        t("email.apply_confirm_job", locale=lang, title=title),
-    ]
-    if company:
-        text_parts.append(t("email.apply_confirm_company", locale=lang, company=company))
-    text_parts.append(method_text)
-    if job_url:
-        text_parts.extend(["", job_url])
-    return send_alert_email(
-        user_email,
-        subject,
-        html_body,
-        text_body="\n".join(text_parts),
+    html_body, text_body = render_email(
         locale=lang,
+        heading=_heading(subject),
+        name=user_name or user_email,
+        intro=[t("email.apply_confirm_intro", locale=lang)],
+        items=[
+            Item(
+                t("email.apply_confirm_job", locale=lang, title=title),
+                t("email.apply_confirm_company", locale=lang, company=company) if company else "",
+                link=Link(t("email.apply_confirm_view", locale=lang), job_url),
+            )
+        ],
+        after=[method_text],
+        button=Link(t("email.followup_link", locale=lang), f"{get_app_base_url()}/candidatures"),
     )
-
+    return send_alert_email(user_email, subject, html_body, text_body=text_body, locale=lang)

@@ -441,9 +441,8 @@ def notify_admins(company_name: str) -> None:
 
 
 def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any]) -> None:
-    import html
-
     from config import get_app_base_url
+    from email_layout import Link, render_email
     from email_service import email_configured, send_alert_email
 
     try:
@@ -452,13 +451,18 @@ def _send_mail(email: str, name: str, locale: str, kind: str, path: str, values:
         subject = " ".join(t(f"company.mail.{kind}_subject", locale=locale, **values).split())
         text = t(f"company.mail.{kind}_text", locale=locale, **values)
         url = f"{get_app_base_url()}{path}"
-        greeting = t("email.greeting", locale=locale, name=name).replace(" ,", ",")
+        html_body, text_body = render_email(
+            locale=locale,
+            heading=subject,
+            name=name,
+            intro=[text],
+            button=Link(t("company.mail.open", locale=locale), url),
+        )
         sent, detail = send_alert_email(
             email,
             subject,
-            f"<html><body><p>{html.escape(greeting)}</p><p>{html.escape(text)}</p>"
-            f'<p><a href="{html.escape(url)}">{t("company.mail.open", locale=locale)}</a></p></body></html>',
-            text_body=f"{greeting}\n\n{text}\n\n{url}\n",
+            html_body,
+            text_body=text_body,
             locale=locale,
         )
         if not sent:
