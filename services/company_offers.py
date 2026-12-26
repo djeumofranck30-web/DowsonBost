@@ -142,6 +142,7 @@ def _offer_from_row(row: Any) -> dict[str, Any]:
         "closes_on": row["closes_on"],
         "image": row["image"],
         "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
         "published_at": row["published_at"],
     }
 
@@ -299,6 +300,17 @@ _PUBLIC_OFFER_FIELDS = (
 )
 
 
+def _public_view(offer: dict[str, Any]) -> dict[str, Any]:
+    return {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS}
+
+
+def public_offer(offer_id: int) -> dict[str, Any]:
+    offers = open_offers(offer_id)
+    if not offers:
+        raise CompanyError("api.offer_not_found", status=404)
+    return {"offer": _public_view(offers[0]), "company": offers[0]["company"]}
+
+
 def add_view(offer_id: int) -> None:
     """One more view, for an offer that is open."""
     with connect() as conn:
@@ -322,9 +334,7 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
         raise CompanyError("company.error.page_not_found", status=404)
     return {
         "company": {**company_card(company), "banner": company["banner"], "photos": list_photos(company_id)},
-        "offers": [
-            {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS} for offer in open_offers(company_id=company_id)
-        ],
+        "offers": [_public_view(offer) for offer in open_offers(company_id=company_id)],
         "online": approved,
     }
 

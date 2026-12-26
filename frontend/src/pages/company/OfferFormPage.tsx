@@ -142,6 +142,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
         </div>
       </Card>
 
+      <p className="muted small">{t("Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.")}</p>
       <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
       <div className="row" data-voice={offer?.status === "published" ? undefined : "publish"}>
         <Button type="submit" busy={save.isPending}>

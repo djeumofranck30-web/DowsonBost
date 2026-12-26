@@ -7,6 +7,7 @@ import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { GoogleButton } from "../components/GoogleButton";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { t } from "../i18n";
+import { returnPath } from "../lib/returnTo";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -20,7 +21,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const notice = (location.state as { notice?: string } | null)?.notice;
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={returnPath()} replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -28,7 +29,7 @@ export function LoginPage() {
     setBusy(true);
     try {
       await login(email.trim(), password);
-      navigate("/", { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
       else if (needsAuthCode(err)) setCodeAsked(true);

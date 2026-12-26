@@ -347,3 +347,15 @@ Passer ensuite sur un VPS (OVH) : suivre « Base Neon », N2 et N4, avec la mêm
 3. Supprimez l'appli Streamlit Cloud, l'appli Fly.io et le projet Supabase.
 4. Supprimez les secrets `DATABASE_URL` / `DATABASE_PASSWORD` du dépôt GitHub
    (Settings → Secrets) : ils ne servent plus.
+
+## Faire apparaître les offres dans Google
+
+Chaque offre en ligne a sa page, `/emplois/…`, avec les données que Google Jobs demande.
+Une offre fermée ou expirée disparaît d'elle-même. `APP_BASE_URL` doit être la vraie adresse
+du site : elle est écrite dans ces pages et dans le plan du site.
+
+1. Ouvrez [Google Search Console](https://search.google.com/search-console) et ajoutez votre domaine.
+2. Dans **Sitemaps**, envoyez `https://VOTRE_DOMAINE/sitemap.xml`.
+3. Vérifiez une offre avec le [test des résultats enrichis](https://search.google.com/test/rich-results).
+
+Google décide seul d'afficher une offre, et peut mettre plusieurs jours.

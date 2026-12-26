@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
+  offerPath,
   offerStatus,
   useCompanyHome,
   type Application,
@@ -15,6 +16,7 @@ import { del, get, patch, put } from "../../api/client";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
+import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { CompanyInterview } from "../../components/Interview";
@@ -213,6 +215,14 @@ export function OfferPage() {
           <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
             {t("Supprimer")}
           </Button>
+        ) : null}
+        {status === "approved" && offer.status === "published" && !offer.expired ? (
+          <>
+            <Link className="btn btn-secondary" to={offerPath(offer)}>
+              {t("Voir la page publique")}
+            </Link>
+            <ShareButton path={offerPath(offer)} title={offer.title} />
+          </>
         ) : null}
       </div>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>

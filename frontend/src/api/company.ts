@@ -195,11 +195,23 @@ export interface CompanyPageData {
   online: boolean;
 }
 
-/** Address of the public page. Only the number counts; the name is there for people. */
-export function companyPath({ id, name }: { id: number; name: string }): string {
-  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `/entreprises/${id}${slug ? `-${slug}` : ""}`;
+/** An offer alone on its public page. */
+export interface OfferPageData {
+  offer: PublicOffer;
+  company: CompanyCard;
 }
+
+/** "12-cafe-creme". Only the number counts; the name is there for people. */
+function readable(id: number, name: string): string {
+  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${id}${slug ? `-${slug}` : ""}`;
+}
+
+/** Address of the public page of a company. */
+export const companyPath = ({ id, name }: { id: number; name: string }) => `/entreprises/${readable(id, name)}`;
+
+/** Address of the public page of an offer. The server writes the same one for Google (services/offer_pages.py). */
+export const offerPath = ({ id, title }: { id: number; title: string }) => `/emplois/${readable(id, title)}`;
 
 /** An offer as the candidate sees it. */
 export interface MatchingOffer extends CompanyOffer {
