@@ -70,6 +70,9 @@ export function RegisterCompanyPage() {
               />
             </Field>
             <ContactFields value={details} onChange={setDetails} />
+            <p className="muted small">
+              {t("Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.")}
+            </p>
           </>
         ) : (
           <>

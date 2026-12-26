@@ -73,7 +73,7 @@ def start_conversation(company_id: int, candidate_id: int, offer_id: int | None 
     return int(row["id"])
 
 
-def invite(company_id: int, candidate_id: int, offer_id: int, message: str) -> dict[str, Any]:
+def invite(company_id: int, candidate_id: int, offer_id: int, message: str, author_id: int | None = None) -> dict[str, Any]:
     """Asks a candidate to apply, once per offer. The message goes to their conversation."""
     text = _clean(message)
     require_approved(company_id)
@@ -103,12 +103,17 @@ def invite(company_id: int, candidate_id: int, offer_id: int, message: str) -> d
         ).rowcount
     if not added:
         raise CompanyError("company.error.already_invited")
-    send_message(COMPANY, company_id, conversation_id, text)
+    send_message(COMPANY, company_id, conversation_id, text, author_id)
     return {"conversation_id": conversation_id, "title": offer["title"]}
 
 
-def send_message(side: str, owner_id: int, conversation_id: int, body: str) -> dict[str, Any]:
-    """Returns who to tell by e-mail: only for the first unread message, not for each one."""
+def send_message(
+    side: str, owner_id: int, conversation_id: int, body: str, author_id: int | None = None
+) -> dict[str, Any]:
+    """Returns who to tell by e-mail: only for the first unread message, not for each one.
+
+    ``author_id``: the recruiter who writes for the company.
+    """
     text = _clean(body)
     if side == COMPANY:
         require_approved(owner_id)
@@ -122,18 +127,35 @@ def send_message(side: str, owner_id: int, conversation_id: int, body: str) -> d
             (space["id"], side, space[_READ[other]]),
         ).fetchone()
         conn.execute(
-            adapt_sql("INSERT INTO company_messages (conversation_id, sender, body, created_at) VALUES (?, ?, ?, ?)"),
-            (space["id"], side, text, now_iso()),
+            adapt_sql(
+                """
+                INSERT INTO company_messages (conversation_id, sender, body, created_at, author_id)
+                VALUES (?, ?, ?, ?, ?)
+                """
+            ),
+            (space["id"], side, text, now_iso(), author_id),
         )
     return {"notify": None if waiting else int(space[_OWNER[other]])}
 
 
-def read_messages(side: str, owner_id: int, conversation_id: int, *, mark: bool = True) -> list[dict[str, Any]]:
-    """Whole conversation; opening it marks it read."""
+def read_messages(
+    side: str, owner_id: int, conversation_id: int, *, mark: bool = True, reader_id: int | None = None
+) -> list[dict[str, Any]]:
+    """Whole conversation; opening it marks it read.
+
+    For the company, ``author`` is the recruiter who wrote a message and ``mine`` tells whether it is
+    ``reader_id``. The candidate only ever sees the company.
+    """
     space = _conversation(side, owner_id, conversation_id)
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql("SELECT id, sender, body, created_at, removed FROM company_messages WHERE conversation_id = ? ORDER BY id"),
+            adapt_sql(
+                """
+                SELECT m.id, m.sender, m.body, m.created_at, m.removed, m.author_id, u.full_name AS author
+                FROM company_messages m LEFT JOIN users u ON u.id = m.author_id
+                WHERE m.conversation_id = ? ORDER BY m.id
+                """
+            ),
             (space["id"],),
         ).fetchall()
         last = int(rows[-1]["id"]) if rows else 0
@@ -142,7 +164,19 @@ def read_messages(side: str, owner_id: int, conversation_id: int, *, mark: bool 
                 adapt_sql(f"UPDATE company_conversations SET {_READ[side]} = ? WHERE id = ?"), (last, space["id"])
             )
     return [
-        {**dict(row), "body": _shown(row["body"], row["removed"]), "removed": bool(row["removed"])} for row in rows
+        {
+            "id": row["id"],
+            "sender": row["sender"],
+            "body": _shown(row["body"], row["removed"]),
+            "created_at": row["created_at"],
+            "removed": bool(row["removed"]),
+            **(
+                {"author": row["author"] or "", "mine": reader_id is not None and row["author_id"] == int(reader_id)}
+                if side == COMPANY and row["sender"] == COMPANY
+                else {}
+            ),
+        }
+        for row in rows
     ]
 
 
