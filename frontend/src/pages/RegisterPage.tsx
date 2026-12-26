@@ -9,6 +9,7 @@ import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { GoogleButton } from "../components/GoogleButton";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { getLanguage, t } from "../i18n";
+import { returnPath } from "../lib/returnTo";
 
 /** Only what an account needs: the search and the rest of the profile come later. */
 export function RegisterPage() {
@@ -41,7 +42,7 @@ export function RegisterPage() {
         await post("/auth/register", { ...person, email: email.trim(), password });
         await login(email.trim(), password);
       }
-      navigate("/", { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (err) {
       if (needsEmailCode(err)) setCodeNotice(err.message);
       else setError(err instanceof Error ? err.message : t("Inscription impossible."));

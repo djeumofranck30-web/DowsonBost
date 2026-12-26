@@ -4,6 +4,7 @@ On a VPS, Caddy does this routing (deploy/Caddyfile). Here a small ASGI wrapper
 does the same so a single container answers on a single port:
 
 - ``/dashboard*`` and ``/api/admin/*`` go to the API unchanged;
+- ``/emplois/...``, ``/sitemap.xml`` and ``/robots.txt`` too: search engines read them;
 - ``/api/...`` goes to the API without the ``/api`` prefix;
 - everything else is the React build, with ``index.html`` for unknown paths.
 """
@@ -20,7 +21,9 @@ ASSETS_CACHE = "public, max-age=31536000, immutable"
 
 
 def _goes_to_api_unchanged(path: str) -> bool:
-    return path == "/dashboard" or path.startswith(("/dashboard/", "/api/admin/")) or path == "/api/admin"
+    return path in ("/dashboard", "/api/admin", "/sitemap.xml", "/robots.txt") or path.startswith(
+        ("/dashboard/", "/api/admin/", "/emplois/")
+    )
 
 
 class SingleHostApp:

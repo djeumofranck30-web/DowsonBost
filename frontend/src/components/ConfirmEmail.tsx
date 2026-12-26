@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Button, Field, TextInput } from "./ui";
 import { t } from "../i18n";
+import { returnPath } from "../lib/returnTo";
 
 /** The server answers 403 to a right password when the address is not confirmed yet. */
 export function needsEmailCode(error: unknown): error is ApiError {
@@ -25,7 +26,7 @@ export function ConfirmEmail({ email, password, notice }: { email: string; passw
     setBusy(true);
     try {
       await login(email, password, typed);
-      navigate("/", { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : t("Une erreur est survenue.");
       if (!typed && needsEmailCode(err)) setInfo(message);

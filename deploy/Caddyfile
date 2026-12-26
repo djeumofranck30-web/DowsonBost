@@ -35,6 +35,17 @@
 		reverse_proxy api:8000
 	}
 
+	# Pages lues par les moteurs de recherche : une par offre, plan du site.
+	handle /emplois/* {
+		reverse_proxy api:8000
+	}
+	handle /sitemap.xml {
+		reverse_proxy api:8000
+	}
+	handle /robots.txt {
+		reverse_proxy api:8000
+	}
+
 	# Interface React (fichiers statiques).
 	handle {
 		reverse_proxy frontend:80

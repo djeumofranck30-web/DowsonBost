@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Alert, Button, Field, TextInput } from "./ui";
 import { t } from "../i18n";
+import { returnPath } from "../lib/returnTo";
 
 /** The server answers 428 to a right password when the account also asks for a code. */
 export const needsAuthCode = (error: unknown) => error instanceof ApiError && error.status === 428;
@@ -22,7 +23,7 @@ export function AuthCode({ email, password, onBack }: { email: string; password:
     setBusy(true);
     try {
       await login(email, password, undefined, code.trim());
-      navigate("/", { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Connexion impossible."));
       setCode("");

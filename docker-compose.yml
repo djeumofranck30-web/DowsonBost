@@ -51,6 +51,10 @@ services:
 
   api:
     <<: *app
+    environment:
+      <<: *app-env
+      # Page de l'interface, complétée par l'API pour chaque offre (services/offer_pages.py).
+      FRONTEND_INDEX_URL: http://frontend/
     command: ["python", "scripts/run_api.py"]
 
   # Analyses de CV en file d'attente (l'API ne fait que les enregistrer).
