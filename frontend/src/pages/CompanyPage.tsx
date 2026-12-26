@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { companyPath, offerPath, type CompanyPageData, type PublicOffer } from "../api/company";
+import { companyPath, offerPath, useOfferView, type CompanyPageData, type PublicOffer } from "../api/company";
 import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Collapse } from "../components/Collapse";
@@ -17,6 +17,7 @@ import { formatDate } from "../lib/format";
 
 function OpenOffer({ offer, company, owner }: { offer: PublicOffer; company: CompanyPageData["company"]; owner: boolean }) {
   const [open, setOpen] = useState(false);
+  useOfferView(offer.id, open);
   return (
     <article className="job">
       {offer.image ? <OfferBanner offer={offer} company={company} whole={open} /> : null}

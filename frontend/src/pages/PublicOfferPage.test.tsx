@@ -32,7 +32,7 @@ afterEach(() => {
 
 it("shows the offer to a visitor, then brings them back to it after signing in", async () => {
   expect(offerPath(PAGE.offer)).toBe("/emplois/3-mecanicien-velo");
-  mockApi({
+  const fetchMock = mockApi({
     "/api/public-offers/3": PAGE,
     "/api/meta/sign-in": { google: false },
     "/api/auth/login": { access_token: "tok", user: CANDIDATE },
@@ -40,6 +40,7 @@ it("shows the offer to a visitor, then brings them back to it after signing in",
   });
   open();
   expect(await screen.findByRole("heading", { level: 1, name: "Mécanicien vélo" })).toBeInTheDocument();
+  expect(fetchMock.mock.calls.filter(([url]) => url === "/api/company-offers/3/view")).toHaveLength(1);
   expect(document.title).toBe("Mécanicien vélo · Atelier Nova");
   expect(screen.getByText("Réparer des vélos.")).toBeInTheDocument();
   expect(screen.getByText("Soudure")).toBeInTheDocument();
@@ -66,8 +67,10 @@ it("lets a matching candidate apply", async () => {
   expect(await screen.findByRole("link", { name: "Postuler" })).toHaveAttribute("href", "/offres/3");
 });
 
-it("says so when the offer is closed", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "Offre introuvable." }, 404)));
+it("says so when the offer is closed, without counting a view", async () => {
+  const fetchMock = vi.fn(async (_url: string) => json({ detail: "Offre introuvable." }, 404));
+  vi.stubGlobal("fetch", fetchMock);
   open();
   await waitFor(() => expect(screen.getByText("Cette offre n'est plus en ligne.")).toBeInTheDocument(), { timeout: 3000 });
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith("/view"))).toBe(false);
 });

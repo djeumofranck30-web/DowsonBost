@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, get } from "../api/client";
-import { companyPath, offerPath, type OfferPageData } from "../api/company";
+import { companyPath, offerPath, useOfferView, type OfferPageData } from "../api/company";
 import { useAuth } from "../auth/AuthContext";
 import { ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
@@ -23,6 +23,7 @@ export function PublicOfferPage() {
     queryKey: ["public-offer", id],
     queryFn: () => get<OfferPageData>(`/public-offers/${id}`),
   });
+  useOfferView(id, Boolean(data));
   const title = data ? `${data.offer.title} · ${data.company.name}` : "";
   useEffect(() => void window.scrollTo?.(0, 0), [id]);
   useEffect(() => {

@@ -984,5 +984,12 @@
   "Complétez votre profil pour savoir si vous pouvez postuler.": "Complete your profile to see whether you can apply.",
   "Cette offre n'est plus en ligne.": "This job is no longer online.",
   "Voir la page publique": "See the public page",
-  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Once published, the job has a page open to everyone, which can appear in Google."
+  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Once published, the job has a page open to everyone, which can appear in Google.",
+  "Vues : {count}": "Views: {count}",
+  "Statistiques de l'offre": "Job statistics",
+  "vues de l'offre": "views of the job",
+  "des vues donnent une candidature": "of views lead to an application",
+  "entre la publication et le premier recrutement": "from publication to the first hire",
+  "{count} j": "{count} d",
+  "Les entreprises voient combien de fois leurs offres sont ouvertes, jamais par qui.": "Companies see how many times their jobs are opened, never by whom."
 }

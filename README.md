@@ -51,6 +51,7 @@ Routes utiles pour l'UI :
 - `POST /hunter/email` — e-mail recruteur
 - `GET /companies/{id}` — page publique d'une entreprise validée, sans connexion
 - `GET /public-offers/{id}` — une offre en ligne, sans connexion
+- `POST /company-offers/{id}/view` — compte une vue de l'offre, sans connexion ni donnée personnelle
 
 Hors de `/api` : `/emplois/{id}-{titre}` (page d'une offre, avec les données `JobPosting` de
 Google), `/sitemap.xml` et `/robots.txt`. Voir `services/offer_pages.py`.

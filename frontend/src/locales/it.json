@@ -984,5 +984,12 @@
   "Complétez votre profil pour savoir si vous pouvez postuler.": "Completa il tuo profilo per sapere se puoi candidarti.",
   "Cette offre n'est plus en ligne.": "Questa offerta non è più online.",
   "Voir la page publique": "Vedi la pagina pubblica",
-  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Una volta pubblicata, l'offerta ha una pagina aperta a tutti, che può apparire su Google."
+  "Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.": "Una volta pubblicata, l'offerta ha una pagina aperta a tutti, che può apparire su Google.",
+  "Vues : {count}": "Visualizzazioni: {count}",
+  "Statistiques de l'offre": "Statistiche dell'offerta",
+  "vues de l'offre": "visualizzazioni dell'offerta",
+  "des vues donnent une candidature": "delle visualizzazioni porta a una candidatura",
+  "entre la publication et le premier recrutement": "dalla pubblicazione alla prima assunzione",
+  "{count} j": "{count} g",
+  "Les entreprises voient combien de fois leurs offres sont ouvertes, jamais par qui.": "Le aziende vedono quante volte le loro offerte vengono aperte, mai da chi."
 }

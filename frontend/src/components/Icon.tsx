@@ -26,6 +26,8 @@ const PATHS = {
   replay: "M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4h4",
   previous: "M17.5 6v12L9 12zM6.5 6v12",
   next: "M6.5 6v12L15 12zM17.5 6v12",
+  eye: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  trend: "M4 17l5.500-5.500 4 4L20 9M15 8.500h5.500V14",
 } as const;
 
 export type IconName = keyof typeof PATHS;
