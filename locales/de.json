@@ -665,5 +665,15 @@
   "company.error.candidate_applied": "Diese Person hat sich bereits auf diese Stelle beworben.",
   "company.error.already_invited": "Sie haben diese Person bereits zu dieser Stelle eingeladen.",
   "company.mail.invitation_subject": "{sender} lädt Sie ein, sich zu bewerben: {title}",
-  "company.mail.invitation_text": "{sender} hat Ihr Profil bemerkt und lädt Sie ein, sich auf „{title}“ zu bewerben. Sie entscheiden frei, ob Sie antworten."
+  "company.mail.invitation_text": "{sender} hat Ihr Profil bemerkt und lädt Sie ein, sich auf „{title}“ zu bewerben. Sie entscheiden frei, ob Sie antworten.",
+  "company.error.video": "Fügen Sie die Adresse eines Videos von YouTube, Vimeo oder Dailymotion ein.",
+  "company.error.post_empty": "Füllen Sie Titel und Text aus.",
+  "company.error.post_not_found": "Dieser Inhalt existiert nicht mehr.",
+  "company.error.too_many_posts": "Sie haben in dieser Rubrik bereits {count} Inhalte. Löschen Sie einen, um einen neuen hinzuzufügen.",
+  "company.error.consent": "Bestätigen Sie, dass diese Person mit dem Erscheinen auf Ihrer Seite einverstanden ist.",
+  "company.mail.post_removed_subject": "Ein Inhalt Ihrer Seite wurde entfernt",
+  "company.mail.post_removed_text": "Der Administrator hat einen Inhalt von Ihrer öffentlichen Seite entfernt, weil er für die Website nicht geeignet ist. In Ihrem Bereich bleibt er mit dem Hinweis „Entfernt“ sichtbar. Schreiben Sie dem Administrator, wenn Sie eine Frage haben.",
+  "email.followed_offers_subject": "[DowsonBost] {count} neue Stelle(n) von Unternehmen, denen Sie folgen",
+  "email.followed_offers_intro": "Unternehmen, denen Sie folgen, haben neue Stellen auf DowsonBost veröffentlicht:",
+  "email.followed_company": "Gefolgtes Unternehmen"
 }

@@ -665,5 +665,15 @@
   "company.error.candidate_applied": "Questo candidato si è già candidato a questa offerta.",
   "company.error.already_invited": "Ha già invitato questo candidato per questa offerta.",
   "company.mail.invitation_subject": "{sender} ti invita a candidarti: {title}",
-  "company.mail.invitation_text": "{sender} ha notato il tuo profilo e ti invita a candidarti per «{title}». Sei libero di rispondere o no."
+  "company.mail.invitation_text": "{sender} ha notato il tuo profilo e ti invita a candidarti per «{title}». Sei libero di rispondere o no.",
+  "company.error.video": "Incolli l'indirizzo di un video di YouTube, Vimeo o Dailymotion.",
+  "company.error.post_empty": "Compili il titolo e il testo.",
+  "company.error.post_not_found": "Questo contenuto non esiste più.",
+  "company.error.too_many_posts": "Ha già {count} contenuti in questa sezione. Ne elimini uno per aggiungerne un altro.",
+  "company.error.consent": "Confermi che questa persona accetta di apparire sulla sua pagina.",
+  "company.mail.post_removed_subject": "Un contenuto della sua pagina è stato rimosso",
+  "company.mail.post_removed_text": "L'amministratore ha rimosso un contenuto dalla sua pagina pubblica perché non è adatto al sito. Resta visibile nel suo spazio con la dicitura «Rimosso». Scriva all'amministratore se ha una domanda.",
+  "email.followed_offers_subject": "[DowsonBost] {count} nuova/e offerta/e delle aziende che segue",
+  "email.followed_offers_intro": "Alcune aziende che segue hanno pubblicato nuove offerte su DowsonBost:",
+  "email.followed_company": "Azienda seguita"
 }

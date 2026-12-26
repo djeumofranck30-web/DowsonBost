@@ -665,5 +665,15 @@
   "company.error.candidate_applied": "Este candidato ya se ha postulado a esta oferta.",
   "company.error.already_invited": "Ya ha invitado a este candidato para esta oferta.",
   "company.mail.invitation_subject": "{sender} te invita a postularte: {title}",
-  "company.mail.invitation_text": "{sender} se ha fijado en tu perfil y te invita a postularte a «{title}». Eres libre de responder o no."
+  "company.mail.invitation_text": "{sender} se ha fijado en tu perfil y te invita a postularte a «{title}». Eres libre de responder o no.",
+  "company.error.video": "Pegue la dirección de un vídeo de YouTube, Vimeo o Dailymotion.",
+  "company.error.post_empty": "Rellene el título y el texto.",
+  "company.error.post_not_found": "Este contenido ya no existe.",
+  "company.error.too_many_posts": "Ya tiene {count} contenidos en esta sección. Elimine uno para añadir otro.",
+  "company.error.consent": "Confirme que esta persona acepta aparecer en su página.",
+  "company.mail.post_removed_subject": "Se ha retirado un contenido de su página",
+  "company.mail.post_removed_text": "El administrador ha retirado un contenido de su página pública porque no es adecuado para el sitio. Sigue visible en su espacio con la mención «Retirado». Escriba al administrador si tiene alguna pregunta.",
+  "email.followed_offers_subject": "[DowsonBost] {count} oferta(s) nueva(s) de las empresas que sigue",
+  "email.followed_offers_intro": "Empresas que sigue han publicado nuevas ofertas en DowsonBost:",
+  "email.followed_company": "Empresa que sigue"
 }

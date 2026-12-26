@@ -28,6 +28,7 @@ from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services.company_images import remove_by_admin
+from services.company_showcase import list_posts, set_post_removed
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -59,6 +60,10 @@ class SupportReplyRequest(BaseModel):
 
 class CompanyStatusRequest(BaseModel):
     status: str
+
+
+class PostRemovedRequest(BaseModel):
+    removed: bool
 
 
 class AlertReadRequest(BaseModel):
@@ -168,6 +173,26 @@ def admin_remove_company_image(
     """Unsuitable logo or picture: the company is told by e-mail."""
     background.add_task(notify, remove_by_admin(token), "image_removed", "/support")
     return {"companies": list_companies()}
+
+
+@router.get("/companies/{company_id}/posts")
+def admin_company_posts(company_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """News, testimonials and job sheets of a company, taken down or not."""
+    return {"posts": list_posts(int(company_id), removed=True)}
+
+
+@router.put("/company-posts/{post_id}/removed")
+def admin_remove_company_post(
+    post_id: int,
+    body: PostRemovedRequest,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_admin),
+) -> dict[str, bool]:
+    """Take a post down, or put it back. The company is told by e-mail when it is taken down."""
+    company_id = set_post_removed(post_id, body.removed)
+    if company_id and body.removed:
+        background.add_task(notify, company_id, "post_removed", "/support")
+    return {"removed": body.removed}
 
 
 @router.post("/companies/{company_id}/two-factor/reset")

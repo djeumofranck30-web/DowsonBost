@@ -12,6 +12,7 @@ const PAGE = {
   company: {
     id: 12, name: "Atelier Nova", sector: "Informatique", size: "10-49", city: "Lyon", country: "France", website: "https://nova.example",
     description: "Nous réparons des vélos.", logo: "", banner: "ban1", photos: ["p1", "p2"],
+    culture: "", commitment_social: "", commitment_environment: "", commitment_diversity: "", commitment_wellbeing: "", video: null, posts: [],
   },
   offers: [
     { ...EMPTY_OFFER, id: 3, title: "Mécanicien", city: "Lyon", description: "Réparer.", published_at: "2026-12-20T10:00:00Z" },
@@ -78,7 +79,7 @@ it("previews the page for its company, and takes several photos at once", async 
   const fetchMock = mockApi({
     "/api/users/me": { id: 12, full_name: "Rita", account_type: "company" },
     "/api/company/page": { ...PAGE, offers: [], online: false },
-    "/api/company": { company: { ...EMPTY_COMPANY, ...PAGE.company, user_id: 12, status: "pending" }, offers: [], unread: 0, support_unread: 0 },
+    "/api/company": { company: { ...EMPTY_COMPANY, ...PAGE.company, user_id: 12, status: "pending", page_views: 5, followers: 2 }, offers: [], unread: 0, support_unread: 0 },
     "/api/company/photos": { photos: [] },
   });
   open();

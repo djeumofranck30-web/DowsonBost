@@ -10,10 +10,18 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, current_candidate, current_company
-from api.throttle import check_public_form_limit, count_offer_view
+from api.throttle import check_public_form_limit, count_view
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
-from services import companies, company_chat, company_images, company_offer_alerts, company_offers, cv_files
+from services import (
+    companies,
+    company_chat,
+    company_images,
+    company_offer_alerts,
+    company_offers,
+    company_showcase,
+    cv_files,
+)
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
 from services.skills import LANGUAGES
@@ -85,6 +93,29 @@ class OfferBody(Criteria):
     image: str | None = Field(default=None, max_length=64)
 
 
+class PageBody(BaseModel):
+    """Parts of the public page; an empty one is not shown."""
+
+    video_url: str = Field(default="", max_length=400)
+    culture: str = Field(default="", max_length=6000)
+    commitment_social: str = Field(default="", max_length=2000)
+    commitment_environment: str = Field(default="", max_length=2000)
+    commitment_diversity: str = Field(default="", max_length=2000)
+    commitment_wellbeing: str = Field(default="", max_length=2000)
+
+
+class PostBody(BaseModel):
+    kind: str
+    # Name of the person for a testimonial, name of the job for a job sheet.
+    title: str = Field(max_length=300)
+    # Function of the person, or prospects of the job.
+    detail: str = Field(default="", max_length=2000)
+    body: str = Field(max_length=8000)
+    image: str = Field(default="", max_length=64)
+    # The person of a testimonial agreed to appear on the page.
+    consent: bool = False
+
+
 class ConversationStart(BaseModel):
     candidate_id: int
     offer_id: int | None = None
@@ -124,6 +155,8 @@ def _profile(user: dict[str, Any]) -> dict[str, Any]:
     return {
         **company,
         "photos": company_images.list_photos(int(user["id"])),
+        "posts": company_showcase.list_posts(int(user["id"]), removed=True),
+        "followers": company_showcase.count_followers(int(user["id"])),
         "contact_name": user["full_name"],
         "email": user["email"],
         "phone": user["phone"],
@@ -237,10 +270,43 @@ def read_own_page(user: dict[str, Any] = Depends(current_company)) -> dict[str, 
     return company_offers.company_page(int(user["id"]), owner=True)
 
 
+@router.put("/company/page")
+def put_own_page(body: PageBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_showcase.save_page(int(user["id"]), body.model_dump())
+    return {"ok": True}
+
+
+@router.post("/company/posts")
+def post_company_post(body: PostBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_showcase.save_post(int(user["id"]), body.model_dump())
+    return {"ok": True}
+
+
+@router.put("/company/posts/{post_id}")
+def put_company_post(
+    post_id: int, body: PostBody, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, bool]:
+    company_showcase.save_post(int(user["id"]), body.model_dump(), post_id)
+    return {"ok": True}
+
+
+@router.delete("/company/posts/{post_id}")
+def remove_company_post(post_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_showcase.delete_post(int(user["id"]), post_id)
+    return {"ok": True}
+
+
 @router.get("/companies/{company_id}")
 def read_company_page(company_id: int) -> dict[str, Any]:
     """Public page, without sign-in."""
     return company_offers.company_page(company_id)
+
+
+@router.post("/companies/{company_id}/view")
+def post_page_view(company_id: int, request: Request) -> dict[str, bool]:
+    """Without sign-in, like the views of an offer: nothing says who opened the page."""
+    count_view(request, "company", company_id, company_showcase.add_page_view)
+    return {"ok": True}
 
 
 @router.get("/public-offers/{offer_id}")
@@ -412,7 +478,7 @@ def read_matching_offer(offer_id: int, user: dict[str, Any] = Depends(current_ca
 @router.post("/company-offers/{offer_id}/view")
 def post_offer_view(offer_id: int, request: Request) -> dict[str, bool]:
     """Without sign-in: visitors of the public pages count too. Nothing says who opened the offer."""
-    count_offer_view(request, offer_id)
+    count_view(request, "offer", offer_id, company_offers.add_view)
     return {"ok": True}
 
 
@@ -442,6 +508,23 @@ def withdraw_company_application(
 ) -> dict[str, bool]:
     company_offers.withdraw_application(int(user["id"]), application_id)
     return {"ok": True}
+
+
+@router.get("/me/followed-companies")
+def read_followed_companies(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"companies": company_showcase.followed_companies(int(user["id"]))}
+
+
+@router.put("/me/followed-companies/{company_id}")
+def follow_company(company_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    company_showcase.follow(int(user["id"]), company_id)
+    return {"followed": True}
+
+
+@router.delete("/me/followed-companies/{company_id}")
+def unfollow_company(company_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    company_showcase.unfollow(int(user["id"]), company_id)
+    return {"followed": False}
 
 
 @router.put("/me/visibility")

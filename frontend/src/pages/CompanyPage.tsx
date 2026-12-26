@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { companyPath, offerPath, useOfferView, type CompanyPageData, type PublicOffer } from "../api/company";
+import { companyPath, offerPath, useOfferView, usePageView, type CompanyPageData, type PostKind, type PublicOffer } from "../api/company";
 import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Collapse } from "../components/Collapse";
 import { PhotoGallery, ShareButton } from "../components/CompanyPublic";
+import { Commitments, CompanyVideo, JobSheets, News, Testimonials } from "../components/CompanyShowcase";
 import { Empty } from "../components/Empty";
+import { FollowButton } from "../components/FollowCompany";
 import { placeLine, Requirements } from "../components/Match";
 import { OfferAction } from "../components/OfferAction";
 import { CompanyLogo, DefaultPicture, imageUrl, OfferBanner } from "../components/OfferImage";
@@ -63,6 +65,7 @@ export function CompanyPage() {
     // The company also sees its page before the administrator has approved it.
     queryFn: () => get<CompanyPageData>(owner ? "/company/page" : `/companies/${id}`),
   });
+  usePageView(id, Boolean(data?.online));
   const name = data?.company.name;
   useEffect(() => void window.scrollTo?.(0, 0), [id]);
   useEffect(() => {
@@ -77,6 +80,7 @@ export function CompanyPage() {
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   if (!data) return <Loading />;
   const { company, offers, online } = data;
+  const posts = (kind: PostKind) => company.posts.filter((post) => post.kind === kind);
   return (
     <div className="page">
       {owner ? (
@@ -98,6 +102,7 @@ export function CompanyPage() {
             </p>
           </div>
           <div className="row">
+            {online ? <FollowButton company={company} /> : null}
             {company.website ? (
               <a className="btn btn-secondary" href={company.website} target="_blank" rel="noopener noreferrer">
                 {t("Site de l'entreprise")}
@@ -112,6 +117,13 @@ export function CompanyPage() {
           <p className="pre company-about">{company.description}</p>
         </Card>
       ) : null}
+      {company.video ? <CompanyVideo key={company.video.player} video={company.video} name={company.name} /> : null}
+      {company.culture ? (
+        <Card title={t("Notre culture")}>
+          <p className="pre company-about">{company.culture}</p>
+        </Card>
+      ) : null}
+      <Commitments company={company} />
       {company.photos.length ? (
         <Card title={t("En photos")}>
           <PhotoGallery photos={company.photos} />
@@ -127,6 +139,9 @@ export function CompanyPage() {
       ) : (
         <Empty picture="offers" title={t("Aucune offre en cours pour le moment.")} />
       )}
+      <JobSheets posts={posts("job_sheet")} />
+      <Testimonials posts={posts("testimonial")} />
+      <News posts={posts("news")} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refuse
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.company_images import check_owner, delete_if_unused, list_photos
+from services.company_showcase import page_content
 from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
@@ -332,7 +333,10 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
     if not company or not (approved or owner):
         raise CompanyError("company.error.page_not_found", status=404)
     return {
-        "company": {**company_card(company), "banner": company["banner"], "photos": list_photos(company_id)},
+        "company": {
+            **company_card(company), "banner": company["banner"], "photos": list_photos(company_id),
+            **page_content(company),
+        },
         "offers": [_public_view(offer) for offer in open_offers(company_id=company_id)],
         "online": approved,
     }

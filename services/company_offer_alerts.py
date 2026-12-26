@@ -1,4 +1,5 @@
-"""E-mail to the candidates when a company posts an offer that matches their profile.
+"""E-mail to the candidates when a company posts an offer that matches their profile, or when
+a company they follow posts one.
 
 Each offer is announced once, in one e-mail a day at most per candidate.
 """
@@ -19,6 +20,7 @@ from persistence import init_persistence_tables
 from services.ats_match import build_candidate, evaluate, refused_wishes
 from services.companies import now_iso
 from services.company_offers import active_cvs, open_offers
+from services.offer_pages import offer_path
 
 logger = get_logger(__name__)
 
@@ -64,18 +66,24 @@ def _release_offers(offers: list[dict[str, Any]]) -> None:
             conn.execute(adapt_sql("UPDATE company_offers SET announced_at = NULL WHERE id = ?"), (offer["id"],))
 
 
-def _subscribers() -> list[dict[str, Any]]:
+def _subscribers() -> list[tuple[dict[str, Any], bool, set[int]]]:
+    """(candidate, asked for the offers that match, companies followed)."""
     columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
     with connect() as conn:
         rows = conn.execute(
             f"""
-            SELECT {columns} FROM users u
-            JOIN user_notification_settings s ON s.user_id = u.id
-            WHERE s.company_offers_enabled = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
+            SELECT {columns}, COALESCE(s.company_offers_enabled, 0) AS wants_matches FROM users u
+            LEFT JOIN user_notification_settings s ON s.user_id = u.id
+            WHERE u.account_type = 'candidate' AND u.email_verified = 1
+                AND (s.company_offers_enabled = 1 OR EXISTS (SELECT 1 FROM company_follows f WHERE f.user_id = u.id))
             ORDER BY u.id
             """
         ).fetchall()
-    return [_row_to_user(row) for row in rows]
+        follows = conn.execute("SELECT user_id, company_id FROM company_follows").fetchall()
+    followed: dict[int, set[int]] = {}
+    for row in follows:
+        followed.setdefault(int(row["user_id"]), set()).add(int(row["company_id"]))
+    return [(_row_to_user(row), bool(row["wants_matches"]), followed.get(int(row["id"]), set())) for row in rows]
 
 
 def _hidden_offers(user_id: int) -> set[int]:
@@ -98,12 +106,11 @@ def _hidden_offers(user_id: int) -> set[int]:
     return {int(row["id"]) for row in rows}
 
 
-def _matches(user: dict[str, Any], offers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _matches(user: dict[str, Any], offers: list[dict[str, Any]], hidden: set[int]) -> list[dict[str, Any]]:
     user_id = int(user["id"])
     wanted = [offer for offer in offers if not refused_wishes(offer, user)]
     if not wanted:
         return []
-    hidden = _hidden_offers(user_id)
     candidate = build_candidate(user, active_cvs([user_id]).get(user_id))
     found = []
     for offer in wanted:
@@ -113,29 +120,48 @@ def _matches(user: dict[str, Any], offers: list[dict[str, Any]]) -> list[dict[st
     return sorted(found, key=lambda offer: offer["score"], reverse=True)
 
 
+def _offers_for(
+    user: dict[str, Any], offers: list[dict[str, Any]], wants_matches: bool, followed: set[int]
+) -> list[dict[str, Any]]:
+    """Offers that match, with their score, then the others of the companies followed."""
+    from_followed = [offer for offer in offers if offer["company_id"] in followed]
+    if not (wants_matches or from_followed):
+        return []
+    hidden = _hidden_offers(int(user["id"]))
+    found = _matches(user, offers, hidden) if wants_matches else []
+    skipped = hidden | {offer["id"] for offer in found}
+    return [*found, *(offer for offer in from_followed if offer["id"] not in skipped)]
+
+
+def _item(offer: dict[str, Any], locale: str) -> Item:
+    # Someone whose profile does not match can only open the public page of the offer.
+    matches = "score" in offer
+    return Item(
+        offer["title"],
+        offer["company"]["name"],
+        f"{offer['score']}/100" if matches else t("email.followed_company", locale=locale),
+        Link(
+            t("email.view_offer", locale=locale),
+            get_app_base_url() + (f"/offres/{offer['id']}" if matches else offer_path(offer)),
+        ),
+    )
+
+
 def _send(user: dict[str, Any], offers: list[dict[str, Any]]) -> bool:
+    kind = "company_offers" if "score" in offers[0] else "followed_offers"
     locale = str(user.get("preferred_language") or "fr")
-    base = get_app_base_url()
     html_body, text_body = render_email(
         locale=locale,
         heading=t("email.alert_heading", locale=locale),
         name=str(user.get("full_name") or ""),
-        intro=[t("email.company_offers_intro", locale=locale, count=len(offers))],
-        items=[
-            Item(
-                offer["title"],
-                offer["company"]["name"],
-                f"{offer['score']}/100",
-                Link(t("email.view_offer", locale=locale), f"{base}/offres/{offer['id']}"),
-            )
-            for offer in offers[:MAX_OFFERS_PER_EMAIL]
-        ],
-        button=Link(t("email.company_offers_link", locale=locale), f"{base}/offres"),
+        intro=[t(f"email.{kind}_intro", locale=locale, count=len(offers))],
+        items=[_item(offer, locale) for offer in offers[:MAX_OFFERS_PER_EMAIL]],
+        button=Link(t("email.company_offers_link", locale=locale), f"{get_app_base_url()}/offres"),
         stop=stop_link(locale),
     )
     sent, detail = send_alert_email(
         str(user["email"]),
-        t("email.company_offers_subject", locale=locale, count=len(offers)),
+        t(f"email.{kind}_subject", locale=locale, count=len(offers)),
         html_body,
         text_body=text_body,
         locale=locale,
@@ -155,9 +181,9 @@ def run_due_company_offer_alerts() -> dict[str, int]:
     if not offers:
         return counts
     counts["offers"] = len(offers)
-    for user in _subscribers():
+    for user, wants_matches, followed in _subscribers():
         try:
-            found = _matches(user, offers)
+            found = _offers_for(user, offers, wants_matches, followed)
             if found:
                 counts["sent" if _send(user, found) else "failed"] += 1
         except Exception:  # noqa: BLE001
