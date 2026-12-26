@@ -4,13 +4,16 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
+import { ImagePicker } from "../../components/ImagePicker";
+import { placeLine } from "../../components/Match";
+import { OfferBanner } from "../../components/OfferImage";
 import { Alert, Button, Card, Field, TextArea, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
 
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
   const approved = useCompanyHome().data?.company.status === "approved";
-  const { description: _description, closes_on: _closesOn, ...filters } = offer;
+  const { description: _description, closes_on: _closesOn, image: _image, ...filters } = offer;
   const typed = JSON.stringify(filters);
   const [settled, setSettled] = useState(typed);
   useEffect(() => {
@@ -32,6 +35,42 @@ function CandidateCount({ offer }: { offer: OfferContent }) {
         ? t("Aucun candidat visible ne passe ces filtres pour le moment. Vous pouvez en retirer un ou baisser le score minimum.")
         : t("Candidats visibles qui passent ces filtres : {count}", { count: data })}
     </Alert>
+  );
+}
+
+/** Picture of the offer, with the top of the offer as candidates will see it. */
+function PictureCard({ id, offer, onChange }: { id?: number; offer: OfferContent; onChange: (image: string) => void }) {
+  const company = useCompanyHome().data?.company;
+  return (
+    <Card title={t("Image de l'offre")}>
+      <div className="stack">
+        <ImagePicker
+          label={t("Choisir l'image de l'offre")}
+          hint={t("Facultatif : l'équipe, les locaux ou une affiche. JPG, PNG ou WebP, 10 Mo au maximum. Gardez les informations du poste dans la description : le texte d'une image n'est pas lu.")}
+          filled={Boolean(offer.image)}
+          onPick={(file) => {
+            const form = new FormData();
+            form.append("file", file);
+            return post<{ image: string }>("/company/offer-images", form).then((r) => onChange(r.image));
+          }}
+          onRemove={() => onChange("")}
+        />
+        {company ? (
+          <div>
+            <p className="field-label preview-label">{t("Aperçu pour les candidats")}</p>
+            <article className="job">
+              <OfferBanner offer={{ id, title: offer.title, image: offer.image }} company={company} />
+              <div className="job-main">
+                <h3>{offer.title.trim() || t("Intitulé du poste")}</h3>
+                <p className="muted">
+                  {[company.name, placeLine(offer)].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            </article>
+          </div>
+        ) : null}
+      </div>
+    </Card>
   );
 }
 
@@ -92,6 +131,7 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
         </div>
       </Card>
 
+      <PictureCard id={offer?.id} offer={value} onChange={(image) => set({ image })} />
       <Card title={t("Filtres ATS")}>
         <div className="stack">
           <p className="muted">

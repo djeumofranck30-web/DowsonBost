@@ -157,6 +157,9 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_applications", "message", "TEXT NOT NULL DEFAULT ''"),
         ("company_applications", "cv_file_id", "INTEGER"),
         ("company_offers", "announced_at", "TEXT"),
+        # Tokens of ``company_images``.
+        ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
+        ("companies", "logo", "TEXT NOT NULL DEFAULT ''"),
     ):
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} {typedef}")
@@ -332,7 +335,7 @@ def get_company(user_id: int) -> dict[str, Any] | None:
 
 def company_card(company: dict[str, Any]) -> dict[str, Any]:
     """What candidates see of a company."""
-    fields = ("name", "sector", "size", "city", "country", "website", "description")
+    fields = ("name", "sector", "size", "city", "country", "website", "description", "logo")
     return {"id": int(company["user_id"]), **{key: company[key] for key in fields}}
 
 
@@ -375,6 +378,8 @@ def set_company_status(user_id: int, status: str) -> dict[str, Any]:
 
 def list_companies() -> list[dict[str, Any]]:
     """Administration: every company, those to approve first."""
+    from services.company_images import images_by_company
+
     init_db()
     with connect() as conn:
         rows = conn.execute(
@@ -388,7 +393,8 @@ def list_companies() -> list[dict[str, Any]]:
             ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC
             """
         ).fetchall()
-    companies = [dict(row) for row in rows]
+    images = images_by_company()
+    companies = [{**dict(row), "images": images.get(int(row["user_id"]), [])} for row in rows]
     owners: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for company in companies:
         french = company["country"] == "France"

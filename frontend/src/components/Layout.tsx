@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
 import { Logo } from "./Logo";
 import { Notices } from "./Notices";
+import { CompanyLogo } from "./OfferImage";
 import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
@@ -63,7 +64,8 @@ export function Layout() {
 export function CompanyLayout() {
   const { data } = useCompanyHome();
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.unread ?? 0 }, [data]);
-  return <Shell nav={COMPANY_NAV} unread={unread} />;
+  const logo = data?.company?.logo ? <CompanyLogo company={data.company} size={36} /> : undefined;
+  return <Shell nav={COMPANY_NAV} unread={unread} logo={logo} />;
 }
 
 /** Yellow mark that slides behind the current page of the menu. */
@@ -87,7 +89,15 @@ function useMarker(pathname: string) {
   return { nav, place };
 }
 
-function Shell({ nav, unread, job }: { nav: NavItem[]; unread?: Record<string, number>; job?: AnalysisJob | null }) {
+interface ShellProps {
+  nav: NavItem[];
+  unread?: Record<string, number>;
+  job?: AnalysisJob | null;
+  /** Shown instead of the photo of the user. */
+  logo?: ReactNode;
+}
+
+function Shell({ nav, unread, job, logo }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
@@ -128,7 +138,7 @@ function Shell({ nav, unread, job }: { nav: NavItem[]; unread?: Record<string, n
           ))}
         </nav>
         <div className="sidebar-user">
-          <Avatar url={photo} name={user?.full_name ?? ""} size={36} />
+          {logo ?? <Avatar url={photo} name={user?.full_name ?? ""} size={36} />}
           <span>{user?.full_name}</span>
         </div>
         <button type="button" className="nav-link nav-logout" onClick={logout}>

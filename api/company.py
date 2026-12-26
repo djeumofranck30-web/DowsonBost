@@ -11,9 +11,9 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, current_candidate, current_company
 from api.throttle import check_public_form_limit
-from constants import ANALYSIS_JOB_MAX_PDF_BYTES
+from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from persistence import get_notification_settings
-from services import companies, company_chat, company_offer_alerts, company_offers, cv_files
+from services import companies, company_chat, company_images, company_offer_alerts, company_offers, cv_files
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
 from services.skills import LANGUAGES
@@ -81,6 +81,8 @@ class OfferBody(Criteria):
     salary_max: int = 0
     closes_on: str = ""
     status: str = "draft"
+    # Token of the picture, "" to remove it, None to leave it as it is.
+    image: str | None = Field(default=None, max_length=64)
 
 
 class ConversationStart(BaseModel):
@@ -188,6 +190,35 @@ def put_company(
     if company["status"] == companies.STATUS_PENDING != before:
         background.add_task(companies.notify_admins, company["name"])
     return {"status": company["status"]}
+
+
+@router.put("/company/logo")
+def put_logo(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+    data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
+    return {"logo": company_images.set_logo(int(user["id"]), data)}
+
+
+@router.delete("/company/logo")
+def delete_logo(user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+    return {"logo": company_images.set_logo(int(user["id"]), None)}
+
+
+@router.post("/company/offer-images")
+def post_offer_image(
+    file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)
+) -> dict[str, str]:
+    data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
+    return {"image": company_images.upload_offer_image(int(user["id"]), data)}
+
+
+@router.get("/company-images/{token}")
+def read_company_image(token: str) -> Response:
+    """No sign-in, for <img>: the token cannot be guessed, and a new picture has a new one."""
+    return Response(
+        company_images.read_image(token),
+        media_type=company_images.MIME_TYPE,
+        headers={"Cache-Control": "private, max-age=604800, immutable", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.post("/company/offers")

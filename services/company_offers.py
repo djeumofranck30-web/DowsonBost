@@ -14,6 +14,7 @@ from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
+from services.company_images import check_owner, delete_if_unused
 from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
@@ -138,6 +139,7 @@ def _offer_from_row(row: Any) -> dict[str, Any]:
         # Published, but no longer shown to candidates.
         "expired": row["status"] == "published" and bool(row["closes_on"]) and row["closes_on"] < date.today().isoformat(),
         "closes_on": row["closes_on"],
+        "image": row["image"],
         "created_at": row["created_at"],
         "published_at": row["published_at"],
     }
@@ -179,15 +181,23 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
 
 
 def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int | None = None) -> dict[str, Any]:
-    """Create or change an offer. Only a complete one can be published."""
+    """Create or change an offer. Only a complete one can be published.
+
+    ``image``: token of a picture, "" to remove it, None to leave it as it is.
+    """
     if status not in OFFER_STATUSES:
         raise CompanyError("company.error.status")
     offer, closes_on = _clean_offer(data)
     if status == "published":
         _check_publishable(offer, closes_on)
     now = now_iso()
+    before = get_offer(company_id, offer_id) if offer_id is not None else None
+    old_image = before["image"] if before else ""
+    image = old_image if data.get("image") is None else str(data["image"])
     with connect() as conn:
-        if offer_id is None:
+        if image and image != old_image:
+            check_owner(conn, company_id, image)
+        if before is None:
             count = conn.execute(
                 adapt_sql("SELECT COUNT(*) AS n FROM company_offers WHERE user_id = ?"), (int(company_id),)
             ).fetchone()
@@ -197,18 +207,18 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
                 adapt_sql(
                     """
                     INSERT INTO company_offers
-                        (user_id, status, title, offer_json, closes_on, created_at, updated_at, published_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                        (user_id, status, title, offer_json, closes_on, created_at, updated_at, published_at,
+                         image)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                     """
                 ),
                 (
                     int(company_id), status, offer["title"], _json_dumps(offer), closes_on, now, now,
-                    now if status == "published" else "",
+                    now if status == "published" else "", image,
                 ),
             ).fetchone()
             offer_id = int(row["id"])
         else:
-            before = get_offer(company_id, offer_id)
             published_at = before["published_at"]
             if status == "published" and before["status"] != "published":
                 published_at = now
@@ -216,21 +226,24 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
                 adapt_sql(
                     """
                     UPDATE company_offers
-                    SET status = ?, title = ?, offer_json = ?, closes_on = ?, updated_at = ?, published_at = ?
+                    SET status = ?, title = ?, offer_json = ?, closes_on = ?, updated_at = ?, published_at = ?,
+                        image = ?
                     WHERE id = ? AND user_id = ?
                     """
                 ),
                 (
-                    status, offer["title"], _json_dumps(offer), closes_on, now, published_at,
+                    status, offer["title"], _json_dumps(offer), closes_on, now, published_at, image,
                     int(offer_id), int(company_id),
                 ),
             )
+        if old_image != image:
+            delete_if_unused(conn, old_image)
     return get_offer(company_id, int(offer_id))
 
 
 def delete_offer(company_id: int, offer_id: int) -> None:
     """An offer with applications can only be closed: candidates still follow it."""
-    get_offer(company_id, offer_id)
+    offer = get_offer(company_id, offer_id)
     with connect() as conn:
         used = conn.execute(
             adapt_sql("SELECT 1 FROM company_applications WHERE offer_id = ? LIMIT 1"), (int(offer_id),)
@@ -242,6 +255,7 @@ def delete_offer(company_id: int, offer_id: int) -> None:
         )
         conn.execute(adapt_sql("DELETE FROM company_invitations WHERE offer_id = ?"), (int(offer_id),))
         conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
+        delete_if_unused(conn, offer["image"])
 
 
 # --- Candidate side -------------------------------------------------------
@@ -254,7 +268,7 @@ def open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT o.*, c.name, c.sector, c.size, c.city, c.country, c.website, c.description
+                SELECT o.*, c.name, c.sector, c.size, c.city, c.country, c.website, c.description, c.logo
                 FROM company_offers o JOIN companies c ON c.user_id = o.user_id
                 WHERE o.status = 'published' AND c.status = '{STATUS_APPROVED}'
                     AND (o.closes_on = '' OR o.closes_on >= ?) {clause}

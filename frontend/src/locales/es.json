@@ -754,5 +754,16 @@
   "Chaque offre reçoit une note sur 100, avec ce qui colle à votre profil et ce qui manque. Vous savez en un coup d'œil où mettre votre énergie.": "Cada oferta recibe una nota sobre 100, con lo que encaja con tu perfil y lo que falta. De un vistazo sabes dónde poner tu energía.",
   "Vous recrutez ? Parlez aux bons profils": "¿Contratas? Habla con los perfiles adecuados",
   "Chaque entreprise est vérifiée avant que ses offres soient visibles.": "Cada empresa se verifica antes de que sus ofertas sean visibles.",
-  "Vous gardez la main": "Tú mantienes el control"
+  "Vous gardez la main": "Tú mantienes el control",
+  "Image de l'offre {title}": "Imagen de la oferta {title}",
+  "Changer l'image": "Cambiar la imagen",
+  "Choisir une image": "Elegir una imagen",
+  "L'image dépasse 10 Mo.": "La imagen supera los 10 MB.",
+  "Logo": "Logotipo",
+  "Choisir le logo": "Elegir el logotipo",
+  "Il s'affiche sur toutes vos offres. JPG, PNG ou WebP, 10 Mo au maximum.": "Aparece en todas sus ofertas. JPG, PNG o WebP, 10 MB como máximo.",
+  "Image de l'offre": "Imagen de la oferta",
+  "Choisir l'image de l'offre": "Elegir la imagen de la oferta",
+  "Facultatif : l'équipe, les locaux ou une affiche. JPG, PNG ou WebP, 10 Mo au maximum. Gardez les informations du poste dans la description : le texte d'une image n'est pas lu.": "Opcional: el equipo, las oficinas o un cartel. JPG, PNG o WebP, 10 MB como máximo. Deje los datos del puesto en la descripción: el texto de una imagen no se lee.",
+  "Aperçu pour les candidats": "Vista previa para los candidatos"
 }

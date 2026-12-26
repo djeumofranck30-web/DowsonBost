@@ -3,6 +3,7 @@ import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/compan
 import { useAuth } from "../../auth/AuthContext";
 import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
+import { imageUrl } from "../../components/OfferImage";
 import { Stats } from "../../components/Stats";
 import { Alert, Card, Loading } from "../../components/ui";
 import { t } from "../../i18n";
@@ -11,6 +12,7 @@ import { formatDate } from "../../lib/format";
 function OfferRow({ offer }: { offer: CompanyOffer }) {
   return (
     <div className="app-row">
+      {offer.image ? <img className="offer-thumb" src={imageUrl(offer.image)} alt="" loading="lazy" /> : null}
       <div className="app-main">
         <h3>
           <Link to={`/offres/${offer.id}`}>{offer.title}</Link>

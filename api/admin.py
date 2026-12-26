@@ -27,6 +27,7 @@ from services.admin_events import (
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
+from services.company_images import remove_by_admin
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -158,6 +159,15 @@ def admin_company_status(
     if company["status"] != before and company["status"] != STATUS_PENDING:
         background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
     return {"company": company}
+
+
+@router.delete("/company-images/{token}")
+def admin_remove_company_image(
+    token: str, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    """Unsuitable logo or picture: the company is told by e-mail."""
+    background.add_task(notify, remove_by_admin(token), "image_removed", "/support")
+    return {"companies": list_companies()}
 
 
 @router.post("/companies/{company_id}/two-factor/reset")

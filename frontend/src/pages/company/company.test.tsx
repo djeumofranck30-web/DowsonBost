@@ -191,3 +191,19 @@ it("shows the message and the CV file of an applicant", async () => {
   expect(screen.getByRole("button", { name: "Télécharger le CV (PDF)" })).toBeInTheDocument();
   expect(screen.getByText("Texte du CV")).toBeInTheDocument();
 });
+
+it("shows the picture of an offer before it is published", async () => {
+  const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offer-images": { image: "tok1" }, "/api/company/offers": { id: 9 } });
+  renderPage(<OfferFormPage />);
+  await screen.findByText("Aperçu pour les candidats");
+  type("Intitulé du poste", "Développeur Python");
+  const field = screen.getByLabelText("Choisir l'image de l'offre");
+  await userEvent.upload(field, new File([new Uint8Array(11 * 1024 * 1024)], "grande.png", { type: "image/png" }));
+  expect(await screen.findByText("L'image dépasse 10 Mo.")).toBeInTheDocument();
+  await userEvent.upload(field, new File(["x"], "equipe.png", { type: "image/png" }));
+  expect(await screen.findByAltText("Image de l'offre Développeur Python")).toHaveAttribute("src", "/api/company-images/tok1");
+  await userEvent.click(screen.getByRole("button", { name: "Garder en brouillon" }));
+  expect(bodyOf(fetchMock, "/api/company/offers")).toMatchObject({ image: "tok1", status: "draft" });
+  await userEvent.click(screen.getByRole("button", { name: "Retirer" }));
+  await vi.waitFor(() => expect(screen.queryByAltText(/Image de l'offre/)).not.toBeInTheDocument());
+});
