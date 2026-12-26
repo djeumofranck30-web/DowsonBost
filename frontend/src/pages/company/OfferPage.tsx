@@ -222,33 +222,40 @@ export function OfferPage() {
       {offer.expired ? (
         <Alert kind="info">{t("La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.")}</Alert>
       ) : null}
-      <div className="row" data-voice="actions">
-        <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
-          {offer.expired ? t("Prolonger") : t("Modifier")}
-        </Link>
-        {offer.status === "published" ? (
-          <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
-            {t("Fermer l'offre")}
-          </Button>
-        ) : (
-          <Button type="button" busy={change.isPending} onClick={() => change.mutate("published")}>
-            {t("Publier l'offre")}
-          </Button>
-        )}
-        {offer.status !== "published" && applications.isSuccess && received.length === 0 ? (
-          <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
-            {t("Supprimer")}
-          </Button>
-        ) : null}
-        {status === "approved" && offer.status === "published" && !offer.expired ? (
-          <>
-            <Link className="btn btn-secondary" to={offerPath(offer)}>
-              {t("Voir la page publique")}
-            </Link>
-            <ShareButton path={offerPath(offer)} title={offer.title} />
-          </>
-        ) : null}
-      </div>
+      {offer.status === "removed" ? (
+        <Alert>
+          {t("L'administrateur a retiré cette offre. Lisez ses raisons et répondez-lui dans la page Support.")}{" "}
+          <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+        </Alert>
+      ) : (
+        <div className="row" data-voice="actions">
+          <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
+            {offer.expired ? t("Prolonger") : t("Modifier")}
+          </Link>
+          {offer.status === "published" ? (
+            <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
+              {t("Fermer l'offre")}
+            </Button>
+          ) : (
+            <Button type="button" busy={change.isPending} onClick={() => change.mutate("published")}>
+              {t("Publier l'offre")}
+            </Button>
+          )}
+          {offer.status !== "published" && applications.isSuccess && received.length === 0 ? (
+            <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
+              {t("Supprimer")}
+            </Button>
+          ) : null}
+          {status === "approved" && offer.status === "published" && !offer.expired ? (
+            <>
+              <Link className="btn btn-secondary" to={offerPath(offer)}>
+                {t("Voir la page publique")}
+              </Link>
+              <ShareButton path={offerPath(offer)} title={offer.title} />
+            </>
+          ) : null}
+        </div>
+      )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}

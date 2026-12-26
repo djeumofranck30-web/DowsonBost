@@ -44,7 +44,7 @@ export interface OfferContent extends Criteria {
   image: string;
 }
 
-export type OfferStatus = "draft" | "published" | "closed";
+export type OfferStatus = "draft" | "published" | "closed" | "removed";
 
 export interface CompanyOffer extends OfferContent {
   id: number;
@@ -309,7 +309,9 @@ export interface Conversation {
 export interface ChatMessage {
   id: number;
   sender: "company" | "candidate";
+  /** Without its text once `removed` by the administrator. */
   body: string;
+  removed?: boolean;
   created_at: string;
 }
 
@@ -385,6 +387,7 @@ export const OFFER_STATUSES: Record<string, string> = {
   draft: msg("Brouillon"),
   published: msg("Publiée"),
   closed: msg("Fermée"),
+  removed: msg("Retirée par l'administrateur"),
 };
 
 /** Label of an offer for its company. */

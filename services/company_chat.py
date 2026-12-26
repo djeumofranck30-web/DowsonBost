@@ -7,6 +7,7 @@ from typing import Any
 
 from constants import SUPPORT_MESSAGE_MAX_LEN
 from database import adapt_sql, connect
+from i18n import t
 from services.companies import CompanyError, now_iso
 from services.company_offers import candidate_reachable, get_offer, require_approved, short_name
 
@@ -132,7 +133,7 @@ def read_messages(side: str, owner_id: int, conversation_id: int, *, mark: bool 
     space = _conversation(side, owner_id, conversation_id)
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql("SELECT id, sender, body, created_at FROM company_messages WHERE conversation_id = ? ORDER BY id"),
+            adapt_sql("SELECT id, sender, body, created_at, removed FROM company_messages WHERE conversation_id = ? ORDER BY id"),
             (space["id"],),
         ).fetchall()
         last = int(rows[-1]["id"]) if rows else 0
@@ -140,7 +141,13 @@ def read_messages(side: str, owner_id: int, conversation_id: int, *, mark: bool 
             conn.execute(
                 adapt_sql(f"UPDATE company_conversations SET {_READ[side]} = ? WHERE id = ?"), (last, space["id"])
             )
-    return [dict(row) for row in rows]
+    return [
+        {**dict(row), "body": _shown(row["body"], row["removed"]), "removed": bool(row["removed"])} for row in rows
+    ]
+
+
+def _shown(body: str | None, removed: Any) -> str:
+    return t("company.message_removed") if removed else body or ""
 
 
 def list_conversations(side: str, owner_id: int) -> list[dict[str, Any]]:
@@ -151,7 +158,7 @@ def list_conversations(side: str, owner_id: int) -> list[dict[str, Any]]:
                 f"""
                 SELECT k.id, k.user_id, k.company_id, k.offer_id, k.blocked, k.created_at,
                     c.name AS company, u.full_name, o.title AS offer_title,
-                    m.body AS last_body, m.created_at AS last_at,
+                    m.body AS last_body, m.removed AS last_removed, m.created_at AS last_at,
                     (SELECT COUNT(*) FROM company_messages x
                      WHERE x.conversation_id = k.id AND x.sender = '{other}' AND x.id > k.{_READ[side]}) AS unread,
                     (SELECT COUNT(*) FROM company_applications a
@@ -181,7 +188,7 @@ def list_conversations(side: str, owner_id: int) -> list[dict[str, Any]]:
                 "offer_id": row["offer_id"],
                 "offer_title": row["offer_title"] or "",
                 "blocked": bool(row["blocked"]),
-                "last_body": row["last_body"] or "",
+                "last_body": _shown(row["last_body"], row["last_removed"]),
                 "last_at": row["last_at"] or row["created_at"],
                 "unread": int(row["unread"]),
             }

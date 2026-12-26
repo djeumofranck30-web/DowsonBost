@@ -20,6 +20,7 @@ from database import adapt_sql, connect
 from persistence import _sql_json_text, init_persistence_tables
 from services.admin_events import admin_activity_payload, list_admin_events
 from services.companies import list_companies
+from services.reports import list_reports
 from services.llm_usage import ensure_llm_usage_table
 from services.support import admin_support_conversations, admin_support_unread
 
@@ -561,6 +562,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
         ],
         "users": [public_user_record(user) for user in users],
         "companies": list_companies(),
+        "reports": list_reports(),
         "support": {
             "unread": admin_support_unread() if include_support else 0,
             "conversations": admin_support_conversations() if include_support else [],

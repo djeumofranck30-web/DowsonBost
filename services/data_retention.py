@@ -1,4 +1,4 @@
-"""Automatic deletion of old analyses, and of applications to companies long after the last contact."""
+"""Automatic deletion of old analyses, applications to companies, chats and reports."""
 
 from __future__ import annotations
 
@@ -6,7 +6,12 @@ from calendar import monthrange
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from constants import AI_CACHE_DAYS, ANALYSIS_RETENTION_MONTHS, COMPANY_RETENTION_MONTHS
+from constants import (
+    AI_CACHE_DAYS,
+    ANALYSIS_RETENTION_MONTHS,
+    COMPANY_RETENTION_MONTHS,
+    REPORT_RETENTION_MONTHS,
+)
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
 from services.cv_files import delete_unused_cv_files
@@ -97,10 +102,15 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
         applications, chats = _purge_company_data(
             conn, _months_before(moment, COMPANY_RETENTION_MONTHS).isoformat()
         )
+        reports = conn.execute(
+            adapt_sql("DELETE FROM content_reports WHERE decided_at <> '' AND decided_at < ?"),
+            (_months_before(moment, REPORT_RETENTION_MONTHS).isoformat(),),
+        ).rowcount
     return {
         "analyses": len(expired),
         "queue_entries": jobs,
         "ai_answers": answers,
         "company_applications": applications,
         "company_chats": chats,
+        "reports": reports,
     }

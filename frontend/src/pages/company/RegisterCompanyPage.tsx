@@ -6,7 +6,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { AuthLayout } from "../../components/AuthLayout";
 import { ConfirmEmail, needsEmailCode } from "../../components/ConfirmEmail";
 import { Alert, Button, Field, TextInput } from "../../components/ui";
-import { getLanguage, t } from "../../i18n";
+import { getLanguage, rich, t } from "../../i18n";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 
 export function RegisterCompanyPage() {
@@ -91,6 +91,9 @@ export function RegisterCompanyPage() {
           </Button>
         </div>
       </form>
+      <p className="muted small">
+        {rich("En créant un compte, vous acceptez les {rules}.", { rules: <Link to="/regles">{t("règles de publication")}</Link> })}
+      </p>
       <div className="auth-links" data-voice="links">
         <Link to="/connexion">{t("J'ai déjà un compte")}</Link>
         <Link to="/inscription">{t("Je cherche un emploi")}</Link>

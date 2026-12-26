@@ -41,6 +41,7 @@ export function LegalPage() {
       ) : null}
       <div className="auth-links">
         <Link to={user ? "/" : "/connexion"}>{user ? t("Retour à l'accueil") : t("Retour à la connexion")}</Link>
+        <Link to="/regles">{t("Règles de publication")}</Link>
         <Link to="/confidentialite">{t("Vos données")}</Link>
       </div>
     </AuthLayout>

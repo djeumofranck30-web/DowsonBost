@@ -38,6 +38,13 @@ def current_user(
     return user
 
 
+def optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+) -> dict[str, Any] | None:
+    """For the routes open to visitors: None without a token."""
+    return current_user(credentials) if credentials else None
+
+
 def current_candidate(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     if user["account_type"] != "candidate":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.candidates_only"))

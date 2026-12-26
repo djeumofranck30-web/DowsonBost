@@ -19,6 +19,7 @@ from services.company_images import list_photos
 from services.company_offers import applications_of_candidate, invitations_of_candidate, list_offers
 from services.company_showcase import followed_companies, list_posts
 from services.cv_files import current_cv_file
+from services.reports import reports_of
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
@@ -140,6 +141,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "visible_to_companies": bool(user.get("visible_to_companies")),
         "company_applications": _company_applications(user_id),
         "company_invitations": invitations_of_candidate(user_id),
+        "reports": reports_of(user_id),
         "followed_companies": followed_companies(user_id),
         **_company_data(user_id, str(user.get("account_type") or "candidate")),
     }
