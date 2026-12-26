@@ -175,6 +175,18 @@ export const INTERVIEW_MODES: Record<Interview["mode"], string> = {
   phone: msg("Par téléphone"),
 };
 
+/** Written by the company about an application. The candidate does not see it on the site. */
+export interface ApplicationNote {
+  id: number;
+  /** Empty when their account no longer exists. */
+  author: string;
+  /** Only its author can change a note. */
+  mine: boolean;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Application {
   id: number;
   offer_id: number;
@@ -186,6 +198,7 @@ export interface Application {
   seen: boolean;
   created_at: string;
   interview?: Interview | null;
+  notes?: ApplicationNote[];
 }
 
 export interface ApplicationFile extends Application {

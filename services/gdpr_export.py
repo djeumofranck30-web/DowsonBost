@@ -12,6 +12,7 @@ from persistence import (
     list_user_applications,
     utc_now_iso,
 )
+from services.application_notes import notes_about_candidate, notes_of_company
 from services.companies import get_company
 from services.company_chat import COMPANY, list_conversations, read_messages
 from services.company_images import list_photos
@@ -32,8 +33,18 @@ def _company_data(user_id: int, side: str) -> dict[str, Any]:
         data["company"] = get_company(user_id)
         data["company_offers"] = list_offers(user_id)
         data["company_photos"] = list_photos(user_id)
+        data["company_application_notes"] = notes_of_company(user_id)
         data["company_posts"] = list_posts(user_id, removed=True)
     return data
+
+
+def _company_applications(user_id: int) -> list[dict[str, Any]]:
+    """With what the companies wrote about the candidate: these notes are personal data too."""
+    notes = notes_about_candidate(user_id)
+    return [
+        {**application, "company_notes": notes.get(int(application["id"]), [])}
+        for application in applications_of_candidate(user_id)
+    ]
 
 
 def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
@@ -128,7 +139,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "analyses": analyses,
         "applications": applications,
         "visible_to_companies": bool(user.get("visible_to_companies")),
-        "company_applications": applications_of_candidate(user_id),
+        "company_applications": _company_applications(user_id),
         "company_invitations": invitations_of_candidate(user_id),
         "reports": reports_of(user_id),
         "followed_companies": followed_companies(user_id),

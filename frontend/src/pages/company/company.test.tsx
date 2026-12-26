@@ -192,6 +192,25 @@ it("shows the message and the CV file of an applicant", async () => {
   expect(screen.getByText("Texte du CV")).toBeInTheDocument();
 });
 
+it("shows the applications of one step", async () => {
+  const application = (id: number, name: string, status: string) => ({ id, offer_id: 3, offer_title: "Dev", candidate_id: id, name, status, score: 82, seen: true, created_at: "2026-12-20T10:00:00Z" });
+  mockApi({
+    ...META,
+    "/api/company": home("approved"),
+    "/api/company/offers/": {
+      ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "", candidates: [],
+      applications: [application(1, "Jeanne Martin", "received"), application(2, "Paul Roy", "interview"), application(3, "Lina Petit", "received")],
+    },
+  });
+  renderPage(<OfferPage />);
+  expect(await screen.findByRole("button", { name: "Toutes (3)" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Entretien (1)" }));
+  expect(screen.getByRole("heading", { name: "Paul Roy" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Jeanne Martin" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Recrutée (0)" }));
+  expect(screen.getByText("Aucune candidature à cette étape.")).toBeInTheDocument();
+});
+
 it("shows the picture of an offer before it is published", async () => {
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offer-images": { image: "tok1" }, "/api/company/offers": { id: 9 } });
   renderPage(<OfferFormPage />);
