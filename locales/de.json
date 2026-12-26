@@ -654,6 +654,8 @@
   "company_image.error.too_large": "Dieses Bild ist zu groß: höchstens 10 MB.",
   "company_image.error.format": "Wählen Sie ein Bild im Format JPG, PNG oder WebP.",
   "company_image.error.missing": "Dieses Bild ist nicht mehr verfügbar. Bitte wählen Sie ein anderes.",
+  "company_image.error.too_many": "Sie haben bereits {count} Fotos. Entfernen Sie eines, um ein anderes hinzuzufügen.",
+  "company.error.page_not_found": "Diese Seite existiert nicht oder ist nicht mehr online.",
   "company.mail.image_removed_subject": "Eines Ihrer Bilder wurde entfernt",
   "company.mail.image_removed_text": "Der Administrator hat ein Bild aus Ihrem Unternehmensbereich entfernt, weil es für die Website nicht geeignet ist. Ihre Stellen bleiben online und Sie können ein anderes Bild wählen. Schreiben Sie dem Administrator, wenn Sie eine Frage haben.",
   "company.error.offer_not_open": "Diese Stelle ist nicht veröffentlicht oder die Frist ist abgelaufen.",

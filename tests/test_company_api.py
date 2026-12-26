@@ -777,7 +777,9 @@ def test_administrator_takes_an_image_down(client, admin, approved, monkeypatch)
     image = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
     offer = approved("POST", "/company/offers", {**OFFER, "image": image})
     shown = admin("GET", "/api/admin/companies")["companies"][0]["images"]
-    assert shown == [{"token": logo, "title": ""}, {"token": image, "title": OFFER["title"]}]
+    assert shown == [
+        {"token": logo, "kind": "logo", "title": ""}, {"token": image, "kind": "offer", "title": OFFER["title"]}
+    ]
 
     approved("DELETE", f"/api/admin/company-images/{image}", code=403)
     left = admin("DELETE", f"/api/admin/company-images/{image}")["companies"][0]["images"]
@@ -795,3 +797,60 @@ def test_images_go_away_with_the_account(approved):
     send_picture(approved, "PUT", "/company/logo", picture())
     assert delete_user_account(approved.user["id"])[0]
     assert stored_pictures() == 0
+
+
+def test_public_page_shows_the_company_and_its_open_offers(client, admin, company):
+    path = f"/companies/{company.user['id']}"
+    banner = send_picture(company, "PUT", "/company/banner", picture((3000, 1000)))["banner"]
+    photos = [send_picture(company, "POST", "/company/photos", picture())["photos"][-1] for _ in "ab"]
+    company("POST", "/company/offers", OFFER)
+    company("POST", "/company/offers", {**OFFER, "title": "Brouillon", "status": "draft"})
+
+    # Waiting for approval: only the company sees its page, without the offers.
+    assert client.get(path).status_code == 404
+    preview = company("GET", "/company/page")
+    assert (preview["online"], preview["company"]["banner"], preview["offers"]) == (False, banner, [])
+
+    admin("POST", f"/api/admin/companies/{company.user['id']}/status", {"status": "approved"})
+    page = client.get(path).json()  # no sign-in
+    assert page["online"] and page["company"]["photos"] == photos
+    assert [offer["title"] for offer in page["offers"]] == [OFFER["title"]]
+    assert not {"min_score", "strict_filters", "status"} & set(page["offers"][0])
+    text = client.get(path).text
+    assert not any(secret in text for secret in ("rh@acme.fr", "Rita", "01 02 03 04 05", "rue de la Paix", SIRET))
+
+    admin("POST", f"/api/admin/companies/{company.user['id']}/status", {"status": "refused"})
+    assert client.get(path).status_code == 404
+    assert client.get("/companies/999").status_code == 404
+
+
+def test_page_photos_have_a_limit_and_can_be_removed(client, admin, approved):
+    from constants import COMPANY_MAX_PHOTOS
+
+    for _ in range(COMPANY_MAX_PHOTOS):
+        photos = send_picture(approved, "POST", "/company/photos", picture((40, 40)))["photos"]
+    send_picture(approved, "POST", "/company/photos", picture((40, 40)), code=400)
+    send_picture(approved, "POST", "/company/offer-images", picture((20, 20)))
+    assert approved("GET", "/company")["company"]["photos"] == photos
+
+    assert client.post("/auth/register-company", json={**COMPANY, "email": "autre@acme.fr"}).status_code == 200
+    Session(client, "autre@acme.fr")("DELETE", f"/company/photos/{photos[0]}")
+    assert client.get(f"/company-images/{photos[0]}").status_code == 200  # not theirs
+
+    assert approved("DELETE", f"/company/photos/{photos[0]}")["photos"] == photos[1:]
+    assert client.get(f"/company-images/{photos[0]}").status_code == 404
+    banner = send_picture(approved, "PUT", "/company/banner", picture())["banner"]
+    for token in (banner, photos[1]):  # by the administrator
+        admin("DELETE", f"/api/admin/company-images/{token}")
+    page = client.get(f"/companies/{approved.user['id']}").json()["company"]
+    assert (page["banner"], page["photos"]) == ("", photos[2:])
+
+
+def test_photos_column_is_added_to_an_older_database(approved):
+    from database import connect
+    from services.company_images import ensure_company_image_table, list_photos
+
+    with connect() as conn:
+        conn.execute("ALTER TABLE company_images DROP COLUMN album")
+        ensure_company_image_table(conn)
+    assert list_photos(approved.user["id"]) == []

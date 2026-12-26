@@ -14,7 +14,7 @@ from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
-from services.company_images import check_owner, delete_if_unused
+from services.company_images import check_owner, delete_if_unused, list_photos
 from services.cv_files import delete_unused_cv_files
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
@@ -261,9 +261,13 @@ def delete_offer(company_id: int, offer_id: int) -> None:
 # --- Candidate side -------------------------------------------------------
 
 
-def open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
+def open_offers(offer_id: int | None = None, company_id: int | None = None) -> list[dict[str, Any]]:
     """Published offers of approved companies, with the company card."""
-    clause, values = ("AND o.id = ?", (int(offer_id),)) if offer_id is not None else ("", ())
+    clause, values = "", []
+    for column, value in (("o.id", offer_id), ("o.user_id", company_id)):
+        if value is not None:
+            clause += f" AND {column} = ?"
+            values.append(int(value))
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
@@ -278,6 +282,29 @@ def open_offers(offer_id: int | None = None) -> list[dict[str, Any]]:
             (date.today().isoformat(), *values),
         ).fetchall()
     return [{**_offer_from_row(row), "company": company_card(dict(row))} for row in rows]
+
+
+# What anyone can read of an offer: not the score nor the filters that sort the candidates.
+_PUBLIC_OFFER_FIELDS = (
+    "id", "title", "description", "contract_type", "work_mode", "country", "region", "city",
+    "salary_min", "salary_max", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
+    "languages", "language_level", "certifications", "image", "published_at", "closes_on",
+)
+
+
+def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
+    """Public page of a company. Before the approval, only its ``owner`` can see it."""
+    company = get_company(company_id)
+    approved = bool(company) and company["status"] == STATUS_APPROVED
+    if not company or not (approved or owner):
+        raise CompanyError("company.error.page_not_found", status=404)
+    return {
+        "company": {**company_card(company), "banner": company["banner"], "photos": list_photos(company_id)},
+        "offers": [
+            {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS} for offer in open_offers(company_id=company_id)
+        ],
+        "online": approved,
+    }
 
 
 def _candidate(user: dict[str, Any]) -> dict[str, Any]:

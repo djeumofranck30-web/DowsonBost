@@ -1033,6 +1033,8 @@
   "company_image.error.too_large": "Cette image est trop lourde : 10 Mo au maximum.",
   "company_image.error.format": "Choisissez une image JPG, PNG ou WebP.",
   "company_image.error.missing": "Cette image n'est plus disponible. Choisissez-en une autre.",
+  "company_image.error.too_many": "Vous avez déjà {count} photos. Retirez-en une pour en ajouter une autre.",
+  "company.error.page_not_found": "Cette page n'existe pas ou n'est plus en ligne.",
   "company.mail.image_removed_subject": "Une de vos images a été retirée",
   "company.mail.image_removed_text": "L'administrateur a retiré une image de votre espace entreprise, car elle ne convient pas au site. Vos offres restent en ligne et vous pouvez choisir une autre image. Écrivez à l'administrateur si vous avez une question.",
   "company.error.offer_not_open": "Cette offre n'est pas publiée ou sa date limite est passée.",

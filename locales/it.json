@@ -654,6 +654,8 @@
   "company_image.error.too_large": "Questa immagine è troppo pesante: 10 MB al massimo.",
   "company_image.error.format": "Scelga un'immagine JPG, PNG o WebP.",
   "company_image.error.missing": "Questa immagine non è più disponibile. Ne scelga un'altra.",
+  "company_image.error.too_many": "Ha già {count} foto. Ne rimuova una per aggiungerne un'altra.",
+  "company.error.page_not_found": "Questa pagina non esiste o non è più online.",
   "company.mail.image_removed_subject": "Una delle sue immagini è stata rimossa",
   "company.mail.image_removed_text": "L'amministratore ha rimosso un'immagine dal suo spazio aziendale perché non è adatta al sito. Le sue offerte restano online e può scegliere un'altra immagine. Scriva all'amministratore se ha una domanda.",
   "company.error.offer_not_open": "Questa offerta non è pubblicata o la scadenza è passata.",

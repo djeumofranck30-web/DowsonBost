@@ -604,7 +604,7 @@
           <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
           <td style="white-space:nowrap"></td>`;
         (c.images || []).forEach((image) => {
-          const label = image.title ? "Offre : " + image.title : "Logo";
+          const label = image.kind === "offer" ? "Offre : " + image.title : { logo: "Logo", banner: "Bannière", photo: "Photo" }[image.kind];
           const url = "/api/company-images/" + encodeURIComponent(image.token);
           const figure = document.createElement("figure");
           figure.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${escapeHtml(label)}" loading="lazy" /></a>
@@ -621,6 +621,7 @@
           tr.querySelector(".company-images").appendChild(figure);
         });
         const actions = [];
+        if (c.status === "approved") actions.push(["ghost", "Voir la page", () => { window.open("/entreprises/" + Number(c.user_id), "_blank", "noopener"); }]);
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status !== "refused") actions.push(["ghost", c.status === "approved" ? "Suspendre" : "Refuser", () => setCompanyStatus(c, "refused")]);

@@ -19,6 +19,7 @@ import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
+import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
 import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
 import { CompanyHomePage } from "./pages/company/CompanyHomePage";
 import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
@@ -44,6 +45,7 @@ const CANDIDATE_ROUTES = (
     <Route path="candidatures" element={<ApplicationsPage />} />
     <Route path="offres" element={<MatchingOffersPage />} />
     <Route path="offres/:id" element={<MatchingOfferPage />} />
+    <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
     <Route path="support" element={<SupportPage />} />
@@ -57,6 +59,7 @@ const COMPANY_ROUTES = (
     <Route path="offres/nouvelle" element={<OfferFormPage />} />
     <Route path="offres/:id" element={<OfferPage />} />
     <Route path="offres/:id/modifier" element={<OfferFormPage />} />
+    <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="candidats" element={<CandidateSearchPage />} />
     <Route path="messages" element={<MessagesPage side="company" />} />
     <Route path="support" element={<SupportPage />} />
@@ -74,6 +77,7 @@ export function App() {
   return (
     <Routes>
       {user ? null : <Route index element={<HomePage />} />}
+      {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
       <Route path="/connexion" element={<LoginPage />} />
       <Route path="/connexion/google" element={<GoogleReturnPage />} />
       <Route path="/inscription" element={<RegisterPage />} />

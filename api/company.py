@@ -121,7 +121,13 @@ class BlockBody(BaseModel):
 
 def _profile(user: dict[str, Any]) -> dict[str, Any]:
     company = companies.get_company(int(user["id"])) or {}
-    return {**company, "contact_name": user["full_name"], "email": user["email"], "phone": user["phone"]}
+    return {
+        **company,
+        "photos": company_images.list_photos(int(user["id"])),
+        "contact_name": user["full_name"],
+        "email": user["email"],
+        "phone": user["phone"],
+    }
 
 
 def _cv_response(data: bytes, kind: str, name: str) -> Response:
@@ -201,6 +207,40 @@ def put_logo(file: UploadFile = File(...), user: dict[str, Any] = Depends(curren
 @router.delete("/company/logo")
 def delete_logo(user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
     return {"logo": company_images.set_logo(int(user["id"]), None)}
+
+
+@router.put("/company/banner")
+def put_banner(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+    data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
+    return {"banner": company_images.set_banner(int(user["id"]), data)}
+
+
+@router.delete("/company/banner")
+def delete_banner(user: dict[str, Any] = Depends(current_company)) -> dict[str, str]:
+    return {"banner": company_images.set_banner(int(user["id"]), None)}
+
+
+@router.post("/company/photos")
+def post_photo(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_company)) -> dict[str, list[str]]:
+    data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
+    return {"photos": company_images.add_photo(int(user["id"]), data)}
+
+
+@router.delete("/company/photos/{token}")
+def delete_photo(token: str, user: dict[str, Any] = Depends(current_company)) -> dict[str, list[str]]:
+    return {"photos": company_images.remove_photo(int(user["id"]), token)}
+
+
+@router.get("/company/page")
+def read_own_page(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    """Preview: also before the administrator has approved the company."""
+    return company_offers.company_page(int(user["id"]), owner=True)
+
+
+@router.get("/companies/{company_id}")
+def read_company_page(company_id: int) -> dict[str, Any]:
+    """Public page, without sign-in."""
+    return company_offers.company_page(company_id)
 
 
 @router.post("/company/offer-images")

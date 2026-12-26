@@ -14,6 +14,7 @@ from persistence import (
 )
 from services.companies import get_company
 from services.company_chat import COMPANY, list_conversations, read_messages
+from services.company_images import list_photos
 from services.company_offers import applications_of_candidate, invitations_of_candidate, list_offers
 from services.cv_files import current_cv_file
 
@@ -28,6 +29,7 @@ def _company_data(user_id: int, side: str) -> dict[str, Any]:
     if side == COMPANY:
         data["company"] = get_company(user_id)
         data["company_offers"] = list_offers(user_id)
+        data["company_photos"] = list_photos(user_id)
     return data
 
 

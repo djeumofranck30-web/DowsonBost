@@ -42,7 +42,7 @@ export function MatchSummary({ match }: { match: OfferMatch }) {
 }
 
 /** "Paris · CDI · Hybride" */
-export function placeLine(offer: Criteria & { salary_min?: number; salary_max?: number }): string {
+export function placeLine(offer: Pick<Criteria, "city" | "region" | "country" | "contract_type" | "work_mode"> & { salary_min?: number; salary_max?: number }): string {
   const { salary_min: low = 0, salary_max: high = 0 } = offer;
   const salary = low && high && low !== high ? `${low.toLocaleString()} – ${high.toLocaleString()} €` : low || high ? `${(low || high).toLocaleString()} €` : "";
   return [
@@ -57,7 +57,7 @@ export function placeLine(offer: Criteria & { salary_min?: number; salary_max?: 
 }
 
 /** What the company asks for. */
-export function Requirements({ offer }: { offer: Criteria }) {
+export function Requirements({ offer }: { offer: Omit<Criteria, "department_code" | "min_score" | "strict_filters"> }) {
   const lines: Array<[string, string]> = [
     [t("Compétences obligatoires"), offer.required_skills.join(", ")],
     [t("Atouts"), offer.preferred_skills.join(", ")],

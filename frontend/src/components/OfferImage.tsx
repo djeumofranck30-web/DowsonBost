@@ -24,8 +24,8 @@ export function CompanyLogo({ company, size = 56 }: { company: { name: string; l
 
 const TONES = ["blue", "sun", "night"];
 
-/** Rising steps in the colours of DowsonBost, for the offers without a picture. */
-function DefaultPicture({ id }: { id: number }) {
+/** Rising steps in the colours of DowsonBost, for the offers and the pages without a picture. */
+export function DefaultPicture({ id }: { id: number }) {
   return (
     <svg className={`offer-default offer-default-${TONES[id % TONES.length]}`} viewBox="0 0 680 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
       <circle cx="566" cy="46" r="30" />

@@ -49,6 +49,7 @@ Routes utiles pour l'UI :
 - `POST /results/{id}/analysis` — rapport détaillé d'une offre (écrit par l'IA à la première ouverture)
 - `POST /applications` — suivi de candidature
 - `POST /hunter/email` — e-mail recruteur
+- `GET /companies/{id}` — page publique d'une entreprise validée, sans connexion
 
 ## Espace administrateur
 
