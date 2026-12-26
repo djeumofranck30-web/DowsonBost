@@ -650,6 +650,8 @@
   "company.mail.message_text": "Sie haben eine neue Nachricht von {sender} auf DowsonBost.",
   "company.mail.application_subject": "Neue Bewerbung: {title}",
   "company.mail.application_text": "{sender} hat sich auf Ihre Stelle „{title}“ beworben.",
+  "company.mail.applied_subject": "Bewerbung gesendet: {title}",
+  "company.mail.applied_text": "{sender} hat Ihre Bewerbung für „{title}“ erhalten. Auf der Seite Bewerbungen können Sie sie verfolgen oder zurückziehen. Sie erhalten eine E-Mail, wenn das Unternehmen den Status ändert.",
   "company.mail.approved_subject": "Ihr Unternehmenskonto ist freigegeben",
   "company.mail.approved_text": "Das Konto von {company} ist freigegeben. Ihre veröffentlichten Stellen sind sichtbar und Sie können nach Bewerbern suchen.",
   "company.mail.refused_subject": "Ihr Unternehmenskonto ist nicht freigegeben",

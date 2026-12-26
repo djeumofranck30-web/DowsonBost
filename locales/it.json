@@ -650,6 +650,8 @@
   "company.mail.message_text": "Ha un nuovo messaggio da {sender} su DowsonBost.",
   "company.mail.application_subject": "Nuova candidatura: {title}",
   "company.mail.application_text": "{sender} si è candidato alla sua offerta «{title}».",
+  "company.mail.applied_subject": "Candidatura inviata: {title}",
+  "company.mail.applied_text": "{sender} ha ricevuto la tua candidatura per «{title}». Puoi seguirla o ritirarla nella pagina Candidature. Riceverai un'e-mail quando l'azienda ne cambierà lo stato.",
   "company.mail.approved_subject": "Il suo account aziendale è approvato",
   "company.mail.approved_text": "L'account di {company} è approvato. Le offerte pubblicate sono visibili e può cercare candidati.",
   "company.mail.refused_subject": "Il suo account aziendale non è approvato",

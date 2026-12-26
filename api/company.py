@@ -660,6 +660,10 @@ def apply_to_company_offer(
         company_team.notify_team, offer["company_id"], "application", f"/offres/{offer['id']}",
         sender=user["full_name"], title=offer["title"],
     )
+    background.add_task(
+        companies.notify, int(user["id"]), "applied", "/candidatures",
+        sender=offer["company"]["name"], title=offer["title"],
+    )
     return {"ok": True}
 
 

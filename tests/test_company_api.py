@@ -912,3 +912,20 @@ def test_offer_statistics(client, approved, candidate):
     assert figures(offer) == (3, days)
     approved("PATCH", f"/company/applications/{row}", {"status": "rejected"})
     assert figures(offer) == (3, None)
+
+
+def test_candidate_gets_a_confirmation_of_the_application(approved, candidate, monkeypatch):
+    sent = []
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr(
+        "email_service.send_alert_email", lambda to, subject, *_a, **values: sent.append((to, subject, values["text_body"])) or (True, "")
+    )
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    candidate("POST", f"/company-offers/{offer}/apply")
+    assert [to for to, *_ in sent] == ["rh@acme.fr", "jeanne@example.com"]
+    _, subject, text = sent[1]
+    assert subject == "Candidature envoyée : Développeur Python"
+    assert "Acme a bien reçu votre candidature" in text and "/candidatures" in text
+    # Refused the second time: no second confirmation.
+    candidate("POST", f"/company-offers/{offer}/apply", code=400)
+    assert len(sent) == 2

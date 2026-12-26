@@ -650,6 +650,8 @@
   "company.mail.message_text": "Tiene un nuevo mensaje de {sender} en DowsonBost.",
   "company.mail.application_subject": "Nueva candidatura: {title}",
   "company.mail.application_text": "{sender} se ha postulado a su oferta «{title}».",
+  "company.mail.applied_subject": "Candidatura enviada: {title}",
+  "company.mail.applied_text": "{sender} ha recibido tu candidatura para «{title}». Puedes seguirla o retirarla en la página Candidaturas. Recibirás un correo cuando la empresa cambie su estado.",
   "company.mail.approved_subject": "Su cuenta de empresa está validada",
   "company.mail.approved_text": "La cuenta de {company} está validada. Sus ofertas publicadas son visibles y puede buscar candidatos.",
   "company.mail.refused_subject": "Su cuenta de empresa no está validada",

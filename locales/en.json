@@ -1030,6 +1030,8 @@
   "company.mail.message_text": "You have a new message from {sender} on DowsonBost.",
   "company.mail.application_subject": "New application: {title}",
   "company.mail.application_text": "{sender} applied for your job “{title}”.",
+  "company.mail.applied_subject": "Application sent: {title}",
+  "company.mail.applied_text": "{sender} has received your application for “{title}”. You can follow it, or withdraw it, on the Applications page. You will get an email when the company changes its status.",
   "company.mail.approved_subject": "Your company account is approved",
   "company.mail.approved_text": "The account of {company} is approved. Your published jobs are visible and you can search for candidates.",
   "company.mail.refused_subject": "Your company account is not approved",
