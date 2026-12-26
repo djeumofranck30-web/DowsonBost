@@ -7,6 +7,7 @@ company finds. Weights are those of the CV analysis (``services.matching``).
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 from job_filters import normalize_experience_level, normalize_text, normalize_work_mode, wanted_contracts
@@ -76,13 +77,14 @@ def build_candidate(user: dict[str, Any], cv: dict[str, Any] | None = None) -> d
     spoken = [
         name
         for name, words in LANGUAGES.items()
-        if any(mentions(text, word) for word in words)
+        if mentions(text, words[0])  # one word finds all the names of the language
         or (name == "Français" and user.get("preferred_language") == "fr")
     ]
     listed = [item.strip() for item in lists if item.strip()]
     level = _LEVEL_YEARS.get(normalize_experience_level(str(user.get("experience_level") or "")))
     return {
         "user": user,
+        "contracts": wanted_contracts(user),
         "text": text,
         "has_background": bool(text.strip(" ;")),
         "titles": [str(user.get("target_job_title") or ""), str(criteria.get("metier") or "")],
@@ -111,6 +113,11 @@ def _same_word(left: str, right: str) -> bool:
 
 
 def title_score(offer_title: str, titles: list[str]) -> int:
+    return _title_score(offer_title, tuple(titles))
+
+
+@lru_cache(maxsize=16_384)
+def _title_score(offer_title: str, titles: tuple[str, ...]) -> int:
     wanted = _title_words(offer_title)
     best = 0.0
     for title in titles:
@@ -166,6 +173,17 @@ def location_score(offer: dict[str, Any], user: dict[str, Any]) -> int:
     if in_zone or (in_region and not zones):
         return 100 if everywhere or not city or not cities else 75
     return 50 if in_region else 20
+
+
+def _place_score(offer: dict[str, Any], candidate: dict[str, Any]) -> int:
+    """``location_score``, computed once per place when the candidate has a "places" memory."""
+    if "places" not in candidate:
+        return location_score(offer, candidate["user"])
+    place = tuple(str(offer.get(key) or "") for key in ("country", "work_mode", "region", "department_code", "city"))
+    known = candidate["places"].get(place)
+    if known is None:
+        known = candidate["places"][place] = location_score(offer, candidate["user"])
+    return known
 
 
 def _skills(offer: dict[str, Any], text: str) -> tuple[int | None, dict[str, list[str]]]:
@@ -224,7 +242,14 @@ def _is_related(title: int | None, candidate: dict[str, Any], skills: dict[str, 
     return found >= 2 and found >= missing
 
 
-def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | None = None) -> list[str]:
+def ruled_out(offer: dict[str, Any], candidate: dict[str, Any]) -> bool:
+    """The wishes of the candidate alone make the two incompatible."""
+    return bool(refused_wishes(offer, candidate["user"], _place_score(offer, candidate), candidate["contracts"]))
+
+
+def refused_wishes(
+    offer: dict[str, Any], user: dict[str, Any], location: int | None = None, contracts: list[str] | None = None
+) -> list[str]:
     """Always-blocking criteria that the profile alone tells, without reading the CV."""
     failed = []
     if (location_score(offer, user) if location is None else location) < 50:
@@ -232,7 +257,7 @@ def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | 
     contract = str(offer.get("contract_type") or "")
     # Before the search is filled in, the contract is only the default one: not a wish.
     chosen = bool(str(user.get("target_job_title") or "").strip())
-    if contract and chosen and contract not in wanted_contracts(user):
+    if contract and chosen and contract not in (contracts or wanted_contracts(user)):
         failed.append("contract")
     wish = normalize_work_mode(user.get("work_mode"))
     mode = str(offer.get("work_mode") or "")
@@ -291,8 +316,8 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
         elif available != "now" and available > offer["available_by"]:
             failed.append("availability")
 
-    location = location_score(offer, user)
-    failed.extend(refused_wishes(offer, user, location))
+    location = _place_score(offer, candidate)
+    failed.extend(refused_wishes(offer, user, location, candidate["contracts"]))
 
     parts = {
         "skills": skills,

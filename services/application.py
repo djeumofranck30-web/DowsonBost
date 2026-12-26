@@ -21,6 +21,7 @@ from email_service import (
     email_configured,
     send_application_confirmation_email,
     send_application_email,
+    sent_message_ids,
 )
 from job_filters import wanted_contracts
 from cv_layout import (
@@ -87,6 +88,7 @@ class ApplicationResult(TypedDict):
     email_subject: str
     email_body: str
     email_from: str
+    message_id: str
 
 
 def llm_keys_configured() -> bool:
@@ -799,6 +801,7 @@ def _empty_result(**overrides: Any) -> ApplicationResult:
         "email_subject": "",
         "email_body": "",
         "email_from": "",
+        "message_id": "",
     }
     base.update(overrides)
     return base
@@ -927,16 +930,17 @@ def submit_application_automatically(
     sender_name = profile.get("full_name") or ""
 
     if apply_email:
-        ok, detail = send_application_email(
-            to_email=apply_email,
-            subject=subject,
-            body_text=body,
-            attachments=attachments,
-            from_email=sender_email,
-            from_name=sender_name,
-            reply_to=sender_email or None,
-            locale=locale,
-        )
+        with sent_message_ids() as message_ids:
+            ok, detail = send_application_email(
+                to_email=apply_email,
+                subject=subject,
+                body_text=body,
+                attachments=attachments,
+                from_email=sender_email,
+                from_name=sender_name,
+                reply_to=sender_email or None,
+                locale=locale,
+            )
         user_notified = False
         if ok:
             user_notified = notify_candidate_application(
@@ -971,6 +975,7 @@ def submit_application_automatically(
                 email_subject=subject,
                 email_body=body,
                 email_from=sender_email,
+                message_id=message_ids[0] if message_ids else "",
             )
         return _tracked(
             method="email_failed",

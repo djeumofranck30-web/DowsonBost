@@ -15,12 +15,15 @@ when there is work.
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import threading
+import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from database import configure_database
 from observability import get_logger
 from services.live_results import LiveResults
 from services.quick_ranking import preview_next_analysis
@@ -34,7 +37,8 @@ from services.analysis_queue import (
 _logger = get_logger(__name__)
 
 # Each analysis opens its own searches and database connection.
-MAX_CONCURRENCY = 8
+MAX_CONCURRENCY = 32
+MAX_PREVIEW_PROCESSES = 8
 
 
 def _job_user_profile(job: dict[str, Any]) -> dict[str, Any]:
@@ -197,11 +201,17 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
 
 _wake_event = threading.Event()
 _preview_event = threading.Event()
+# First rankings in their own processes: they compute without waiting for anything, and threads
+# would share a single processor.
+_processes = multiprocessing.get_context("spawn")
+_preview_processes_event: Any = None
 
 
 def _wake_loops() -> None:
     _wake_event.set()
     _preview_event.set()
+    if _preview_processes_event is not None:
+        _preview_processes_event.set()
 
 
 def process_next_analysis_job() -> bool:
@@ -282,19 +292,70 @@ def concurrency_from_env(default: int = 1) -> int:
         return default
 
 
-def run_analysis_worker_forever(*, idle_sleep: float | None = None, concurrency: int | None = None) -> None:
+def preview_processes_from_env() -> int:
+    """First rankings computed at the same time, one per processor unless told otherwise."""
+    asked = os.getenv("FIRST_RANKING_PROCESSES", "").strip()
+    wanted = int(asked) if asked.isdigit() and int(asked) > 0 else len(os.sched_getaffinity(0))
+    return min(MAX_PREVIEW_PROCESSES, wanted)
+
+
+def _preview_process(wait: float, wake_event: Any, parent: int) -> None:
+    from auth import init_db
+
+    # The pages of the site come first when the processors are busy.
+    os.nice(5)
+    configure_database(os.environ.get("DATABASE_URL", ""), password=os.environ.get("DATABASE_PASSWORD", ""))
+    init_db()
+    while os.getppid() == parent:
+        wake_event.clear()
+        try:
+            processed = preview_next_analysis()
+        except Exception:  # noqa: BLE001
+            _logger.exception("First rankings loop error")
+            processed = False
+        if not processed:
+            wake_event.wait(wait)
+
+
+def _keep_preview_process(wait: float) -> None:
+    """Start it again if it stops, for instance when the memory ran out."""
+    while True:
+        process = _processes.Process(
+            target=_preview_process, args=(wait, _preview_processes_event, os.getpid()), daemon=True
+        )
+        process.start()
+        process.join()
+        _logger.warning("First rankings process stopped (code %s): starting it again", process.exitcode)
+        time.sleep(5)
+
+
+def _start_previews(wait: float, processes: int) -> None:
+    global _preview_processes_event
+    if processes <= 1:
+        threading.Thread(
+            target=_work_forever,
+            args=(wait, preview_next_analysis, _preview_event),
+            name="first-rankings",
+            daemon=True,
+        ).start()
+        return
+    _preview_processes_event = _processes.Event()
+    for number in range(processes):
+        threading.Thread(
+            target=_keep_preview_process, args=(wait,), name=f"first-rankings-{number + 1}", daemon=True
+        ).start()
+
+
+def run_analysis_worker_forever(
+    *, idle_sleep: float | None = None, concurrency: int | None = None, preview_processes: int = 1
+) -> None:
     """Blocking loops of the worker process, one per analysis run at the same time."""
     wait = idle_seconds_from_env() if idle_sleep is None else max(0.05, float(idle_sleep))
     loops = concurrency_from_env() if concurrency is None else concurrency
     _logger.info("Up to %s analyses at the same time", loops)
     for number in range(2, loops + 1):
         threading.Thread(target=_work_forever, args=(wait,), name=f"analysis-{number}", daemon=True).start()
-    threading.Thread(
-        target=_work_forever,
-        args=(wait, preview_next_analysis, _preview_event),
-        name="first-rankings",
-        daemon=True,
-    ).start()
+    _start_previews(wait, preview_processes)
     _work_forever(wait)
 
 

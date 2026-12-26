@@ -522,6 +522,27 @@ def notify_admins(company_name: str) -> None:
         send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
 
 
+def tell_admins_of_support_message(user_id: int) -> None:
+    """The first message someone waits an answer for, not the next ones. Never raises: run in background."""
+    from auth import get_user_by_id
+    from config import get_admin_emails
+    from persistence import count_unread_support_messages
+
+    try:
+        user = get_user_by_id(int(user_id))
+        if not user or count_unread_support_messages(int(user_id), incoming_role="user") != 1:
+            return
+        sender = str(user.get("full_name") or "")
+        if user["account_type"] == "company":
+            company = get_company(int(user["company_id"])) or {}
+            sender = f"{company.get('name') or ''} ({sender})"
+    except Exception:  # noqa: BLE001
+        logger.exception("Support message of user %s not announced", user_id)
+        return
+    for email in sorted(get_admin_emails()):
+        send_mail(email, "", "fr", "support", "/dashboard", {"sender": sender})
+
+
 def send_mail(
     email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any],
     details: Callable[[str], list[Item]] | None = None, *, invited: bool = False,

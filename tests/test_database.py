@@ -403,3 +403,46 @@ def test_pool_mode_shares_connections_then_closes_idle_ones(monkeypatch):
     while not opened[-1].closed and time.monotonic() < deadline:
         time.sleep(0.02)
     assert opened[-1].closed is True
+
+
+def test_shared_connections_are_limited_in_each_process(monkeypatch):
+    """PostgreSQL refuses everyone past its limit: the threads in excess wait for their turn."""
+    import threading
+    import time
+    from types import SimpleNamespace
+
+    import database
+
+    monkeypatch.setattr(database, "database_backend", lambda: "postgres")
+    monkeypatch.setattr(database, "ensure_configured", lambda: None)
+    monkeypatch.setattr(database, "uses_connection_pool", lambda: True)
+    monkeypatch.setattr(database, "uses_transaction_pooler", lambda _url="": False)
+    monkeypatch.setattr(database, "_release_pooled_connection", lambda: None)
+    monkeypatch.setattr(database, "_pool_turns", threading.BoundedSemaphore(3))
+    monkeypatch.setattr(
+        database, "_acquire_postgres_connection",
+        lambda _factory: SimpleNamespace(commit=lambda: None, rollback=lambda: None, close=lambda: None),
+    )
+    lock, working, most = threading.Lock(), [0], [0]
+
+    def work(fails: bool) -> None:
+        try:
+            with database.connect():
+                with lock:
+                    working[0] += 1
+                    most[0] = max(most[0], working[0])
+                time.sleep(0.02)
+                with lock:
+                    working[0] -= 1
+                if fails:
+                    raise ValueError
+        except ValueError:
+            pass
+
+    threads = [threading.Thread(target=work, args=(number % 2 == 0,)) for number in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert most[0] == 3
+    assert all(database._pool_turns.acquire(blocking=False) for _ in range(3))

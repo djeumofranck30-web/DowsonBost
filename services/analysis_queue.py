@@ -105,6 +105,19 @@ def get_latest_analysis_job(user_id: int) -> dict[str, Any] | None:
     return _row_to_job(row) if row else None
 
 
+def _drop_waiting_auto_search(user_id: int) -> bool:
+    """The candidate asks for an analysis while their planned one still waits: it takes its place."""
+    with connect() as conn:
+        return bool(
+            conn.execute(
+                adapt_sql(
+                    "DELETE FROM analysis_jobs WHERE user_id = ? AND status = 'queued' AND trigger_source = 'auto'"
+                ),
+                (int(user_id),),
+            ).rowcount
+        )
+
+
 def enqueue_analysis_job(
     user_id: int,
     user_profile: dict[str, Any],
@@ -120,7 +133,7 @@ def enqueue_analysis_job(
     """Store a ticket. Returns (job_id, error). error 'already' if one is active."""
     init_persistence_tables()
     active = get_active_analysis_job(user_id)
-    if active:
+    if active and not (trigger_source == "ui" and _drop_waiting_auto_search(user_id)):
         _notify_analysis_blocked(user_id, "Une analyse est déjà en cours.", user_profile)
         return int(active["id"]), "already"
 
@@ -322,7 +335,10 @@ def _requeue_stale_jobs(conn: Any) -> None:
 
 
 def claim_next_analysis_job() -> dict[str, Any] | None:
-    """Atomically take the oldest queued ticket. Safe for several workers."""
+    """Atomically take the oldest queued ticket. Safe for several workers.
+
+    The searches planned by the candidates come after the analyses that someone is waiting for.
+    """
     init_persistence_tables()
     now = utc_now_iso()
     if database_backend() == "postgres":
@@ -338,7 +354,7 @@ def claim_next_analysis_job() -> dict[str, Any] | None:
                 WHERE id = (
                     SELECT id FROM analysis_jobs
                     WHERE status = 'queued'
-                    ORDER BY id
+                    ORDER BY (trigger_source = 'auto'), id
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1
                 )
@@ -351,7 +367,7 @@ def claim_next_analysis_job() -> dict[str, Any] | None:
     with connect() as conn:
         _requeue_stale_jobs(conn)
         pending = conn.execute(
-            "SELECT id FROM analysis_jobs WHERE status = 'queued' ORDER BY id LIMIT 1"
+            "SELECT id FROM analysis_jobs WHERE status = 'queued' ORDER BY (trigger_source = 'auto'), id LIMIT 1"
         ).fetchone()
         if not pending:
             return None

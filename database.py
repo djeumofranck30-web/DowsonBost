@@ -8,6 +8,7 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager, suppress
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse, urlunparse
@@ -24,7 +25,12 @@ _sqlite_local = threading.local()
 
 # DATABASE_POOL_MODE=pool: open connections shared by all threads. They are
 # closed after a short idle time so a serverless database (Neon) can sleep.
-_POOL_MAX_IDLE_CONNECTIONS = 10
+# At most this many work at once in each process: the other threads wait for their turn.
+# PostgreSQL refuses everyone past ``max_connections``.
+_POOL_MAX_CONNECTIONS = 20
+# Then go on without a turn: a thread may be waiting for another one that holds a connection.
+_POOL_MAX_WAIT_SECONDS = 15.0
+_pool_turns = threading.BoundedSemaphore(_POOL_MAX_CONNECTIONS)
 _POOL_IDLE_SECONDS = 60.0
 _pool_lock = threading.Lock()
 _pool_idle: list[tuple[Any, float]] = []
@@ -244,7 +250,7 @@ def _release_pooled_connection() -> None:
     if conn is None or getattr(conn, "closed", True):
         return
     with _pool_lock:
-        if len(_pool_idle) < _POOL_MAX_IDLE_CONNECTIONS:
+        if len(_pool_idle) < _POOL_MAX_CONNECTIONS:
             _pool_idle.append((conn, time.monotonic()))
             if _pool_reaper is None:
                 _pool_reaper = threading.Thread(
@@ -362,8 +368,12 @@ def uses_transaction_pooler(url: str = "") -> bool:
     """
     if database_pool_mode() == "transaction":
         return True
-    parsed = urlparse(url or _database_url)
-    return int(parsed.port or 5432) == 6543
+    return _port(url or _database_url) == 6543
+
+
+@lru_cache(maxsize=16)
+def _port(url: str) -> int:
+    return int(urlparse(url).port or 5432)
 
 
 def uses_connection_pool() -> bool:
@@ -570,6 +580,7 @@ def connect() -> Iterator[Any]:
         from psycopg.rows import dict_row
 
         depth = int(getattr(_pg_local, "depth", 0) or 0)
+        turn = depth == 0 and uses_connection_pool() and _pool_turns.acquire(timeout=_POOL_MAX_WAIT_SECONDS)
         try:
             if depth > 0:
                 conn = getattr(_pg_local, "conn", None)
@@ -579,9 +590,13 @@ def connect() -> Iterator[Any]:
                 conn = _acquire_postgres_connection(dict_row)
         except DatabaseConfigError:
             _close_postgres_connection()
+            if turn:
+                _pool_turns.release()
             raise
         except Exception as exc:  # noqa: BLE001
             _close_postgres_connection()
+            if turn:
+                _pool_turns.release()
             if is_postgres_connection_error(exc):
                 raise _postgres_connection_failure(exc) from exc
             raise
@@ -604,6 +619,8 @@ def connect() -> Iterator[Any]:
                     _close_postgres_connection()
                 elif uses_connection_pool():
                     _release_pooled_connection()
+                if turn:
+                    _pool_turns.release()
     else:
         SQLITE_PATH.parent.mkdir(parents=True, exist_ok=True)
         path = str(SQLITE_PATH)

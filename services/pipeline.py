@@ -75,6 +75,7 @@ from services.cv_analysis import (  # noqa: F401
     score_cv_against_jobs,
 )
 from services.llm import (  # noqa: F401
+    calls_per_key,
     collect_parallel_llm_slots,
     parallel_match_summary,
 )
@@ -272,7 +273,7 @@ def build_matching_results(
             )
 
         done = total_candidates - len(to_score)
-        workers = min(PARALLEL_MATCH_MAX_WORKERS, len(key_slots), len(groups))
+        workers = min(PARALLEL_MATCH_MAX_WORKERS, len(key_slots) * calls_per_key(), len(groups))
         with ThreadPoolExecutor(max_workers=workers) as executor:
             # copy_context: token usage stays attached to the candidate.
             futures = {

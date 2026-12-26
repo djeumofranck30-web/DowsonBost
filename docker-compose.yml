@@ -21,7 +21,8 @@ x-app: &app
   environment: &app-env
     DATABASE_URL: postgresql://${POSTGRES_USER:-dowsonbost}@db:5432/${POSTGRES_DB:-dowsonbost}
     DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
-    DATABASE_POOL_MODE: session
+    # Connexions partagées par toutes les requêtes d'un processus, au lieu d'une par fil.
+    DATABASE_POOL_MODE: pool
     DATABASE_SSLMODE: disable
     # Liens envoyés par e-mail (réinitialisation du mot de passe, alertes).
     APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
@@ -34,6 +35,7 @@ x-app: &app
 services:
   db:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dowsonbost}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
@@ -55,6 +57,8 @@ services:
       <<: *app-env
       # Page de l'interface, complétée par l'API pour chaque offre (services/offer_pages.py).
       FRONTEND_INDEX_URL: http://frontend/
+      # Processus de l'API : un par processeur (4 au plus) si la ligne reste vide.
+      API_WORKERS: ${API_WORKERS:-}
     command: ["python", "scripts/run_api.py"]
 
   # Analyses de CV en file d'attente (l'API ne fait que les enregistrer).
@@ -64,6 +68,8 @@ services:
       <<: *app-env
       # Analyses menées en même temps. Voir deploy/README.md avant d'augmenter.
       ANALYSIS_WORKER_CONCURRENCY: ${ANALYSIS_WORKER_CONCURRENCY:-2}
+      # Premiers classements sans IA : un processus par processeur si la ligne reste vide.
+      FIRST_RANKING_PROCESSES: ${FIRST_RANKING_PROCESSES:-}
     command: ["python", "scripts/run_analysis_worker.py"]
 
   # Interface React, servie par Caddy à la racine du domaine.

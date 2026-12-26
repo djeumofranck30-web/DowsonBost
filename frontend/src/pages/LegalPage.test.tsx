@@ -31,3 +31,19 @@ it("is readable without an account and leaves out what is not filled in", async 
   expect(screen.getByText("Hébergeur Test")).toBeInTheDocument();
   expect(screen.queryByText(/Adresse/)).not.toBeInTheDocument();
 });
+
+it("shows the terms of use to a visitor", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ operator_name: "Atelier Test" }), { status: 200 })));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/conditions"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole("heading", { name: "Conditions d'utilisation" })).toBeInTheDocument();
+  expect(await screen.findByText(/édité par Atelier Test/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "règles de publication" })).toHaveAttribute("href", "/regles");
+});

@@ -1134,5 +1134,12 @@
   "company.mail.team_button": "Choisir mon mot de passe",
   "company.mail.team_reason": "Vous recevez cet e-mail car {sender} vous a invité sur DowsonBost.",
   "company.mail.offer_closing_subject": "Votre offre ferme dans {days} jours : {title}",
-  "company.mail.offer_closing_text": "Votre offre « {title} » est en ligne depuis bientôt deux mois, sans date limite. Pour éviter les offres périmées, elle sera fermée dans {days} jours. Si vous recrutez toujours, ouvrez-la et cliquez sur « Garder en ligne »."
+  "company.mail.offer_closing_text": "Votre offre « {title} » est en ligne depuis bientôt deux mois, sans date limite. Pour éviter les offres périmées, elle sera fermée dans {days} jours. Si vous recrutez toujours, ouvrez-la et cliquez sur « Garder en ligne ».",
+  "api.refused_note": "E-mail refusé le {date} par la messagerie du recruteur ({email}) : candidature non reçue",
+  "email.refused_subject": "Candidature non reçue : {title}",
+  "email.refused_heading": "Votre candidature n'est pas arrivée",
+  "email.refused_intro": "La messagerie du recruteur a refusé l'e-mail envoyé à {email}. Il n'a donc pas reçu votre candidature pour :",
+  "email.refused_next": "Votre CV et votre lettre sont conservés. Postulez directement sur le site de l'offre depuis la page Candidatures.",
+  "company.mail.support_subject": "Message au support : {sender}",
+  "company.mail.support_text": "{sender} attend votre réponse dans l'onglet Support."
 }

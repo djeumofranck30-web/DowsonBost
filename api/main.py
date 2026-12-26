@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from auth import (
     EmailNotConfirmed,
@@ -23,6 +24,7 @@ from auth import (
 )
 from config import get_database_password, get_database_url
 from database import configure_database
+from i18n import set_locale
 from observability import get_logger, setup_logging
 from persistence import list_analyses as list_user_analyses
 from services.gdpr_export import export_user_data
@@ -59,15 +61,22 @@ app.add_middleware(
 )
 
 
-@app.middleware("http")
-async def bind_request_locale(request: Request, call_next):
+class RequestLocale:
     """Server messages follow the candidate's language (sent by the interface)."""
-    from i18n import set_locale
 
-    lang = request.headers.get("x-dowsonbost-lang") or request.query_params.get("lang") or ""
-    if lang:
-        set_locale(lang)
-    return await call_next(request)
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            request = Request(scope)
+            lang = request.headers.get("x-dowsonbost-lang") or request.query_params.get("lang") or ""
+            if lang:
+                set_locale(lang)
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(RequestLocale)
 
 
 app.include_router(admin_router)

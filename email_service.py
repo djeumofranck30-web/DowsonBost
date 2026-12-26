@@ -5,6 +5,9 @@ from __future__ import annotations
 import base64
 import html
 import smtplib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -57,6 +60,33 @@ def _identity_header(from_email: str | None, from_name: str | None) -> str | Non
         return None
     name = str(from_name or "").strip() or email.split("@", 1)[0]
     return formataddr((name, email))
+
+
+# Identifiers given by the e-mail service to the messages of the current ``sent_message_ids`` block.
+_message_ids: ContextVar[list[str] | None] = ContextVar("sent_message_ids", default=None)
+
+
+@contextmanager
+def sent_message_ids() -> Iterator[list[str]]:
+    """The list fills up with the messages sent meanwhile: « brevo:… » or « resend:… »."""
+    ids: list[str] = []
+    token = _message_ids.set(ids)
+    try:
+        yield ids
+    finally:
+        _message_ids.reset(token)
+
+
+def _keep_message_id(provider: str, response: requests.Response, field: str) -> None:
+    ids = _message_ids.get()
+    if ids is None:
+        return
+    try:
+        number = str(response.json().get(field) or "").strip()
+    except (ValueError, AttributeError):
+        return
+    if number:
+        ids.append(f"{provider}:{number}")
 
 
 def email_configured() -> bool:
@@ -124,6 +154,7 @@ def _send_via_resend(
         return False, str(exc)
     if response.status_code >= 400:
         return False, f"Resend {response.status_code}: {response.text[:200]}"
+    _keep_message_id("resend", response, "id")
     return True, t("email.sent_resend", locale=locale)
 
 
@@ -178,6 +209,7 @@ def _send_via_brevo(
         return False, str(exc)
     if response.status_code >= 400:
         return False, f"Brevo {response.status_code}: {response.text[:200]}"
+    _keep_message_id("brevo", response, "messageId")
     return True, t("email.sent_brevo", locale=locale)
 
 

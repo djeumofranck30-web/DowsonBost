@@ -15,6 +15,7 @@ from api.serializers import (
     public_user,
 )
 from api.security import create_access_token
+from api.slow_routes import waits
 from auth import (
     change_password,
     delete_user_account,
@@ -271,6 +272,7 @@ def patch_cv_style(
 
 
 @router.get("/users/me/cv-style/preview")
+@waits
 def preview_cv_style(user: dict[str, Any] = Depends(current_candidate)) -> Response:
     """Picture of an example CV with the saved look and the name of the candidate."""
     french = str(user.get("preferred_language") or "fr") == "fr"
@@ -410,6 +412,7 @@ def read_result(
 
 
 @router.post("/results/{result_id}/analysis")
+@waits
 def write_result_analysis(
     result_id: int,
     user: dict[str, Any] = Depends(current_candidate),
@@ -575,6 +578,7 @@ def read_active_cv(user: dict[str, Any] = Depends(current_candidate)) -> dict[st
 
 
 @router.post("/hunter/email")
+@waits
 def post_hunter_email(
     body: HunterLookupRequest,
     user: dict[str, Any] = Depends(current_candidate),

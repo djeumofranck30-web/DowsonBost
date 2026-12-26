@@ -93,7 +93,10 @@ export function RegisterPage() {
         </Button>
       </form>
       <p className="muted small">
-        {rich("En créant un compte, vous acceptez les {rules}.", { rules: <Link to="/regles">{t("règles de publication")}</Link> })}
+        {rich("En créant un compte, vous acceptez les {terms} et les {rules}.", {
+          terms: <Link to="/conditions">{t("conditions d'utilisation")}</Link>,
+          rules: <Link to="/regles">{t("règles de publication")}</Link>,
+        })}
       </p>
       <div className="auth-links" data-voice="links">
         <Link to="/connexion">{t("J'ai déjà un compte")}</Link>

@@ -381,9 +381,40 @@ def test_a_claimed_ticket_wakes_the_idle_loops(monkeypatch):
     assert not worker._wake_event.is_set()
 
 
-@pytest.mark.parametrize(("value", "expected"), [("", 1), ("2", 2), ("0", 1), ("500", 8), ("deux", 1)])
+@pytest.mark.parametrize(("value", "expected"), [("", 1), ("2", 2), ("0", 1), ("500", 32), ("deux", 1)])
 def test_number_of_simultaneous_analyses(monkeypatch, value, expected):
     import services.analysis_worker as worker
 
     monkeypatch.setenv("ANALYSIS_WORKER_CONCURRENCY", value)
     assert worker.concurrency_from_env() == expected
+
+
+def _ticket(user_id: int, source: str) -> int:
+    job_id, error = enqueue_analysis_job(
+        user_id,
+        _profile(),
+        job_provider="all",
+        analysis_depth="standard",
+        cv_fingerprint="f",
+        cv_text="CV",
+        trigger_source=source,
+    )
+    assert not error
+    return job_id
+
+
+def test_planned_searches_come_after_the_candidates_who_wait(sqlite_db):
+    init_persistence_tables()
+    first = _register()
+    assert register_user("John", "john@example.com", "Secret123!", target_job_title="Developer")[0]
+    planned, asked = _ticket(first, "auto"), _ticket(first + 1, "ui")
+    assert [claim_next_analysis_job()["id"] for _ in range(2)] == [asked, planned]
+
+
+def test_an_analysis_replaces_the_planned_search_that_still_waits(sqlite_db):
+    init_persistence_tables()
+    user_id = _register()
+    _ticket(user_id, "auto")
+    _ticket(user_id, "ui")
+    assert claim_next_analysis_job()["trigger_source"] == "ui"
+    assert claim_next_analysis_job() is None

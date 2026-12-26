@@ -754,5 +754,12 @@
   "company.mail.team_button": "Mein Passwort wählen",
   "company.mail.team_reason": "Sie erhalten diese E-Mail, weil {sender} Sie zu DowsonBost eingeladen hat.",
   "company.mail.offer_closing_subject": "Ihre Stelle wird in {days} Tagen geschlossen: {title}",
-  "company.mail.offer_closing_text": "Ihre Stelle „{title}“ ist seit fast zwei Monaten ohne Bewerbungsfrist online. Um veraltete Stellen zu vermeiden, wird sie in {days} Tagen geschlossen. Wenn Sie weiterhin suchen, öffnen Sie sie und klicken Sie auf „Online lassen“."
+  "company.mail.offer_closing_text": "Ihre Stelle „{title}“ ist seit fast zwei Monaten ohne Bewerbungsfrist online. Um veraltete Stellen zu vermeiden, wird sie in {days} Tagen geschlossen. Wenn Sie weiterhin suchen, öffnen Sie sie und klicken Sie auf „Online lassen“.",
+  "api.refused_note": "E-Mail am {date} vom Mailserver des Arbeitgebers abgelehnt ({email}): Bewerbung nicht angekommen",
+  "email.refused_subject": "Bewerbung nicht angekommen: {title}",
+  "email.refused_heading": "Ihre Bewerbung ist nicht angekommen",
+  "email.refused_intro": "Der Mailserver des Arbeitgebers hat die E-Mail an {email} abgelehnt. Ihre Bewerbung für diese Stelle ist also nicht angekommen:",
+  "email.refused_next": "Ihr Lebenslauf und Ihr Anschreiben bleiben gespeichert. Bewerben Sie sich über die Seite Bewerbungen direkt auf der Website der Stelle.",
+  "company.mail.support_subject": "Nachricht an den Support: {sender}",
+  "company.mail.support_text": "{sender} wartet im Reiter Support auf Ihre Antwort."
 }

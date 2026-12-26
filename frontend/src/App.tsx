@@ -21,6 +21,7 @@ import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PublicOfferPage, VisitorOfferPage } from "./pages/PublicOfferPage";
 import { RulesPage } from "./pages/RulesPage";
+import { TermsPage } from "./pages/TermsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
 import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
@@ -97,6 +98,7 @@ export function App() {
         <Route path="/rejoindre" element={<JoinCompanyPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
         <Route path="/mentions-legales" element={<LegalPage />} />
+        <Route path="/conditions" element={<TermsPage />} />
         <Route path="/regles" element={<RulesPage />} />
         <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route

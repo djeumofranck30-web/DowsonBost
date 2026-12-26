@@ -99,6 +99,7 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
             ),
             (cutoff,),
         ).rowcount
+        conn.execute(adapt_sql("DELETE FROM application_emails WHERE sent_at < ?"), (cutoff,))
         answers = conn.execute(
             adapt_sql("DELETE FROM ai_cache WHERE created_at < ?"), (cache_cutoff,)
         ).rowcount

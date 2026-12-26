@@ -329,6 +329,12 @@ def can_use_gemini_fallback() -> bool:
     return bool(get_provider_api_keys("gemini"))
 
 
+def calls_per_key() -> int:
+    """Calls made at once with each key for one analysis. ``LLM_CALLS_PER_KEY``: 1 suits the free offers."""
+    asked = os.getenv("LLM_CALLS_PER_KEY", "").strip()
+    return min(PARALLEL_MATCH_MAX_WORKERS, max(1, int(asked))) if asked.isdigit() else 1
+
+
 def get_ai_provider_preference() -> str:
     """Legacy secret — analysis always uses automatic provider selection."""
     pref = get_secret("AI_PROVIDER", "auto").lower().strip()

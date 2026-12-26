@@ -26,6 +26,7 @@ export function VisitorFrame({ children }: { children: ReactNode }) {
         <Logo />
         <ThemeButton />
         <Link to="/confidentialite">{t("Vos données")}</Link>
+        <Link to="/conditions">{t("Conditions d'utilisation")}</Link>
         <Link to="/regles">{t("Règles de publication")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </footer>

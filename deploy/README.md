@@ -158,10 +158,31 @@ environ 10 demandes par minute et 100 par jour pour tout le compte
 ([limites à jour](https://console.groq.com/docs/rate-limits)). Quand elle est la
 seule clé, une analyse patiente jusqu'à la minute suivante. Augmentez ce nombre
 seulement avec une offre payante, ou avec une clé Gemini en plus (`GEMINI_API_KEY`).
+Le nombre peut monter jusqu'à 32. Avec une clé payante, `LLM_CALLS_PER_KEY=4` fait aussi
+noter plusieurs groupes d'offres en même temps dans une même analyse : elle va plus vite
+et coûte le même prix. Surveillez alors la dépense, qui part plus vite elle aussi.
+
+Les recherches planifiées par les candidats passent par la même file, après les
+analyses que quelqu'un attend devant son écran.
+
+### Beaucoup de visiteurs en même temps
+
+L'API tourne en **un processus par processeur** (4 au plus) et les premiers classements
+aussi. Rien à régler : un serveur avec plus de processeurs les utilise au redémarrage.
+`API_WORKERS` et `FIRST_RANKING_PROCESSES` dans `.env` changent ces nombres. Comptez
+environ 200 Mo de mémoire par processus.
 
 Un candidat qui attend son tour voit déjà un **premier classement sans IA**, fait en
-moins d'une seconde avec les offres préparées à l'avance. Les scores de l'IA
+quelques secondes avec les offres préparées à l'avance. Les scores de l'IA
 arrivent ensuite, par petits groupes, sur la même page.
+
+### Candidatures refusées par la messagerie du recruteur
+
+Quand l'adresse d'un recruteur n'existe plus, le candidat reçoit un e-mail et la candidature
+redevient « à envoyer ». Le serveur le demande à Brevo ou à Resend toutes les 15 minutes, sans
+réglage. Avec Resend, la clé doit avoir l'accès complet (« Full access ») : une clé limitée à
+l'envoi ne permet pas de lire ce que les messages sont devenus. Avec un simple serveur SMTP
+(Gmail), ce n'est pas possible : le refus arrive dans la boîte de l'expéditeur.
 
 ### Offres préparées à l'avance
 
