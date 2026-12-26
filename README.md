@@ -50,6 +50,7 @@ Routes utiles pour l'UI :
 - `POST /applications` — suivi de candidature
 - `POST /hunter/email` — e-mail recruteur
 - `GET /companies/{id}` — page publique d'une entreprise validée, sans connexion
+- `POST /company-offers/{id}/view` — compte une vue de l'offre, sans connexion ni donnée personnelle
 
 ## Espace administrateur
 

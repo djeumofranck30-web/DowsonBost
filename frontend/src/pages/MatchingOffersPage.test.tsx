@@ -41,6 +41,7 @@ it("sends the application only after the candidate has read what is shared", asy
   await userEvent.click(await screen.findByRole("button", { name: "Postuler" }));
   expect(screen.getByText(/Acme recevra votre nom, votre e-mail/)).toBeInTheDocument();
   expect(applied()).toBe(false);
+  expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/company-offers/3/view"))).toHaveLength(1);
 
   expect(await screen.findByText(/Votre CV \(PDF\) ajouté le/)).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText(/Message à l'entreprise/), "Disponible en janvier.");
