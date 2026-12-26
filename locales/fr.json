@@ -977,6 +977,8 @@
   "company.error.offer_used": "Des candidats ont postulé à cette offre. Vous pouvez la fermer, pas la supprimer.",
   "company.error.no_cv": "Analysez votre CV ou remplissez votre parcours dans le profil avant de postuler.",
   "company.error.already_applied": "Vous avez déjà postulé à cette offre.",
+  "company.error.criteria": "Votre profil ne remplit pas les critères demandés par l'entreprise pour cette offre.",
+  "company.error.too_many_saved": "Vous avez enregistré beaucoup d'offres. Retirez-en avant d'en ajouter.",
   "company.error.application": "Candidature introuvable.",
   "company.error.not_approved": "Votre compte doit d'abord être validé par l'administrateur.",
   "company.error.candidate": "Ce candidat n'est pas disponible.",

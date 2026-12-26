@@ -875,3 +875,15 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Search among every offer */
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.offer-filters { display: grid; grid-template-columns: 1fr minmax(180px, 14rem); gap: 1rem; align-items: start; }
+.switch a { display: inline-flex; align-items: center; min-height: 38px; padding: .3rem .9rem; border-radius: 9px; color: inherit; font-weight: 600; text-decoration: none; transition: background .25s, box-shadow .25s; }
+.switch a[aria-current] { background: var(--raised); box-shadow: 0 1px 4px rgb(17 22 58 / .18); }
+nav.switch { align-self: flex-start; }
+.save-offer { display: inline-flex; align-items: center; gap: .4rem; }
+.save-offer-on svg { fill: currentColor; }
+@media (max-width: 640px) {
+  .offer-filters { grid-template-columns: 1fr; }
+}

@@ -7,9 +7,9 @@ from collections.abc import Iterator
 from datetime import date, datetime
 from typing import Any
 
-from auth import _USER_SELECT_SQL, _row_to_user, get_user_by_id
+from auth import SEARCH_STATUSES, _USER_SELECT_SQL, _row_to_user, get_user_by_id
 from database import adapt_sql, connect
-from job_filters import CONTRACT_TYPES, WORK_MODES
+from job_filters import CONTRACT_TYPES, WORK_MODES, wanted_contracts
 from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
@@ -94,6 +94,7 @@ def clean_search(data: dict[str, Any]) -> dict[str, Any]:
         **clean_criteria(data),
         "available_by": available_by,
         "confirmed_only": bool(data.get("confirmed_only")),
+        "available_only": bool(data.get("available_only")),
     }
 
 
@@ -264,7 +265,8 @@ def delete_offer(company_id: int, offer_id: int) -> None:
         conn.execute(
             adapt_sql("UPDATE company_conversations SET offer_id = NULL WHERE offer_id = ?"), (int(offer_id),)
         )
-        conn.execute(adapt_sql("DELETE FROM company_invitations WHERE offer_id = ?"), (int(offer_id),))
+        for table in ("company_invitations", "company_saved_offers"):
+            conn.execute(adapt_sql(f"DELETE FROM {table} WHERE offer_id = ?"), (int(offer_id),))
         conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
         delete_if_unused(conn, offer["image"])
 
@@ -303,7 +305,7 @@ _PUBLIC_OFFER_FIELDS = (
 )
 
 
-def _public_view(offer: dict[str, Any]) -> dict[str, Any]:
+def public_view(offer: dict[str, Any]) -> dict[str, Any]:
     return {key: offer.get(key) for key in _PUBLIC_OFFER_FIELDS}
 
 
@@ -311,7 +313,7 @@ def public_offer(offer_id: int) -> dict[str, Any]:
     offers = open_offers(offer_id)
     if not offers:
         raise CompanyError("api.offer_not_found", status=404)
-    return {"offer": _public_view(offers[0]), "company": offers[0]["company"]}
+    return {"offer": public_view(offers[0]), "company": offers[0]["company"]}
 
 
 def add_view(offer_id: int) -> None:
@@ -340,18 +342,18 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
             **company_card(company), "banner": company["banner"], "photos": list_photos(company_id),
             **page_content(company),
         },
-        "offers": [_public_view(offer) for offer in open_offers(company_id=company_id)],
+        "offers": [public_view(offer) for offer in open_offers(company_id=company_id)],
         "online": approved,
     }
 
 
-def _candidate(user: dict[str, Any]) -> dict[str, Any]:
+def candidate_of(user: dict[str, Any]) -> dict[str, Any]:
     return build_candidate(user, get_active_cv_document(int(user["id"])))
 
 
 def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
     """Offers that match the candidate: invitations first, then the best scores."""
-    candidate = _candidate(user)
+    candidate = candidate_of(user)
     invited = {item["offer_id"] for item in invitations_of_candidate(int(user["id"])) if not item["blocked"]}
     applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
     found = []
@@ -393,25 +395,35 @@ def _wrote_about(user_id: int, offer: dict[str, Any]) -> bool:
 
 
 def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
-    """An offer that matches, or that a company wrote to this candidate about."""
+    """Any open offer. ``can_apply``: it matches what the company asks for, or the company wrote about it."""
     offers = open_offers(offer_id)
-    if offers:
-        offer = offers[0]
-        match = evaluate(offer, _candidate(user))
-        invited = any(i["offer_id"] == offer["id"] and not i["blocked"] for i in invitations_of_candidate(int(user["id"])))
-        if match["eligible"] or invited or _wrote_about(int(user["id"]), offer):
-            applied = [a for a in applications_of_candidate(int(user["id"])) if a["offer_id"] == offer["id"]]
-            status = applied[0]["status"] if applied else ""
-            return {**offer, "match": match, "application_status": status, "invited": invited}
-    raise CompanyError("api.offer_not_found", status=404)
+    if not offers:
+        raise CompanyError("api.offer_not_found", status=404)
+    offer = offers[0]
+    candidate = candidate_of(user)
+    match = evaluate(offer, candidate)
+    invited = any(i["offer_id"] == offer["id"] and not i["blocked"] for i in invitations_of_candidate(int(user["id"])))
+    applied = [a for a in applications_of_candidate(int(user["id"])) if a["offer_id"] == offer["id"]]
+    return {
+        **public_view(offer),
+        "company_id": offer["company_id"],
+        "company": offer["company"],
+        "match": match,
+        "application_status": applied[0]["status"] if applied else "",
+        "invited": invited,
+        "profile_ready": candidate["has_background"],
+        "can_apply": match["can_apply"] or invited or _wrote_about(int(user["id"]), offer),
+    }
 
 
 def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> dict[str, Any]:
     """Send the profile, the CV (file and text) and a message to the company. Returns the offer."""
     offer = offer_for_candidate(user, offer_id)
     cv_text = str((get_active_cv_document(int(user["id"])) or {}).get("extracted_text") or "")
-    if not cv_text and not _candidate(user)["has_background"]:
+    if not cv_text and not candidate_of(user)["has_background"]:
         raise CompanyError("company.error.no_cv")
+    if not offer["can_apply"]:
+        raise CompanyError("company.error.criteria", status=403)
     now = now_iso()
     with connect() as conn:
         added = conn.execute(
@@ -465,6 +477,13 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
     return attach_interviews("user_id", user_id, [dict(row) for row in rows])
 
 
+def set_search_status(user_id: int, status: str) -> None:
+    if status not in SEARCH_STATUSES:
+        raise CompanyError("company.error.status")
+    with connect() as conn:
+        conn.execute(adapt_sql("UPDATE users SET search_status = ? WHERE id = ?"), (status, int(user_id)))
+
+
 def set_visibility(user_id: int, visible: bool) -> None:
     with connect() as conn:
         conn.execute(
@@ -496,7 +515,8 @@ def _candidate_card(candidate: dict[str, Any], match: dict[str, Any]) -> dict[st
         "name": short_name(user["full_name"]),
         "title": user.get("target_job_title") or "",
         "experience_level": user.get("experience_level") or "",
-        "contract_type": user.get("contract_type") or "",
+        "contract_types": wanted_contracts(user),
+        "search_status": user["search_status"],
         "work_mode": user.get("work_mode") or "tous",
         "places": [*(user.get("selected_cities") or []), *(user.get("admin_regions") or [])][:3]
         or list(user.get("selected_countries") or [])[:3],
@@ -523,6 +543,7 @@ def _matching_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[
                 FROM users u
                 LEFT JOIN company_conversations k ON k.user_id = u.id AND k.company_id = ?
                 WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
+                    AND u.search_status {"= 'available'" if criteria.get("available_only") else "<> 'closed'"}
                     AND COALESCE(k.blocked, 0) = 0
                 """
             ),
@@ -586,7 +607,7 @@ def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[st
         }
         for candidate, match, conversation_id in _matching_candidates(company_id, criteria)
     ]
-    found.sort(key=lambda item: item["match"]["score"], reverse=True)
+    found.sort(key=lambda item: (item["match"]["score"], item["search_status"] == "available"), reverse=True)
     return found[:MAX_RESULTS]
 
 
@@ -703,7 +724,7 @@ def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:
     """The candidate, when they agreed to be found or applied to this company."""
     user = get_user_by_id(int(candidate_id))
     if user and user["account_type"] == "candidate":
-        if user["visible_to_companies"]:
+        if user["visible_to_companies"] and user["search_status"] != "closed":
             return user
         with connect() as conn:
             if conn.execute(

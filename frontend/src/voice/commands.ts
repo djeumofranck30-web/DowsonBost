@@ -14,6 +14,7 @@ const PAGES: Record<Side, Partial<Record<Intent, Page>>> = {
   visitor: {
     home: ["/", msg("Accueil")],
     login: ["/connexion", msg("Connexion")],
+    offers: ["/emplois", msg("Offres d'emploi")],
     register: ["/inscription", msg("Créer un compte")],
     registerCompany: ["/inscription-entreprise", msg("Créer un compte entreprise")],
     password: ["/mot-de-passe-oublie", msg("Mot de passe oublié")],

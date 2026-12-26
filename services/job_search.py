@@ -15,6 +15,8 @@ from contextvars import ContextVar
 from typing import Any, Callable
 import requests
 from job_filters import (
+    search_contracts,
+    wanted_contracts,
     SEARCH_PHASE_TITLE,
     SEARCH_PHASE_SIMILAR,
     SEARCH_PHASE_SKILLS,
@@ -151,6 +153,9 @@ def cached_search_jobs(
     # so each analysis launch can refetch instead of reusing the 24 h snapshot.
     _ = refresh_key
     profile = json.loads(profile_json)
+    contracts = search_contracts(profile)
+    if len(contracts) > 1 or contracts == [""]:
+        contract_type = contracts[0]
     boosted_query = enrich_search_query(query, profile, contract_type)
     boosted_metier = enrich_search_query(metier, profile, contract_type)
     boosted_alts = tuple(
@@ -171,6 +176,7 @@ def cached_search_jobs(
         target_count=target_count,
         progress=_active_search_progress.get(),
         local_titles=dict(local_titles),
+        other_searches=[(enrich_search_query(query, profile, name), name) for name in contracts[1:]],
     )
 
 
@@ -555,8 +561,12 @@ def search_jobs_for_profile(
     target_count: int = 0,
     progress: ProgressReporter | None = None,
     local_titles: dict[str, str] | None = None,
+    other_searches: list[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Search title first, then similar titles, then CV skills/missions, and merge.
+
+    ``other_searches``: (title, contract) for each other contract accepted, always asked for:
+    the offers of the first contract alone could already be enough.
 
     ``local_titles``: country -> title in its language, asked there before the title of the profile.
     """
@@ -615,7 +625,7 @@ def search_jobs_for_profile(
     freelance_future = None
     career_future = None
     try:
-        if is_freelance_mode(profile):
+        if "Freelance" in wanted_contracts(profile):
             freelance_future = site_executor.submit(
                 _with_freelance_platforms,
                 _site_seed(),
@@ -676,13 +686,16 @@ def search_jobs_for_profile(
                         query=queries[0] if queries else query,
                     ),
                 )
-                searches = [(q_try, name) for q_try in queries for name in countries]
+                searches = [(q_try, name, contract_type) for q_try in queries for name in countries]
                 if phase_name == SEARCH_PHASE_TITLE:
-                    local = [(local_titles[name], name) for name in countries if name in (local_titles or {})]
-                    searches = [*local, *(search for search in searches if search not in local)]
-                for q_try, search_country in searches:
-                    if matching >= enough:
-                        break
+                    local = [
+                        (local_titles[name], name, contract_type) for name in countries if name in (local_titles or {})
+                    ]
+                    others = [(title, name, contract) for title, contract in other_searches or [] for name in countries]
+                    searches = [*local, *(search for search in searches if search not in local), *others]
+                for q_try, search_country, contract in searches:
+                    if matching >= enough and contract == contract_type:
+                        continue
                     country_locations = country_locations_map.get(search_country) or [""]
                     result = _search_jobs_at_country_locations(
                         board_provider,
@@ -690,7 +703,7 @@ def search_jobs_for_profile(
                         search_country,
                         country_locations,
                         q_try,
-                        contract_type,
+                        contract,
                         None,
                         max_age_days,
                         late=late,

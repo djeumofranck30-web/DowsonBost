@@ -597,6 +597,8 @@
   "company.error.offer_used": "Für diese Stelle liegen Bewerbungen vor. Sie können sie schließen, aber nicht löschen.",
   "company.error.no_cv": "Analysieren Sie Ihren Lebenslauf oder ergänzen Sie Ihren Werdegang im Profil, bevor Sie sich bewerben.",
   "company.error.already_applied": "Sie haben sich bereits auf diese Stelle beworben.",
+  "company.error.criteria": "Ihr Profil erfüllt nicht die Kriterien des Unternehmens für diese Stelle.",
+  "company.error.too_many_saved": "Sie haben viele Stellen gespeichert. Entfernen Sie einige, bevor Sie neue hinzufügen.",
   "company.error.application": "Bewerbung nicht gefunden.",
   "company.error.not_approved": "Ihr Konto muss zuerst vom Administrator freigegeben werden.",
   "company.error.candidate": "Diese Person ist nicht verfügbar.",

@@ -977,6 +977,8 @@
   "company.error.offer_used": "Candidates have applied for this job. You can close it but not delete it.",
   "company.error.no_cv": "Analyse your CV or fill in your background in your profile before applying.",
   "company.error.already_applied": "You have already applied for this job.",
+  "company.error.criteria": "Your profile does not meet what the company asks for this job.",
+  "company.error.too_many_saved": "You have saved many jobs. Remove some before adding more.",
   "company.error.application": "Application not found.",
   "company.error.not_approved": "Your account must first be approved by the administrator.",
   "company.error.candidate": "This candidate is not available.",

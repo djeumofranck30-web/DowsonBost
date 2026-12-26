@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { companyPath, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
+import { companyPath, SEARCH_STATUSES, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyApplications } from "../components/CompanyApplications";
@@ -11,11 +11,13 @@ import { Empty } from "../components/Empty";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
 import { OfferBanner } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
+import { SaveOffer } from "../components/SaveOffer";
 import { ScoreBadge } from "../components/Score";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
 import { celebrate } from "../lib/confetti";
 import { formatDate } from "../lib/format";
+import { OffersSwitch } from "./AllOffersPage";
 
 /** Companies only find the candidates who say yes here. */
 export function VisibilityCard() {
@@ -27,6 +29,18 @@ export function VisibilityCard() {
     },
   });
   const visible = Boolean(user?.visible_to_companies);
+  const status = useMutation({
+    mutationFn: (value: string) => put<{ status: string }>("/me/search-status", { status: value }),
+    onSuccess: (saved) => {
+      if (user) setUser({ ...user, search_status: saved.status });
+    },
+  });
+  const current = user?.search_status ?? "";
+  const effect: Record<string, string> = {
+    available: t("Les entreprises voient que vous êtes disponible, et peuvent chercher seulement les candidats disponibles."),
+    open: t("Les entreprises voient que vous avez un poste mais restez ouvert aux propositions."),
+    closed: t("Les entreprises ne vous trouvent plus dans leur recherche. Vos candidatures et vos messages continuent."),
+  };
   return (
     <Card title={t("Être trouvé par les entreprises")} voice="visibility">
       <div className="stack">
@@ -39,7 +53,23 @@ export function VisibilityCard() {
         <p className="muted small">
           {t("Elles voient votre prénom, l'initiale de votre nom, le métier visé, vos lieux de recherche, votre niveau, vos compétences, vos langues, votre disponibilité et les rubriques du profil que vous choisissez de montrer. Jamais votre e-mail, votre téléphone, vos liens ni votre CV, sauf si vous postulez. Vous pouvez changer d'avis à tout moment.")}
         </p>
-        <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
+        <Field label={t("Où en êtes-vous ?")} hint={visible || current === "closed" ? effect[current] : t("Les entreprises verront votre réponse seulement si vous acceptez d'être visible.")} group>
+          <div className="chips">
+            {Object.entries(SEARCH_STATUSES).map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                className={`chip ${current === value ? "chip-on" : ""}`}
+                aria-pressed={current === value}
+                disabled={status.isPending}
+                onClick={() => status.mutate(value)}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Alert>{[change.error, status.error].map((error) => (error instanceof Error ? error.message : "")).join("")}</Alert>
       </div>
     </Card>
   );
@@ -86,6 +116,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   });
   useOfferView(offer.id, open || confirming);
   const applied = Boolean(offer.application_status);
+  const refused = offer.can_apply === false && !applied;
   const { company } = offer;
   return (
     <article className="job" data-voice={startOpen ? "offer" : undefined}>
@@ -108,12 +139,22 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
         </button>
         {applied ? (
           <span className="tag">{t("Candidature envoyée")}</span>
-        ) : (
+        ) : refused ? null : (
           <Button type="button" className="btn btn-primary btn-small" onClick={() => setConfirming(true)}>
             {t("Postuler")}
           </Button>
         )}
+        {applied ? null : <SaveOffer offer={offer} />}
       </div>
+      {refused && offer.profile_ready === false ? (
+        <Alert kind="info">
+          {t("Complétez votre profil pour savoir si vous pouvez postuler.")} <Link to="/analyse">{t("Analyser mon CV")}</Link>
+        </Alert>
+      ) : refused ? (
+        <Alert kind="info">
+          {t("L'entreprise demande des critères que votre profil ne montre pas encore. S'il manque quelque chose, ajoutez-le :")} <Link to="/profil">{t("Compléter mon profil")}</Link>
+        </Alert>
+      ) : null}
       {confirming && !applied ? (
         <div className="confirm stack">
           <p>
@@ -181,6 +222,7 @@ export function MatchingOffersPage() {
   return (
     <div className="page">
       <h1 data-voice="title">{t("Offres des entreprises")}</h1>
+      <OffersSwitch />
       <p className="muted">{t("Postes déposés directement sur DowsonBost, classés selon votre profil.")}</p>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data && !data.profile_ready ? (
@@ -197,6 +239,7 @@ export function MatchingOffersPage() {
             <Link className="btn btn-primary" to="/profil">
               {t("Compléter mon profil")}
             </Link>
+            <Link to="/emplois">{t("Voir toutes les offres")}</Link>
           </Empty>
         ) : null}
       </div>
@@ -215,7 +258,7 @@ export function MatchingOfferPage() {
   });
   return (
     <div className="page">
-      <Link to="/offres">{t("Toutes les offres des entreprises")}</Link>
+      <Link to="/emplois">{t("Toutes les offres des entreprises")}</Link>
       {isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data ? <OfferCard offer={data} open /> : null}

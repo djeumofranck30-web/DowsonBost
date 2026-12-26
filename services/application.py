@@ -22,6 +22,7 @@ from email_service import (
     send_application_confirmation_email,
     send_application_email,
 )
+from job_filters import wanted_contracts
 from cv_layout import (
     application_document_attachments,
     cv_text_for_candidate,
@@ -476,7 +477,7 @@ def build_application_profile(user_profile: dict[str, Any]) -> dict[str, str]:
         "email": str(user_profile.get("email") or "").strip(),
         "phone": str(user_profile.get("phone") or "").strip(),
         "target_job_title": str(user_profile.get("target_job_title") or "").strip(),
-        "contract_type": str(user_profile.get("contract_type") or "").strip(),
+        "contract_type": " / ".join(wanted_contracts(user_profile)) if user_profile.get("contract_type") else "",
         "experience_level": str(user_profile.get("experience_level") or "").strip(),
         "location": str(city).strip(),
         "skills_text": str(user_profile.get("skills_text") or "").strip(),

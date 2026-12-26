@@ -23,6 +23,7 @@ from services import (
     company_showcase,
     cv_files,
     interviews,
+    offer_browse,
 )
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
@@ -83,6 +84,8 @@ class SearchBody(Criteria):
     available_by: str = ""
     # Leaves out the profiles where one of the filters could not be read.
     confirmed_only: bool = False
+    # Leaves out those who are not looking right now, or did not say.
+    available_only: bool = False
 
 
 class OfferBody(Criteria):
@@ -142,6 +145,10 @@ class NoteBody(BaseModel):
 
 class VisibilityBody(BaseModel):
     visible: bool
+
+
+class SearchStatusBody(BaseModel):
+    status: str
 
 
 class ApplicationBody(BaseModel):
@@ -335,6 +342,12 @@ def post_page_view(company_id: int, request: Request) -> dict[str, bool]:
 def read_public_offer(offer_id: int) -> dict[str, Any]:
     """One offer online, without sign-in."""
     return company_offers.public_offer(offer_id)
+
+
+@router.get("/public-offers")
+def browse_public_offers(filters: offer_browse.Filters = Depends()) -> dict[str, Any]:
+    """Every open offer, without signing in."""
+    return offer_browse.browse(filters)
 
 
 @router.post("/company/offer-images")
@@ -535,6 +548,31 @@ def read_matching_offers(user: dict[str, Any] = Depends(current_candidate)) -> d
     }
 
 
+@router.get("/company-offers/all")
+def browse_offers(
+    filters: offer_browse.Filters = Depends(), user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    """Every open offer, with the score of the candidate."""
+    return offer_browse.browse(filters, user)
+
+
+@router.get("/me/saved-offers")
+def read_saved_offers(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"offers": offer_browse.saved_offers(int(user["id"]))}
+
+
+@router.put("/me/saved-offers/{offer_id}")
+def save_company_offer(offer_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    offer_browse.save_offer(int(user["id"]), offer_id)
+    return {"saved": True}
+
+
+@router.delete("/me/saved-offers/{offer_id}")
+def forget_company_offer(offer_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    offer_browse.forget_offer(int(user["id"]), offer_id)
+    return {"saved": False}
+
+
 @router.get("/company-offers/{offer_id}")
 def read_matching_offer(offer_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return company_offers.offer_for_candidate(user, offer_id)
@@ -611,6 +649,12 @@ def unfollow_company(company_id: int, user: dict[str, Any] = Depends(current_can
 def put_visibility(body: VisibilityBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
     company_offers.set_visibility(int(user["id"]), body.visible)
     return {"visible": body.visible}
+
+
+@router.put("/me/search-status")
+def put_search_status(body: SearchStatusBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
+    company_offers.set_search_status(int(user["id"]), body.status)
+    return {"status": body.status}
 
 
 @router.put("/me/company-alerts")

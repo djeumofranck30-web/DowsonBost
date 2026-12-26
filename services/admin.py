@@ -17,6 +17,7 @@ from auth import (
 )
 from config import get_admin_accounts
 from database import adapt_sql, connect
+from job_filters import wanted_contracts
 from persistence import _sql_json_text, init_persistence_tables
 from services.admin_events import admin_activity_payload, list_admin_events
 from services.companies import list_companies
@@ -147,7 +148,7 @@ def public_user_record(user: dict[str, Any]) -> dict[str, Any]:
         "is_admin": bool(user.get("is_admin")),
         "is_active": bool(user.get("is_active")),
         "target_job_title": user.get("target_job_title") or "",
-        "contract_type": user.get("contract_type") or "",
+        "contract_type": " / ".join(wanted_contracts(user)) if user.get("contract_type") else "",
         "experience_level": user.get("experience_level") or "",
         "country": user.get("country") or "",
         "countries": list(countries),

@@ -9,7 +9,7 @@ from config import get_secret
 from constants import OFFER_COLLECT_EVERY_HOURS, OFFER_STORE_MAX_OFFERS
 from database import connect
 from france_travail import collect_offers, search_key, search_words
-from job_filters import enrich_search_query
+from job_filters import enrich_search_query, parse_contracts, search_contracts
 from job_providers import has_official_france_travail, provider_secrets_from_getter, whole_boards
 from observability import get_logger
 from persistence import init_persistence_tables
@@ -63,17 +63,18 @@ def _register_candidate_titles() -> None:
     with connect() as conn:
         rows = conn.execute(
             """
-            SELECT DISTINCT target_job_title, contract_type FROM users
+            SELECT DISTINCT target_job_title, contract_type, other_contracts FROM users
             WHERE target_job_title <> '' AND country = 'France'
             """
         ).fetchall()
     for row in rows:
-        contract = str(row["contract_type"] or "")
-        words = search_words(
-            enrich_search_query(str(row["target_job_title"]), dict(row), contract), contract
-        )
-        if words:
-            register_search(search_key(words), " ".join(words))
+        profile = {
+            "contract_type": row["contract_type"], "contract_types": parse_contracts(row["other_contracts"]),
+        }
+        for contract in search_contracts(profile):
+            words = search_words(enrich_search_query(str(row["target_job_title"]), profile, contract), contract)
+            if words:
+                register_search(search_key(words), " ".join(words))
 
 
 def _collect_searches(recent: set[str], client_id: str, client_secret: str) -> int:

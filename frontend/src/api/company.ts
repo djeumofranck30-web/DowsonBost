@@ -33,6 +33,8 @@ export interface CandidateSearch extends Criteria {
   available_by: string;
   /** Leaves out the profiles where one of the filters could not be read. */
   confirmed_only: boolean;
+  /** Only those who said they are available. */
+  available_only: boolean;
 }
 
 export interface OfferContent extends Criteria {
@@ -138,7 +140,8 @@ export interface CandidateCard {
   name: string;
   title: string;
   experience_level: string;
-  contract_type: string;
+  contract_types: string[];
+  search_status: string;
   work_mode: string;
   places: string[];
   diploma: string;
@@ -261,13 +264,47 @@ export const companyPath = ({ id, name }: { id: number; name: string }) => `/ent
 /** Address of the public page of an offer. The server writes the same one for Google (services/offer_pages.py). */
 export const offerPath = ({ id, title }: { id: number; title: string }) => `/emplois/${readable(id, title)}`;
 
+/** One page of the free search. A candidate also gets their score, `null` without a CV nor a profile. */
+export interface BrowsedOffer extends PublicOffer {
+  company: CompanyCard;
+  score?: number | null;
+  application_status?: string;
+}
+
+export interface OfferPageOf {
+  offers: BrowsedOffer[];
+  /** On every page. */
+  total: number;
+  page_size: number;
+}
+
 /** An offer as the candidate sees it. */
-export interface MatchingOffer extends CompanyOffer {
+export interface MatchingOffer extends PublicOffer {
   company: CompanyCard;
   match: OfferMatch;
   application_status?: string;
   /** The company asked this candidate to apply. */
   invited?: boolean;
+  /** Told for one offer: false when the profile does not meet what the company asks for. */
+  can_apply?: boolean;
+  profile_ready?: boolean;
+}
+
+/** Where a candidate stands; empty until they say it. */
+export const SEARCH_STATUSES: Record<string, string> = {
+  available: msg("Disponible"),
+  open: msg("En poste, à l'écoute"),
+  closed: msg("Pas en recherche"),
+};
+
+export interface SavedOffer {
+  id: number;
+  title: string;
+  company: string;
+  created_at: string;
+  closes_on: string;
+  /** False once the offer is closed. */
+  online: boolean;
 }
 
 export interface MyApplication {
@@ -346,6 +383,9 @@ export const useFollowedCompanies = (enabled = true) =>
     queryFn: () => get<{ companies: FollowedCompany[] }>("/me/followed-companies"),
     enabled,
   });
+
+export const useSavedOffers = (enabled = true) =>
+  useQuery({ queryKey: ["saved-offers"], queryFn: () => get<{ offers: SavedOffer[] }>("/me/saved-offers"), enabled });
 
 export const useCompanyOptions = () =>
   useQuery({

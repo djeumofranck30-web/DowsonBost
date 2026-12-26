@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from job_filters import normalize_contract_type, normalize_experience_level, normalize_text, normalize_work_mode
+from job_filters import normalize_experience_level, normalize_text, normalize_work_mode, wanted_contracts
 from services.candidate_profile import (
     DIPLOMA_LEVELS,
     LANGUAGE_LEVELS,
@@ -43,6 +43,8 @@ _TITLE_NOISE = frozenset(
 
 # Another job, or an offer against the wishes of the candidate: never proposed.
 _ALWAYS_BLOCKING = ("job", "contract", "location", "work_mode", "salary", "availability")
+# Wishes of the candidate, not of the company: they do not stop someone who chooses to apply.
+_WISHES = ("job", "contract", "location", "work_mode", "salary")
 _RELATED_TITLE = 40
 
 _WEIGHTS = {"skills": 0.40, "experience": 0.25, "title": 0.20, "location": 0.15}
@@ -230,7 +232,7 @@ def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | 
     contract = str(offer.get("contract_type") or "")
     # Before the search is filled in, the contract is only the default one: not a wish.
     chosen = bool(str(user.get("target_job_title") or "").strip())
-    if contract and chosen and contract != normalize_contract_type(str(user.get("contract_type") or "")):
+    if contract and chosen and contract not in wanted_contracts(user):
         failed.append("contract")
     wish = normalize_work_mode(user.get("work_mode"))
     mode = str(offer.get("work_mode") or "")
@@ -243,7 +245,10 @@ def refused_wishes(offer: dict[str, Any], user: dict[str, Any], location: int | 
 
 
 def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
-    """Score, met and missing criteria. ``eligible`` tells whether the two should meet."""
+    """Score, met and missing criteria. ``eligible`` tells whether the two should meet.
+
+    ``can_apply``: only what the company asks for, its minimum score and its strict filters.
+    """
     user = candidate["user"]
     failed: list[str] = []
     unknown: list[str] = []
@@ -299,6 +304,7 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
     score = normalize_score(
         round(sum(value * _WEIGHTS[key] for key, value in counted.items()) / sum(_WEIGHTS[key] for key in counted))
     )
+    enough = score >= int(offer.get("min_score") or 0)
     blocking = [code for code in failed if code in _ALWAYS_BLOCKING or offer.get("strict_filters")]
     return {
         "score": score,
@@ -310,5 +316,6 @@ def evaluate(offer: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
         "unknown": unknown,
         "eligible": not blocking
         and not (unknown and offer.get("confirmed_only"))
-        and score >= int(offer.get("min_score") or 0),
+        and enough,
+        "can_apply": enough and not (offer.get("strict_filters") and any(code not in _WISHES for code in failed)),
     }

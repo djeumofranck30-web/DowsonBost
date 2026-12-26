@@ -149,6 +149,18 @@ def ensure_company_tables(conn: Any) -> None:
             PRIMARY KEY (user_id, offer_id)
         )
         """,
+        # Offers a candidate keeps for later. Their company never knows.
+        """
+        CREATE TABLE IF NOT EXISTS company_saved_offers (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            offer_id INTEGER NOT NULL REFERENCES company_offers(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, offer_id)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_saved_offers_offer_idx ON company_saved_offers (offer_id)",
+        "CREATE INDEX IF NOT EXISTS company_saved_offers_company_idx ON company_saved_offers (company_id)",
         """
         CREATE TABLE IF NOT EXISTS company_interviews (
             application_id INTEGER PRIMARY KEY REFERENCES company_applications(id) ON DELETE CASCADE,
@@ -229,6 +241,7 @@ def delete_company_links(conn: Any, user_id: int) -> None:
     for table in (
         "company_conversations", "company_interviews", "company_application_notes",
         "company_applications", "company_invitations", "company_follows",
+        "company_saved_offers",
     ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
     delete_unused_cv_files(conn)

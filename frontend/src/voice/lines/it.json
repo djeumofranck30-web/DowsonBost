@@ -268,6 +268,62 @@
   ],
   "end": 4.72
  },
+ "Toutes les offres des entreprises vérifiées sont réunies ici.": {
+  "file": "f0f0f5584d9d",
+  "text": "Qui trovi tutte le offerte delle aziende verificate.",
+  "at": [
+   0.095,
+   0.295,
+   0.645,
+   0.945,
+   1.045,
+   1.52,
+   1.795,
+   2.195
+  ],
+  "end": 3.12
+ },
+ "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": {
+  "file": "d8ab2867f410",
+  "text": "Cerca per professione, azienda o città, e scegli uno o più contratti.",
+  "at": [
+   0.11,
+   0.385,
+   0.56,
+   1.31,
+   1.71,
+   1.81,
+   2.26,
+   2.385,
+   2.735,
+   2.985,
+   3.085,
+   3.235
+  ],
+  "end": 4.03
+ },
+ "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": {
+  "file": "db7c485f6172",
+  "text": "Apri un'offerta per leggerla per intero. Con un account candidato puoi anche salvarla per dopo.",
+  "at": [
+   0.11,
+   0.36,
+   0.985,
+   1.16,
+   1.66,
+   1.835,
+   2.66,
+   2.81,
+   2.91,
+   3.31,
+   3.885,
+   4.135,
+   4.41,
+   4.885,
+   5.085
+  ],
+  "end": 5.57
+ },
  "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
   "file": "115cf3db0bfb",
   "text": "Puoi accedere con il tuo account Google, in un clic.",

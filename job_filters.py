@@ -451,6 +451,34 @@ def normalize_contract_type(value: str) -> str:
     return cleaned
 
 
+def wanted_contracts(profile: dict[str, Any]) -> list[str]:
+    """Every contract the candidate accepts, in the order of ``CONTRACT_TYPES``. The first is ``contract_type``."""
+    chosen = [profile.get("contract_type"), *(profile.get("contract_types") or [])]
+    contracts = {normalize_contract_type(str(value)) for value in chosen if value} or {"CDI"}
+    order = {name: rank for rank, name in enumerate(CONTRACT_TYPES)}
+    return sorted(contracts, key=lambda name: order.get(name, len(order)))
+
+
+def parse_contracts(value: Any) -> list[str]:
+    """JSON list of the database: only the contracts that exist."""
+    try:
+        found = json.loads(value or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [name for name in CONTRACT_TYPES if isinstance(found, list) and name in found]
+
+
+def search_contracts(profile: dict[str, Any]) -> list[str]:
+    """Contracts to ask the job boards for, one search each. "" is a search without any.
+
+    A CDI and a CDD are found together by the title alone. The others need their own word:
+    « Comptable » hardly ever brings back « Comptable en alternance ».
+    """
+    contracts = wanted_contracts(profile)
+    usual = [name for name in contracts if name in ("CDI", "CDD")]
+    return [*(usual if len(usual) == 1 else usual and [""]), *(name for name in contracts if name not in usual)]
+
+
 def normalize_work_mode(value: str | None) -> str:
     raw = normalize_text(str(value or "tous"))
     aliases = {
@@ -949,7 +977,7 @@ def format_filter_rejection_hint(
 ) -> str:
     """Human-readable hint when strict filters remove all jobs."""
     parts: list[str] = []
-    contract = profile.get("contract_type", "CDI")
+    contract = " / ".join(wanted_contracts(profile))
     if stats.get("rejected_contract", 0) >= stats.get("total", 0) * 0.5:
         parts.append(
             f"contrat **{contract}** (Adzuna classe souvent les offres en CDI — "
@@ -1112,15 +1140,6 @@ def in_preferred_sector(job: dict[str, Any], profile: dict[str, Any] | None) -> 
     return any(len(set(_sector_pattern(sector).findall(text))) >= 2 for sector in sectors)
 
 
-def job_matches_contract(job: dict[str, Any], user_contract: str) -> bool:
-    """Keep unknown contracts; drop only a clear mismatch with the profile."""
-    expected = normalize_contract_type(user_contract)
-    inferred = infer_job_contract(job)
-    if not inferred:
-        return True
-    return inferred == expected
-
-
 def job_matches_work_mode(job: dict[str, Any], user_mode: str) -> bool:
     """Keep unknown work modes; drop only a clear mismatch."""
     expected = normalize_work_mode(user_mode)
@@ -1262,8 +1281,8 @@ def apply_strict_job_filters(
     exist (or providers are exhausted).
     """
     _ = min_keep
-    user_contract = normalize_contract_type(str(profile.get("contract_type", "CDI")))
-    freelance = is_freelance_mode(profile) or user_contract == "Freelance"
+    contracts = wanted_contracts(profile)
+    freelance_only = is_freelance_mode(profile)
     experience_level = resolve_experience_level(profile, cv_profile)
     max_age_days = normalize_job_max_age_days(profile.get("job_max_age_days"))
     work_mode = normalize_work_mode(profile.get("work_mode"))
@@ -1291,7 +1310,9 @@ def apply_strict_job_filters(
     }
 
     for job in jobs:
-        if not job_matches_contract(job, user_contract):
+        contract = infer_job_contract(job)
+        # An offer that names no contract stays.
+        if contract and contract not in contracts:
             stats["rejected_contract"] += 1
             continue
         if not job_matches_geography(job, profile):
@@ -1303,6 +1324,7 @@ def apply_strict_job_filters(
         if not job_matches_work_mode(job, work_mode):
             stats["rejected_work_mode"] += 1
             continue
+        freelance = freelance_only or contract == "Freelance"
         if freelance:
             if not job_matches_budget(job, daily_rate):
                 stats["rejected_budget"] += 1

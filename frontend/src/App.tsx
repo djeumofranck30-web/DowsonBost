@@ -6,6 +6,7 @@ import { CompanyLayout, Layout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { VoiceAssistant } from "./voice/VoiceAssistant";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AllOffersPage, VisitorOffersPage } from "./pages/AllOffersPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
@@ -49,6 +50,7 @@ const CANDIDATE_ROUTES = (
     <Route path="offres" element={<MatchingOffersPage />} />
     <Route path="offres/:id" element={<MatchingOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
+    <Route path="emplois" element={<AllOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
@@ -84,6 +86,7 @@ export function App() {
       <Routes>
         {user ? null : <Route index element={<HomePage />} />}
         {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
+        {user ? null : <Route path="/emplois" element={<VisitorOffersPage />} />}
         {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/connexion/google" element={<GoogleReturnPage />} />

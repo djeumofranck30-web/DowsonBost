@@ -597,6 +597,8 @@
   "company.error.offer_used": "Alcuni candidati hanno risposto a questa offerta. Può chiuderla, non eliminarla.",
   "company.error.no_cv": "Analizzi il CV o completi il percorso nel profilo prima di candidarsi.",
   "company.error.already_applied": "Si è già candidato a questa offerta.",
+  "company.error.criteria": "Il tuo profilo non soddisfa i criteri richiesti dall'azienda per questa offerta.",
+  "company.error.too_many_saved": "Hai salvato molte offerte. Rimuovine alcune prima di aggiungerne altre.",
   "company.error.application": "Candidatura non trovata.",
   "company.error.not_approved": "Il suo account deve prima essere approvato dall'amministratore.",
   "company.error.candidate": "Questo candidato non è disponibile.",

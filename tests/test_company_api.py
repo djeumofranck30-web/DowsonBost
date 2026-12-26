@@ -217,9 +217,9 @@ def test_application_gives_the_full_file_until_withdrawn(approved, candidate):
     approved("GET", f"/company/applications/{row['id']}", code=404)
 
 
-def test_offer_outside_the_profile_opens_only_when_invited(approved, candidate):
-    offer = approved("POST", "/company/offers", {**OFFER, "contract_type": "CDD"})
-    candidate("POST", f"/company-offers/{offer['id']}/apply", code=404)
+def test_offer_beyond_the_profile_takes_applications_only_when_invited(approved, candidate):
+    offer = approved("POST", "/company/offers", {**OFFER, "required_skills": ["Rust"], "strict_filters": True})
+    candidate("POST", f"/company-offers/{offer['id']}/apply", code=403)
     candidate("PUT", "/me/visibility", {"visible": True})
     approved("POST", "/company/conversations", {"candidate_id": candidate.user["id"], "offer_id": offer["id"]})
     candidate("POST", f"/company-offers/{offer['id']}/apply")

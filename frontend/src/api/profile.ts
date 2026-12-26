@@ -152,7 +152,7 @@ export function profilePayload(user: User, changes: Partial<User> & { area?: Sea
     full_name: merged.full_name,
     postal_code: merged.postal_code ?? "",
     ...geoFields,
-    contract_type: merged.contract_type ?? "CDI",
+    contract_types: merged.contract_types ?? [merged.contract_type ?? "CDI"],
     search_radius_km: merged.search_radius_km ?? 20,
     experience_level: merged.experience_level ?? "",
     target_sectors: asList<string>(merged.target_sectors),

@@ -281,6 +281,68 @@
   ],
   "end": 4.75
  },
+ "Toutes les offres des entreprises vérifiées sont réunies ici.": {
+  "file": "ace2ce79ef28",
+  "text": "Hier finden Sie alle Stellen der geprüften Unternehmen.",
+  "at": [
+   0.0,
+   0.257,
+   0.605,
+   0.814,
+   1.046,
+   1.418,
+   1.534,
+   2.126
+  ],
+  "end": 2.73
+ },
+ "Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.": {
+  "file": "409be0f4bc26",
+  "text": "Suchen Sie nach Beruf, Unternehmen oder Stadt, und wählen Sie einen oder mehrere Verträge.",
+  "at": [
+   0.07,
+   0.441,
+   0.546,
+   0.731,
+   1.533,
+   2.159,
+   2.496,
+   3.03,
+   3.181,
+   3.448,
+   3.587,
+   3.855,
+   4.087,
+   4.493
+  ],
+  "end": 5.05
+ },
+ "Ouvrez une offre pour la lire en entier. Avec un compte candidat, vous pouvez aussi l'enregistrer pour plus tard.": {
+  "file": "8f866abb7040",
+  "text": "Öffnen Sie eine Stelle, um sie ganz zu lesen. Mit einem Kandidatenkonto können Sie sie auch für später merken.",
+  "at": [
+   0.058,
+   0.43,
+   0.58,
+   0.789,
+   1.242,
+   1.37,
+   1.498,
+   1.73,
+   1.858,
+   2.59,
+   2.741,
+   3.008,
+   3.926,
+   4.146,
+   4.32,
+   4.46,
+   4.703,
+   4.854,
+   5.214
+  ],
+  "end": 5.69
+ },
  "Vous pouvez vous connecter avec votre compte Google, en un clic.": {
   "file": "451bee70ca33",
   "text": "Sie können sich mit einem Klick über Ihr Google-Konto anmelden.",

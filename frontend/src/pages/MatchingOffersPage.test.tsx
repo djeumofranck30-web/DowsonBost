@@ -1,13 +1,17 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { setToken } from "../api/client";
 import { EMPTY_OFFER } from "../api/company";
 import { AuthProvider } from "../auth/AuthContext";
 import { MessagesPage } from "../components/Chat";
 import { mockApi, renderPage } from "../test/utils";
 import { MatchingOffersPage } from "./MatchingOffersPage";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  setToken(null);
+  vi.unstubAllGlobals();
+});
 
 const offer = {
   ...EMPTY_OFFER,
@@ -49,6 +53,28 @@ it("sends the application only after the candidate has read what is shared", asy
   expect(await screen.findByText("Candidature envoyée")).toBeInTheDocument();
   const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/apply"))![1]!;
   expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier." });
+});
+
+it("tells the companies where the candidate stands", async () => {
+  setToken("token");
+  const fetchMock = mockApi({
+    "/api/users/me": { id: 1, full_name: "Jane Doe", account_type: "candidate", visible_to_companies: true, search_status: "" },
+    "/api/me/search-status": { status: "closed" },
+    "/api/me/saved-offers": { offers: [] },
+    "/api/company-offers": { offers: [], applications: [], profile_ready: true, visible: true },
+  });
+  renderPage(
+    <AuthProvider>
+      <MatchingOffersPage />
+    </AuthProvider>,
+  );
+  const button = await screen.findByRole("button", { name: "Pas en recherche" });
+  expect(button).toHaveAttribute("aria-pressed", "false");
+  await userEvent.click(button);
+  expect(await screen.findByText(/Les entreprises ne vous trouvent plus dans leur recherche/)).toBeInTheDocument();
+  expect(button).toHaveAttribute("aria-pressed", "true");
+  const sent = fetchMock.mock.calls.find(([url]) => url === "/api/me/search-status")![1]!;
+  expect(JSON.parse(sent.body as string)).toEqual({ status: "closed" });
 });
 
 it("lets the candidate block a company, but not the other way round", async () => {
