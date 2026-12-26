@@ -1071,5 +1071,15 @@
   "company.mail.interview_withdrawn_subject": "Interview cancelled: {title}",
   "company.mail.interview_withdrawn_text": "{sender} has withdrawn their application for \"{title}\". The interview will not take place.",
   "company.mail.interview_reminder_subject": "Reminder of your interview: {title}",
-  "company.mail.interview_reminder_text": "Your interview with {sender} for \"{title}\" is coming up soon."
+  "company.mail.interview_reminder_text": "Your interview with {sender} for \"{title}\" is coming up soon.",
+  "company.error.video": "Paste the address of a YouTube, Vimeo or Dailymotion video.",
+  "company.error.post_empty": "Fill in the title and the text.",
+  "company.error.post_not_found": "This content no longer exists.",
+  "company.error.too_many_posts": "You already have {count} items in this section. Delete one to add another.",
+  "company.error.consent": "Confirm that this person agrees to appear on your page.",
+  "company.mail.post_removed_subject": "Content on your page has been removed",
+  "company.mail.post_removed_text": "The administrator has removed content from your public page because it is not suitable for the site. You can still see it in your area, marked \"Removed\". Write to the administrator if you have a question.",
+  "email.followed_offers_subject": "[DowsonBost] {count} new offer(s) from companies you follow",
+  "email.followed_offers_intro": "Companies you follow have posted new offers on DowsonBost:",
+  "email.followed_company": "Company you follow"
 }

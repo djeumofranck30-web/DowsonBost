@@ -691,5 +691,15 @@
   "company.mail.interview_withdrawn_subject": "Entrevista cancelada: {title}",
   "company.mail.interview_withdrawn_text": "{sender} retirou a candidatura a «{title}». A entrevista não vai realizar-se.",
   "company.mail.interview_reminder_subject": "Lembrete da sua entrevista: {title}",
-  "company.mail.interview_reminder_text": "A sua entrevista com {sender} para «{title}» é em breve."
+  "company.mail.interview_reminder_text": "A sua entrevista com {sender} para «{title}» é em breve.",
+  "company.error.video": "Cole o endereço de um vídeo do YouTube, Vimeo ou Dailymotion.",
+  "company.error.post_empty": "Preencha o título e o texto.",
+  "company.error.post_not_found": "Este conteúdo já não existe.",
+  "company.error.too_many_posts": "Já tem {count} conteúdos nesta secção. Elimine um para adicionar outro.",
+  "company.error.consent": "Confirme que esta pessoa aceita aparecer na sua página.",
+  "company.mail.post_removed_subject": "Um conteúdo da sua página foi removido",
+  "company.mail.post_removed_text": "O administrador removeu um conteúdo da sua página pública porque não é adequado ao site. Continua visível no seu espaço com a menção «Removido». Escreva ao administrador se tiver alguma dúvida.",
+  "email.followed_offers_subject": "[DowsonBost] {count} nova(s) oferta(s) das empresas que segue",
+  "email.followed_offers_intro": "Empresas que segue publicaram novas ofertas no DowsonBost:",
+  "email.followed_company": "Empresa seguida"
 }

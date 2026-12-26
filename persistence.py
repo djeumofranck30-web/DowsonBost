@@ -807,6 +807,7 @@ def init_persistence_tables() -> None:
         from services.admin_events import ensure_admin_events_table
         from services.companies import ensure_company_tables
         from services.company_images import ensure_company_image_table
+        from services.company_showcase import ensure_showcase_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
         from services.two_factor import ensure_two_factor_table
@@ -815,6 +816,7 @@ def init_persistence_tables() -> None:
         ensure_admin_events_table(conn)
         ensure_company_tables(conn)
         ensure_company_image_table(conn)
+        ensure_showcase_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_two_factor_table(conn)
