@@ -746,5 +746,7 @@
   "company.error.team_invitation": "Diese Einladung ist nicht mehr gültig. Bitten Sie Ihr Unternehmen um eine neue.",
   "company.error.member": "Diese Person gehört nicht mehr zu Ihrem Team.",
   "company.mail.team_subject": "{sender} lädt Sie zu {company} ein",
-  "company.mail.team_text": "{sender} lädt Sie ein, die Einstellungen von {company} auf DowsonBost mitzuverwalten. Öffnen Sie diesen Link, um Ihr Passwort zu wählen. Er ist persönlich und {days} Tage gültig. Wenn Sie dieses Unternehmen nicht kennen, ignorieren Sie diese E-Mail."
+  "company.mail.team_text": "{sender} lädt Sie ein, die Einstellungen von {company} auf DowsonBost mitzuverwalten. Öffnen Sie diesen Link, um Ihr Passwort zu wählen. Er ist persönlich und {days} Tage gültig. Wenn Sie dieses Unternehmen nicht kennen, ignorieren Sie diese E-Mail.",
+  "company.mail.team_button": "Mein Passwort wählen",
+  "company.mail.team_reason": "Sie erhalten diese E-Mail, weil {sender} Sie zu DowsonBost eingeladen hat."
 }

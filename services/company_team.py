@@ -154,7 +154,7 @@ def invite(company_id: int, inviter: str, email: str) -> dict[str, str]:
         # As for the sign-up: without an e-mail service the address cannot be proven.
         return {"link": f"{get_app_base_url()}{path}"}
     values = {"sender": inviter, "company": company["name"], "days": INVITATION_DAYS}
-    if not companies.send_mail(email, "", get_locale(), "team", path, values):
+    if not companies.send_mail(email, "", get_locale(), "team", path, values, invited=True):
         with connect() as conn:
             conn.execute(adapt_sql("DELETE FROM company_team_invitations WHERE token_hash = ?"), (_hash(token),))
         raise CompanyError("company.error.team_mail", status=502)

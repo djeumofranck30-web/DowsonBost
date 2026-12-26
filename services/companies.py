@@ -508,8 +508,9 @@ def notify_admins(company_name: str) -> None:
 
 def send_mail(
     email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any],
-    details: Callable[[str], list[Item]] | None = None,
+    details: Callable[[str], list[Item]] | None = None, *, invited: bool = False,
 ) -> bool:
+    """``invited``: the person has no account yet. Texts ``company.mail.<kind>_button`` and ``_reason``."""
     from config import get_app_base_url
     from email_service import email_configured, send_alert_email
 
@@ -525,7 +526,8 @@ def send_mail(
             name=name,
             intro=[text],
             items=details(locale) if details else None,
-            button=Link(t("company.mail.open", locale=locale), url),
+            button=Link(t(f"company.mail.{kind}_button" if invited else "company.mail.open", locale=locale), url),
+            reason=t(f"company.mail.{kind}_reason", locale=locale, **values) if invited else "",
         )
         sent, detail = send_alert_email(
             email,

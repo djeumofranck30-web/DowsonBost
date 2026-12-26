@@ -1126,5 +1126,7 @@
   "company.error.team_invitation": "Cette invitation n'est plus valable. Demandez-en une nouvelle à votre entreprise.",
   "company.error.member": "Cette personne ne fait plus partie de votre équipe.",
   "company.mail.team_subject": "{sender} vous invite à rejoindre {company}",
-  "company.mail.team_text": "{sender} vous invite à participer aux recrutements de {company} sur DowsonBost. Ouvrez ce lien pour choisir votre mot de passe. Il est personnel et valable {days} jours. Si vous ne connaissez pas cette entreprise, ignorez cet e-mail."
+  "company.mail.team_text": "{sender} vous invite à participer aux recrutements de {company} sur DowsonBost. Ouvrez ce lien pour choisir votre mot de passe. Il est personnel et valable {days} jours. Si vous ne connaissez pas cette entreprise, ignorez cet e-mail.",
+  "company.mail.team_button": "Choisir mon mot de passe",
+  "company.mail.team_reason": "Vous recevez cet e-mail car {sender} vous a invité sur DowsonBost."
 }

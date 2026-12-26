@@ -99,13 +99,13 @@ def test_expired_invitation_is_refused_then_forgotten(client, approved):  # noqa
 def test_the_link_only_goes_by_email(approved, monkeypatch):  # noqa: F811
     mails = []
     monkeypatch.setattr(company_team, "email_configured", lambda: True)
-    monkeypatch.setattr(companies, "send_mail", lambda *args: mails.append(args) or True)
+    monkeypatch.setattr(companies, "send_mail", lambda *args, **_: mails.append(args) or True)
     assert approved("POST", "/company/team/invitations", {"email": PAUL}) == {"link": ""}
     [(email, _, _, kind, path, values)] = mails
     assert (email, kind, values["sender"], values["company"]) == (PAUL, "team", "Rita Holm", "Acme")
     assert path.startswith("/rejoindre#")
 
-    monkeypatch.setattr(companies, "send_mail", lambda *args: False)
+    monkeypatch.setattr(companies, "send_mail", lambda *args, **_: False)
     approved("POST", "/company/team/invitations", {"email": "lea@acme.fr"}, code=502)
     assert [item["email"] for item in approved("GET", "/company/team")["invitations"]] == [PAUL]
 
@@ -217,3 +217,14 @@ def test_the_administrator_sees_the_team(admin, approved, colleague):  # noqa: F
     assert row["colleagues"] == 1
     colleague("POST", "/api/support/messages", {"body": "Bonjour"})
     assert "Acme (Paul Roy)" in str(admin("GET", "/api/admin/support/conversations"))
+
+
+def test_the_email_does_not_pretend_that_they_have_an_account(monkeypatch):
+    sent = []
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr("email_service.send_alert_email", lambda *args, **values: sent.append(values) or (True, ""))
+    values = {"sender": "Rita Holm", "company": "Acme", "days": 7}
+    assert companies.send_mail(PAUL, "", "fr", "team", "/rejoindre#abc", values, invited=True)
+    text = sent[0]["text_body"]
+    assert "Rita Holm vous a invité" in text and "/rejoindre#abc" in text
+    assert "vous avez un compte" not in text

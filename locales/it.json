@@ -746,5 +746,7 @@
   "company.error.team_invitation": "Questo invito non è più valido. Ne chieda uno nuovo alla sua azienda.",
   "company.error.member": "Questa persona non fa più parte del suo team.",
   "company.mail.team_subject": "{sender} la invita a unirsi a {company}",
-  "company.mail.team_text": "{sender} la invita a gestire le assunzioni di {company} su DowsonBost. Apra questo link per scegliere la password. È personale e valido per {days} giorni. Se non conosce questa azienda, ignori questa e-mail."
+  "company.mail.team_text": "{sender} la invita a gestire le assunzioni di {company} su DowsonBost. Apra questo link per scegliere la password. È personale e valido per {days} giorni. Se non conosce questa azienda, ignori questa e-mail.",
+  "company.mail.team_button": "Scegli la mia password",
+  "company.mail.team_reason": "Riceve questa e-mail perché {sender} l'ha invitata su DowsonBost."
 }
