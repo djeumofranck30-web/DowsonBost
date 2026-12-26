@@ -72,7 +72,15 @@ export interface CompanyDetails {
 }
 
 export interface CompanyHome {
-  company: CompanyDetails & { status: "pending" | "approved" | "refused"; email: string; logo: string };
+  company: CompanyDetails & {
+    user_id: number;
+    status: "pending" | "approved" | "refused";
+    email: string;
+    logo: string;
+    banner: string;
+    /** Tokens of the photos of the public page. */
+    photos: string[];
+  };
   offers: CompanyOffer[];
   unread: number;
   support_unread: number;
@@ -135,9 +143,38 @@ export interface ApplicationFile extends Application {
   match: OfferMatch;
 }
 
+/** What everyone can read about a company. */
+export interface CompanyCard {
+  id: number;
+  name: string;
+  sector: string;
+  size: string;
+  city: string;
+  country: string;
+  website: string;
+  description: string;
+  logo: string;
+}
+
+/** Offer on the public page: without the score nor the filters that sort the candidates. */
+export type PublicOffer = Omit<OfferContent, "department_code" | "min_score" | "strict_filters"> & { id: number; published_at: string };
+
+export interface CompanyPageData {
+  company: CompanyCard & { banner: string; photos: string[] };
+  offers: PublicOffer[];
+  /** False while the company, alone, previews its page. */
+  online: boolean;
+}
+
+/** Address of the public page. Only the number counts; the name is there for people. */
+export function companyPath({ id, name }: { id: number; name: string }): string {
+  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `/entreprises/${id}${slug ? `-${slug}` : ""}`;
+}
+
 /** An offer as the candidate sees it. */
 export interface MatchingOffer extends CompanyOffer {
-  company: { id: number; name: string; sector: string; size: string; city: string; country: string; website: string; description: string; logo: string };
+  company: CompanyCard;
   match: OfferMatch;
   application_status?: string;
   /** The company asked this candidate to apply. */
@@ -188,6 +225,9 @@ export interface ChatMessage {
 
 export const useCompanyHome = () =>
   useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company"), refetchInterval: 60_000 });
+
+export const useMatchingOffers = (enabled = true) =>
+  useQuery({ queryKey: ["company-offers"], queryFn: () => get<MatchingOffers>("/company-offers"), enabled });
 
 export const useCompanyOptions = () =>
   useQuery({

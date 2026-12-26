@@ -160,6 +160,7 @@ def ensure_company_tables(conn: Any) -> None:
         # Tokens of ``company_images``.
         ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "logo", "TEXT NOT NULL DEFAULT ''"),
+        ("companies", "banner", "TEXT NOT NULL DEFAULT ''"),
     ):
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} {typedef}")

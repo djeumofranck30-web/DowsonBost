@@ -143,7 +143,7 @@ export function CompanyFields({ value, onChange }: Props) {
           <TextInput value={value.website} onChange={(e) => set({ website: e.target.value })} />
         </Field>
       </div>
-      <Field label={t("Présentation (facultatif)")} hint={t("Affichée aux candidats avec vos offres.")}>
+      <Field label={t("Présentation (facultatif)")} hint={t("Affichée avec vos offres et sur votre page publique.")}>
         <TextArea maxLength={3000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
       </Field>
     </>

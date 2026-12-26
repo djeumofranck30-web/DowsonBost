@@ -52,7 +52,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Votre profil détaillé, si vous le remplissez : expériences, formations, compétences, langues, certifications, permis, projets, bénévolat, centres d'intérêt, liens et disponibilité.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
         <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
-        <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter et ses offres.")}</li>
+        <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter, ses images et ses offres. Sa page publique montre à tous son nom, son logo, ses images, son secteur, sa taille, sa ville, son site, sa présentation et ses offres en cours.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>
       <p>
@@ -83,7 +83,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>
       <p>
-        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Une offre déposée par une entreprise s'affiche seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
+        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
       </p>
 
       <h2>{t("Combien de temps")}</h2>

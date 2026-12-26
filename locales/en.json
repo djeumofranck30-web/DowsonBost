@@ -1038,6 +1038,8 @@
   "company_image.error.too_large": "This image is too large: 10 MB at most.",
   "company_image.error.format": "Choose a JPG, PNG or WebP image.",
   "company_image.error.missing": "This image is no longer available. Please choose another one.",
+  "company_image.error.too_many": "You already have {count} photos. Remove one to add another.",
+  "company.error.page_not_found": "This page does not exist or is no longer online.",
   "company.mail.image_removed_subject": "One of your images has been removed",
   "company.mail.image_removed_text": "The administrator has removed an image from your company area because it is not suitable for the site. Your jobs stay online and you can choose another image. Write to the administrator if you have a question.",
   "company.error.offer_not_open": "This job is not published or its closing date has passed.",
