@@ -19,6 +19,7 @@ import { MatchingOfferPage, MatchingOffersPage } from "./pages/MatchingOffersPag
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PublicOfferPage, VisitorOfferPage } from "./pages/PublicOfferPage";
+import { RulesPage } from "./pages/RulesPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
 import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
@@ -92,6 +93,7 @@ export function App() {
         <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
         <Route path="/mentions-legales" element={<LegalPage />} />
+        <Route path="/regles" element={<RulesPage />} />
         <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route
           element={

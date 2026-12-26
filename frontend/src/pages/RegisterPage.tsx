@@ -8,7 +8,7 @@ import { AuthLayout } from "../components/AuthLayout";
 import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { GoogleButton } from "../components/GoogleButton";
 import { Alert, Button, Field, TextInput } from "../components/ui";
-import { getLanguage, t } from "../i18n";
+import { getLanguage, rich, t } from "../i18n";
 import { returnPath } from "../lib/returnTo";
 
 /** Only what an account needs: the search and the rest of the profile come later. */
@@ -92,6 +92,9 @@ export function RegisterPage() {
           {t("Créer mon compte")}
         </Button>
       </form>
+      <p className="muted small">
+        {rich("En créant un compte, vous acceptez les {rules}.", { rules: <Link to="/regles">{t("règles de publication")}</Link> })}
+      </p>
       <div className="auth-links" data-voice="links">
         <Link to="/connexion">{t("J'ai déjà un compte")}</Link>
         <Link to="/confidentialite">{t("Comment vos données sont utilisées")}</Link>

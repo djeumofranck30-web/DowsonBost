@@ -44,7 +44,7 @@ export interface OfferContent extends Criteria {
   image: string;
 }
 
-export type OfferStatus = "draft" | "published" | "closed";
+export type OfferStatus = "draft" | "published" | "closed" | "removed";
 
 export interface CompanyOffer extends OfferContent {
   id: number;
@@ -177,6 +177,18 @@ export const INTERVIEW_MODES: Record<Interview["mode"], string> = {
   phone: msg("Par téléphone"),
 };
 
+/** Written by the company about an application. The candidate does not see it on the site. */
+export interface ApplicationNote {
+  id: number;
+  /** Empty when their account no longer exists. */
+  author: string;
+  /** Only its author can change a note. */
+  mine: boolean;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Application {
   id: number;
   offer_id: number;
@@ -188,6 +200,7 @@ export interface Application {
   seen: boolean;
   created_at: string;
   interview?: Interview | null;
+  notes?: ApplicationNote[];
 }
 
 export interface ApplicationFile extends Application {
@@ -298,7 +311,9 @@ export interface Conversation {
 export interface ChatMessage {
   id: number;
   sender: "company" | "candidate";
+  /** Without its text once `removed` by the administrator. */
   body: string;
+  removed?: boolean;
   created_at: string;
 }
 
@@ -374,6 +389,7 @@ export const OFFER_STATUSES: Record<string, string> = {
   draft: msg("Brouillon"),
   published: msg("Publiée"),
   closed: msg("Fermée"),
+  removed: msg("Retirée par l'administrateur"),
 };
 
 /** Label of an offer for its company. */

@@ -172,6 +172,22 @@ def ensure_company_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS company_interviews_company_idx ON company_interviews (company_id)",
         "CREATE INDEX IF NOT EXISTS company_interviews_user_idx ON company_interviews (user_id)",
         "CREATE INDEX IF NOT EXISTS company_interviews_due_idx ON company_interviews (status, starts_at)",
+        # ``author_id``: who wrote it, for the day a company has several recruiters.
+        f"""
+        CREATE TABLE IF NOT EXISTS company_application_notes (
+            id {pk},
+            application_id INTEGER NOT NULL REFERENCES company_applications(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_application_notes_application_idx ON company_application_notes (application_id)",
+        "CREATE INDEX IF NOT EXISTS company_application_notes_company_idx ON company_application_notes (company_id)",
+        "CREATE INDEX IF NOT EXISTS company_application_notes_user_idx ON company_application_notes (user_id)",
         "CREATE INDEX IF NOT EXISTS company_invitations_company_idx ON company_invitations (company_id)",
         "CREATE INDEX IF NOT EXISTS company_messages_conversation_idx ON company_messages (conversation_id, id)",
     ):
@@ -182,6 +198,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_applications", "message", "TEXT NOT NULL DEFAULT ''"),
         ("company_applications", "cv_file_id", "INTEGER"),
         ("company_offers", "announced_at", "TEXT"),
+        # Taken down by the administrator, see ``reports``.
+        ("company_messages", "removed", "INTEGER NOT NULL DEFAULT 0"),
         # Tokens of ``company_images``.
         ("company_offers", "image", "TEXT NOT NULL DEFAULT ''"),
         ("company_offers", "views", "INTEGER NOT NULL DEFAULT 0"),
@@ -209,7 +227,8 @@ def delete_company_links(conn: Any, user_id: int) -> None:
         (user_id, user_id),
     )
     for table in (
-        "company_conversations", "company_interviews", "company_applications", "company_invitations", "company_follows",
+        "company_conversations", "company_interviews", "company_application_notes",
+        "company_applications", "company_invitations", "company_follows",
     ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
     delete_unused_cv_files(conn)

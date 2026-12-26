@@ -768,11 +768,18 @@ def test_image_of_another_company_or_from_a_candidate(client, approved, candidat
     Session(client, "autre@acme.fr")("POST", "/company/offers", {**OFFER, "image": image}, code=400)
 
 
+def taken_down(token):
+    return {
+        "kind": "image", "target_id": token, "measure": "image",
+        "ground": "rules", "basis": "Images", "explanation": "Cette image ne montre pas l'entreprise.",
+    }
+
+
 def test_administrator_takes_an_image_down(client, admin, approved, monkeypatch):
-    from services import companies
+    from services import reports
 
     sent = []
-    monkeypatch.setattr(companies, "_send_mail", lambda *values: sent.append(values))
+    monkeypatch.setattr(reports, "_mail", lambda *values: sent.append(values))
     logo = send_picture(approved, "PUT", "/company/logo", picture())["logo"]
     image = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
     offer = approved("POST", "/company/offers", {**OFFER, "image": image})
@@ -781,13 +788,13 @@ def test_administrator_takes_an_image_down(client, admin, approved, monkeypatch)
         {"token": logo, "kind": "logo", "title": ""}, {"token": image, "kind": "offer", "title": OFFER["title"]}
     ]
 
-    approved("DELETE", f"/api/admin/company-images/{image}", code=403)
-    left = admin("DELETE", f"/api/admin/company-images/{image}")["companies"][0]["images"]
+    approved("POST", "/api/admin/restrictions", taken_down(image), code=403)
+    left = admin("POST", "/api/admin/restrictions", taken_down(image))["companies"][0]["images"]
     assert [item["token"] for item in left] == [logo]
-    assert [mail[3] for mail in sent] == ["image_removed"]
+    assert [(mail[0], mail[-1]) for mail in sent] == [("rh@acme.fr", "/support")]
     assert approved("GET", f"/company/offers/{offer['id']}")["image"] == ""
     assert client.get(f"/company-images/{image}").status_code == 404
-    admin("DELETE", f"/api/admin/company-images/{logo}")
+    admin("POST", "/api/admin/restrictions", taken_down(logo))
     assert approved("GET", "/company")["company"]["logo"] == ""
 
 
@@ -841,7 +848,7 @@ def test_page_photos_have_a_limit_and_can_be_removed(client, admin, approved):
     assert client.get(f"/company-images/{photos[0]}").status_code == 404
     banner = send_picture(approved, "PUT", "/company/banner", picture())["banner"]
     for token in (banner, photos[1]):  # by the administrator
-        admin("DELETE", f"/api/admin/company-images/{token}")
+        admin("POST", "/api/admin/restrictions", taken_down(token))
     page = client.get(f"/companies/{approved.user['id']}").json()["company"]
     assert (page["banner"], page["photos"]) == ("", photos[2:])
 

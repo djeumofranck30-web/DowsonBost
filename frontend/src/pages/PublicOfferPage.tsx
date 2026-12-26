@@ -9,6 +9,7 @@ import { Empty } from "../components/Empty";
 import { placeLine, Requirements } from "../components/Match";
 import { OfferAction } from "../components/OfferAction";
 import { OfferBanner } from "../components/OfferImage";
+import { ReportButton } from "../components/ReportButton";
 import { Alert, Card, Loading } from "../components/ui";
 import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
@@ -87,6 +88,7 @@ export function PublicOfferPage() {
         {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
         {offer.closes_on ? ` · ${t("à pourvoir avant le {date}", { date: formatDate(offer.closes_on, false) })}` : ""}
       </p>
+      {user?.id === company.id ? null : <ReportButton kind="offer" id={offer.id} />}
     </div>
   );
 }

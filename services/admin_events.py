@@ -44,6 +44,7 @@ KIND_LABELS: dict[str, str] = {
     "apply.failed": "Candidature en échec",
     "support.message": "Message support",
     "company.register": "Inscription entreprise",
+    "content.report": "Contenu signalé",
     "user.two_factor": "Double authentification",
 }
 

@@ -13,6 +13,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, put } from "../../api/client";
+import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
@@ -24,7 +25,7 @@ import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { ScoreBadge } from "../../components/Score";
 import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
-import { t } from "../../i18n";
+import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
 
@@ -117,10 +118,31 @@ function ApplicationCard({ application }: { application: Application }) {
       </div>
       <Alert>{change.error instanceof Error ? change.error.message : ""}</Alert>
       <CompanyInterview application={application} />
+      <ApplicationNotes application={application} />
       <Collapse open={open}>
         <ApplicationDetail id={application.id} />
       </Collapse>
     </article>
+  );
+}
+
+/** Every step, with its number of applications. An empty `value` stands for all of them. */
+function StepFilter({ applications, value, onChange }: { applications: Application[]; value: string; onChange: (step: string) => void }) {
+  const steps = [["", msg("Toutes")], ...Object.entries(APPLICATION_STATUSES)];
+  return (
+    <div className="chips step-filter" role="group" aria-label={t("Trier par étape")}>
+      {steps.map(([step, label]) => (
+        <button
+          key={step}
+          type="button"
+          className={`chip ${value === step ? "chip-on" : ""}`}
+          aria-pressed={value === step}
+          onClick={() => onChange(step)}
+        >
+          {t(label)} ({applications.filter((a) => !step || a.status === step).length})
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -148,6 +170,7 @@ export function OfferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = useCompanyHome().data?.company.status;
+  const [step, setStep] = useState("");
   const offerQuery = useQuery({
     queryKey: ["company", "offer", id],
     queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
@@ -183,6 +206,7 @@ export function OfferPage() {
     );
   }
   const received = applications.data ?? [];
+  const shown = received.filter((application) => !step || application.status === step);
   const error = change.error ?? remove.error ?? applications.error ?? candidates.error;
   return (
     <div className="page">
@@ -196,33 +220,40 @@ export function OfferPage() {
       {offer.expired ? (
         <Alert kind="info">{t("La date limite est passée : les candidats ne voient plus cette offre. Choisissez une nouvelle date pour la prolonger.")}</Alert>
       ) : null}
-      <div className="row" data-voice="actions">
-        <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
-          {offer.expired ? t("Prolonger") : t("Modifier")}
-        </Link>
-        {offer.status === "published" ? (
-          <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
-            {t("Fermer l'offre")}
-          </Button>
-        ) : (
-          <Button type="button" busy={change.isPending} onClick={() => change.mutate("published")}>
-            {t("Publier l'offre")}
-          </Button>
-        )}
-        {offer.status !== "published" && applications.isSuccess && received.length === 0 ? (
-          <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
-            {t("Supprimer")}
-          </Button>
-        ) : null}
-        {status === "approved" && offer.status === "published" && !offer.expired ? (
-          <>
-            <Link className="btn btn-secondary" to={offerPath(offer)}>
-              {t("Voir la page publique")}
-            </Link>
-            <ShareButton path={offerPath(offer)} title={offer.title} />
-          </>
-        ) : null}
-      </div>
+      {offer.status === "removed" ? (
+        <Alert>
+          {t("L'administrateur a retiré cette offre. Lisez ses raisons et répondez-lui dans la page Support.")}{" "}
+          <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+        </Alert>
+      ) : (
+        <div className="row" data-voice="actions">
+          <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
+            {offer.expired ? t("Prolonger") : t("Modifier")}
+          </Link>
+          {offer.status === "published" ? (
+            <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
+              {t("Fermer l'offre")}
+            </Button>
+          ) : (
+            <Button type="button" busy={change.isPending} onClick={() => change.mutate("published")}>
+              {t("Publier l'offre")}
+            </Button>
+          )}
+          {offer.status !== "published" && applications.isSuccess && received.length === 0 ? (
+            <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
+              {t("Supprimer")}
+            </Button>
+          ) : null}
+          {status === "approved" && offer.status === "published" && !offer.expired ? (
+            <>
+              <Link className="btn btn-secondary" to={offerPath(offer)}>
+                {t("Voir la page publique")}
+              </Link>
+              <ShareButton path={offerPath(offer)} title={offer.title} />
+            </>
+          ) : null}
+        </div>
+      )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
@@ -250,8 +281,10 @@ export function OfferPage() {
             </p>
           </Empty>
         ) : null}
+        {received.length > 0 ? <StepFilter applications={received} value={step} onChange={setStep} /> : null}
+        {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
-          {received.map((application) => (
+          {shown.map((application) => (
             <ApplicationCard key={application.id} application={application} />
           ))}
         </div>

@@ -20,6 +20,7 @@ from tests.test_company_api import (  # noqa: F401 - fixtures
     send_picture,
     stored_pictures,
 )
+from tests.test_reports import REASONING
 
 NEWS = {"kind": "news", "title": "Un nouvel atelier", "body": "Nous ouvrons à Lyon."}
 TESTIMONIAL = {"kind": "testimonial", "title": "Léa", "detail": "Mécanicienne", "body": "Une bonne équipe.", "consent": True}
@@ -97,10 +98,10 @@ def test_posts_have_a_limit_for_each_kind(approved, monkeypatch):
 
 
 def test_administrator_takes_a_post_down_and_puts_it_back(client, admin, approved, monkeypatch):
-    from services import companies
+    from services import reports
 
     sent = []
-    monkeypatch.setattr(companies, "_send_mail", lambda *values: sent.append(values[3]))
+    monkeypatch.setattr(reports, "_mail", lambda *values: sent.append(values))
     image = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
     approved("POST", "/company/posts", {**NEWS, "image": image})
     listed = admin("GET", "/api/admin/companies")["companies"][0]
@@ -108,17 +109,19 @@ def test_administrator_takes_a_post_down_and_puts_it_back(client, admin, approve
     [post] = admin("GET", f"/api/admin/companies/{approved.user['id']}/posts")["posts"]
 
     shown = lambda: client.get(f"/companies/{approved.user['id']}").json()["company"]["posts"]  # noqa: E731
-    path = f"/api/admin/company-posts/{post['id']}/removed"
-    approved("PUT", path, {"removed": True}, code=403)
-    admin("PUT", path, {"removed": True})
-    admin("PUT", path, {"removed": True})
-    assert shown() == [] and sent == ["post_removed"]
+    path = "/api/admin/restrictions"
+    body = {"kind": "post", "target_id": str(post["id"]), "measure": "post", **REASONING}
+    approved("POST", path, body, code=403)
+    report = admin("POST", path, body)["reports"][0]
+    admin("POST", path, body, code=404)
+    assert shown() == [] and len(sent) == 1
+    assert REASONING["explanation"] in approved("GET", "/api/support/messages")["messages"][-1]["body"]
     assert approved("GET", "/company/page")["company"]["posts"] == []
     approved("PUT", f"/company/posts/{post['id']}", NEWS)  # changing it does not put it back
     assert shown() == [] and approved("GET", "/company")["company"]["posts"][0]["removed"] is True
-    admin("PUT", path, {"removed": False})
-    assert len(shown()) == 1 and sent == ["post_removed"]
-    admin("PUT", "/api/admin/company-posts/999/removed", {"removed": True}, code=404)
+    admin("POST", f"/api/admin/reports/{report['id']}/restore")
+    assert len(shown()) == 1
+    admin("POST", path, {**body, "target_id": "999"}, code=404)
 
 
 def test_page_views_are_told_to_the_company_only(client, admin, approved, candidate):

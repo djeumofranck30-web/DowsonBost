@@ -204,6 +204,8 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
         _check_publishable(offer, closes_on)
     now = now_iso()
     before = get_offer(company_id, offer_id) if offer_id is not None else None
+    if before and before["status"] == "removed":  # by the administrator, see ``reports``
+        raise CompanyError("company.error.offer_removed", status=403)
     old_image = before["image"] if before else ""
     image = old_image if data.get("image") is None else str(data["image"])
     with connect() as conn:
