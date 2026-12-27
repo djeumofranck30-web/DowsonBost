@@ -12,7 +12,7 @@ from database import adapt_sql, connect, database_backend
 from job_filters import CONTRACT_TYPES, WORK_MODES, wanted_contracts
 from persistence import _json_dumps, _json_loads, get_active_cv_document
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, ruled_out
-from services.candidate_index import active_cvs, visible_candidates
+from services.candidate_index import active_cvs, visible_candidates, visible_rows
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.company_images import check_owner, delete_if_unused, list_photos
@@ -602,13 +602,15 @@ def _candidate_card(candidate: dict[str, Any], match: dict[str, Any]) -> dict[st
     }
 
 
-def _matching_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[tuple[dict, dict, int | None]]:
+def _matching_candidates(
+    company_id: int, criteria: dict[str, Any], rows: list[Any] | None = None
+) -> Iterator[tuple[dict, dict, int | None]]:
     """(candidate, match, conversation) of those who agreed to be found.
 
     The wishes in the profile rule most of them out: only the other CVs are read.
     """
     require_approved(company_id)
-    for candidate, conversation_id in visible_candidates(company_id, criteria):
+    for candidate, conversation_id in visible_candidates(company_id, criteria, rows):
         match = evaluate(criteria, candidate)
         if match["eligible"]:
             yield candidate, match, conversation_id
@@ -650,17 +652,18 @@ def count_candidates(company_id: int, data: dict[str, Any]) -> int:
     return sum(1 for _ in _matching_candidates(company_id, criteria))
 
 
-def count_to_invite(company_id: int, offer: dict[str, Any]) -> int:
-    """How many match the offer and never heard from the company nor applied to it."""
+def count_to_invite(company_id: int, offers: list[dict[str, Any]]) -> list[int]:
+    """For each offer, how many match it and never heard from the company nor applied to it."""
+    if not offers:
+        return []
     known = {
         *_offers_by_candidate("company_invitations", company_id),
         *_offers_by_candidate("company_applications", company_id),
     }
-    return sum(
-        1
-        for candidate, _, conversation_id in _matching_candidates(company_id, offer)
-        if conversation_id is None and int(candidate["user"]["id"]) not in known
-    )
+    new = [
+        row for row in visible_rows(company_id) if row["conversation_id"] is None and int(row["id"]) not in known
+    ]
+    return [sum(1 for _ in _matching_candidates(company_id, offer, new)) for offer in offers]
 
 
 def _application_from_row(row: Any) -> dict[str, Any]:

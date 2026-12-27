@@ -94,10 +94,10 @@ def _forget_unused(now: float) -> None:
             del _kept[user_id]
 
 
-def visible_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[tuple[dict[str, Any], int | None]]:
-    """(candidate, conversation) of those who agreed to be found and whose wishes fit the criteria."""
+def visible_rows(company_id: int, *, available_only: bool = False) -> list[Any]:
+    """Those who agreed to be found. Read once, they serve for several offers: see ``visible_candidates``."""
     with connect() as conn:
-        rows = conn.execute(
+        return conn.execute(
             adapt_sql(
                 f"""
                 SELECT u.id, k.id AS conversation_id, {_version_sql()} AS version
@@ -108,13 +108,21 @@ def visible_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[tu
                 )
                 WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
                     AND u.blocked_at = ''
-                    AND u.search_status {"= 'available'" if criteria.get("available_only") else "<> 'closed'"}
+                    AND u.search_status {"= 'available'" if available_only else "<> 'closed'"}
                     AND COALESCE(k.blocked, 0) = 0
                 ORDER BY u.id
                 """
             ),
             (int(company_id),),
         ).fetchall()
+
+
+def visible_candidates(
+    company_id: int, criteria: dict[str, Any], rows: list[Any] | None = None
+) -> Iterator[tuple[dict[str, Any], int | None]]:
+    """(candidate, conversation) of those who agreed to be found and whose wishes fit the criteria."""
+    if rows is None:
+        rows = visible_rows(company_id, available_only=bool(criteria.get("available_only")))
     now, today = time.monotonic(), date.today()
     _forget_unused(now)
     # Years of experience are counted up to the current month.

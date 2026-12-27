@@ -15,6 +15,7 @@ import { ThemeButton } from "./ThemeButton";
 import { Tour, useTour } from "./Tour";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
+import { PageArrival } from "../lib/pages";
 
 interface NavItem {
   icon: IconName;
@@ -182,7 +183,9 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
       </aside>
       <main className="content" id="main" tabIndex={-1}>
         <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
-          <Outlet />
+          <PageArrival>
+            <Outlet />
+          </PageArrival>
         </div>
       </main>
       <Notices unread={unread} job={job} />

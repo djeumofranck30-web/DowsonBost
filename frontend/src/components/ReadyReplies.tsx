@@ -71,7 +71,7 @@ export function ReadyReplies({ candidate, text, onPick }: { candidate: string; t
                 {reply.name}
               </button>
               <button type="button" className="link-button" disabled={remove.isPending} aria-label={t("Supprimer la réponse {name}", { name: reply.name })} onClick={() => remove.mutate(reply.id)}>
-                {"×"}
+                {t("Retirer")}
               </button>
             </span>
           ))}
