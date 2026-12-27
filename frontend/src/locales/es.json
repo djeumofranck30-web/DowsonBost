@@ -1364,7 +1364,6 @@
   "Quitter {school}": "Salir de {school}",
   "Retirer mon accord": "Retirar mi consentimiento",
   "École ou CFA": "Centro de formación",
-  "Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.": "Para una cuenta de centro: el centro, su SIRET, su ciudad y la persona de contacto.",
   "Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.": "Vínculo con su centro: {months} meses después de su consentimiento, o en cuanto lo retire.",
   "Rejoindre mon école": "Unirme a mi centro",
   "Créez votre compte gratuit. Vous donnerez votre accord juste après.": "Cree su cuenta gratuita. Dará su consentimiento justo después.",
@@ -1557,5 +1556,10 @@
   "Offres pour vos élèves": "Ofertas para sus alumnos",
   "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Prácticas, alternancia, contrato indefinido, temporal o interino: elija una oferta y envíela a sus alumnos, por correo o en su grupo de clase.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Indique un oficio para ver también los contratos indefinidos, temporales y las misiones de los sitios de empleo.",
-  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Puede cambiar de opinión en cualquier momento, desde su perfil."
+  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Puede cambiar de opinión en cualquier momento, desde su perfil.",
+  "Partages d'écoles : {count}": "Compartida por centros: {count}",
+  "1 école a partagé cette offre avec ses élèves.": "1 centro ha compartido esta oferta con sus alumnos.",
+  "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} centros han compartido esta oferta con sus alumnos.",
+  "Partagée le {date}": "Compartida el {date}",
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para una cuenta de centro: el centro, su SIRET, su ciudad, la persona de contacto y las ofertas compartidas con sus alumnos. Una empresa ve cuántos centros han compartido su oferta, nunca cuáles."
 }

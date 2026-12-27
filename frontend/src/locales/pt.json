@@ -1364,7 +1364,6 @@
   "Quitter {school}": "Sair de {school}",
   "Retirer mon accord": "Retirar o meu acordo",
   "École ou CFA": "Escola ou centro de formação",
-  "Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.": "Para uma conta de escola: a escola, o seu SIRET, a sua cidade e a pessoa de contacto.",
   "Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.": "Ligação à sua escola: {months} meses após o seu acordo, ou assim que o retirar.",
   "Rejoindre mon école": "Juntar-me à minha escola",
   "Créez votre compte gratuit. Vous donnerez votre accord juste après.": "Crie a sua conta gratuita. Dará o seu acordo logo a seguir.",
@@ -1557,5 +1556,10 @@
   "Offres pour vos élèves": "Vagas para os seus alunos",
   "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Estágio, aprendizagem, contrato sem termo, a termo ou temporário: escolha uma vaga e envie-a aos seus alunos, por e-mail ou no grupo da turma.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Indique uma profissão para ver também os contratos sem termo, a termo e as missões dos sites de carreiras.",
-  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Pode mudar de ideias a qualquer momento, no seu perfil."
+  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Pode mudar de ideias a qualquer momento, no seu perfil.",
+  "Partages d'écoles : {count}": "Partilhas de escolas: {count}",
+  "1 école a partagé cette offre avec ses élèves.": "1 escola partilhou esta vaga com os seus alunos.",
+  "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} escolas partilharam esta vaga com os seus alunos.",
+  "Partagée le {date}": "Partilhada em {date}",
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para uma conta de escola: a escola, o seu SIRET, a sua cidade, a pessoa de contacto e as vagas partilhadas com os seus alunos. Uma empresa vê quantas escolas partilharam a sua vaga, nunca quais."
 }

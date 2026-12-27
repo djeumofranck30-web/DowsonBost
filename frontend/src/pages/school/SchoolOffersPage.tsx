@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { post } from "../../api/client";
 import { Link } from "react-router-dom";
 import { offerPath, type BrowsedOffer, type ElsewhereOffer } from "../../api/company";
 import { useSchoolWeek } from "../../api/school";
@@ -10,7 +11,7 @@ import { formatDate } from "../../lib/format";
 import { DOMAINS } from "../ApprenticeshipsPage";
 
 /** Sends the offer to the students: the share menu of a phone, or a text to paste. */
-function SendOffer({ title, company, url }: { title: string; company: string; url: string }) {
+function SendOffer({ title, company, url, onSent }: { title: string; company: string; url: string; onSent: () => void }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -25,6 +26,7 @@ function SendOffer({ title, company, url }: { title: string; company: string; ur
         await navigator.clipboard.writeText(`${text}\n${url}`);
         setCopied(true);
       }
+      onSent();
     } catch {
       // Share menu closed, or copy refused by the browser.
     }
@@ -38,6 +40,13 @@ function SendOffer({ title, company, url }: { title: string; company: string; ur
 
 function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
   const elsewhere = "url" in offer;
+  const [sharedAt, setSharedAt] = useState(offer.shared_at ?? "");
+  // The offer is already with the school: a mark that is not kept is no reason to worry it.
+  const keep = () =>
+    void post<{ shared_at: string }>("/school/shares", elsewhere ? { url: offer.url } : { offer_id: offer.id }).then(
+      (answer) => setSharedAt(answer.shared_at),
+      () => undefined,
+    );
   const company = elsewhere ? { name: offer.company } : offer.company;
   return (
     <article className="job">
@@ -52,7 +61,7 @@ function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
         </div>
       </div>
       <div className="row links">
-        <SendOffer title={offer.title} company={company.name} url={elsewhere ? offer.url : `${window.location.origin}${offerPath(offer)}`} />
+        <SendOffer title={offer.title} company={company.name} url={elsewhere ? offer.url : `${window.location.origin}${offerPath(offer)}`} onSent={keep} />
         {elsewhere ? (
           <a
             className="btn btn-secondary btn-small"
@@ -68,6 +77,7 @@ function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
             {t("Voir l'offre")}
           </Link>
         )}
+        {sharedAt ? <span className="tag tag-flat">{t("Partagée le {date}", { date: formatDate(sharedAt, false) })}</span> : null}
       </div>
     </article>
   );

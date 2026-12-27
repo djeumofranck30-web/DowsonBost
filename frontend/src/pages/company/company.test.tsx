@@ -283,16 +283,18 @@ it("shows how an offer is doing", async () => {
       "/api/company": home("approved"),
       "/api/company/offers/": { ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "2026-12-01T10:00:00Z", ...figures, applications, candidates: [] },
     });
-  shown({ views: 8, days_to_hire: 19 }, [application]);
+  shown({ views: 8, days_to_hire: 19, schools: 2 }, [application]);
   const page = renderPage(<OfferPage />);
   const stats = await screen.findByRole("region", { name: "Statistiques de l'offre" });
   // The numbers run up to their value.
   await vi.waitFor(() => expect([...stats.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["8", "1", "13 %", "19 j"]), 3000);
+  expect(screen.getByText("2 écoles ont partagé cette offre avec leurs élèves.")).toBeInTheDocument();
   page.unmount();
   shown({ views: 0, days_to_hire: null }, []);
   renderPage(<OfferPage />);
   const empty = await screen.findByRole("region", { name: "Statistiques de l'offre" });
   expect([...empty.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["0", "0", "–", "–"]);
+  expect(screen.queryByText(/partagé cette offre/)).toBeNull();
 });
 
 it("keeps an offer without a closing date online", async () => {

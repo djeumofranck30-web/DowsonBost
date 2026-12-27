@@ -157,6 +157,7 @@ def _figures(row: Any) -> dict[str, Any]:
 
     return {
         "views": int(row["views"]),
+        "schools": int(row["schools"]),
         "days_to_hire": row["days_to_hire"],
         "auto_closes_on": closes_automatically_on(row),
         # The company was told that it closes soon.
@@ -164,10 +165,17 @@ def _figures(row: Any) -> dict[str, Any]:
     }
 
 
+# Schools that shared the offer with their students: how many, never which ones.
+_SCHOOLS = f"""
+    (SELECT COUNT(*) FROM school_shares h JOIN schools s ON s.user_id = h.user_id
+     WHERE h.offer_id = o.id AND s.status = '{STATUS_APPROVED}') AS schools
+"""
+
+
 def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
     with connect() as conn:
         row = conn.execute(
-            adapt_sql("SELECT * FROM company_offers WHERE id = ? AND user_id = ?"),
+            adapt_sql(f"SELECT o.*, {_SCHOOLS} FROM company_offers o WHERE o.id = ? AND o.user_id = ?"),
             (int(offer_id), int(company_id)),
         ).fetchone()
     if not row:
@@ -179,8 +187,8 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
-                SELECT o.*,
+                f"""
+                SELECT o.*, {_SCHOOLS},
                     (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id) AS applications,
                     (SELECT COUNT(*) FROM company_applications a
                      WHERE a.offer_id = o.id AND a.status = 'received' AND a.seen_at IS NULL) AS new_applications,
@@ -283,7 +291,7 @@ def delete_offer(company_id: int, offer_id: int) -> None:
         conn.execute(
             adapt_sql("UPDATE company_conversations SET offer_id = NULL WHERE offer_id = ?"), (int(offer_id),)
         )
-        for table in ("company_invitations", "company_saved_offers"):
+        for table in ("company_invitations", "company_saved_offers", "school_shares"):
             conn.execute(adapt_sql(f"DELETE FROM {table} WHERE offer_id = ?"), (int(offer_id),))
         conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
         delete_if_unused(conn, offer["image"])

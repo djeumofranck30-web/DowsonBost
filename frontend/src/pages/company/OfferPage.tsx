@@ -13,6 +13,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, post, put } from "../../api/client";
+import { Icon } from "../../components/Icon";
 import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
 import { CandidateList, WriteButton } from "../../components/CandidateList";
@@ -164,6 +165,12 @@ function OfferStats({ offer, applications }: { offer: CompanyOffer; applications
           { icon: "clock", value: days ?? 0, label: t("entre la publication et le premier recrutement"), format: (n) => (days === null ? "–" : t("{count} j", { count: n })) },
         ]}
       />
+      {offer.schools ? (
+        <p className="row">
+          <Icon name="graduate" />
+          <strong>{offer.schools === 1 ? t("1 école a partagé cette offre avec ses élèves.") : t("{count} écoles ont partagé cette offre avec leurs élèves.", { count: offer.schools })}</strong>
+        </p>
+      ) : null}
     </section>
   );
 }
