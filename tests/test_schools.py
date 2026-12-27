@@ -199,6 +199,30 @@ def test_a_school_reads_the_offers_of_every_contract_and_its_week(school, approv
         candidate("GET", path, code=403)
 
 
+def test_a_company_reads_how_many_schools_shared_its_offer(school, approved, candidate, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("OFFER_STORE_ENABLED", "1")
+    replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS)
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    assert approved("GET", f"/company/offers/{offer}")["schools"] == 0
+    for _ in range(2):  # the same school counts once
+        assert school("POST", "/school/shares", {"offer_id": offer})["shared_at"]
+    [stage] = school("GET", "/school/offers?contract=Stage")["offers"]
+    assert stage["shared_at"] == ""
+    school("POST", "/school/shares", {"url": stage["url"]})
+    assert all(seen["shared_at"] for seen in school("GET", "/school/offers?contract=Stage&contract=CDI")["offers"])
+    assert approved("GET", f"/company/offers/{offer}")["schools"] == 1
+    assert [seen["schools"] for seen in approved("GET", "/company")["offers"]] == [1]
+    assert len(school("GET", "/users/me/export")["school"]["shared_offers"]) == 2
+    assert "schools" not in candidate("GET", f"/company-offers/{offer}")
+
+    school("POST", "/school/shares", {"offer_id": 999}, code=404)
+    school("POST", "/school/shares", {"url": "javascript:alert(1)"}, code=404)
+    candidate("POST", "/school/shares", {"offer_id": offer}, code=403)
+    school("DELETE", "/users/me")
+    assert approved("GET", f"/company/offers/{offer}")["schools"] == 0
+    approved("DELETE", f"/company/offers/{offer}")
+
+
 @pytest.mark.parametrize(
     "query,found",
     [

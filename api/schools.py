@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, recommendations, school_week, schools, student_offers
+from services import companies, recommendations, school_shares, school_week, schools, student_offers
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -51,6 +51,13 @@ class JoinBody(InvitationCode):
 class StudentBody(BaseModel):
     show_name: bool | None = None
     found: bool | None = None
+
+
+class ShareBody(BaseModel):
+    """An offer of DowsonBost, or the address of one of a career site."""
+
+    offer_id: int | None = None
+    url: str = Field(default="", max_length=2000)
 
 
 class SchoolWeekBody(BaseModel):
@@ -98,7 +105,14 @@ def browse_offers(
     filters: student_offers.Filters = Depends(), user: dict[str, Any] = Depends(current_school)
 ) -> dict[str, Any]:
     """Offers of every contract, to send to the students."""
-    return student_offers.browse(filters)
+    found = student_offers.browse(filters)
+    school_shares.mark_shared(int(user["id"]), found["offers"])
+    return found
+
+
+@router.post("/school/shares")
+def share_offer(body: ShareBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
+    return {"shared_at": school_shares.share(int(user["id"]), offer_id=body.offer_id, url=body.url)}
 
 
 @router.put("/school")

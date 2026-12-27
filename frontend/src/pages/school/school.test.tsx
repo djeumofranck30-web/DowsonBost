@@ -97,6 +97,7 @@ it("shows the offers of the region, and copies one for the students", async () =
     "/api/school": home,
     "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
     "/api/school/week": (init?: RequestInit) => (init?.method === "PUT" ? { summary: false } : { region: "Bretagne", joined: 2, found: 0, offers: 4, summary: true, email: true }),
+    "/api/school/shares": { shared_at: "2026-12-27T10:00:00Z" },
     "/api/school/offers": { offers: [offer], total: 1, page_size: 20 },
   });
   open("/");
@@ -109,6 +110,7 @@ it("shows the offers of the region, and copies one for the students", async () =
   await userEvent.click(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" }));
   expect(writeText).toHaveBeenCalledWith("Offre à voir : Apprenti cuisinier, chez Colisée\nhttps://jobs.test/9");
   expect(await screen.findByText("Texte copié, collez-le dans votre message")).toBeInTheDocument();
+  expect(await screen.findByText(/^Partagée le 27/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Enregistrer/ })).toBeNull();
 
   expect(screen.getByText(/^Indiquez un métier pour voir aussi les CDI/)).toBeInTheDocument();

@@ -62,6 +62,17 @@ def ensure_school_tables(conn: Any) -> None:
         )
         """,
         "CREATE INDEX IF NOT EXISTS school_students_school_idx ON school_students (school_id)",
+        # Offers a school shared with its students. ``offer_id``: only for those of DowsonBost.
+        """
+        CREATE TABLE IF NOT EXISTS school_shares (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            offer_ref TEXT NOT NULL,
+            offer_id INTEGER REFERENCES company_offers(id) ON DELETE CASCADE,
+            shared_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, offer_ref)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS school_shares_offer_idx ON school_shares (offer_id)",
     ):
         conn.execute(sql)
 

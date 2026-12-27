@@ -1364,7 +1364,6 @@
   "Quitter {school}": "Lasciare {school}",
   "Retirer mon accord": "Ritirare il mio consenso",
   "École ou CFA": "Scuola o centro di formazione",
-  "Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.": "Per un account scuola: la scuola, il suo SIRET, la sua città e la persona di contatto.",
   "Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.": "Legame con la sua scuola: {months} mesi dopo il consenso, o appena lo ritira.",
   "Rejoindre mon école": "Unirmi alla mia scuola",
   "Créez votre compte gratuit. Vous donnerez votre accord juste après.": "Crei il suo account gratuito. Darà il suo consenso subito dopo.",
@@ -1557,5 +1556,10 @@
   "Offres pour vos élèves": "Offerte per i suoi studenti",
   "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Stage, apprendistato, tempo indeterminato, tempo determinato, interinale: scelga un'offerta e la invii ai suoi studenti, per e-mail o nel gruppo della classe.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Indichi un mestiere per vedere anche i contratti a tempo indeterminato, determinato e le missioni dei siti di carriera.",
-  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Può cambiare idea in ogni momento, dal suo profilo."
+  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Può cambiare idea in ogni momento, dal suo profilo.",
+  "Partages d'écoles : {count}": "Condivisioni di scuole: {count}",
+  "1 école a partagé cette offre avec ses élèves.": "1 scuola ha condiviso questa offerta con i suoi studenti.",
+  "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} scuole hanno condiviso questa offerta con i loro studenti.",
+  "Partagée le {date}": "Condivisa il {date}",
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Per un account scuola: la scuola, il suo SIRET, la sua città, la persona da contattare e le offerte condivise con i suoi studenti. Un'azienda vede quante scuole hanno condiviso la sua offerta, mai quali."
 }

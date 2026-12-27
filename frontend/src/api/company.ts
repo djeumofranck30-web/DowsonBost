@@ -61,6 +61,8 @@ export interface CompanyOffer extends OfferContent {
   hired?: number;
   /** Times it was opened. Only told to its company. */
   views?: number;
+  /** Schools that shared it with their students: how many, never which ones. */
+  schools?: number;
   /** Days from the publication to the first hire; null before that. */
   days_to_hire?: number | null;
   /** Without a closing date: the day it goes offline by itself. */
@@ -298,6 +300,8 @@ export interface BrowsedOffer extends PublicOffer {
   company: CompanyCard;
   score?: number | null;
   application_status?: string;
+  /** Read by a school: when it shared the offer with its students, or empty. */
+  shared_at?: string;
 }
 
 export interface OfferPageOf {
@@ -321,6 +325,8 @@ export interface ElsewhereOffer {
   /** Once the candidate keeps it or applied: its line in « Candidatures ». */
   result_id?: number | null;
   application_status?: string;
+  /** As above. */
+  shared_at?: string;
 }
 
 /** An offer as the candidate sees it. */

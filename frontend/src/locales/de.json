@@ -1364,7 +1364,6 @@
   "Quitter {school}": "{school} verlassen",
   "Retirer mon accord": "Zustimmung widerrufen",
   "École ou CFA": "Schule oder Ausbildungszentrum",
-  "Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.": "Für ein Schulkonto: die Schule, ihre SIRET-Nummer, ihr Ort und die Kontaktperson.",
   "Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.": "Verbindung mit Ihrer Schule: {months} Monate nach Ihrer Zustimmung oder sobald Sie sie widerrufen.",
   "Rejoindre mon école": "Meiner Schule beitreten",
   "Créez votre compte gratuit. Vous donnerez votre accord juste après.": "Erstellen Sie Ihr kostenloses Konto. Danach geben Sie Ihre Zustimmung.",
@@ -1557,5 +1556,10 @@
   "Offres pour vos élèves": "Stellen für Ihre Schüler",
   "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Praktikum, Ausbildung, unbefristet, befristet oder Zeitarbeit: Wählen Sie eine Stelle und schicken Sie sie Ihren Schülern, per E-Mail oder in Ihrer Klassengruppe.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Geben Sie einen Beruf ein, um auch unbefristete, befristete und Zeitarbeitsstellen der Karriereseiten zu sehen.",
-  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Sie können Ihre Meinung jederzeit in Ihrem Profil ändern."
+  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Sie können Ihre Meinung jederzeit in Ihrem Profil ändern.",
+  "Partages d'écoles : {count}": "Von Schulen geteilt: {count}",
+  "1 école a partagé cette offre avec ses élèves.": "1 Schule hat diese Stelle mit ihren Schülern geteilt.",
+  "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} Schulen haben diese Stelle mit ihren Schülern geteilt.",
+  "Partagée le {date}": "Geteilt am {date}",
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Für ein Schulkonto: die Schule, ihre SIRET-Nummer, ihre Stadt, die Kontaktperson und die mit ihren Schülern geteilten Stellen. Ein Unternehmen sieht, wie viele Schulen seine Stelle geteilt haben, aber nie welche."
 }

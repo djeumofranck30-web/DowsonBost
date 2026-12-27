@@ -1364,7 +1364,6 @@
   "Quitter {school}": "Leave {school}",
   "Retirer mon accord": "Withdraw my agreement",
   "École ou CFA": "School or training centre",
-  "Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.": "For a school account: the school, its SIRET number, its city and the contact person.",
   "Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.": "Link with your school: {months} months after your agreement, or as soon as you withdraw it.",
   "Rejoindre mon école": "Join my school",
   "Créez votre compte gratuit. Vous donnerez votre accord juste après.": "Create your free account. You will give your agreement right after.",
@@ -1557,5 +1556,10 @@
   "Offres pour vos élèves": "Jobs for your students",
   "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Internship, work-study, permanent, fixed-term, temporary: choose a job and send it to your students, by e-mail or in your class group.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Enter a job title to also see the permanent, fixed-term and temporary jobs of the career sites.",
-  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "You can change your mind at any time, from your profile."
+  "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "You can change your mind at any time, from your profile.",
+  "Partages d'écoles : {count}": "School shares: {count}",
+  "1 école a partagé cette offre avec ses élèves.": "1 school shared this job with its students.",
+  "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} schools shared this job with their students.",
+  "Partagée le {date}": "Shared on {date}",
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "For a school account: the school, its SIRET number, its city, the contact person and the jobs shared with its students. A company sees how many schools shared its job, never which ones."
 }
