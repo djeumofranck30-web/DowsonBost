@@ -1428,7 +1428,7 @@ def _strip_bullet(line: str) -> str:
 def _split_skills(block: str) -> list[str]:
     items: list[str] = []
     # "CI/CD" is one skill, "Python / Java" are two.
-    for raw in re.split(r"[\n|;,]+|\s/\s", block):
+    for raw in re.split(r"[\n|;,]+|\s[/·•]\s", block):
         piece = _strip_bullet(raw).strip(" -")
         if 1 < len(piece) <= 48:
             items.append(piece)
@@ -1467,6 +1467,89 @@ def _classify_section(title: str) -> str:
         if any(needle in key for needle in needles):
             return name
     return "other"
+
+
+_MONTH = (
+    r"(?:jan|f[eé]v|feb|mar|avr|apr|abr|mai|may|jui|jun|jul|ao[uû]|aug|ago|sep|oct|okt|out|nov|d[eé]c|dez|dic|ene|gen)"
+    r"[^\W\d_]{0,7}\.?\s+"
+)
+_DATE = rf"(?:(?:\d{{1,2}}[/.]){{1,2}}|{_MONTH})?(?:19|20)\d{{2}}"
+_NOW = (
+    r"(?:à ce jour|ce jour|aujourd.?hui|pr[eé]sent\w*|en cours|en poste|maintenant|actuel\w*|now|current|today|heute"
+    r"|oggi|hoy|hoje|atual)"
+)
+# "2021 - 2023", "03/2021 – aujourd'hui", "janvier 2020 à mars 2021", "depuis 2022", "(2019)".
+_DATES_RE = re.compile(
+    rf"\b(?:de\s+|du\s+|from\s+)?{_DATE}\s*(?:[-–—/]|à|au|a|to|until|bis)\s*(?:{_DATE}|{_NOW})(?!\w)"
+    rf"|\b(?:depuis|since|seit)\s+{_DATE}\b"
+    rf"|\(\s*{_DATE}\s*\)|^\s*{_DATE}\s*$|(?<=[·|,–—-]\s){_DATE}\s*$",
+    re.IGNORECASE,
+)
+
+
+def _take_dates(line: str) -> tuple[str, str]:
+    """(the line without its dates, the dates)."""
+    match = _DATES_RE.search(line)
+    if not match:
+        return line.strip(), ""
+    rest = f"{line[: match.start()].rstrip(' ·|,(–—-:')} {line[match.end() :].strip(' ·|,)–—-:')}"
+    return rest.strip(), match.group(0).strip(" ()")
+
+
+def _group_dated_entries(lines: list[str]) -> list[ExperienceEntry]:
+    """Jobs or diplomas of a CV read from a PDF: no labels, and often no bullets left.
+
+    Each entry has one line with dates. The first one tells how many lines come before it
+    in every entry (the title, then the company), so that a mission is not taken for a job.
+    """
+    rows = [(_is_bullet(line), *_take_dates(line.strip())) for line in lines if line.strip()]
+    dated = [index for index, (bullet, _, dates) in enumerate(rows) if dates and not bullet]
+    if not dated or any(_LABELED_JOB_RE.match(line.strip()) or _LABELED_EDU_RE.match(line.strip()) for line in lines):
+        return []
+    has_bullets = any(bullet for bullet, _, _ in rows)
+    if dated[0] > 2 or any(rows[index][0] for index in range(dated[0])):
+        return []
+
+    starts: list[int] = []
+    for index in dated:
+        start = index
+        floor = starts[-1] + 1 if starts else 0
+        while start > max(floor, index - dated[0]) and not rows[start - 1][0] and not rows[start - 1][2]:
+            start -= 1
+        starts.append(start)
+
+    entries: list[ExperienceEntry] = []
+    for start, index, end in zip(starts, dated, [*starts[1:], len(rows)], strict=True):
+        names = [text for _, text, _ in rows[start : index + 1] if text]
+        after = index + 1
+        # The title, or the company, can also come under the dates.
+        while after < end and len(names) < 2 and not rows[after][0]:
+            text = rows[after][1]
+            alone = names and _parse_experience_header(names[0])
+            if alone and (alone.company or " · " in names[0]):
+                break
+            if names and not has_bullets and len(text.split()) > 4:
+                break
+            names.append(text)
+            after += 1
+        head = _parse_experience_header(names[0]) if names else None
+        entry = head or ExperienceEntry(title=names[0] if names else "")
+        entry.period = rows[index][2]
+        if not entry.company and len(names) == 1 and " · " in entry.title:
+            entry.title, entry.company = (part.strip() for part in entry.title.split(" · ", 1))
+        elif not entry.company:
+            entry.company = " · ".join(names[1:])
+        elif len(names) > 1:
+            entry.location = entry.location or names[1]
+        for bullet, text, dates in rows[after:end]:
+            mission = _strip_bullet(text) if bullet else clean_cv_bullet(text)
+            mission = f"{mission} ({dates})" if dates else mission
+            if entry.bullets and not bullet and mission[:1].islower():
+                entry.bullets[-1] += f" {mission}"  # the end of a long mission, on its own line
+            elif mission:
+                entry.bullets.append(mission)
+        entries.append(entry)
+    return entries
 
 
 def _parse_experience_header(line: str) -> ExperienceEntry | None:
@@ -1598,6 +1681,9 @@ def parse_adapted_cv(text: str) -> StructuredCV:
 
 
 def _parse_experiences(lines: list[str]) -> list[ExperienceEntry]:
+    dated = _group_dated_entries(lines)
+    if dated:
+        return dated[:12]
     jobs: list[ExperienceEntry] = []
     current: ExperienceEntry | None = None
 
@@ -1647,6 +1733,17 @@ def _parse_experiences(lines: list[str]) -> list[ExperienceEntry]:
 
 
 def _parse_education(lines: list[str]) -> list[EducationEntry]:
+    dated = _group_dated_entries(lines)
+    if dated:
+        return [
+            EducationEntry(
+                diploma=entry.title,
+                school=entry.company,
+                period=entry.period,
+                details=" ".join(filter(None, [entry.location, *entry.bullets])),
+            )
+            for entry in dated[:8]
+        ]
     items: list[EducationEntry] = []
     current: EducationEntry | None = None
 
@@ -2010,7 +2107,12 @@ def restore_experience_dates_locations(
                 ),
             )
         )
-    leftover = [source for index, source in enumerate(originals) if index not in used]
+    # A lone line without company, dates or missions comes from a CV that could not be read well.
+    leftover = [
+        source
+        for index, source in enumerate(originals)
+        if index not in used and (source.company or source.period or source.bullets)
+    ]
     updated.extend(leftover)
     return polish_structured_cv(replace(generated, experiences=updated[:12]))
 
@@ -2729,13 +2831,19 @@ def is_french_cv(cv: StructuredCV) -> bool:
     return _french_share("\n".join(prose)) >= 0.04
 
 
+def _de(name: str) -> str:
+    """"d'Assistante", "de Développeur". An h is left alone: it can be aspirated."""
+    first = unicodedata.normalize("NFD", name[:1]).lower()[:1]
+    return f"d'{name}" if first and first in "aeiouœæ" else f"de {name}"
+
+
 def _default_letter_object(job: dict[str, Any] | None) -> str:
     title = str((job or {}).get("title") or "").strip()
     company = str((job or {}).get("company") or "").strip()
     if title and company:
-        return f"Objet : Candidature au poste de {title} — {company}"
+        return f"Objet : Candidature au poste {_de(title)} — {company}"
     if title:
-        return f"Objet : Candidature au poste de {title}"
+        return f"Objet : Candidature au poste {_de(title)}"
     return "Objet : Candidature"
 
 

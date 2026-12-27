@@ -6,9 +6,10 @@ import base64
 from io import BytesIO
 from typing import Any
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from constants import (
+    COMPANY_IMAGE_MAX_PIXELS,
     PROFILE_PHOTO_MAX_UPLOAD_BYTES,
     PROFILE_PHOTO_SIDEBAR_PX,
     PROFILE_PHOTO_SIZE_PX,
@@ -43,8 +44,13 @@ def normalize_profile_photo(raw: bytes, content_type: str = "") -> tuple[bool, s
         return False, "invalid", b""
     try:
         image = Image.open(BytesIO(raw))
-        image.load()
-    except (UnidentifiedImageError, OSError, ValueError):
+        # A large JPEG photo is read at a reduced size, which saves the memory of the server.
+        image.draft("RGB", (PROFILE_PHOTO_SIZE_PX, PROFILE_PHOTO_SIZE_PX))
+        # A small file can hold a huge picture: check before it fills the memory.
+        if image.width * image.height > COMPANY_IMAGE_MAX_PIXELS:
+            return False, "too_large", b""
+        image = ImageOps.exif_transpose(image)  # phones store the rotation apart from the picture
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
         return False, "invalid", b""
     image = _center_square(image.convert("RGB"))
     image = image.resize((PROFILE_PHOTO_SIZE_PX, PROFILE_PHOTO_SIZE_PX), Image.Resampling.LANCZOS)

@@ -107,10 +107,8 @@ def normalize_match_result(
         conseils = [str(c).strip() for c in conseils_raw if str(c).strip()]
     else:
         conseils = []
-    while len(conseils) < 3:
-        conseils.append(
-            "Relancez l'analyse pour obtenir des conseils personnalisés sur cette offre."
-        )
+    if not conseils:
+        conseils = ["Relancez l'analyse pour obtenir des conseils personnalisés sur cette offre."]
     conseils = conseils[:5]
 
     mods_raw = data.get("modifications_cv") or data.get("modifications") or []
@@ -176,7 +174,7 @@ def fallback_match_result(job: dict[str, Any]) -> dict[str, Any]:
             },
             "mots_cles_manquants": [],
             "modifications_cv": [
-                "Relancez l'analyse après avoir vidé le cache pour un matching ATS détaillé.",
+                "Relancez l'analyse pour connaître les compétences qui manquent à votre CV.",
                 "Alignez le titre de votre CV sur l'intitulé exact de l'offre.",
                 "Reprenez les compétences techniques listées dans la description de l'offre.",
             ],

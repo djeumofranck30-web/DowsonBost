@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import pytest
+
 from cv_layout import (
+    ExperienceEntry,
+    StructuredCV,
     clean_cv_bullet,
     cv_text_for_candidate,
     list_cv_templates,
@@ -626,3 +630,92 @@ PERIODE: 2024
     assert "Déploiement TLS via PKI interne" in blob
     assert "Rédaction de la documentation" in blob
 
+
+
+def test_letter_object_elides_before_a_vowel():
+    from cv_layout import _default_letter_object
+
+    assert _default_letter_object({"title": "Assistante administrative", "company": "Acme"}) == (
+        "Objet : Candidature au poste d'Assistante administrative — Acme"
+    )
+    assert _default_letter_object({"title": "Électricien"}) == "Objet : Candidature au poste d'Électricien"
+    assert _default_letter_object({"title": "Développeur"}) == "Objet : Candidature au poste de Développeur"
+
+
+_DATED_LAYOUTS = {
+    "title, then company and dates": """Assistante administrative
+Atelier Rivoire · 03/2021 - aujourd’hui
+Accueil téléphonique et physique des visiteurs de l'atelier
+Suivi de la facturation clients et relance des paiements en
+retard
+Secrétaire
+Cabinet Moreau · 09/2018 - 02/2021
+Prise de rendez-vous et tenue de l’agenda""",
+    "title and dates, then company": """Assistante administrative 03/2021 – aujourd’hui
+Atelier Rivoire
+• Accueil téléphonique et physique des visiteurs de l'atelier
+• Suivi de la facturation clients et relance des paiements en
+retard
+Secrétaire 09/2018 – 02/2021
+Cabinet Moreau
+• Prise de rendez-vous et tenue de l’agenda""",
+    "one line": """Assistante administrative — Atelier Rivoire (mars 2021 à aujourd’hui)
+Accueil téléphonique et physique des visiteurs de l'atelier
+Suivi de la facturation clients et relance des paiements en retard
+Secrétaire — Cabinet Moreau (septembre 2018 à février 2021)
+Prise de rendez-vous et tenue de l’agenda""",
+    "dates first": """Depuis 03/2021
+Assistante administrative
+Atelier Rivoire
+- Accueil téléphonique et physique des visiteurs de l'atelier
+- Suivi de la facturation clients et relance des paiements en retard
+09/2018 - 02/2021
+Secrétaire
+Cabinet Moreau
+- Prise de rendez-vous et tenue de l’agenda""",
+    "three lines": """Assistante administrative
+Atelier Rivoire
+2021 - 2023
+Accueil téléphonique et physique des visiteurs de l'atelier
+Suivi de la facturation clients et relance des paiements en retard
+Secrétaire
+Cabinet Moreau
+2018 - 2021
+Prise de rendez-vous et tenue de l’agenda""",
+}
+
+
+@pytest.mark.parametrize("block", _DATED_LAYOUTS.values(), ids=_DATED_LAYOUTS.keys())
+def test_jobs_of_an_imported_cv_are_not_cut_into_pieces(block):
+    jobs = parse_adapted_cv(f"Camille Durand\nAssistante\n\nEXPÉRIENCE PROFESSIONNELLE\n{block}\n").experiences
+    assert [(job.title, job.company) for job in jobs] == [
+        ("Assistante administrative", "Atelier Rivoire"),
+        ("Secrétaire", "Cabinet Moreau"),
+    ]
+    assert all("20" in job.period for job in jobs)
+    assert [job.bullets for job in jobs] == [
+        [
+            "Accueil téléphonique et physique des visiteurs de l'atelier",
+            "Suivi de la facturation clients et relance des paiements en retard",
+        ],
+        ["Prise de rendez-vous et tenue de l’agenda"],
+    ]
+
+
+def test_diplomas_and_skills_of_an_imported_cv():
+    cv = parse_adapted_cv(
+        "Camille Durand\nAssistante\n\nCOMPÉTENCES\nAccueil · Gestion des plannings · Facturation · Excel · Classement\n"
+        "FORMATION\nBTS Support à l’action managériale\nLycée Ampère · 2016 - 2018\n"
+    )
+    assert cv.skills == ["Accueil", "Gestion des plannings", "Facturation", "Excel", "Classement"]
+    assert [(item.diploma, item.school, item.period) for item in cv.education] == [
+        ("BTS Support à l’action managériale", "Lycée Ampère", "2016 - 2018")
+    ]
+
+
+def test_unreadable_lines_of_the_original_cv_are_not_added_as_jobs():
+    generated = parse_adapted_cv(
+        "NOM: Camille Durand\n\n## EXPERIENCE\nPOSTE: Secrétaire\nENTREPRISE: Cabinet Moreau\nPERIODE: 2018 - 2021\n- Agenda"
+    )
+    original = StructuredCV(experiences=[ExperienceEntry(title="Secrétaire"), ExperienceEntry(title="Tenue de l'agenda")])
+    assert [job.title for job in restore_experience_dates_locations(generated, original).experiences] == ["Secrétaire"]

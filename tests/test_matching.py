@@ -22,7 +22,7 @@ def test_normalize_match_result_minimum_fields():
     result = normalize_match_result({"score_correspondance": 65}, job)
     assert result["score_correspondance"] == 65
     assert result["titre_cv_recommande"] == "Python Developer"
-    assert len(result["conseils"]) >= 3
+    assert result["conseils"] == ["Relancez l'analyse pour obtenir des conseils personnalisés sur cette offre."]
 
 
 def test_fallback_match_result_flags_fallback():

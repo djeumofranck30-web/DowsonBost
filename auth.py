@@ -770,8 +770,13 @@ def init_db() -> None:
     _db_initialized_for = _DB_SCHEMA_KEY
 
 
+def _bcrypt_input(password: str) -> bytes:
+    """bcrypt reads 72 bytes at most. Since version 5, it raises an error for a longer password."""
+    return password.encode("utf-8")[:72]
+
+
 def _hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(_bcrypt_input(password), bcrypt.gensalt()).decode("utf-8")
 
 
 def _password_mark(password_hash: str) -> str:
@@ -781,7 +786,7 @@ def _password_mark(password_hash: str) -> str:
 
 def _verify_password(password: str, password_hash: str) -> bool:
     # Accounts opened with Google have no password.
-    return bool(password_hash) and bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+    return bool(password_hash) and bcrypt.checkpw(_bcrypt_input(password), password_hash.encode("utf-8"))
 
 
 def user_password_matches(user_id: int, password: str) -> bool:
@@ -1114,7 +1119,7 @@ def _passwords_match(provided: str, expected: str) -> bool:
     left = provided.encode("utf-8")
     if is_bcrypt_hash(expected):
         try:
-            return bcrypt.checkpw(left, expected.encode("utf-8"))
+            return bcrypt.checkpw(_bcrypt_input(provided), expected.encode("utf-8"))
         except ValueError:
             return False
     if not _plaintext_admin_warned:
@@ -1130,6 +1135,15 @@ def _passwords_match(provided: str, expected: str) -> bool:
         hashlib.sha256(left).digest(),
         hashlib.sha256(expected.encode("utf-8")).digest(),
     )
+
+
+def admin_password_mark(email: str) -> str | None:
+    """Like ``_password_mark``, for an administrator. None when the address is no longer one."""
+    from config import get_admin_accounts
+
+    # The same address can be set twice, with two passwords.
+    passwords = [password for account, password in get_admin_accounts() if account == email]
+    return _password_mark("\n".join(passwords)) if passwords else None
 
 
 def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | None]:

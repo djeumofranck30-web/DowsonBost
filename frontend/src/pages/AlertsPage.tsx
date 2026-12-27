@@ -73,7 +73,7 @@ export function AlertsPage() {
   return (
     <div className="page">
       <h1>{t("Alertes et recherche automatique")}</h1>
-      <p className="muted">{t("Faites d'abord une analyse : les alertes et la recherche automatique s'appuient dessus.")}</p>
+      <p className="muted">{t("Les alertes et la recherche automatique s'appuient sur votre dernière analyse. Sans analyse, elles ne trouvent rien.")}</p>
       <form className="stack" onSubmit={onSubmit}>
         <Card title={t("Alerte nouvelles offres")} voice="watch">
           <div className="stack">
