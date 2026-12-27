@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { MySchoolCard } from "../components/MySchool";
 import { OfferSearch } from "../components/OfferSearch";
 import { t } from "../i18n";
 
@@ -26,6 +27,7 @@ export function AllOffersPage() {
       <p className="muted">
         {t("Écrivez un métier : vous voyez d'abord les offres déposées sur DowsonBost par des entreprises vérifiées, puis celles des sites carrières.")}
       </p>
+      <MySchoolCard />
       <OfferSearch
         endpoint="/company-offers/all"
         texts={["title", "company", "place"]}

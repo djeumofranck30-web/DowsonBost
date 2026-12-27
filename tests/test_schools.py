@@ -8,6 +8,7 @@ import pytest
 
 from database import connect
 from services.data_retention import purge_old_data
+from services.offer_store import BOARD, replace_offers
 from tests.test_company_api import (  # noqa: F401 - fixtures
     CANDIDATE,
     OFFER,
@@ -19,6 +20,15 @@ from tests.test_company_api import (  # noqa: F401 - fixtures
     client,
     company,
 )
+from tests.test_offer_store import board_offer
+
+BOARD_OFFERS = [
+    board_offer("1", "Alternance - Comptable", location="Bordeaux, France", published_at="2025-12-20T10:00:00Z"),
+    board_offer("2", "Stage comptabilité", location="Lyon, France", published_at="2025-12-22T10:00:00Z"),
+    board_offer("3", "Comptable", contract_type="CDI", location="Lyon, France", published_at="2025-12-21T10:00:00Z"),
+    board_offer("4", "Comptable", contract_type="CDI", location="Bruxelles, Belgique", _country="be"),
+    board_offer("5", "Stage vente", location="Bruxelles, Belgique", _country="be"),
+]
 
 SCHOOL = {
     "email": "contact@cfa.fr", "password": "Secret123!", "contact_name": "Nora Petit", "phone": "0400000000",
@@ -91,16 +101,22 @@ def test_the_student_agrees_and_chooses_what_is_seen(client, school, candidate):
     assert figures(school) == (0, 0, [])
 
 
-def test_a_new_student_searches_a_work_study_contract(client, school, candidate):  # noqa: F811
+def test_a_new_student_says_what_they_search(client, school, candidate):  # noqa: F811
     new = {"full_name": "Léa Petit", "email": "lea@example.com", "password": "Secret123!"}
     assert client.post("/auth/register", json=new).status_code == 200
     student = Session(client, new["email"])
     assert student("GET", "/users/me")["contract_types"] == ["CDI"]
     join(student, school)
+    assert student("GET", "/users/me")["contract_types"] == ["CDI"]
+    join(student, school, contracts=["Stage", "CDD"])
+    assert student("GET", "/users/me")["contract_types"] == ["CDD", "Stage"]
+    join(student, school, contracts=["Alternance"])
     assert student("GET", "/users/me")["contract_types"] == ["Alternance"]
+    code = school("GET", "/school")["code"]
+    student("POST", "/me/school", {"code": code, "agreed": True, "contracts": ["Bénévolat"]}, code=400)
 
     before = candidate("GET", "/users/me")["contract_types"]
-    join(candidate, school)
+    join(candidate, school, contracts=["Stage"])  # a search already chosen is left alone
     assert candidate("GET", "/users/me")["contract_types"] == before
 
 
@@ -112,15 +128,15 @@ def test_a_new_link_replaces_the_previous_one(client, school, candidate):  # noq
     assert figures(school)[0] == 1
 
 
-@pytest.mark.parametrize("contract, counted", [("Alternance", 1), ("CDI", 0)])
-def test_a_hire_is_counted_by_itself(school, candidate, approved, contract, counted):  # noqa: F811
+@pytest.mark.parametrize("contract", ["Alternance", "CDI", "Stage"])
+def test_a_hire_is_counted_by_itself(school, candidate, approved, contract):  # noqa: F811
     join(candidate, school)
     offer = approved("POST", "/company/offers", {**OFFER, "contract_type": contract})["id"]
     candidate("POST", f"/company-offers/{offer}/apply")
     [received] = approved("GET", f"/company/offers/{offer}/applications")["applications"]
     path = f"/company/applications/{received['id']}"
     approved("PATCH", path, {"status": "hired"})
-    assert figures(school)[1] == counted
+    assert figures(school)[1] == 1
     approved("PATCH", path, {"status": "interview"})  # clicked by mistake
     assert figures(school)[1] == 0
     candidate("PATCH", "/me/school", {"found": True})  # what the student says is kept
@@ -160,10 +176,12 @@ def test_the_administrator_sees_the_school_in_the_support(school, admin):  # noq
     assert row["full_name"].startswith("CFA des Ateliers")
 
 
-def test_a_school_reads_the_work_study_offers_and_its_week(school, approved, candidate, company, admin):  # noqa: F811
+def test_a_school_reads_the_offers_of_every_contract_and_its_week(school, approved, candidate, company, admin, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("OFFER_STORE_ENABLED", "1")
     offer = approved("POST", "/company/offers", {**OFFER, "contract_type": "Alternance", "region": "Auvergne-Rhône-Alpes"})
     approved("POST", "/company/offers", OFFER)
-    [seen] = school("GET", "/school/apprenticeships?place=auvergne-rhone-alpes")["offers"]
+    replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS)
+    [seen] = school("GET", "/school/offers?place=auvergne-rhone-alpes&days=7")["offers"]
     assert (seen["id"], seen["company"]["name"], "score" in seen, "min_score" in seen) == (offer["id"], "Acme", False, False)
     assert school("GET", "/school/week") == {"region": "Auvergne-Rhône-Alpes", "joined": 0, "found": 0, "offers": 1}
     join(candidate, school)
@@ -174,8 +192,28 @@ def test_a_school_reads_the_work_study_offers_and_its_week(school, approved, can
         conn.execute("UPDATE school_students SET joined_at = '2020-01-01T00:00:00+00:00', found_at = '2020-02-01T00:00:00+00:00'")
         conn.execute("UPDATE company_offers SET published_at = '2020-01-01T00:00:00+00:00'")
     assert school("GET", "/school/week")["joined"] == school("GET", "/school/week")["found"] == 0
-    for path in ("/school/week", "/school/apprenticeships"):
+    for path in ("/school/week", "/school/offers"):
         candidate("GET", path, code=403)
+
+
+@pytest.mark.parametrize(
+    "query,found",
+    [
+        ("", ["2", "1"]),  # without a job: work-study offers and internships
+        ("contract=Stage", ["2"]),
+        ("contract=CDI", []),
+        ("title=comptable", ["2", "3", "1"]),  # every contract, in France
+        ("title=comptable&contract=CDI", ["3"]),
+        ("title=comptable&contract=CDI&contract=Alternance", ["3", "1"]),
+        ("title=comptable&place=lyon", ["2", "3"]),
+        ("title=comptable&domain=food", []),
+    ],
+)
+def test_the_career_sites_searched_by_a_school(school, monkeypatch, query, found):
+    monkeypatch.setenv("OFFER_STORE_ENABLED", "1")
+    replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS)
+    answer = school("GET", f"/school/offers?{query}")
+    assert [offer["url"].rpartition("/")[2] for offer in answer["offers"]] == found
 
 
 @pytest.mark.parametrize(

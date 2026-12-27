@@ -47,7 +47,7 @@ const COMPANY_NAV: NavItem[] = [
 
 const SCHOOL_NAV: NavItem[] = [
   { icon: "graduate", to: "/", label: msg("Mes élèves"), end: true },
-  { icon: "briefcase", to: "/alternance", label: msg("Offres d'alternance") },
+  { icon: "briefcase", to: "/offres", label: msg("Offres") },
   { icon: "share", to: "/recommander", label: msg("Recommander") },
   { icon: "help", to: "/support", label: msg("Administrateur") },
   { icon: "building", to: "/profil", label: msg("Mon école") },

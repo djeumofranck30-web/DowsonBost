@@ -471,13 +471,14 @@ def stored_search(
 
 # Large on purpose: job_filters.infer_job_contract has the last word.
 _WORK_STUDY_WORDS = ("altern", "apprent", "professionnalisation", "work study")
+_INTERNSHIP_WORDS = ("stage", "stagiaire", "internship")
 
 
-def work_study_offers() -> list[dict[str, Any]]:
-    """Offers in France of every fresh source that seem to be work-study, without their text."""
+def _offers_of_contract(words: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Offers in France of every fresh source whose title or contract holds one of the words, without their text."""
     if not store_enabled():
         return []
-    named = " OR ".join("o.title_words LIKE ? OR LOWER(o.contract_type) LIKE ?" for _ in _WORK_STUDY_WORDS)
+    named = " OR ".join("o.title_words LIKE ? OR LOWER(o.contract_type) LIKE ?" for _ in words)
     try:
         with connect() as conn:
             rows = conn.execute(
@@ -492,14 +493,24 @@ def work_study_offers() -> list[dict[str, Any]]:
                     """
                 ),
                 (
-                    *(f"%{word}%" for word in _WORK_STUDY_WORDS for _ in range(2)),
+                    *(f"%{word}%" for word in words for _ in range(2)),
                     _ago(hours=OFFER_STORE_FRESH_HOURS),
                 ),
             ).fetchall()
     except Exception:  # noqa: BLE001
-        logger.warning("Stored work-study offers not read", exc_info=True)
+        logger.warning("Stored offers of a contract not read", exc_info=True)
         return []
     return [_job(row) for row in rows]
+
+
+def work_study_offers() -> list[dict[str, Any]]:
+    """Offers that seem to be work-study."""
+    return _offers_of_contract(_WORK_STUDY_WORDS)
+
+
+def student_contract_offers() -> list[dict[str, Any]]:
+    """Offers that seem to be work-study or internships."""
+    return _offers_of_contract(_WORK_STUDY_WORDS + _INTERNSHIP_WORDS)
 
 
 def offers_named(words: list[tuple[str, ...]], company: str = "") -> list[dict[str, Any]]:

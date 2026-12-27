@@ -76,6 +76,8 @@ interface Props {
   texts: TextName[];
   /** Contract, remote work and order: the offers of a single contract need none of them. */
   detailed?: boolean;
+  /** Only the choice of the contracts, always in sight. */
+  contracts?: boolean;
   /** Choices of one click, kept in the address under `domain`. */
   domains?: Record<string, string>;
   /** Shown under the number of offers. */
@@ -89,7 +91,7 @@ interface Props {
 }
 
 /** Free search among the offers. The address holds it: it can be shared, and « back » finds it again. */
-export function OfferSearch({ endpoint, texts: names, detailed = false, domains, note, advice, near, card }: Props) {
+export function OfferSearch({ endpoint, texts: names, detailed = false, contracts = false, domains, note, advice, near, card }: Props) {
   const [params, setParams] = useSearchParams();
   const asked = params.toString();
   const [texts, setTexts] = useState(() => names.map((name) => params.get(name) ?? ""));
@@ -221,6 +223,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, domains,
               </div>
             </Field>
           ) : null}
+          {contracts ? <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
           {detailed ? (
             // Folded on a phone, so that the offers are not far below.
             <details className="advanced" open={wide}>

@@ -12,11 +12,11 @@ const KINDS: Record<OrganisationKind, string> = { company: msg("Une entreprise")
 /** Why the sender uses the site, then what the reader would do with it. */
 const REASONS: Record<OrganisationKind, string> = {
   company: msg("Nous utilisons DowsonBost pour recruter, et nous vous le recommandons."),
-  school: msg("Nous utilisons DowsonBost pour aider nos élèves à trouver leur alternance, et nous vous le recommandons."),
+  school: msg("Nous utilisons DowsonBost pour aider nos élèves à trouver un stage, une alternance ou un emploi, et nous vous le recommandons."),
 };
 const USES: Record<OrganisationKind, string> = {
   company: msg("Vous pouvez y déposer vos offres, rechercher des candidats, leur écrire et leur proposer des entretiens."),
-  school: msg("Vous pouvez y inviter vos élèves avec un lien. Ils cherchent leur alternance, et vous suivez combien ont trouvé."),
+  school: msg("Vous pouvez y inviter vos élèves avec un lien. Ils cherchent un stage, une alternance ou un emploi, et vous suivez combien ont trouvé."),
 };
 
 function CopyButton({ text, label, done, primary }: { text: string; label: string; done: string; primary?: boolean }) {

@@ -32,7 +32,7 @@ export function RecommendationPage() {
           </section>
           <section className="space-choice">
             <h2>{t("Vous formez des élèves")}</h2>
-            <p>{t("Invitez vos élèves avec un lien et suivez combien ont trouvé une alternance.")}</p>
+            <p>{t("Invitez vos élèves avec un lien et suivez combien ont trouvé un contrat.")}</p>
             <Link className="btn btn-primary" to={`/inscription-ecole${end}`}>
               {t("Créer un espace école ou CFA")}
             </Link>

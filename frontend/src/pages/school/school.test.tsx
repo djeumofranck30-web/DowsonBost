@@ -64,7 +64,8 @@ it("lets a student agree, then say that they found", async () => {
   mockApi({
     "/api/users/me": { id: 1, full_name: "Camille", account_type: "candidate" },
     "/api/auth/school-invitation": { name: CFA, city: "Lyon" },
-    "/api/apprenticeships": { offers: [], total: 0, page_size: 20 },
+    "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
+    "/api/company-offers/all": { offers: [], total: 0, page_size: 20 },
     "/api/me/school": (init?: RequestInit) => {
       if (init?.body) {
         bodies.push(JSON.parse(String(init.body)));
@@ -77,10 +78,13 @@ it("lets a student agree, then say that they found", async () => {
   const button = await screen.findByRole("button", { name: "Rejoindre mon école" });
   expect(button).toBeDisabled();
   await userEvent.click(screen.getByLabelText(`J'accepte que ${CFA} me compte parmi ses élèves`));
+  expect(button).toBeDisabled(); // what they look for is still missing
+  await userEvent.click(screen.getByRole("button", { name: "Stage" }));
+  await userEvent.click(screen.getByRole("button", { name: "CDI" }));
   await userEvent.click(button);
-  await userEvent.click(await screen.findByRole("button", { name: "J'ai trouvé mon alternance" }));
+  await userEvent.click(await screen.findByRole("button", { name: "J'ai trouvé un contrat" }));
   expect(await screen.findByText(/^Bravo/)).toBeInTheDocument();
-  await waitFor(() => expect(bodies).toEqual([{ code: "abc", agreed: true, show_name: false }, { found: true }]));
+  await waitFor(() => expect(bodies).toEqual([{ code: "abc", agreed: true, show_name: false, contracts: ["Stage", "CDI"] }, { found: true }]));
 });
 
 it("shows the offers of the region, and copies one for the students", async () => {
@@ -91,18 +95,23 @@ it("shows the offers of the region, and copies one for the students", async () =
   const mock = mockApi({
     "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
     "/api/school": home,
+    "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
     "/api/school/week": { region: "Bretagne", joined: 2, found: 0, offers: 4 },
-    "/api/school/apprenticeships": { offers: [offer], total: 1, page_size: 20 },
+    "/api/school/offers": { offers: [offer], total: 1, page_size: 20 },
   });
   open("/");
-  expect(await screen.findByText("Nouvelles offres d'alternance : 4")).toBeInTheDocument();
+  expect(await screen.findByText("Nouvelles offres pour vos élèves : 4")).toBeInTheDocument();
   expect(screen.getByText("Nouveaux élèves inscrits : 2")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Envoyer à mes élèves" }));
-  await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/apprenticeships?") && url.includes("place=Bretagne") && url.includes("days=7"))).toBe(true));
+  await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/offers?") && url.includes("place=Bretagne") && url.includes("days=7"))).toBe(true));
   await userEvent.click(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" }));
-  expect(writeText).toHaveBeenCalledWith("Offre d'alternance : Apprenti cuisinier, chez Colisée\nhttps://jobs.test/9");
+  expect(writeText).toHaveBeenCalledWith("Offre à voir : Apprenti cuisinier, chez Colisée\nhttps://jobs.test/9");
   expect(await screen.findByText("Texte copié, collez-le dans votre message")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Enregistrer/ })).toBeNull();
+
+  expect(screen.getByText(/^Indiquez un métier pour voir aussi les CDI/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Stage" }));
+  await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/offers?") && url.includes("contract=Stage"))).toBe(true));
 
   await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
   await userEvent.click(await screen.findByRole("button", { name: "Voir seulement ma région : Bretagne" }));

@@ -7,6 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 import type { User } from "../../api/types";
 import { AuthLayout } from "../../components/AuthLayout";
 import { WhatSchoolSees } from "../../components/MySchool";
+import { ContractChips } from "../../components/SearchFields";
 import { Alert, Button, Checkbox, Loading } from "../../components/ui";
 import { t } from "../../i18n";
 import { returnLater } from "../../lib/returnTo";
@@ -20,18 +21,22 @@ export function JoinSchoolPage() {
   const store = useStoreMySchool();
   const [agreed, setAgreed] = useState(false);
   const [showName, setShowName] = useState(false);
+  const [contracts, setContracts] = useState<string[]>([]);
+  // A search already chosen is left alone.
+  const newSearch = Boolean(user) && !user?.target_job_title?.trim();
   const invitation = useQuery({
     queryKey: ["school-invitation", code],
     queryFn: () => post<{ name: string; city: string }>("/auth/school-invitation", { code }),
     retry: false,
   });
   const join = useMutation({
-    mutationFn: () => post<{ school: MySchool | null }>("/me/school", { code, agreed, show_name: showName }),
+    mutationFn: () => post<{ school: MySchool | null }>("/me/school", { code, agreed, show_name: showName, contracts }),
     onSuccess: async (answer) => {
       store(answer);
-      // The server may have turned the search of a new account to work-study contracts.
+      // The server may have changed the search of a new account.
       await get<User>("/users/me").then(setUser).catch(() => undefined);
-      navigate("/alternance", { replace: true });
+      const alone = contracts.length === 1 && contracts[0] === "Alternance";
+      navigate(alone ? "/alternance" : `/emplois?${new URLSearchParams(contracts.map((contract) => ["contract", contract]))}`, { replace: true });
     },
   });
 
@@ -56,7 +61,7 @@ export function JoinSchoolPage() {
   // Sign-up and sign-in come back here afterwards.
   const comeBack = () => returnLater(invitationPath(code));
   return (
-    <AuthLayout title={name} subtitle={t("Votre école à {city} vous invite à chercher votre alternance sur DowsonBost.", { city })}>
+    <AuthLayout title={name} subtitle={t("Votre école à {city} vous invite à chercher votre stage, votre alternance ou votre emploi sur DowsonBost.", { city })}>
       <WhatSchoolSees school={name} />
       {!user ? (
         <>
@@ -77,6 +82,9 @@ export function JoinSchoolPage() {
           {mine && mine.name !== name ? (
             <Alert kind="info">{t("Vous quitterez {school} : on suit une seule école à la fois.", { school: mine.name })}</Alert>
           ) : null}
+          {newSearch ? (
+            <ContractChips label={t("Que cherchez-vous ?")} hint={t("Choisissez-en un ou plusieurs.")} value={contracts} onChange={setContracts} required />
+          ) : null}
           <Checkbox
             required
             label={t("J'accepte que {school} me compte parmi ses élèves", { school: name })}
@@ -88,9 +96,9 @@ export function JoinSchoolPage() {
             checked={showName}
             onChange={(event) => setShowName(event.target.checked)}
           />
-          <p className="muted small">{t("Vous pourrez changer d'avis à tout moment, depuis la page Alternance.")}</p>
+          <p className="muted small">{t("Vous pourrez changer d'avis à tout moment, depuis votre profil.")}</p>
           <Alert>{join.error instanceof Error ? join.error.message : ""}</Alert>
-          <Button type="submit" busy={join.isPending} disabled={!agreed}>
+          <Button type="submit" busy={join.isPending} disabled={!agreed || (newSearch && !contracts.length)}>
             {t("Rejoindre mon école")}
           </Button>
         </form>
