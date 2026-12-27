@@ -1,16 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { get } from "../api/client";
-import { companyPath, type CompanyNewsItem } from "../api/company";
+import { get, post } from "../api/client";
+import { companyPath, usePostView, type CompanyNewsItem } from "../api/company";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
+import { useSeen } from "../lib/useSeen";
 import { CompanyLogo, imageUrl } from "./OfferImage";
 import { Card } from "./ui";
 
 function NewsRow({ item }: { item: CompanyNewsItem }) {
   const [open, setOpen] = useState(false);
   const { company } = item;
+  const row = useRef<HTMLElement>(null);
+  usePostView(item.id, useSeen(row));
   // The button only comes when the two lines really cut the text.
   const text = useRef<HTMLParagraphElement>(null);
   const [cut, setCut] = useState(false);
@@ -18,12 +21,14 @@ function NewsRow({ item }: { item: CompanyNewsItem }) {
     if (text.current) setCut(text.current.scrollHeight > text.current.clientHeight + 1);
   }, [item.body]);
   return (
-    <article className="news">
+    <article ref={row} className="news">
       {item.image ? <img className="post-picture" src={imageUrl(item.image)} alt="" loading="lazy" /> : null}
       <div>
         <p className="news-company">
           <CompanyLogo company={company} size={32} />
-          <Link to={companyPath(company)}>{company.name}</Link>
+          <Link to={companyPath(company)} onClick={() => void post(`/company-posts/${item.id}/click`).catch(() => {})}>
+            {company.name}
+          </Link>
           <span className="muted small">{formatDate(item.created_at, false)}</span>
           {item.followed ? <span className="tag tag-flat">{t("Suivie")}</span> : null}
         </p>

@@ -235,3 +235,17 @@ def test_news_reach_every_candidate_and_followed_companies_come_first(client, ad
         conn.execute("UPDATE company_posts SET created_at = '2020-01-01T00:00:00+00:00' WHERE title LIKE 'Acme%'")
         conn.execute("UPDATE company_posts SET removed = 1 WHERE title = 'Bois'")
     assert titles() == []
+
+
+def test_figures_of_a_post_are_told_to_its_company_only(client, admin, approved, candidate):
+    approved("POST", "/company/posts", NEWS)
+    [post] = approved("GET", "/company")["company"]["posts"]
+    path = f"/company-posts/{post['id']}"
+    for agent in ("Firefox/140.0", "Firefox/140.0", "Googlebot/2.1"):
+        assert client.post(f"{path}/view", headers={"User-Agent": agent}).status_code == 200
+    candidate("POST", f"{path}/click")
+    approved("POST", f"{path}/click", code=403)
+    [post] = approved("GET", "/company")["company"]["posts"]
+    assert (post["views"], post["clicks"]) == (1, 1)
+    shown = client.get(f"/companies/{approved.user['id']}").json()["company"]["posts"][0]
+    assert not {"views", "clicks"} & set(shown)

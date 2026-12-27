@@ -18,6 +18,8 @@ from services.company_images import check_owner, delete_if_unused
 
 NEWS, TESTIMONIAL, JOB_SHEET = "news", "testimonial", "job_sheet"
 POST_KINDS = (NEWS, TESTIMONIAL, JOB_SHEET)
+# Told to the company only. ``clicks``: from the home page of a candidate to the page of the company.
+POST_FIGURES = ("views", "clicks")
 
 # Column of ``companies`` -> longest text accepted.
 PAGE_TEXTS = {
@@ -98,6 +100,10 @@ def ensure_showcase_tables(conn: Any) -> None:
     for column, typedef in {**texts, "page_views": "INTEGER NOT NULL DEFAULT 0"}.items():
         if column not in known:
             conn.execute(f"ALTER TABLE companies ADD COLUMN {guard}{column} {typedef}")
+    known = existing_columns(conn, "company_posts")
+    for column in POST_FIGURES:
+        if column not in known:
+            conn.execute(f"ALTER TABLE company_posts ADD COLUMN {guard}{column} INTEGER NOT NULL DEFAULT 0")
 
 
 # --- Video and texts ------------------------------------------------------
@@ -161,13 +167,19 @@ def _post_from_row(row: Any) -> dict[str, Any]:
 
 
 def list_posts(company_id: int, *, removed: bool = False) -> list[dict[str, Any]]:
-    """Newest first. With ``removed``, also what the administrator took down, marked as such."""
+    """Newest first. With ``removed``, for the company: also its figures and what the administrator took down."""
     clause = "" if removed else " AND removed = 0"
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(f"SELECT * FROM company_posts WHERE user_id = ?{clause} ORDER BY id DESC"), (int(company_id),)
         ).fetchall()
-    return [{**_post_from_row(row), **({"removed": bool(row["removed"])} if removed else {})} for row in rows]
+    return [
+        {
+            **_post_from_row(row),
+            **({"removed": bool(row["removed"]), **{key: int(row[key]) for key in POST_FIGURES}} if removed else {}),
+        }
+        for row in rows
+    ]
 
 
 def _own_post(conn: Any, company_id: int, post_id: int) -> Any:
@@ -223,6 +235,21 @@ def save_post(company_id: int, data: dict[str, Any], post_id: int | None = None)
         )
         if before["image"] != image:
             delete_if_unused(conn, before["image"])
+
+
+def add_to_post(post_id: int, figure: str) -> None:
+    if figure not in POST_FIGURES:
+        raise ValueError(figure)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                f"""
+                UPDATE company_posts SET {figure} = {figure} + 1 WHERE id = ? AND removed = 0
+                    AND user_id IN (SELECT user_id FROM companies WHERE status = '{STATUS_APPROVED}')
+                """
+            ),
+            (int(post_id),),
+        )
 
 
 def delete_post(company_id: int, post_id: int) -> None:

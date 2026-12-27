@@ -387,6 +387,22 @@ def post_page_view(company_id: int, request: Request) -> dict[str, bool]:
     return {"ok": True}
 
 
+@router.post("/company-posts/{post_id}/view")
+def post_post_view(post_id: int, request: Request) -> dict[str, bool]:
+    """A piece of news that came on the screen of a reader, without sign-in."""
+    count_view(request, "post", post_id, lambda number: company_showcase.add_to_post(number, "views"))
+    return {"ok": True}
+
+
+@router.post("/company-posts/{post_id}/click")
+def post_post_click(
+    post_id: int, request: Request, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, bool]:
+    """From the news of the home page to the page of the company."""
+    count_view(request, "post-click", post_id, lambda number: company_showcase.add_to_post(number, "clicks"))
+    return {"ok": True}
+
+
 @router.get("/public-offers/{offer_id}")
 def read_public_offer(offer_id: int) -> dict[str, Any]:
     """One offer online, without sign-in."""

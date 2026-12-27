@@ -210,6 +210,7 @@ export function PostsCard({ kind, posts }: { kind: PostKind; posts: CompanyPost[
                   {item.removed ? <span className="tag tag-warn">{t("Retiré par l'administrateur")}</span> : null}
                 </h3>
                 <p className="muted small post-excerpt">{item.body}</p>
+                {kind === "news" ? <p className="muted small">{t("Vues : {count}", { count: item.views ?? 0 })}</p> : null}
               </div>
               <div className="app-side">
                 <button type="button" className="link-button" aria-label={t("Modifier : {title}", { title: item.title })} onClick={() => setEditing(item.id)}>

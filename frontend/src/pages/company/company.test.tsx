@@ -21,7 +21,7 @@ const META = {
   "/api/geo/fr/regions": [{ name: "Île-de-France", departments: [{ code: "75", name: "Paris" }] }],
   "/api/geo/fr/departments/75/communes": ["Paris"],
 };
-const home = (status: string) => ({ company: { ...EMPTY_COMPANY, name: "Acme", status, email: "rh@example.org" }, offers: [], unread: 0, support_unread: 0 });
+const home = (status: string) => ({ company: { ...EMPTY_COMPANY, name: "Acme", status, email: "rh@example.org", posts: [], page_views: 0, followers: 0 }, offers: [], unread: 0, support_unread: 0 });
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const bodyOf = (fetchMock: ReturnType<typeof mockApi>, path: string) =>
   JSON.parse(fetchMock.mock.calls.find(([url, init]) => url === path && init?.method === "POST")![1]!.body as string);
@@ -323,7 +323,7 @@ it("adds up the offers and ranks them", async () => {
     ...[4, 5, 6, 7].map((id) => offer(id, `Poste ${id}`, 0, 0, 0)),
   ];
   mockApi({ "/api/company": { ...home("approved"), offers } });
-  const page = renderPage(<CompanyStatsPage />);
+  const page = renderPage(<AuthProvider><CompanyStatsPage /></AuthProvider>);
   const list = await screen.findByRole("list");
   const titles = () => within(list).getAllByRole("link").map((link) => link.textContent);
   expect(titles().slice(0, 2)).toEqual(["Vendeur", "Comptable"]);
@@ -336,6 +336,20 @@ it("adds up the offers and ranks them", async () => {
   expect(titles()).not.toContain("Brouillon");
   page.unmount();
   mockApi({ "/api/company": { ...home("approved"), offers: [offers[2]] } });
-  renderPage(<CompanyStatsPage />);
+  renderPage(<AuthProvider><CompanyStatsPage /></AuthProvider>);
   expect(await screen.findByText("Aucun chiffre pour le moment.")).toBeInTheDocument();
+});
+
+it("ranks the news by views, without the ones taken down", async () => {
+  const news = (id: number, title: string, views: number, more = {}) =>
+    ({ id, kind: "news", title, detail: "", body: "Texte", image: "", created_at: "2026-12-20T10:00:00Z", views, clicks: 2, ...more });
+  const data = home("approved");
+  const posts = [news(1, "Salon", 4), news(2, "Atelier", 30), news(3, "Retirée", 50, { removed: true }), news(4, "Léa", 0, { kind: "testimonial" })];
+  mockApi({ "/api/company": { ...data, company: { ...data.company, posts, page_views: 12, followers: 3 }, offers: [] } });
+  renderPage(<AuthProvider><CompanyStatsPage /></AuthProvider>);
+  const list = await screen.findByRole("list");
+  expect(within(list).getAllByRole("heading").map((title) => title.textContent)).toEqual(["Atelier", "Salon"]);
+  expect(within(list).getByText("Vues : 30")).toBeInTheDocument();
+  expect(within(list).getAllByText("Clics vers votre page : 2")).toHaveLength(2);
+  expect(screen.getByText("Visites de la page : 12 · Abonnés : 3")).toBeInTheDocument();
 });

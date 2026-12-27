@@ -81,7 +81,7 @@ it("lets a candidate follow and stop following", async () => {
 
 it("lets a company fill in its page, without counting its own visits", async () => {
   setToken("token");
-  const posts = [post(7, "news", "Retirée", { removed: true })];
+  const posts = [post(7, "news", "Retirée", { removed: true, views: 9 })];
   const fetchMock = mockApi({
     "/api/users/me": { id: 12, full_name: "Rita", account_type: "company" },
     "/api/company": {
@@ -97,6 +97,7 @@ it("lets a company fill in its page, without counting its own visits", async () 
   open("/profil");
   expect(await screen.findByText(/Visites de la page : 34 · Abonnés : 2/)).toBeInTheDocument();
   expect(screen.getByText("Retiré par l'administrateur")).toBeInTheDocument();
+  expect(screen.getByText("Vues : 9")).toBeInTheDocument();
 
   await userEvent.type(screen.getByLabelText(/Adresse de votre vidéo/), "youtu.be/abc");
   const form = screen.getByLabelText(/Adresse de votre vidéo/).closest("form")!;

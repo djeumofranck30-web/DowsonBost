@@ -1,7 +1,8 @@
-import { useState } from "react";
-import type { CompanyPageData, CompanyPost, PageTexts } from "../api/company";
+import { useRef, useState } from "react";
+import { usePostView, type CompanyPageData, type CompanyPost, type PageTexts } from "../api/company";
 import { msg, t } from "../i18n";
 import { formatDate } from "../lib/format";
+import { useSeen } from "../lib/useSeen";
 import { Icon } from "./Icon";
 import { imageUrl } from "./OfferImage";
 import { ReportButton } from "./ReportButton";
@@ -112,6 +113,22 @@ export function Testimonials({ posts, canReport }: PostsProps) {
   );
 }
 
+function NewsArticle({ post, canReport }: { post: CompanyPost; canReport: boolean }) {
+  const article = useRef<HTMLElement>(null);
+  usePostView(post.id, useSeen(article));
+  return (
+    <article ref={article} className="news">
+      <Picture post={post} />
+      <div>
+        <h3>{post.title}</h3>
+        <p className="muted small">{formatDate(post.created_at, false)}</p>
+        <p className="pre">{post.body}</p>
+        {canReport ? <ReportButton kind="post" id={post.id} /> : null}
+      </div>
+    </article>
+  );
+}
+
 const FIRST_NEWS = 3;
 
 export function News({ posts, canReport }: PostsProps) {
@@ -121,15 +138,7 @@ export function News({ posts, canReport }: PostsProps) {
     <Card title={t("Actualités")}>
       <div className="stack">
         {(all ? posts : posts.slice(0, FIRST_NEWS)).map((post) => (
-          <article key={post.id} className="news">
-            <Picture post={post} />
-            <div>
-              <h3>{post.title}</h3>
-              <p className="muted small">{formatDate(post.created_at, false)}</p>
-              <p className="pre">{post.body}</p>
-              {canReport ? <ReportButton kind="post" id={post.id} /> : null}
-            </div>
-          </article>
+          <NewsArticle key={post.id} post={post} canReport={canReport} />
         ))}
         {!all && posts.length > FIRST_NEWS ? (
           <div>
