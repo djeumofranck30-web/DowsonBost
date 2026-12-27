@@ -95,7 +95,12 @@ const KINDS: Record<PostKind, KindTexts> = {
 
 const MAX_POSTS = 20;
 
-function PostForm({ kind, before, onClose }: { kind: PostKind; before?: CompanyPost; onClose: () => void }) {
+/** A company, or a school that writes its news. */
+type Author = "company" | "school";
+
+const IMAGES: Record<Author, string> = { company: "/company/offer-images", school: "/school/post-images" };
+
+function PostForm({ kind, author, before, onClose }: { kind: PostKind; author: Author; before?: CompanyPost; onClose: () => void }) {
   const queryClient = useQueryClient();
   const texts = KINDS[kind];
   const [value, setValue] = useState({
@@ -108,9 +113,9 @@ function PostForm({ kind, before, onClose }: { kind: PostKind; before?: CompanyP
   });
   const set = (change: Partial<typeof value>) => setValue((current) => ({ ...current, ...change }));
   const save = useMutation({
-    mutationFn: () => (before ? put(`/company/posts/${before.id}`, value) : post("/company/posts", value)),
+    mutationFn: () => (before ? put(`/${author}/posts/${before.id}`, value) : post(`/${author}/posts`, value)),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["company"] });
+      await queryClient.invalidateQueries({ queryKey: [author] });
       onClose();
     },
   });
@@ -121,7 +126,7 @@ function PostForm({ kind, before, onClose }: { kind: PostKind; before?: CompanyP
   async function upload(file: File) {
     const form = new FormData();
     form.append("file", file);
-    set({ image: (await post<{ image: string }>("/company/offer-images", form)).image });
+    set({ image: (await post<{ image: string }>(IMAGES[author], form)).image });
   }
   const detail = texts.detail;
   return (
@@ -172,23 +177,23 @@ function PostForm({ kind, before, onClose }: { kind: PostKind; before?: CompanyP
 }
 
 /** News, testimonials or job sheets of the public page. */
-export function PostsCard({ kind, posts }: { kind: PostKind; posts: CompanyPost[] }) {
+export function PostsCard({ kind, posts, author = "company", help }: { kind: PostKind; posts: CompanyPost[]; author?: Author; help?: string }) {
   const queryClient = useQueryClient();
   const texts = KINDS[kind];
   const own = posts.filter((item) => item.kind === kind);
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const remove = useMutation({
-    mutationFn: (id: number) => del(`/company/posts/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["company"] }),
+    mutationFn: (id: number) => del(`/${author}/posts/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [author] }),
   });
   return (
     <FoldCard title={t(texts.title)} summary={own.length ? String(own.length) : t("Rien pour le moment")}>
       <div className="stack">
-        <p className="muted small">{t(texts.help)}</p>
+        <p className="muted small">{help ?? t(texts.help)}</p>
         {own.map((item) =>
           editing === item.id ? (
-            <PostForm key={item.id} kind={kind} before={item} onClose={() => setEditing(null)} />
+            <PostForm author={author} key={item.id} kind={kind} before={item} onClose={() => setEditing(null)} />
           ) : deleting === item.id ? (
             <div key={item.id} className="confirm">
               <p>{t("Supprimer « {title} » ?", { title: item.title })}</p>
@@ -233,7 +238,7 @@ export function PostsCard({ kind, posts }: { kind: PostKind; posts: CompanyPost[
         )}
         <Alert>{remove.error instanceof Error ? remove.error.message : ""}</Alert>
         {editing === "new" ? (
-          <PostForm kind={kind} onClose={() => setEditing(null)} />
+          <PostForm author={author} kind={kind} onClose={() => setEditing(null)} />
         ) : own.length < MAX_POSTS ? (
           <div>
             <Button type="button" variant="secondary" onClick={() => setEditing("new")}>

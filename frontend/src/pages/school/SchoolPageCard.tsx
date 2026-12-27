@@ -6,6 +6,7 @@ import { schoolPath, type SchoolPageData } from "../../api/school";
 import { ShareButton } from "../../components/CompanyPublic";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
+import { PostsCard } from "../company/ShowcaseCards";
 
 const KEY = ["school", "own-page"];
 
@@ -37,7 +38,7 @@ function PageForm({ page, approved }: { page: SchoolPageData; approved: boolean 
       <Field label={t("Site internet (facultatif)")}>
         <TextInput maxLength={300} value={value.website} onChange={(e) => set({ website: e.target.value })} />
       </Field>
-      <Checkbox label={t("Montrer cette page à toute personne qui a le lien")} checked={value.online} onChange={(e) => set({ online: e.target.checked })} />
+      <Checkbox label={t("Montrer cette page aux candidats et à toute personne qui a le lien")} checked={value.online} onChange={(e) => set({ online: e.target.checked })} />
       {approved ? null : <p className="muted small">{t("Elle sera visible dès que l'administrateur aura validé votre école.")}</p>}
       <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
       <Alert kind="success">{save.isSuccess ? t("Page enregistrée.") : ""}</Alert>
@@ -58,8 +59,18 @@ function PageForm({ page, approved }: { page: SchoolPageData; approved: boolean 
 export function SchoolPageCard({ approved }: { approved: boolean }) {
   const { data, error } = useQuery({ queryKey: KEY, queryFn: () => get<SchoolPageData>("/school/page") });
   return (
-    <Card title={t("Page publique")}>
-      {data ? <PageForm page={data} approved={approved} /> : error ? <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert> : <Loading rows={1} />}
-    </Card>
+    <>
+      <Card title={t("Page publique")}>
+        {data ? <PageForm page={data} approved={approved} /> : error ? <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert> : <Loading rows={1} />}
+      </Card>
+      {data ? (
+        <PostsCard
+          kind="news"
+          author="school"
+          posts={data.school.posts ?? []}
+          help={t("Une porte ouverte, une réussite, une nouvelle formation. Vos articles sont sur votre page et sur l'accueil des candidats, tant que votre page est visible.")}
+        />
+      ) : null}
+    </>
   );
 }

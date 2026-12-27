@@ -137,7 +137,7 @@ it("writes the public page of a school, that a visitor can read", async () => {
   });
   const view = open("/profil");
   await userEvent.type(await screen.findByLabelText("Présentation de l'école"), "Un CFA.");
-  await userEvent.click(screen.getByLabelText(/^Montrer cette page à toute personne/));
+  await userEvent.click(screen.getByLabelText(/^Montrer cette page aux candidats/));
   await userEvent.click(screen.getAllByRole("button", { name: "Enregistrer" })[1]);
   expect(await screen.findByRole("link", { name: "Voir ma page publique" })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
   expect(bodies).toEqual([{ description: "Un CFA.", trainings: "", website: "", online: true }]);
@@ -150,4 +150,27 @@ it("writes the public page of a school, that a visitor can read", async () => {
   expect(screen.getByText("CAP Cuisine")).toBeInTheDocument();
   expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   expect(screen.getByRole("button", { name: "Signaler cette page" })).toBeInTheDocument();
+});
+
+it("lets a candidate find the companies and the schools", async () => {
+  setToken("token");
+  const base = { logo: "", city: "Lyon", country: "France", sector: "", region: "", trainings: "", offers: 0 };
+  mockApi({
+    "/api/users/me": { id: 2, full_name: "Léa", account_type: "candidate" },
+    "/api/me/followed-companies": { companies: [] },
+    "/api/me/directory": {
+      total: 2,
+      page_size: 20,
+      results: [
+        { ...base, kind: "company", id: 9, name: "Acme", offers: 3 },
+        { ...base, kind: "school", id: 5, name: CFA, trainings: "CAP Cuisine\nBTS Commerce" },
+      ],
+    },
+  });
+  open("/entreprises");
+  expect(await screen.findByRole("link", { name: `Voir la page : ${CFA}` })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
+  expect(screen.getByRole("link", { name: "Voir la page : Acme" })).toHaveAttribute("href", "/entreprises/9-acme");
+  expect(screen.getByText("Offres en cours (3)")).toBeInTheDocument();
+  expect(screen.getByText("CAP Cuisine · BTS Commerce")).toBeInTheDocument();
+  expect(await screen.findAllByRole("button", { name: "Suivre" })).toHaveLength(1);
 });
