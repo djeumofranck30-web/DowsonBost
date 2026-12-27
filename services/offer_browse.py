@@ -1,23 +1,37 @@
-"""Every open offer of the companies, searched freely, and those a candidate keeps for later."""
+"""Every open offer of the companies, searched freely, and those a candidate keeps for later.
+
+A search by job or by company also reads the offers collected on the career sites
+(``services.offer_store``): the candidate applies to those on their own site.
+"""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from typing import Any, Literal
 
 from fastapi import Query
 
 from database import adapt_sql, connect
-from job_filters import normalize_text
+from france_geo import FRANCE_REGIONS
+from job_filters import infer_job_contract, normalize_text, parse_job_published_at
 from services.ats_match import evaluate, title_score
 from services.companies import CompanyError, now_iso
 from services.company_offers import applications_of_candidate, candidate_of, open_offers, public_view
+from services.offer_store import offers_named
 from services.skills import mentions
+from services.tracked_offers import statuses
+from world_geo import profile_countries
 
 PAGE_SIZE = 20
 MAX_SAVED = 200
 # A title this close is the same job said otherwise: « Vendeuse » for « Vendeur ».
 SAME_JOB = 60
+_PLACES = {code: f"{name} {region}" for region, found in FRANCE_REGIONS.items() for code, name in found}
+# « Vendeuse » finds « Vendeur »: the end of the word is left out, « title_matches » has the last word.
+_ENDINGS = re.compile(r"(?:trices?|teurs?|teuses?|euses?|eurs?|ieres?|iers?|ennes?|iens?|ives?|ifs?|es?|s)$")
 
 
 @dataclass
@@ -29,12 +43,19 @@ class Filters:
     place: str = Query("", max_length=160)
     contract: list[str] = Query(default_factory=list, max_length=10)
     work_mode: str = Query("", max_length=20)
+    days: int = Query(0, ge=0, le=365)
+    sort: Literal["recent", "score"] = Query("recent")
     page: int = Query(1, ge=1, le=1000)
 
 
+def _has_words(title: str, wanted: str) -> bool:
+    """A short word has to start one of the title: « IA » is not in « industrialisation »."""
+    text = " " + " ".join(re.findall(r"[^\W_]+[+#]*", normalize_text(title)))
+    return all(word in text if len(word) > 3 else f" {word}" in text for word in normalize_text(wanted).split())
+
+
 def title_fits(offer: dict[str, Any], wanted: str) -> bool:
-    text = normalize_text(offer["title"])
-    if all(word in text for word in normalize_text(wanted).split()):
+    if _has_words(offer["title"], wanted):
         return True
     skills = [*offer["required_skills"], *offer["preferred_skills"]]
     return any(mentions(normalize_text(skill), wanted) for skill in skills) or title_score(
@@ -47,10 +68,109 @@ def place_fits(place: str, wanted: str) -> bool:
     return all(word in place for word in normalize_text(wanted).replace(",", " ").split())
 
 
+def recent_enough(published: datetime | None, days: int) -> bool:
+    return not days or bool(published and published >= datetime.now(timezone.utc) - timedelta(days=days))
+
+
+def title_matches(title: str, wanted: str) -> bool:
+    return _has_words(title, wanted) or title_score(title, [wanted]) >= SAME_JOB
+
+
+@lru_cache(maxsize=16_384)
+def contract_of(title: str, contract_type: str) -> str:
+    # Not the description: many offers of a CDI mention an apprenticeship as past experience.
+    return infer_job_contract({"title": title, "contract_type": contract_type})
+
+
+def collected_views(
+    jobs: list[dict[str, Any]], *, title: str, place: str, days: int, contracts: list[str]
+) -> list[dict[str, Any]]:
+    """Newest first, once each: a company often publishes the same offer twice."""
+    found: dict[tuple[str, ...], dict[str, Any]] = {}
+    for job in jobs:
+        contract = contract_of(str(job["title"]), str(job["contract_type"]))
+        if (
+            (contracts and contract not in contracts)
+            or not place_fits(f"{job['location']} {_PLACES.get(job['_area'], '')}", place)
+            or (title.strip() and not title_matches(str(job["title"]), title))
+        ):
+            continue
+        published = parse_job_published_at(job)
+        if not recent_enough(published, days):
+            continue
+        view = {
+            **{key: job[key] for key in ("title", "company", "url", "source")},
+            "location": ", ".join(part for part in map(str.strip, str(job["location"]).split(",")) if part),
+            "contract_type": contract,
+            "published_at": published.isoformat() if published else "",
+        }
+        key = tuple(normalize_text(str(view[name])) for name in ("title", "company", "location"))
+        if key not in found or found[key]["published_at"] < view["published_at"]:
+            found[key] = view
+    return sorted(found.values(), key=lambda view: view["published_at"], reverse=True)
+
+
+def _word_groups(text: str) -> list[tuple[str, ...]]:
+    """What an offer may be named for each word: its start, or a synonym."""
+    from job_providers import plain_words, title_word_groups
+
+    groups = []
+    for word in [word for word in plain_words(text).split() if len(word) > 1][:8]:
+        start = _ENDINGS.sub("", word)
+        same = [name for group in title_word_groups(word) for name in group]
+        groups.append(tuple(dict.fromkeys([start if len(start) >= 4 else word, *same])))
+    return groups
+
+
+def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
+    """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
+    from job_providers import board_offer_in_countries, known_country_codes
+
+    company = normalize_text(filters.company).strip()
+    if not (filters.title.strip() or company) or filters.work_mode:
+        return []
+    # Any letter where an accent may be: « colisee » finds « Colisée ».
+    jobs = offers_named(_word_groups(filters.title), re.sub("[aceinouy%]", "_", company))
+    jobs = [job for job in jobs if company in normalize_text(str(job["company"]))]
+    # A place says where to look, abroad too. Without one, the countries of the profile.
+    codes = [] if filters.place.strip() else known_country_codes(profile_countries(user))
+    if codes:
+        wanted = frozenset(code.upper() for code in codes)
+        jobs = [job for job in jobs if board_offer_in_countries(job, wanted)]
+    return collected_views(
+        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=filters.contract
+    )
+
+
+def one_page(
+    ours: list[dict[str, Any]], elsewhere: list[dict[str, Any]], page: int, user: dict[str, Any]
+) -> dict[str, Any]:
+    """Offers of DowsonBost come first: the candidate applies without leaving the site.
+
+    An offer from elsewhere has a ``url``, the page of its own site.
+    """
+    start = (page - 1) * PAGE_SIZE
+    shown = ours[start : start + PAGE_SIZE]
+    first = max(0, start - len(ours))
+    others = elsewhere[first : first + PAGE_SIZE - len(shown)]
+    followed = statuses(int(user["id"]), [offer["url"] for offer in others])
+    for offer in others:
+        known = followed.get(offer["url"])
+        offer["result_id"] = known["result_id"] if known else None
+        offer["application_status"] = known["status"] if known else ""
+    return {
+        "offers": candidate_views(shown, user) + others,
+        "total": len(ours) + len(elsewhere),
+        "elsewhere": len(elsewhere),
+        "page_size": PAGE_SIZE,
+    }
+
+
 def _fits(offer: dict[str, Any], filters: Filters) -> bool:
     return (
         (not filters.contract or offer["contract_type"] in filters.contract)
         and (not filters.work_mode or offer["work_mode"] == filters.work_mode)
+        and recent_enough(parse_job_published_at(offer), filters.days)
         and normalize_text(filters.company) in normalize_text(offer["company"]["name"])
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
         and (not filters.title.strip() or title_fits(offer, filters.title))
@@ -71,10 +191,13 @@ def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any]) -> list[d
 
 
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
-    """One page of the open offers, newest first, with the scores of the candidate. ``total``: on every page."""
-    found = [offer for offer in open_offers() if _fits(offer, filters)]
-    shown = found[(filters.page - 1) * PAGE_SIZE : filters.page * PAGE_SIZE]
-    return {"offers": candidate_views(shown, user), "total": len(found), "page_size": PAGE_SIZE}
+    """One page, newest first unless the best scores are asked for. ``total``: on every page."""
+    ours = [offer for offer in open_offers() if _fits(offer, filters)]
+    if filters.sort == "score":
+        candidate = candidate_of(user)
+        if candidate["has_background"]:
+            ours.sort(key=lambda offer: evaluate(offer, candidate)["score"], reverse=True)
+    return one_page(ours, _elsewhere(filters, user), filters.page, user)
 
 
 def save_offer(user_id: int, offer_id: int) -> None:

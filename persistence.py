@@ -38,6 +38,11 @@ _APPLIED_HISTORY_STATUSES = ("applied", "interview", "offer")
 HANDLED_STATUSES = (*_APPLIED_HISTORY_STATUSES, "rejected", "archived")
 HOME_OFFER_DAYS = 14
 FOLLOWUP_AFTER_DAYS = 7
+# Depth of the analysis that holds the offers a candidate follows by hand (services/tracked_offers.py).
+# It was never run: it is left out of the lists of analyses and of the scores.
+TRACKED_DEPTH = "suivi"
+NOT_TRACKED = f"COALESCE(a.analysis_depth, '') <> '{TRACKED_DEPTH}'"
+SCORED_RESULTS = f"analysis_id NOT IN (SELECT id FROM analyses WHERE analysis_depth = '{TRACKED_DEPTH}')"
 _COMPANY_STOPWORDS = {
     "sas",
     "sarl",
@@ -1588,11 +1593,11 @@ def list_analyses(user_id: int, *, limit: int = 50) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
-                SELECT id, created_at, target_job_title, jobs_found, jobs_raw,
-                       job_provider, analysis_depth, cv_fingerprint
-                FROM analyses
-                WHERE user_id = ?
+                f"""
+                SELECT a.id, a.created_at, a.target_job_title, a.jobs_found, a.jobs_raw,
+                       a.job_provider, a.analysis_depth, a.cv_fingerprint
+                FROM analyses a
+                WHERE a.user_id = ? AND {NOT_TRACKED}
                 ORDER BY created_at DESC
                 LIMIT ?
                 """
@@ -1733,7 +1738,7 @@ def list_dashboard_results(
         clauses.append("ar.analysis_id = ?")
         params.append(analysis_id)
     else:
-        clauses.append("a.status <> 'scoring'")
+        clauses.extend(("a.status <> 'scoring'", NOT_TRACKED))
     if status_filter and status_filter != "all":
         clauses.append("ar.application_status = ?")
         params.append(status_filter)
@@ -1938,7 +1943,7 @@ def mark_application_refused(user_id: int, result_id: int, note: str) -> dict[st
 
 
 def list_user_applications(user_id: int) -> list[dict[str, Any]]:
-    """List job offers the user applied to (manual or automatic)."""
+    """Offers the user applied to (manual or automatic) or kept to apply to."""
     init_persistence_tables()
     with connect() as conn:
         rows = conn.execute(
@@ -1947,14 +1952,14 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 SELECT ar.id AS result_id, ar.analysis_id, ar.application_status,
                        ar.application_method, ar.status_updated_at, ar.notes,
                        ar.followup_sent_at, ar.applied_cv,
-                       ar.score, a.target_job_title, a.created_at AS analysis_created_at,
+                       a.analysis_depth, ar.score, a.target_job_title, a.created_at AS analysis_created_at,
                        {_analysis_result_select_preview_sql()}
                 FROM analysis_results ar
                 INNER JOIN analyses a ON a.id = ar.analysis_id
                 WHERE ar.user_id = ?
                   AND (
                     ar.application_method IS NOT NULL
-                    OR ar.application_status IN (?, ?, ?)
+                    OR ar.application_status IN (?, ?, ?, 'saved')
                   )
                 ORDER BY COALESCE(ar.status_updated_at, a.created_at) DESC
                 """
@@ -1968,7 +1973,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
         status = row["application_status"]
         if method in ("auto_email", "auto_prepared", "auto_refused"):
             channel = "automatic"
-        elif method == "manual" or status in _APPLIED_HISTORY_STATUSES:
+        elif method == "manual" or status in (*_APPLIED_HISTORY_STATUSES, "saved"):
             channel = "manual"
         else:
             continue
@@ -1980,6 +1985,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
                 "application_method": method,
                 "applied_cv": row["applied_cv"],
                 "channel": channel,
+                "tracked": row["analysis_depth"] == TRACKED_DEPTH,
                 "status_updated_at": row["status_updated_at"],
                 "followup_sent_at": row["followup_sent_at"],
                 "notes": row["notes"] or "",
@@ -2136,13 +2142,13 @@ def _control_center_rows(conn: Any, user_id: int) -> tuple[Any, list[Any]]:
     """Totals, then the dates of the applications still waiting for a reply."""
     totals = conn.execute(
         adapt_sql(
-            """
-            SELECT COUNT(*) AS found,
+            f"""
+            SELECT SUM(CASE WHEN {SCORED_RESULTS} THEN 1 ELSE 0 END) AS found,
                    SUM(CASE WHEN application_status = 'applied' THEN 1 ELSE 0 END) AS waiting,
                    SUM(CASE WHEN application_status = 'interview' THEN 1 ELSE 0 END) AS interview,
                    SUM(CASE WHEN application_status = 'offer' THEN 1 ELSE 0 END) AS offer,
                    SUM(CASE WHEN application_status = 'rejected' THEN 1 ELSE 0 END) AS rejected,
-                   COALESCE(AVG(score), 0) AS avg_score,
+                   COALESCE(AVG(CASE WHEN {SCORED_RESULTS} THEN score END), 0) AS avg_score,
                    SUM(CASE WHEN score >= 75 THEN 1 ELSE 0 END) AS high_matches
             FROM analysis_results
             WHERE user_id = ?
@@ -2908,6 +2914,7 @@ def get_high_score_results_since(
         "ar.score >= ?",
         "ar.application_status <> 'archived'",
         "a.status <> 'scoring'",
+        NOT_TRACKED,
     ]
     params: list[Any] = [user_id, min_score]
     if since_iso:
@@ -2980,12 +2987,12 @@ def best_results_since(user_id: int, since: str, min_score: int) -> list[dict[st
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT ar.job_key, ar.job_json, ar.score
                 FROM analysis_results ar
                 JOIN analyses a ON a.id = ar.analysis_id
                 WHERE ar.user_id = ? AND a.created_at > ? AND ar.score >= ?
-                  AND COALESCE(a.analysis_depth, '') <> 'alerte' AND a.status <> 'scoring'
+                  AND COALESCE(a.analysis_depth, '') <> 'alerte' AND a.status <> 'scoring' AND {NOT_TRACKED}
                 ORDER BY ar.score DESC, ar.id DESC
                 """
             ),

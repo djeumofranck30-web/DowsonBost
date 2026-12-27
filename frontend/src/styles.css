@@ -926,15 +926,11 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
 
 /* Search among every offer */
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-.offer-filters { display: grid; grid-template-columns: 1fr minmax(180px, 14rem); gap: 1rem; align-items: start; }
 .switch a { display: inline-flex; align-items: center; min-height: 38px; padding: .3rem .9rem; border-radius: 9px; color: inherit; font-weight: 600; text-decoration: none; transition: background .25s, box-shadow .25s; }
 .switch a[aria-current] { background: var(--raised); box-shadow: 0 1px 4px rgb(17 22 58 / .18); }
 nav.switch { align-self: flex-start; }
 .save-offer { display: inline-flex; align-items: center; gap: .4rem; }
 .save-offer-on svg { fill: currentColor; }
-@media (max-width: 40em) {
-  .offer-filters { grid-template-columns: 1fr; }
-}
 
 /* Recruiters of a company */
 .team { margin: 0; padding: 0; list-style: none; }
@@ -958,3 +954,18 @@ nav.switch { align-self: flex-start; }
 .week-news { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 0; padding: 0; list-style: none; font-weight: 600; }
 .next-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; }
 .next-offer p { flex: 1 1 22rem; margin: 0; }
+
+/* Search of the offers, and tools of « Candidatures » */
+.found { display: flex; flex-direction: column; gap: .5rem; }
+.found p { margin: 0; }
+.chip-remove { display: inline-flex; align-items: center; gap: .35rem; background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.my-search { align-self: flex-start; display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; text-align: left; }
+.jobs[aria-busy="true"] { opacity: .6; transition: opacity .2s .15s; }
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
+.page-head h1 { margin: 0; }
+.app-tools { display: grid; grid-template-columns: 1fr minmax(150px, 13rem); gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 47.5em) {
+  .app-tools { grid-template-columns: 1fr; }
+  .chips-line { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding: .2rem 1rem .4rem; }
+  .chips-line .chip { flex: none; }
+}

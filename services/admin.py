@@ -20,7 +20,7 @@ from constants import CANDIDATES_PER_PAGE
 from database import adapt_sql, connect, like_words
 from email_service import email_configured
 from job_filters import wanted_contracts
-from persistence import _sql_json_text, init_persistence_tables
+from persistence import NOT_TRACKED, SCORED_RESULTS, _sql_json_text, init_persistence_tables
 from services.admin_events import admin_activity_payload, list_admin_events
 from services.companies import list_companies
 from services.reports import list_reports
@@ -118,7 +118,7 @@ def list_candidates(query: str = "", *, blocked_only: bool = False, page: int = 
                 f"""
                 SELECT {columns}, u.blocked_at,
                     (SELECT COALESCE(SUM(l.total_tokens), 0) FROM llm_usage l WHERE l.user_id = u.id) AS tokens_consumed,
-                    (SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id) AS analyses_count
+                    (SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id AND {NOT_TRACKED}) AS analyses_count
                 FROM users u
                 WHERE {where}
                 ORDER BY u.created_at DESC, u.id DESC
@@ -276,8 +276,8 @@ def analysis_insights() -> dict[str, Any]:
         totals = conn.execute(
             adapt_sql(
                 f"""
-                SELECT COUNT(*) AS matches,
-                       COALESCE(AVG(score), 0) AS avg_score,
+                SELECT SUM(CASE WHEN {SCORED_RESULTS} THEN 1 ELSE 0 END) AS matches,
+                       COALESCE(AVG(CASE WHEN {SCORED_RESULTS} THEN score END), 0) AS avg_score,
                        SUM(CASE WHEN score >= 75 THEN 1 ELSE 0 END) AS high_matches,
                        SUM(CASE WHEN application_status IN ({applied_placeholders}) THEN 1 ELSE 0 END) AS applied
                 FROM analysis_results
@@ -287,7 +287,7 @@ def analysis_insights() -> dict[str, Any]:
         ).fetchone()
         band_rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT CASE
                          WHEN score >= 75 THEN 'high'
                          WHEN score >= 50 THEN 'mid'
@@ -295,6 +295,7 @@ def analysis_insights() -> dict[str, Any]:
                        END AS band,
                        COUNT(*) AS n
                 FROM analysis_results
+                WHERE {SCORED_RESULTS}
                 GROUP BY 1
                 """
             )
@@ -311,19 +312,20 @@ def analysis_insights() -> dict[str, Any]:
         ).fetchall()
         quality_rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT substr(a.created_at, 1, 10) AS day,
                        COALESCE(AVG(ar.score), 0) AS avg_score,
                        COUNT(ar.id) AS n
                 FROM analysis_results ar
                 JOIN analyses a ON a.id = ar.analysis_id
+                WHERE {NOT_TRACKED}
                 GROUP BY 1
                 """
             )
         ).fetchall()
         recent_rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT a.id, a.created_at, a.target_job_title, a.jobs_found, a.job_provider,
                        u.full_name, u.email,
                        COUNT(ar.id) AS matches,
@@ -333,6 +335,7 @@ def analysis_insights() -> dict[str, Any]:
                 FROM analyses a
                 JOIN users u ON u.id = a.user_id
                 LEFT JOIN analysis_results ar ON ar.analysis_id = a.id
+                WHERE {NOT_TRACKED}
                 GROUP BY a.id, a.created_at, a.target_job_title, a.jobs_found, a.job_provider,
                          u.full_name, u.email
                 ORDER BY a.created_at DESC, a.id DESC
@@ -352,6 +355,7 @@ def analysis_insights() -> dict[str, Any]:
                 FROM analysis_results ar
                 JOIN analyses a ON a.id = ar.analysis_id
                 JOIN users u ON u.id = ar.user_id
+                WHERE {NOT_TRACKED}
                 ORDER BY ar.score DESC, a.created_at DESC, ar.id DESC
                 LIMIT 8
                 """
@@ -359,14 +363,14 @@ def analysis_insights() -> dict[str, Any]:
         ).fetchall()
         title_rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT a.target_job_title AS title,
                        COUNT(DISTINCT a.id) AS runs,
                        COUNT(ar.id) AS matches,
                        COALESCE(AVG(ar.score), 0) AS avg_score
                 FROM analyses a
                 LEFT JOIN analysis_results ar ON ar.analysis_id = a.id
-                WHERE TRIM(COALESCE(a.target_job_title, '')) != ''
+                WHERE TRIM(COALESCE(a.target_job_title, '')) != '' AND {NOT_TRACKED}
                 GROUP BY 1
                 ORDER BY runs DESC, avg_score DESC
                 LIMIT 5
@@ -635,7 +639,8 @@ def platform_statistics() -> dict[str, Any]:
             ),
             "analyses": _fill_series(
                 _day_counts(
-                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM analyses GROUP BY 1"
+                    "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM analyses a"
+                    f" WHERE {NOT_TRACKED} GROUP BY 1"
                 )
             ),
         },

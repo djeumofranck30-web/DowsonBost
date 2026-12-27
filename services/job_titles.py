@@ -51,12 +51,18 @@ _EXTRA_NAMES = (
     ("M1805", "Développeur full stack"),
     ("M1805", "Développeur back end"),
     ("M1805", "Développeur serveur"),
+    ("N4101", "Chauffeur"),
+    ("N4102", "Chauffeur"),
+    ("N4105", "Chauffeur"),
+    ("F1606", "Peintre"),
 )
 _NOISE = frozenset(
     "h f hf fh m w x d l de du des et en la le les a au aux un une pour avec sur the of and for in ou or"
     " junior senior confirme debutant experimente stagiaire alternant apprenti".split()
 )
 _FEMININE = (("euse", "eur"), ("trice", "teur"), ("iere", "ier"), ("ienne", "ien"), ("ive", "if"), ("elle", "el"))
+
+_FIELDS_OF_ONE_JOB = 3
 
 # Language of most offers in the European Union, where it is not French.
 _OFFER_LANGUAGES = {
@@ -121,7 +127,11 @@ def job_of(title: str) -> tuple[str, frozenset[str]]:
     best = max(scores.values())
     if best < 0.5:
         return head, frozenset()
-    return head, frozenset().union(*(names[head][name] for name, score in scores.items() if score == best))
+    codes = frozenset().union(*(names[head][name] for name, score in scores.items() if score == best))
+    # « Assistante » or « Technicien » alone is the start of jobs of every field: it names none of them.
+    if len({code[0] for code in codes}) > _FIELDS_OF_ONE_JOB:
+        return "", frozenset()
+    return head, codes
 
 
 def compare_jobs(left: str, right: str) -> str:

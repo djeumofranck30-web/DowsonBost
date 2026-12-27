@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from job_filters import infer_job_contract
+from services.apprenticeships import _DOMAINS, Filters, in_domain
 from services.offer_store import BOARD, replace_offers
 from tests.test_company_api import OFFER, admin, approved, candidate, client, company  # noqa: F401 - fixtures
 from tests.test_offer_store import board_offer, make_old
@@ -49,6 +50,9 @@ def test_offers_of_the_site_come_first_then_the_newest(candidate, offers):  # no
         ("place=lyon", ["2"]),
         ("place=nouvelle-aquitaine", ["1"]),  # the offer only names Bordeaux
         ("title=comptable&place=lyon", []),
+        ("domain=food", ["2"]),
+        ("domain=finance&place=bordeaux", ["1"]),
+        ("domain=care", []),
         ("page=2", []),
     ],
 )
@@ -56,8 +60,36 @@ def test_search(candidate, offers, query, found):  # noqa: F811
     assert _found(candidate("GET", f"/apprenticeships?{query}")) == found
 
 
+def test_only_the_last_days(candidate, offers):  # noqa: F811
+    # The offer of the site was published by this test; the dates of the others are fixed.
+    assert _found(candidate("GET", "/apprenticeships?days=1")) == [offers]
+    candidate("GET", "/apprenticeships?domain=other", code=422)
+
+
+@pytest.mark.parametrize(
+    "title,domains",
+    [
+        ("Alternance - Vendeur", ["sales"]),
+        ("Alternant Comptable", ["finance"]),
+        ("Développeur web en alternance", ["tech"]),
+        ("Assistant RH", ["office"]),
+        ("Chargé de communication", ["communication"]),
+        ("Technicien de maintenance", ["industry"]),
+        ("Apprenti maçon", ["building"]),
+        ("Apprenti boulanger", ["food"]),
+        ("Alternant logistique", ["logistics"]),
+        ("Apprenti aide-soignant", ["care"]),
+        ("Alternance h/f", []),
+    ],
+)
+def test_domains(title, domains):
+    names = Filters.__annotations__["domain"]
+    assert [name for name in _DOMAINS if in_domain(title, name)] == domains
+    assert all(name in names for name in _DOMAINS)
+
+
 def test_pages_go_on_from_one_kind_to_the_other(candidate, offers, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("services.apprenticeships.PAGE_SIZE", 2)
+    monkeypatch.setattr("services.offer_browse.PAGE_SIZE", 2)
     pages = [_found(candidate("GET", f"/apprenticeships?page={page}")) for page in (1, 2, 3)]
     assert pages == [[offers, "2"], ["1", "3"], []]
 
