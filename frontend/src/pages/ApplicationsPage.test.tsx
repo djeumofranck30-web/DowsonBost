@@ -59,6 +59,7 @@ it("does not say that DowsonBost sent a file it only prepared", async () => {
       applications: [
         { ...entry(1, "Dev Python", "saved"), application_method: "auto_prepared", channel: "automatic" },
         { ...entry(2, "Dev Java", "applied"), application_method: "auto_email", channel: "automatic" },
+        { ...entry(3, "Dev Go", "saved"), application_method: "auto_refused", channel: "automatic" },
       ],
     },
     "/api/company-applications": { applications: [] },
@@ -69,6 +70,8 @@ it("does not say that DowsonBost sent a file it only prepared", async () => {
   expect(await row("Dev Python")).toHaveTextContent("dossier prêt, à envoyer vous-même");
   expect(await row("Dev Python")).not.toHaveTextContent("envoyée par DowsonBost");
   expect(await row("Dev Java")).toHaveTextContent("envoyée par DowsonBost");
+  expect(await row("Dev Go")).toHaveTextContent("E-mail refusé");
+  expect(await row("Dev Go")).not.toHaveTextContent("envoyée par DowsonBost");
 });
 
 function setupFollowup(to_email: string) {

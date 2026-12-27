@@ -1134,5 +1134,12 @@
   "company.mail.team_button": "Choose my password",
   "company.mail.team_reason": "You receive this e-mail because {sender} invited you to DowsonBost.",
   "company.mail.offer_closing_subject": "Your job closes in {days} days: {title}",
-  "company.mail.offer_closing_text": "Your job \"{title}\" has been online for almost two months without a closing date. To avoid outdated jobs, it will be closed in {days} days. If you are still hiring, open it and click \"Keep online\"."
+  "company.mail.offer_closing_text": "Your job \"{title}\" has been online for almost two months without a closing date. To avoid outdated jobs, it will be closed in {days} days. If you are still hiring, open it and click \"Keep online\".",
+  "api.refused_note": "E-mail refused on {date} by the recruiter's mail server ({email}): application not received",
+  "email.refused_subject": "Application not received: {title}",
+  "email.refused_heading": "Your application did not arrive",
+  "email.refused_intro": "The recruiter's mail server refused the e-mail sent to {email}, so they did not receive your application for:",
+  "email.refused_next": "Your CV and cover letter are kept. Apply directly on the site of the offer from the Applications page.",
+  "company.mail.support_subject": "Support message: {sender}",
+  "company.mail.support_text": "{sender} is waiting for your answer in the Support tab."
 }

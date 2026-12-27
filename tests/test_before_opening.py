@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from auth import authenticate_user, init_db, register_user
 from constants import PUBLIC_FORM_MAX_PER_IP
 from persistence import get_users_due_for_auto_search, save_notification_settings, upsert_active_cv_document
+from services.analysis_worker import process_next_analysis_job
 from services import incident_alerts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,8 +55,10 @@ def test_failed_search_is_not_repeated_at_each_check(user_id, monkeypatch, weekd
     monkeypatch.setattr("services.pipeline.run_cv_analysis_pipeline", _fail)
     monkeypatch.setattr(database, "configure_database", lambda *_args, **_kwargs: None)
 
-    run_scheduled_search.main()
-    run_scheduled_search.main()
+    for _ in range(2):
+        run_scheduled_search.main()
+        while process_next_analysis_job():
+            pass
 
     assert len(calls) == 1
     assert get_users_due_for_auto_search() == []

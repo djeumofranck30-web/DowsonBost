@@ -44,6 +44,7 @@ from services.matching import (
     normalize_match_result as _normalize_match_result,
 )
 
+from services.ai_turns import QuotaReached, with_a_turn
 from services.llm import (  # noqa: F401
     GroqRateLimitError,
     _parse_json_response,
@@ -454,11 +455,9 @@ def match_cv_to_job(
                     "rien avant ni après. Pas de commentaire."
                 )
             if llm_provider and llm_api_key:
-                raw = call_llm_direct(
-                    llm_provider,
-                    prompt,
-                    user_prompt,
-                    api_key=llm_api_key,
+                raw = with_a_turn(
+                    [(llm_provider, llm_api_key)],
+                    lambda slot, prompt=prompt: call_llm_direct(slot[0], prompt, user_prompt, api_key=slot[1]),
                 )
             else:
                 raw = call_llm(prompt, user_prompt, max_tokens=ATS_MATCH_MAX_TOKENS)
@@ -654,9 +653,9 @@ def score_cv_against_jobs(
 ) -> list[dict[str, Any]]:
     """Score several offers in one AI call; the detailed report comes later.
 
-    ``slots`` are the (provider, key) pairs to try in order. Offers missing from
-    an answer are asked again with the next one. Offers that never get a score
-    keep the neutral fallback report.
+    ``slots`` are the (provider, key) pairs, the preferred one first: a busy key leaves
+    its place to the next one. Offers missing from an answer are asked again, starting
+    with another key. Offers that never get a score keep the neutral fallback report.
     """
     candidate = build_cv_match_context(
         cv_text, cv_profile, target_job_title, user_profile=user_profile
@@ -666,21 +665,25 @@ def score_cv_against_jobs(
         missing = [index for index in range(len(jobs)) if index not in scored]
         if not missing or not slots:
             break
-        provider, api_key = slots[attempt % len(slots)]
+        first = attempt % len(slots)
         offers = "\n\n".join(
             f"--- OFFRE {number} ---\n"
             + _job_summary_for_match(jobs[index], MATCH_JOB_DESCRIPTION_LIMIT)
             for number, index in enumerate(missing, start=1)
         )
-        try:
-            raw = call_llm_direct(
-                provider,
-                ATS_SCORE_SYSTEM_PROMPT,
-                f"{candidate}\n\nOffres à évaluer :\n{offers}",
-                api_key=api_key,
-                max_tokens=MATCH_SCORE_BASE_TOKENS + MATCH_SCORE_TOKENS_PER_OFFER * len(missing),
+        question = f"{candidate}\n\nOffres à évaluer :\n{offers}"
+        max_tokens = MATCH_SCORE_BASE_TOKENS + MATCH_SCORE_TOKENS_PER_OFFER * len(missing)
+
+        def _ask(slot: tuple[str, str], question: str = question, max_tokens: int = max_tokens) -> str:
+            return call_llm_direct(
+                slot[0], ATS_SCORE_SYSTEM_PROMPT, question, api_key=slot[1], max_tokens=max_tokens
             )
+
+        try:
+            raw = with_a_turn(slots[first:] + slots[:first], _ask)
             items = _parse_json_response(raw).get("resultats")
+        except QuotaReached:
+            break  # no key has any call left
         except Exception:  # noqa: BLE001 — quota or unusable answer: next key
             continue
         for item in items if isinstance(items, list) else []:

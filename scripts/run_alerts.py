@@ -30,6 +30,7 @@ def main() -> int:
     from services.incident_alerts import record_backup_incident, run_due_incident_alerts
     from services.interviews import run_due_interview_reminders
     from services.offer_watch import run_due_offer_watches
+    from services.refused_applications import run_due_refused_applications
 
     setup_logging()
     configure_database(
@@ -38,6 +39,8 @@ def main() -> int:
     )
     init_db()
     print(f"Analysis summaries: {run_due_analysis_digests()}", flush=True)
+    # Before the reminders: nobody follows up an application that never arrived.
+    print(f"Refused applications: {run_due_refused_applications()}", flush=True)
     print(f"Follow-up reminders: {run_due_followup_reminders()}", flush=True)
     print(f"New-offer alerts: {run_due_offer_watches()}", flush=True)
     print(f"Company offers: {run_due_company_offer_alerts()}", flush=True)

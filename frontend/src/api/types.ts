@@ -260,7 +260,7 @@ export interface ActiveCv {
 }
 
 export interface ApplicationEntry extends Omit<DashboardResult, "job_provider"> {
-  application_method: "manual" | "auto_email" | "auto_prepared" | null;
+  application_method: "manual" | "auto_email" | "auto_prepared" | "auto_refused" | null;
   channel: "automatic" | "manual" | string;
   /** CV the candidate sent on the site of the offer, when they said it. */
   applied_cv?: "original" | "adapted" | null;

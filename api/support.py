@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from api.deps import current_user
 from i18n import t
+from services.companies import tell_admins_of_support_message
 from services.support import (
     get_support_conversation,
     mark_user_support_read,
@@ -57,6 +58,7 @@ def read_my_support_thread(
 @router.post("/messages")
 def send_my_support_message(
     body: SupportMessageRequest,
+    background: BackgroundTasks,
     user: dict[str, Any] = Depends(current_user),
 ) -> dict[str, Any]:
     ok, message, saved = send_user_support_message(
@@ -66,4 +68,5 @@ def send_my_support_message(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    background.add_task(tell_admins_of_support_message, int(user["id"]))
     return {"message": message, "item": public_support_message(saved)}

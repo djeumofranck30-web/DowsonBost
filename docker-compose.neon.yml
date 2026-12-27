@@ -37,6 +37,8 @@ services:
       ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake
       # Page de l'interface, complétée par l'API pour chaque offre (services/offer_pages.py).
       FRONTEND_INDEX_URL: http://frontend/
+      # Processus de l'API : un par processeur (4 au plus) si la ligne reste vide.
+      API_WORKERS: ${API_WORKERS:-}
     command: ["python", "scripts/run_api.py"]
 
   # Analyses de CV. Il attend le signal de l'API au lieu d'interroger la base
@@ -48,7 +50,9 @@ services:
       ANALYSIS_WORKER_WAKE_PORT: "8001"
       ANALYSIS_WORKER_IDLE_SECONDS: "900"
       # Analyses menées en même temps. Voir deploy/README.md avant d'augmenter.
-      ANALYSIS_WORKER_CONCURRENCY: ${ANALYSIS_WORKER_CONCURRENCY:-2}
+      ANALYSIS_WORKER_CONCURRENCY: ${ANALYSIS_WORKER_CONCURRENCY:-100}
+      # Premiers classements sans IA : un processus par processeur si la ligne reste vide.
+      FIRST_RANKING_PROCESSES: ${FIRST_RANKING_PROCESSES:-}
     command: ["python", "scripts/run_analysis_worker.py"]
 
   frontend:
@@ -63,6 +67,8 @@ services:
     environment:
       <<: *app-env
       SCHEDULED_SEARCH_INTERVAL_MINUTES: ${SCHEDULED_SEARCH_INTERVAL_MINUTES:-60}
+      # Réveille le worker quand des recherches planifiées sont en attente.
+      ANALYSIS_WORKER_WAKE_URL: http://worker:8001/wake
       BACKUP_DIR: /backups
     volumes:
       - ./backups:/backups:ro

@@ -10,9 +10,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, company_owner, current_candidate, current_company
+from api.slow_routes import computes
 from api.throttle import check_public_form_limit, count_view
 from auth import get_user_by_id
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
+from database import connect
 from persistence import get_notification_settings
 from services import (
     application_notes,
@@ -497,12 +499,14 @@ def delete_interview(
 
 
 @router.post("/company/candidates/search")
+@computes
 def search_candidates(body: SearchBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
     criteria = company_offers.clean_search(body.model_dump())
     return {"candidates": company_offers.search_candidates(int(user["company_id"]), criteria)}
 
 
 @router.post("/company/candidates/count")
+@computes
 def count_candidates(body: OfferBody, user: dict[str, Any] = Depends(approved_company)) -> dict[str, int]:
     """Shown while an offer is being written."""
     return {"count": company_offers.count_candidates(int(user["company_id"]), body.model_dump())}
@@ -609,12 +613,14 @@ def join_company(body: JoinBody) -> dict[str, str]:
 
 @router.get("/company-offers")
 def read_matching_offers(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
-    return {
-        **company_offers.offers_for_candidate(user),
-        "applications": company_offers.applications_of_candidate(int(user["id"])),
-        "visible": bool(user["visible_to_companies"]),
-        "alerts": bool(get_notification_settings(int(user["id"]))["company_offers_enabled"]),
-    }
+    # One connection for the whole page instead of one per block.
+    with connect():
+        return {
+            **company_offers.offers_for_candidate(user),
+            "applications": company_offers.applications_of_candidate(int(user["id"])),
+            "visible": bool(user["visible_to_companies"]),
+            "alerts": bool(get_notification_settings(int(user["id"]))["company_offers_enabled"]),
+        }
 
 
 @router.get("/company-offers/all")

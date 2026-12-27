@@ -3,7 +3,9 @@
 The API only enqueues analyses. The dedicated ``worker`` container
 (``python scripts/run_analysis_worker.py``) consumes the queue; start more of
 them if needed, because claiming is atomic so several workers can share the table.
-One worker runs ``ANALYSIS_WORKER_CONCURRENCY`` analyses at the same time (1 by default).
+One worker runs ``ANALYSIS_WORKER_CONCURRENCY`` analyses at the same time (1 by default),
+spread over one process per processor. They mostly wait for the AI and the job sites, so
+there can be many more of them than processors; services/ai_turns.py shares the AI calls.
 
 Between tickets the worker checks the queue every ``ANALYSIS_WORKER_IDLE_SECONDS``
 (2 s by default). With a database that bills active time and sleeps when idle
@@ -14,27 +16,38 @@ when there is work.
 
 from __future__ import annotations
 
+import itertools
 import json
+import multiprocessing
 import os
 import threading
+import time
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from constants import ANALYSIS_JOB_ALIVE_SECONDS
+from database import configure_database
 from observability import get_logger
+from services.ai_turns import patient_calls
 from services.live_results import LiveResults
 from services.quick_ranking import preview_next_analysis
 from services.analysis_queue import (
     claim_next_analysis_job,
     complete_analysis_job,
     fail_analysis_job,
+    keep_analysis_jobs_alive,
     update_analysis_job_progress,
 )
 
 _logger = get_logger(__name__)
 
-# Each analysis opens its own searches and database connection.
-MAX_CONCURRENCY = 8
+# In memory, an analysis costs a few MB.
+MAX_CONCURRENCY = 200
+MAX_ANALYSIS_PROCESSES = 4
+MAX_PREVIEW_PROCESSES = 8
 
 
 def _job_user_profile(job: dict[str, Any]) -> dict[str, Any]:
@@ -195,24 +208,73 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
         bind_usage_user_id(None)
 
 
-_wake_event = threading.Event()
+# An event of several processes when they share the analyses.
+_wake_event: Any = threading.Event()
 _preview_event = threading.Event()
+# First rankings in their own processes: they compute without waiting for anything, and threads
+# would share a single processor.
+_processes = multiprocessing.get_context("spawn")
+_preview_processes_event: Any = None
+
+_running_lock = threading.Lock()
+_running_jobs: set[int] = set()
+_alive_thread: threading.Thread | None = None
+
+
+def _say_alive() -> None:
+    """One thread for all the analyses of the process; it stops with the last one."""
+    global _alive_thread
+    while True:
+        time.sleep(ANALYSIS_JOB_ALIVE_SECONDS)
+        with _running_lock:
+            jobs = sorted(_running_jobs)
+            if not jobs:
+                _alive_thread = None
+                return
+        try:
+            keep_analysis_jobs_alive(jobs)
+        except Exception:  # noqa: BLE001 - said again in a moment
+            _logger.warning("Could not say that %s analyses are running", len(jobs), exc_info=True)
+
+
+@contextmanager
+def _known_as_running(job_id: int) -> Iterator[None]:
+    global _alive_thread
+    with _running_lock:
+        _running_jobs.add(job_id)
+        if _alive_thread is None:
+            _alive_thread = threading.Thread(target=_say_alive, name="analysis-alive", daemon=True)
+            _alive_thread.start()
+    crew = _crew
+    if crew:
+        crew.hire()
+    try:
+        yield
+    finally:
+        with _running_lock:
+            _running_jobs.discard(job_id)
 
 
 def _wake_loops() -> None:
     _wake_event.set()
     _preview_event.set()
+    if _preview_processes_event is not None:
+        _preview_processes_event.set()
 
 
 def process_next_analysis_job() -> bool:
     """Claim and run at most one job. Returns True if a ticket was processed."""
-    job = claim_next_analysis_job()
+    crew = _crew
+    job = claim_next_analysis_job(planned=crew is None or crew.has_room_for_planned())
     if not job:
         return False
     # Another ticket may wait behind this one: an idle loop looks right away.
     _wake_event.set()
     try:
-        _run_claimed_job(job)
+        with _known_as_running(int(job["id"])), patient_calls(
+            planned=str(job.get("trigger_source") or "") == "auto"
+        ):
+            _run_claimed_job(job)
     except Exception as exc:  # noqa: BLE001
         _logger.exception("Analysis job %s failed", job.get("id"))
         try:
@@ -282,33 +344,179 @@ def concurrency_from_env(default: int = 1) -> int:
         return default
 
 
-def run_analysis_worker_forever(*, idle_sleep: float | None = None, concurrency: int | None = None) -> None:
+def preview_processes_from_env() -> int:
+    """First rankings computed at the same time, one per processor unless told otherwise."""
+    asked = os.getenv("FIRST_RANKING_PROCESSES", "").strip()
+    wanted = int(asked) if asked.isdigit() and int(asked) > 0 else len(os.sched_getaffinity(0))
+    return min(MAX_PREVIEW_PROCESSES, wanted)
+
+
+def analysis_processes_from_env(concurrency: int) -> int:
+    """One per processor, 4 at most. A single analysis at a time needs no other process."""
+    return max(1, min(MAX_ANALYSIS_PROCESSES, len(os.sched_getaffinity(0)), concurrency // 2))
+
+
+def _start_process(parent: int, niceness: int) -> None:
+    from auth import init_db
+
+    os.nice(niceness)
+    configure_database(os.environ.get("DATABASE_URL", ""), password=os.environ.get("DATABASE_PASSWORD", ""))
+    init_db()
+
+    def _stop_with_the_worker() -> None:
+        while os.getppid() == parent:
+            time.sleep(2)
+        os._exit(0)
+
+    threading.Thread(target=_stop_with_the_worker, name="parent-watch", daemon=True).start()
+
+
+def _preview_process(wait: float, wake_event: Any, parent: int) -> None:
+    # The pages of the site come first when the processors are busy.
+    _start_process(parent, 5)
+    _work_forever(wait, preview_next_analysis, wake_event)
+
+
+def _analysis_process(wait: float, wake_event: Any, parent: int, concurrency: int) -> None:
+    global _wake_event
+    from observability import setup_logging
+
+    setup_logging()
+    # After the pages, and after the first rankings that everyone sees at once.
+    _start_process(parent, 10)
+    _wake_event = wake_event
+    _run_analyses(wait, concurrency)
+
+
+def _keep_process(name: str, target: Callable[..., None], *args: Any) -> None:
+    """Start it again if it stops, for instance when the memory ran out."""
+    while True:
+        process = _processes.Process(target=target, args=args, name=name, daemon=True)
+        process.start()
+        process.join()
+        _logger.warning("Process %s stopped (code %s): starting it again", name, process.exitcode)
+        time.sleep(5)
+
+
+def _start_previews(wait: float, processes: int) -> None:
+    global _preview_processes_event
+    if processes <= 1:
+        threading.Thread(
+            target=_work_forever,
+            args=(wait, preview_next_analysis, _preview_event),
+            name="first-rankings",
+            daemon=True,
+        ).start()
+        return
+    _preview_processes_event = _processes.Event()
+    for number in range(1, processes + 1):
+        name = f"first-rankings-{number}"
+        threading.Thread(
+            target=_keep_process,
+            args=(name, _preview_process, wait, _preview_processes_event, os.getpid()),
+            name=name,
+            daemon=True,
+        ).start()
+
+
+class _Crew:
+    """Threads that run the analyses: two look for a ticket, the others start when they are needed."""
+
+    LOOKING = 2
+
+    def __init__(self, wait: float, size: int) -> None:
+        self._wait = wait
+        self._size = size
+        self._lock = threading.Lock()
+        self._threads = 1  # the one that calls ``work``
+        self._numbers = itertools.count(2)
+
+    def hire(self) -> None:
+        with self._lock:
+            with _running_lock:
+                busy = len(_running_jobs)
+            while self._threads < min(self._size, busy + self.LOOKING):
+                self._threads += 1
+                threading.Thread(
+                    target=self._work_while_needed, name=f"analysis-{next(self._numbers)}", daemon=True
+                ).start()
+
+    def has_room_for_planned(self) -> bool:
+        """The searches planned by the candidates leave half of the places to those who come."""
+        with _running_lock:
+            return len(_running_jobs) < max(1, self._size // 2)
+
+    def _needed(self) -> bool:
+        with self._lock:
+            with _running_lock:
+                busy = len(_running_jobs)
+            if self._threads <= busy + self.LOOKING:
+                return True
+            self._threads -= 1
+            return False
+
+    def _work_while_needed(self) -> None:
+        _work_forever(self._wait, needed=self._needed)
+
+    def work(self) -> None:
+        _work_forever(self._wait)
+
+
+_crew: _Crew | None = None
+
+
+def _run_analyses(wait: float, concurrency: int) -> None:
+    global _crew
+    _crew = _Crew(wait, concurrency)
+    try:
+        _crew.hire()
+        _crew.work()
+    finally:
+        _crew = None
+
+
+def run_analysis_worker_forever(
+    *,
+    idle_sleep: float | None = None,
+    concurrency: int | None = None,
+    preview_processes: int = 1,
+    analysis_processes: int = 1,
+) -> None:
     """Blocking loops of the worker process, one per analysis run at the same time."""
+    global _wake_event
     wait = idle_seconds_from_env() if idle_sleep is None else max(0.05, float(idle_sleep))
     loops = concurrency_from_env() if concurrency is None else concurrency
-    _logger.info("Up to %s analyses at the same time", loops)
-    for number in range(2, loops + 1):
-        threading.Thread(target=_work_forever, args=(wait,), name=f"analysis-{number}", daemon=True).start()
-    threading.Thread(
-        target=_work_forever,
-        args=(wait, preview_next_analysis, _preview_event),
-        name="first-rankings",
-        daemon=True,
-    ).start()
-    _work_forever(wait)
+    _logger.info("Up to %s analyses at the same time, in %s process(es)", loops, analysis_processes)
+    if analysis_processes > 1:
+        _wake_event = _processes.Event()
+        for number in range(1, analysis_processes + 1):
+            share = loops // analysis_processes + (number <= loops % analysis_processes)
+            name = f"analyses-{number}"
+            threading.Thread(
+                target=_keep_process,
+                args=(name, _analysis_process, wait, _wake_event, os.getpid(), share),
+                name=name,
+                daemon=True,
+            ).start()
+    _start_previews(wait, preview_processes)
+    if analysis_processes > 1:
+        threading.Event().wait()
+    _run_analyses(wait, loops)
 
 
 def _work_forever(
     wait: float,
     process_next: Callable[[], bool] | None = None,
-    wake_event: threading.Event = _wake_event,
+    wake_event: Any = None,
+    needed: Callable[[], bool] = lambda: True,
 ) -> None:
-    while True:
-        wake_event.clear()
+    while needed():
+        event = wake_event or _wake_event
+        event.clear()
         try:
             processed = (process_next or process_next_analysis_job)()
         except Exception:  # noqa: BLE001
             _logger.exception("Analysis worker loop error")
             processed = False
         if not processed:
-            wake_event.wait(wait)
+            event.wait(wait)

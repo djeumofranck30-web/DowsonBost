@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from api.deps import current_candidate
 from api.serializers import public_user
+from api.slow_routes import waits
 from freelance_platforms import is_freelance_mode
 from cv_layout import application_document, pdf_picture
 from document_generation import (
@@ -56,6 +57,7 @@ from services.application import (
     stored_recruiter_email,
     submit_application_automatically,
 )
+from services.refused_applications import is_refused_address, watch_application
 from services.interview_prep import write_interview_prep
 from services.llm import call_llm
 from services.llm_usage import bind_usage_user_id
@@ -152,6 +154,7 @@ def read_apply_readiness(user: dict[str, Any] = Depends(current_candidate)) -> d
 
 
 @router.post("/results/{result_id}/availability")
+@waits
 def check_availability(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
     """Whether the offer is still on its site: ``open``, ``closed`` or ``unknown``. Never blocks."""
     user_id = int(user["id"])
@@ -165,6 +168,7 @@ def check_availability(result_id: int, user: dict[str, Any] = Depends(current_ca
 
 
 @router.post("/results/{result_id}/skills")
+@waits
 def read_skills_to_confirm(
     result_id: int, user: dict[str, Any] = Depends(current_candidate)
 ) -> dict[str, list[str]]:
@@ -177,6 +181,7 @@ def read_skills_to_confirm(
 
 
 @router.post("/results/{result_id}/documents/generate")
+@waits
 def generate_documents(
     result_id: int,
     body: DocumentsRequest,
@@ -227,6 +232,7 @@ class InterviewRequest(BaseModel):
 
 
 @router.post("/results/{result_id}/interview")
+@waits
 def prepare_interview(
     result_id: int,
     body: InterviewRequest,
@@ -272,6 +278,7 @@ class DocumentPdfRequest(BaseModel):
 
 
 @router.post("/results/{result_id}/documents/pdf")
+@waits
 def download_document(
     result_id: int,
     body: DocumentPdfRequest,
@@ -300,6 +307,7 @@ def download_document(
 
 
 @router.post("/results/{result_id}/recipient")
+@waits
 def read_recipient(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     """Who would get the application, to show before anything is sent."""
     user_id = int(user["id"])
@@ -312,6 +320,8 @@ def read_recipient(result_id: int, user: dict[str, Any] = Depends(current_candid
         job, skip_job_boards=True, page_timeout=5, hunter_max_queries=3, hunter_timeout=8
     )
     email = stored_recruiter_email({"recruiter_email": email or ""}) or ""
+    if email and is_refused_address(email):
+        email, source = "", "refused"
     save_result_recruiter_email(user_id, int(result_id), email, source)
     same_company = already_applied_to_company(
         user_id, str(job.get("company") or ""), exclude_result_id=int(result_id)
@@ -324,6 +334,7 @@ def read_recipient(result_id: int, user: dict[str, Any] = Depends(current_candid
 
 
 @router.post("/results/{result_id}/apply")
+@waits
 def apply_automatically(
     result_id: int,
     body: ApplyRequest,
@@ -402,6 +413,9 @@ def _record_sending(
         )
         notes = f"{result.get('notes') or ''}\n{line}".strip()
         record_application(user_id, result_id, "auto_email", status="applied", notes=notes)
+        watch_application(
+            user_id, result_id, str(outcome.get("apply_email") or ""), str(outcome.get("message_id") or "")
+        )
     save_generated_documents(user_id, result_id, cover_letter_text=letter, adapted_cv_text=adapted)
 
 
@@ -442,6 +456,7 @@ def read_followup(result_id: int, user: dict[str, Any] = Depends(current_candida
 
 
 @router.post("/results/{result_id}/followup")
+@waits
 def post_followup(
     result_id: int,
     body: FollowupRequest,

@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from api.deps import current_candidate
+from api.slow_routes import waits
 from api.throttle import check_cv_reading_limit
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, CV_PREFILL_MAX_PAGES, MIN_CV_TEXT_LENGTH
 from i18n import t
@@ -45,6 +46,7 @@ def _text_of(upload: UploadFile) -> str:
 
 
 @router.post("/me/background/from-cv")
+@waits
 def background_from_cv(
     file: UploadFile | None = File(None), user: dict[str, Any] = Depends(current_candidate)
 ) -> dict[str, Any]:

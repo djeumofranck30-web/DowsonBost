@@ -73,6 +73,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
         <h3>
           {entry.job.title || t("Offre")}
           {due ? <span className="tag tag-warn">{t("À relancer")}</span> : null}
+          {entry.application_method === "auto_refused" ? <span className="tag tag-warn">{t("E-mail refusé")}</span> : null}
         </h3>
         <p className="muted small">
           {[
@@ -81,6 +82,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
             entry.status_updated_at ? formatDate(entry.status_updated_at, false) : "",
             t("score {score}", { score: entry.score }),
             entry.application_method === "auto_email" ? t("envoyée par DowsonBost") : "",
+            entry.application_method === "auto_refused" ? t("le recruteur n'a rien reçu, postulez sur le site de l'offre") : "",
             entry.application_method === "auto_prepared" ? t("dossier prêt, à envoyer vous-même") : "",
             entry.applied_cv === "adapted" ? t("postulé avec le CV adapté") : "",
             entry.applied_cv === "original" ? t("postulé avec le CV d'origine") : "",

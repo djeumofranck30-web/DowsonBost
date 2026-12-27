@@ -13,12 +13,24 @@ TOP_MATCHING_JOBS = 60
 PREFERRED_SECTOR_BONUS = 80
 MATCHING_CANDIDATE_POOL = 60
 GROQ_RATE_LIMIT_RETRY_SEC = 3.0
-# Limits per minute: Groq never asks for more, unless the day is used up.
-GROQ_ONLY_KEY_WAIT_SEC = 60.0
+# Turns of the AI calls (services/ai_turns.py). Calls at once with each key, in each process.
+AI_CALLS_AT_ONCE_PER_KEY = 100
+# Asked to wait longer than this: the limit of the day, not of the minute.
+AI_KEY_MAX_PAUSE_SEC = 90.0
+# Refused this many times in a row, a key is left alone for a while.
+AI_KEY_REFUSALS_BEFORE_REST = 6
+AI_KEY_REST_SEC = 600.0
+# Someone is waiting in front of the screen. The analyses of the queue wait longer.
+AI_TURN_MAX_WAIT_SEC = 180.0
 PARALLEL_MATCH_MAX_WORKERS = 12
+# Groups of offers of one analysis rated at once with each key.
+MATCH_CALLS_PER_KEY = 4
 PARALLEL_MATCH_KEYS_PER_PROVIDER = 8
 PARALLEL_MATCH_NUMBERED_KEY_MAX = 8
 SEARCH_LOCATION_MAX_WORKERS = 4
+# Analyses reading a CV file, or searching for offers, at once in each process.
+CV_READINGS_AT_ONCE = 4
+OFFER_SEARCHES_AT_ONCE = 12
 SEARCH_PROVIDER_MAX_WORKERS = 10
 # Once a query has offers, how long it waits for the engines still running. Their
 # offers are picked up later in the search.
@@ -127,7 +139,10 @@ CV_PREFILL_MAX_TOTAL = 60
 CV_PREFILL_MAX_PAGES = 5
 CV_PREFILL_MAX_TOKENS = 4000
 ANALYSIS_JOB_POLL_SECONDS = 1
-ANALYSIS_JOB_STALE_SECONDS = 45 * 60
+# A running analysis says every 30 s that it is alive. Silent for longer, its worker
+# stopped: another one starts it again.
+ANALYSIS_JOB_ALIVE_SECONDS = 30
+ANALYSIS_JOB_STALE_SECONDS = 5 * 60
 ANALYSIS_JOB_MAX_PDF_BYTES = 10 * 1024 * 1024
 
 

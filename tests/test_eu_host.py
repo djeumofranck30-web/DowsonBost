@@ -17,7 +17,7 @@ def test_compose_runs_full_stack_with_own_postgres():
     assert "8501" not in compose
     assert "image: postgres:17" in compose
     assert "@db:5432/" in compose
-    assert "DATABASE_POOL_MODE: session" in compose
+    assert "DATABASE_POOL_MODE: pool" in compose
     assert "supabase.co" not in compose.lower()
     # The database port is never published on the host.
     db_block = compose.split("  db:", 1)[1].split("\n  api:", 1)[0]

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 from typing import Any, Iterable, NamedTuple
 
 from priority_employer_countries import COUNTRY_EMPLOYER_ROWS
@@ -666,7 +667,12 @@ def match_priority_employer(
             payload.get("company_url"),
         )
     )
-    wanted = _canonical_country_list(countries)
+    return _match_texts(company_text, url_text, tuple(_canonical_country_list(countries)))
+
+
+# The same offers come back for the other candidates who look for the same job.
+@lru_cache(maxsize=32_768)
+def _match_texts(company_text: str, url_text: str, wanted: tuple[str, ...]) -> PriorityEmployer | None:
     pool = employers_for_countries(wanted) if wanted else PRIORITY_EMPLOYERS
     alias_index, alias_exact = _indexes_for_countries(wanted or None)
     matched = _match_in_pool(

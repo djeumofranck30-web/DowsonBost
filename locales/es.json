@@ -754,5 +754,12 @@
   "company.mail.team_button": "Elegir mi contraseña",
   "company.mail.team_reason": "Recibe este correo porque {sender} le ha invitado a DowsonBost.",
   "company.mail.offer_closing_subject": "Su oferta se cierra en {days} días: {title}",
-  "company.mail.offer_closing_text": "Su oferta «{title}» lleva casi dos meses en línea sin fecha límite. Para evitar ofertas caducadas, se cerrará en {days} días. Si sigue buscando, ábrala y haga clic en «Mantener en línea»."
+  "company.mail.offer_closing_text": "Su oferta «{title}» lleva casi dos meses en línea sin fecha límite. Para evitar ofertas caducadas, se cerrará en {days} días. Si sigue buscando, ábrala y haga clic en «Mantener en línea».",
+  "api.refused_note": "Correo rechazado el {date} por el servidor del reclutador ({email}): candidatura no recibida",
+  "email.refused_subject": "Candidatura no recibida: {title}",
+  "email.refused_heading": "Tu candidatura no ha llegado",
+  "email.refused_intro": "El servidor del reclutador rechazó el correo enviado a {email}. Por eso no ha recibido tu candidatura para:",
+  "email.refused_next": "Tu CV y tu carta se conservan. Postúlate directamente en el sitio de la oferta desde la página Candidaturas.",
+  "company.mail.support_subject": "Mensaje al soporte: {sender}",
+  "company.mail.support_text": "{sender} espera tu respuesta en la pestaña Soporte."
 }

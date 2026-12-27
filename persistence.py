@@ -28,6 +28,8 @@ APPLICATION_METHODS = (
     "manual",
     "auto_email",
     "auto_prepared",
+    # Sent by the app, then refused by the mail server of the recruiter.
+    "auto_refused",
 )
 
 _APPLIED_HISTORY_STATUSES = ("applied", "interview", "offer")
@@ -79,6 +81,7 @@ _USER_OWNED_TABLES = (
     "analysis_jobs",
     "ai_cache",
     "application_sendings",
+    "application_emails",
 )
 
 _PERSISTENCE_SCHEMA_KEY = (
@@ -99,6 +102,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "companies_v4",
     "two_factor_v1",
     "application_sendings_v1",
+    "application_emails_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -660,6 +664,26 @@ def _create_application_sendings_table(conn: Any) -> None:
     )
 
 
+def _create_application_emails_table(conn: Any) -> None:
+    """E-mails sent to recruiters. ``state``: empty while watched, then « arrived » or « refused »."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS application_emails (
+            message_id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            result_id INTEGER NOT NULL,
+            to_email TEXT NOT NULL,
+            sent_at TEXT NOT NULL,
+            checked_at TEXT NOT NULL DEFAULT '',
+            state TEXT NOT NULL DEFAULT ''
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS application_emails_state_idx ON application_emails (state, sent_at)")
+    conn.execute("CREATE INDEX IF NOT EXISTS application_emails_address_idx ON application_emails (to_email)")
+    conn.execute("CREATE INDEX IF NOT EXISTS application_emails_user_idx ON application_emails (user_id)")
+
+
 def _migrate_analysis_results_columns(conn: Any) -> None:
     cols = existing_columns(conn, "analysis_results")
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
@@ -766,6 +790,10 @@ def _migrate_analysis_jobs_columns(conn: Any) -> None:
     if "previewed_at" not in existing_columns(conn, "analysis_jobs"):
         guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
         conn.execute(f"ALTER TABLE analysis_jobs ADD COLUMN {guard}previewed_at TEXT")
+    # Last sign of life of the worker running it (services/analysis_worker.py).
+    if "alive_at" not in existing_columns(conn, "analysis_jobs"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE analysis_jobs ADD COLUMN {guard}alive_at TEXT")
 
 
 def _create_ai_cache_table(conn: Any) -> None:
@@ -803,6 +831,7 @@ def init_persistence_tables() -> None:
         _migrate_support_conversations(conn)
         _create_user_profile_photos_table(conn)
         _create_application_sendings_table(conn)
+        _create_application_emails_table(conn)
         _create_analysis_jobs_table(conn)
         _migrate_analysis_jobs_columns(conn)
         _create_ai_cache_table(conn)
@@ -1765,7 +1794,7 @@ def update_application_status(
     method = "application_method = application_method"
     if status == "applied":
         method = (
-            "application_method = CASE WHEN application_method = 'auto_prepared' "
+            "application_method = CASE WHEN application_method IN ('auto_prepared', 'auto_refused') "
             "THEN 'manual' ELSE application_method END"
         )
     with connect() as conn:
@@ -1846,6 +1875,38 @@ def record_application(
         return bool(getattr(cur, "rowcount", 0))
 
 
+def mark_application_refused(user_id: int, result_id: int, note: str) -> dict[str, Any] | None:
+    """The e-mail never reached the recruiter: the offer is to apply to again. Returns the offer.
+
+    None when the application is no longer « applied » by e-mail: the candidate handled it meanwhile.
+    """
+    init_persistence_tables()
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                """
+                SELECT job_json, notes FROM analysis_results
+                WHERE id = ? AND user_id = ? AND application_status = 'applied' AND application_method = 'auto_email'
+                """
+            ),
+            (result_id, user_id),
+        ).fetchone()
+        if not row:
+            return None
+        conn.execute(
+            adapt_sql(
+                """
+                UPDATE analysis_results
+                SET application_status = 'saved', application_method = 'auto_refused', status_updated_at = ?, notes = ?
+                WHERE id = ? AND user_id = ?
+                """
+            ),
+            (utc_now_iso(), f"{row['notes'] or ''}\n{note}".strip(), result_id, user_id),
+        )
+    save_result_recruiter_email(user_id, result_id, "", "refused")
+    return dict(_json_loads(row["job_json"], {}))
+
+
 def list_user_applications(user_id: int) -> list[dict[str, Any]]:
     """List job offers the user applied to (manual or automatic)."""
     init_persistence_tables()
@@ -1875,7 +1936,7 @@ def list_user_applications(user_id: int) -> list[dict[str, Any]]:
     for row in rows:
         method = row["application_method"]
         status = row["application_status"]
-        if method in ("auto_email", "auto_prepared"):
+        if method in ("auto_email", "auto_prepared", "auto_refused"):
             channel = "automatic"
         elif method == "manual" or status in _APPLIED_HISTORY_STATUSES:
             channel = "manual"
@@ -2165,7 +2226,7 @@ def get_application_result(user_id: int, result_id: int) -> dict[str, Any] | Non
         return None
     method = row["application_method"]
     status = row["application_status"]
-    if method in ("auto_email", "auto_prepared"):
+    if method in ("auto_email", "auto_prepared", "auto_refused"):
         channel = "automatic"
     elif method == "manual" or status in _APPLIED_HISTORY_STATUSES:
         channel = "manual"

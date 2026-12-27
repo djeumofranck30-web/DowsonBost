@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import threading
 import unicodedata
 from functools import lru_cache
 from datetime import datetime, timedelta, timezone
@@ -1244,7 +1246,28 @@ def job_matches_geography(
     return False
 
 
+# What the text of an offer says, for the last offers read. The key replaces the whole text.
+_INFERRED_KEPT = 32_768
+_inferred: dict[bytes, dict[str, Any]] = {}
+_inferred_lock = threading.Lock()
+
+
 def _enrich_filtered_job(job: dict[str, Any], country: str = "") -> dict[str, Any]:
+    """The offer with what its text says. Read once: it comes back for each candidate with the same search."""
+    content = repr((country, sorted((name, value) for name, value in job.items() if name[0] != "_")))
+    key = hashlib.md5(content.encode("utf-8", "replace"), usedforsecurity=False).digest()
+    added = _inferred.get(key)
+    if added is None:
+        read = _read_offer_text(job, country)
+        added = {name: value for name, value in read.items() if name not in job or job[name] is not value}
+        with _inferred_lock:
+            if len(_inferred) >= _INFERRED_KEPT:
+                _inferred.clear()
+            _inferred[key] = added
+    return {**job, **added}
+
+
+def _read_offer_text(job: dict[str, Any], country: str) -> dict[str, Any]:
     enriched = dict(job)
     enriched["inferred_contract"] = infer_job_contract(job)
     enriched["inferred_experience"] = infer_job_experience_level(job)

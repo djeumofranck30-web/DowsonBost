@@ -8,6 +8,7 @@ import { JobCard } from "../components/JobCard";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
+import { pollEvery } from "../lib/polling";
 import { t } from "../i18n";
 
 const PAGE_SIZE = 20;
@@ -59,7 +60,7 @@ export function AnalysisResultsPage() {
     queryFn: () => get<{ results: DashboardResult[]; status?: string }>(`/analyses/${analysisId}/dashboard?limit=400`),
     enabled: Number.isFinite(analysisId),
     // The offers come first, the scores of the AI little by little.
-    refetchInterval: (q) => (q.state.data?.status === "scoring" ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.status === "scoring" ? pollEvery(q.state.dataUpdateCount * 3000, 3000) : false),
   });
   const scoring = page?.status === "scoring";
   const data = page?.results;

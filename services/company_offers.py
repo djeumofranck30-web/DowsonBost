@@ -7,11 +7,12 @@ from collections.abc import Iterator
 from datetime import date, datetime
 from typing import Any
 
-from auth import SEARCH_STATUSES, _USER_SELECT_SQL, _row_to_user, get_user_by_id
-from database import adapt_sql, connect
+from auth import SEARCH_STATUSES, get_user_by_id
+from database import adapt_sql, connect, database_backend
 from job_filters import CONTRACT_TYPES, WORK_MODES, wanted_contracts
 from persistence import _json_dumps, _json_loads, get_active_cv_document
-from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, refused_wishes
+from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, ruled_out
+from services.candidate_index import active_cvs, visible_candidates
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
 from services.companies import STATUS_APPROVED, CompanyError, company_card, get_company, now_iso
 from services.company_images import check_owner, delete_if_unused, list_photos
@@ -27,8 +28,6 @@ MAX_OFFERS_PER_COMPANY = 200
 MAX_RESULTS = 100
 MAX_SKILLS = 30
 MAX_APPLICATION_MESSAGE = 2000
-# CV texts read from the database at once.
-_CV_BATCH = 200
 
 
 def _skill_list(values: Any) -> list[str]:
@@ -290,6 +289,26 @@ def delete_offer(company_id: int, offer_id: int) -> None:
 # --- Candidate side -------------------------------------------------------
 
 
+_OFFER_COLUMNS = (
+    "offer_json", "status", "closes_on", "image", "created_at", "updated_at", "published_at", "user_id",
+)
+_COMPANY_COLUMNS = ("name", "sector", "size", "city", "country", "website", "description", "logo")
+# Offers online already read, by number: (version, offer with its company card). Every candidate reads them all.
+_MAX_READ = 5000
+_read_offers: dict[int, tuple[str, dict[str, Any]]] = {}
+
+
+def clear_read_offers() -> None:
+    _read_offers.clear()
+
+
+def _offer_version_sql() -> str:
+    """One text that changes with what candidates see of the offer."""
+    columns = [f"o.{name}" for name in _OFFER_COLUMNS] + [f"c.{name}" for name in _COMPANY_COLUMNS]
+    text = " || '|' || ".join(f"COALESCE(CAST({name} AS TEXT), '')" for name in columns)
+    return f"md5({text})" if database_backend() == "postgres" else text
+
+
 def open_offers(offer_id: int | None = None, company_id: int | None = None) -> list[dict[str, Any]]:
     """Published offers of approved companies, with the company card."""
     clause, values = "", []
@@ -297,20 +316,44 @@ def open_offers(offer_id: int | None = None, company_id: int | None = None) -> l
         if value is not None:
             clause += f" AND {column} = ?"
             values.append(int(value))
+    today = date.today().isoformat()
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT o.*, c.name, c.sector, c.size, c.city, c.country, c.website, c.description, c.logo
+                SELECT o.id, {_offer_version_sql()} AS version
                 FROM company_offers o JOIN companies c ON c.user_id = o.user_id
                 WHERE o.status = 'published' AND c.status = '{STATUS_APPROVED}'
                     AND (o.closes_on = '' OR o.closes_on >= ?) {clause}
                 ORDER BY o.published_at DESC
                 """
             ),
-            (date.today().isoformat(), *values),
+            (today, *values),
         ).fetchall()
-    return [{**_offer_from_row(row), "company": company_card(dict(row))} for row in rows]
+        known = {int(row["id"]): _read_offers.get(int(row["id"])) for row in rows}
+        found = {
+            int(row["id"]): kept[1]
+            for row in rows
+            if (kept := known[int(row["id"])]) and kept[0] == row["version"]
+        }
+        changed = {int(row["id"]): str(row["version"]) for row in rows if int(row["id"]) not in found}
+        if changed:
+            marks = ", ".join("?" for _ in changed)
+            for row in conn.execute(
+                adapt_sql(
+                    f"""
+                    SELECT o.*, c.name, c.sector, c.size, c.city, c.country, c.website, c.description, c.logo
+                    FROM company_offers o JOIN companies c ON c.user_id = o.user_id WHERE o.id IN ({marks})
+                    """
+                ),
+                tuple(changed),
+            ).fetchall():
+                number = int(row["id"])
+                found[number] = {**_offer_from_row(row), "company": company_card(dict(row))}
+                if len(_read_offers) >= _MAX_READ:
+                    _read_offers.clear()
+                _read_offers[number] = (changed[number], found[number])
+    return [dict(found[int(row["id"])]) for row in rows if int(row["id"]) in found]
 
 
 # What anyone can read of an offer: not the score nor the filters that sort the candidates.
@@ -364,7 +407,8 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
 
 
 def candidate_of(user: dict[str, Any]) -> dict[str, Any]:
-    return build_candidate(user, get_active_cv_document(int(user["id"])))
+    # Compared with every offer: the score of a place is only computed once.
+    return {**build_candidate(user, get_active_cv_document(int(user["id"]))), "places": {}}
 
 
 def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
@@ -374,6 +418,9 @@ def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
     applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
     found = []
     for offer in open_offers():
+        # Most offers are ruled out by the wishes alone: the CV is only compared with the others.
+        if offer["id"] not in invited and ruled_out(offer, candidate):
+            continue
         match = evaluate(offer, candidate)
         if match["eligible"] or offer["id"] in invited:
             status = applied.get(offer["id"], "")
@@ -550,53 +597,10 @@ def _matching_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[
     The wishes in the profile rule most of them out: only the other CVs are read.
     """
     require_approved(company_id)
-    columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
-    with connect() as conn:
-        rows = conn.execute(
-            adapt_sql(
-                f"""
-                SELECT {columns}, k.id AS conversation_id
-                FROM users u
-                LEFT JOIN company_conversations k ON k.user_id = u.id AND k.company_id = ?
-                WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
-                    AND u.search_status {"= 'available'" if criteria.get("available_only") else "<> 'closed'"}
-                    AND COALESCE(k.blocked, 0) = 0
-                """
-            ),
-            (int(company_id),),
-        ).fetchall()
-    found = [(_row_to_user(row), row["conversation_id"]) for row in rows]
-    found = [item for item in found if not refused_wishes(criteria, item[0])]
-    for start in range(0, len(found), _CV_BATCH):
-        batch = found[start:start + _CV_BATCH]
-        cvs = active_cvs([int(user["id"]) for user, _ in batch])
-        for user, conversation_id in batch:
-            candidate = build_candidate(user, cvs.get(int(user["id"])))
-            match = evaluate(criteria, candidate)
-            if match["eligible"]:
-                yield candidate, match, conversation_id
-
-
-def active_cvs(user_ids: list[int]) -> dict[int, dict[str, Any]]:
-    """Text and criteria of the current CV of each candidate."""
-    marks = ", ".join("?" for _ in user_ids)
-    with connect() as conn:
-        rows = conn.execute(
-            adapt_sql(
-                f"""
-                SELECT user_id, extracted_text, criteria_json FROM cv_documents
-                WHERE is_active = 1 AND user_id IN ({marks}) ORDER BY id
-                """
-            ),
-            tuple(user_ids),
-        ).fetchall()
-    return {
-        int(row["user_id"]): {
-            "extracted_text": row["extracted_text"],
-            "criteria": _json_loads(row["criteria_json"], {}),
-        }
-        for row in rows
-    }
+    for candidate, conversation_id in visible_candidates(company_id, criteria):
+        match = evaluate(criteria, candidate)
+        if match["eligible"]:
+            yield candidate, match, conversation_id
 
 
 def _offers_by_candidate(table: str, company_id: int) -> dict[int, list[int]]:
@@ -612,19 +616,21 @@ def _offers_by_candidate(table: str, company_id: int) -> dict[int, list[int]]:
 
 def search_candidates(company_id: int, criteria: dict[str, Any]) -> list[dict[str, Any]]:
     """Candidates who agreed to be found, best first."""
+    found = list(_matching_candidates(company_id, criteria))
+    found.sort(
+        key=lambda item: (item[1]["score"], item[0]["user"].get("search_status") == "available"), reverse=True
+    )
     invited = _offers_by_candidate("company_invitations", company_id)
     applied = _offers_by_candidate("company_applications", company_id)
-    found = [
+    return [
         {
             **_candidate_card(candidate, match),
             "conversation_id": conversation_id,
             "invited_offers": invited.get(int(candidate["user"]["id"]), []),
             "applied_offers": applied.get(int(candidate["user"]["id"]), []),
         }
-        for candidate, match, conversation_id in _matching_candidates(company_id, criteria)
+        for candidate, match, conversation_id in found[:MAX_RESULTS]
     ]
-    found.sort(key=lambda item: (item["match"]["score"], item["search_status"] == "available"), reverse=True)
-    return found[:MAX_RESULTS]
 
 
 def count_candidates(company_id: int, data: dict[str, Any]) -> int:

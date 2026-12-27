@@ -929,3 +929,33 @@ def test_candidate_gets_a_confirmation_of_the_application(approved, candidate, m
     # Refused the second time: no second confirmation.
     candidate("POST", f"/company-offers/{offer}/apply", code=400)
     assert len(sent) == 2
+
+
+def test_search_reads_again_what_changed_only(approved, candidate, monkeypatch):
+    from persistence import upsert_active_cv_document
+    from services import candidate_index
+
+    read = []
+    build = candidate_index.build_candidate
+    monkeypatch.setattr(candidate_index, "build_candidate", lambda *args: read.append(1) or build(*args))
+
+    def skills():
+        [found] = approved("POST", "/company/candidates/search", {"title": "Développeur Python"})["candidates"]
+        return found["skills"]
+
+    candidate("PUT", "/me/visibility", {"visible": True})
+    assert "Docker" in skills() and "Docker" in skills()
+    assert len(read) == 1
+    upsert_active_cv_document(candidate.user["id"], "cv2", "Python, Kubernetes", {"competences_techniques": ["Kubernetes"]})
+    assert "Kubernetes" in skills() and "Docker" not in skills()
+    assert len(read) == 2
+
+
+def test_administrator_is_told_once_of_a_support_message(admin, company, candidate, mails):
+    for body in ("Bonjour", "Vous êtes là ?"):
+        candidate("POST", "/api/support/messages", {"body": body})
+    company("POST", "/api/support/messages", {"body": "Question"})
+    assert mails == [
+        ("boss@example.com", "Message au support : Jeanne Martin"),
+        ("boss@example.com", "Message au support : Acme (Rita Holm)"),
+    ]

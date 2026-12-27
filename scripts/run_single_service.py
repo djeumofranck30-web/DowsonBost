@@ -36,6 +36,7 @@ DEFAULTS = {
 
 def _scheduler_loop() -> None:
     from scripts.run_scheduler import SCRIPTS, interval_seconds, run_once
+    from services.analysis_worker import wake_analysis_worker
 
     wait = interval_seconds()
     time.sleep(30)  # let the API start first
@@ -44,6 +45,8 @@ def _scheduler_loop() -> None:
             code = run_once(script)
             if code != 0:
                 print(f"{script.name} exited with code {code}.", file=sys.stderr, flush=True)
+            # The planned searches were queued by the child process.
+            wake_analysis_worker()
         time.sleep(wait)
 
 

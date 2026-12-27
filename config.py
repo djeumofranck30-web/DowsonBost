@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 from typing import Any
 
 
@@ -77,6 +78,7 @@ _WEAK_JWT_SECRETS = frozenset(
     }
 )
 _ephemeral_jwt_secret = ""
+_SHARED_JWT_SECRET = "DOWSONBOST_TEMPORARY_JWT_SECRET"
 
 
 class InsecureJwtSecretError(RuntimeError):
@@ -86,6 +88,12 @@ class InsecureJwtSecretError(RuntimeError):
 def jwt_secret_is_permanent() -> bool:
     """False when the key is drawn again at each start (``JWT_SECRET`` missing)."""
     return bool(get_secret("JWT_SECRET", "") or get_secret("SECRET_KEY", ""))
+
+
+def share_temporary_jwt_secret() -> None:
+    """Without ``JWT_SECRET``: one key for all the processes of the API, which inherit the environment."""
+    if not jwt_secret_is_permanent():
+        os.environ[_SHARED_JWT_SECRET] = secrets.token_urlsafe(48)
 
 
 def get_jwt_secret() -> str:
@@ -109,9 +117,8 @@ def get_jwt_secret() -> str:
         return configured
     if not _ephemeral_jwt_secret:
         import logging
-        import secrets as _secrets
 
-        _ephemeral_jwt_secret = _secrets.token_urlsafe(48)
+        _ephemeral_jwt_secret = os.getenv(_SHARED_JWT_SECRET, "") or secrets.token_urlsafe(48)
         logging.getLogger(__name__).warning(
             "JWT_SECRET absent : clé aléatoire générée pour ce processus. "
             "Les jetons API seront invalidés au redémarrage. Définissez JWT_SECRET en production."

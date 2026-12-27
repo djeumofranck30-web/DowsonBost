@@ -5,7 +5,7 @@ import { post } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import { AuthLayout } from "../../components/AuthLayout";
 import { Alert, Button, Field, Loading, TextInput } from "../../components/ui";
-import { getLanguage, t } from "../../i18n";
+import { getLanguage, rich, t } from "../../i18n";
 
 /** Opened from the e-mail that invites a colleague to recruit for a company. */
 export function JoinCompanyPage() {
@@ -83,6 +83,12 @@ export function JoinCompanyPage() {
           {t("Rejoindre l'équipe")}
         </Button>
       </form>
+      <p className="muted small">
+        {rich("En créant un compte, vous acceptez les {terms} et les {rules}.", {
+          terms: <Link to="/conditions">{t("conditions d'utilisation")}</Link>,
+          rules: <Link to="/regles">{t("règles de publication")}</Link>,
+        })}
+      </p>
       <div className="auth-links">
         <Link to="/confidentialite">{t("Comment vos données sont utilisées")}</Link>
       </div>

@@ -26,7 +26,13 @@ def main() -> int:
     from auth import init_db
     from database import configure_database
     from observability import get_logger, setup_logging
-    from services.analysis_worker import run_analysis_worker_forever, start_wake_server
+    from services.analysis_worker import (
+        analysis_processes_from_env,
+        concurrency_from_env,
+        preview_processes_from_env,
+        run_analysis_worker_forever,
+        start_wake_server,
+    )
 
     setup_logging()
     logger = get_logger(__name__)
@@ -41,7 +47,12 @@ def main() -> int:
         logger.info("Listening for wake-ups on port %s", wake_port)
     logger.info("Analysis worker started — waiting for tickets")
     print("Analysis worker started. Ctrl+C to stop.", flush=True)
-    run_analysis_worker_forever()
+    concurrency = concurrency_from_env()
+    run_analysis_worker_forever(
+        concurrency=concurrency,
+        preview_processes=preview_processes_from_env(),
+        analysis_processes=analysis_processes_from_env(concurrency),
+    )
     return 0
 
 

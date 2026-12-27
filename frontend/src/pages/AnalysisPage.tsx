@@ -9,6 +9,7 @@ import { SearchSetup } from "../components/SearchSetup";
 import { Alert, Button, Card, Field, FileDrop, Select } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
+import { pollEvery } from "../lib/polling";
 import { keepPendingCv, pendingCvFor } from "../lib/pendingCv";
 import { t } from "../i18n";
 
@@ -17,7 +18,10 @@ function useLatestJob() {
     queryKey: ["analysis-job", "latest"],
     queryFn: () => get<{ job: AnalysisJob | null }>("/analysis-jobs/latest").then((r) => r.job),
     // Poll while the worker is on it.
-    refetchInterval: (query) => (isActive(query.state.data) ? 2000 : false),
+    refetchInterval: (query) => {
+      const job = query.state.data;
+      return job && isActive(job) ? pollEvery(Date.now() - Date.parse(job.created_at ?? ""), 2000) : false;
+    },
   });
 }
 

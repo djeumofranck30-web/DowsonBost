@@ -1,17 +1,21 @@
 """Limits on refused logins, sign-ups, password resets and CVs read by the AI.
 
-Kept in memory: the API runs as a single process, and an attack must not wake
-or fill the database.
+Counted in a small file in memory that all the processes of the API share
+(``API_LIMITS_FILE``, set by scripts/run_api.py), or inside the process when it is alone.
+Not in the database: an attack must not wake it or fill it.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import math
+import os
 import re
+import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from fastapi import HTTPException, Request, status
 
@@ -28,12 +32,67 @@ from constants import (
 )
 from i18n import t
 
+LIMITS_FILE_VARIABLE = "API_LIMITS_FILE"
+# What is counted, one row each time.
+_LOGIN, _CV_READING, _FORM, _VIEW = "login", "cv", "form", "view"
+
 _lock = threading.Lock()
-_failures: dict[str, list[float]] = {}
-_cv_readings: list[tuple[float, int]] = []
-_public_forms: list[tuple[float, str]] = []
-# (visitor, "offer" or "company", its number) -> time of the view that was counted, oldest first.
-_views: dict[tuple[str, str, int], float] = {}
+_store: sqlite3.Connection | None = None
+
+
+def _open_store() -> sqlite3.Connection:
+    path = os.getenv(LIMITS_FILE_VARIABLE, "").strip() or ":memory:"
+    store = sqlite3.connect(path, timeout=10, isolation_level=None, check_same_thread=False)
+    # Lost at each start anyway: nothing to write safely.
+    store.execute("PRAGMA synchronous = OFF")
+    store.execute("PRAGMA journal_mode = MEMORY")
+    # "at" is the clock of the machine: the same one in every process.
+    store.execute("CREATE TABLE IF NOT EXISTS hits (kind TEXT, sender TEXT, at REAL)")
+    store.execute("CREATE INDEX IF NOT EXISTS hits_by_sender ON hits (kind, sender, at)")
+    store.execute("CREATE INDEX IF NOT EXISTS hits_by_time ON hits (kind, at)")
+    return store
+
+
+@contextmanager
+def _counting() -> Iterator[sqlite3.Connection]:
+    """One request at a time, in all the processes: parallel attempts cannot slip through."""
+    global _store
+    with _lock:
+        if _store is None:
+            _store = _open_store()
+        _store.execute("BEGIN IMMEDIATE")
+        try:
+            yield _store
+        except BaseException:
+            _store.execute("ROLLBACK")
+            raise
+        _store.execute("COMMIT")
+
+
+def _forget_before(store: sqlite3.Connection, kind: str, at: float) -> None:
+    store.execute("DELETE FROM hits WHERE kind = ? AND at <= ?", (kind, at))
+
+
+def _count(store: sqlite3.Connection, kind: str, sender: str) -> tuple[int, float]:
+    """How many, and the time of the oldest."""
+    number, oldest = store.execute(
+        "SELECT COUNT(*), MIN(at) FROM hits WHERE kind = ? AND sender = ?", (kind, sender)
+    ).fetchone()
+    return int(number), float(oldest or 0.0)
+
+
+def _add(store: sqlite3.Connection, kind: str, sender: str, at: float) -> None:
+    store.execute("INSERT INTO hits (kind, sender, at) VALUES (?, ?, ?)", (kind, sender, at))
+
+
+def _too_many(oldest: float, now: float) -> HTTPException:
+    wait = LOGIN_WINDOW_SECONDS - (now - oldest)
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
+    )
+
+
 _ROBOT = re.compile(r"bot|crawl|spider|slurp|preview|headless|externalhit", re.IGNORECASE)
 
 
@@ -56,33 +115,22 @@ class LoginAttempt:
         account = f"{area}:{ip}:{email.strip().lower()}"
         limits = {account: LOGIN_MAX_FAILURES_PER_ACCOUNT, ip: LOGIN_MAX_FAILURES_PER_IP}
         self._account, self._ip, self._at = account, ip, time.monotonic()
-        with _lock:
-            for key in [k for k, times in _failures.items() if self._expired(times[-1])]:
-                del _failures[key]
+        with _counting() as store:
+            _forget_before(store, _LOGIN, self._at - LOGIN_WINDOW_SECONDS)
             for key, limit in limits.items():
-                recent = [at for at in _failures.get(key, []) if not self._expired(at)]
-                if len(recent) >= limit:
-                    wait = LOGIN_WINDOW_SECONDS - (self._at - recent[0])
-                    raise HTTPException(
-                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                        detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
-                    )
+                number, oldest = _count(store, _LOGIN, key)
+                if number >= limit:
+                    raise _too_many(oldest, self._at)
             for key in limits:
-                recent = [at for at in _failures.get(key, []) if not self._expired(at)]
-                _failures[key] = [*recent, self._at]
-
-    def _expired(self, at: float) -> bool:
-        return self._at - at >= LOGIN_WINDOW_SECONDS
+                _add(store, _LOGIN, key, self._at)
 
     def accepted(self) -> None:
         """Logged in: forget this account's failures and this attempt."""
-        with _lock:
-            _failures.pop(self._account, None)
-            left = [at for at in _failures.get(self._ip, []) if at != self._at]
-            if left:
-                _failures[self._ip] = left
-            else:
-                _failures.pop(self._ip, None)
+        with _counting() as store:
+            store.execute("DELETE FROM hits WHERE kind = ? AND sender = ?", (_LOGIN, self._account))
+            store.execute(
+                "DELETE FROM hits WHERE kind = ? AND sender = ? AND at = ?", (_LOGIN, self._ip, self._at)
+            )
 
 
 def check_public_form_limit(request: Request) -> None:
@@ -96,16 +144,12 @@ def check_report_limit(request: Request) -> None:
 
 def _count_form(visitor: str, limit: int) -> None:
     now = time.monotonic()
-    with _lock:
-        _public_forms[:] = [r for r in _public_forms if now - r[0] < LOGIN_WINDOW_SECONDS]
-        own = [at for at, sender in _public_forms if sender == visitor]
-        if len(own) >= limit:
-            wait = LOGIN_WINDOW_SECONDS - (now - own[0])
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=t("auth.login.too_many", minutes=max(1, math.ceil(wait / 60))),
-            )
-        _public_forms.append((now, visitor))
+    with _counting() as store:
+        _forget_before(store, _FORM, now - LOGIN_WINDOW_SECONDS)
+        number, oldest = _count(store, _FORM, visitor)
+        if number >= limit:
+            raise _too_many(oldest, now)
+        _add(store, _FORM, visitor, now)
 
 
 def count_view(request: Request, kind: str, number: int, add: Callable[[int], None]) -> None:
@@ -115,35 +159,29 @@ def count_view(request: Request, kind: str, number: int, add: Callable[[int], No
     """
     if _ROBOT.search(request.headers.get("user-agent", "")):
         return
-    key, now = (client_ip(request), kind, int(number)), time.monotonic()
-    with _lock:
-        while _views:
-            oldest = next(iter(_views))
-            if now - _views[oldest] < OFFER_VIEW_WINDOW_SECONDS:
-                break
-            del _views[oldest]
-        if key in _views:
+    visitor, now = f"{kind}:{int(number)}:{client_ip(request)}", time.monotonic()
+    with _counting() as store:
+        _forget_before(store, _VIEW, now - OFFER_VIEW_WINDOW_SECONDS)
+        if _count(store, _VIEW, visitor)[0]:
             return
-        _views[key] = now
+        _add(store, _VIEW, visitor, now)
     add(number)
 
 
 def check_cv_reading_limit(user_id: int) -> None:
     """Refuse with 429 past the limit of this candidate, or of all candidates together."""
     now = time.monotonic()
-    with _lock:
-        _cv_readings[:] = [r for r in _cv_readings if now - r[0] < CV_PREFILL_WINDOW_SECONDS]
-        own = sum(1 for _at, reader in _cv_readings if reader == user_id)
-        if own >= CV_PREFILL_MAX_PER_USER or len(_cv_readings) >= CV_PREFILL_MAX_TOTAL:
+    with _counting() as store:
+        _forget_before(store, _CV_READING, now - CV_PREFILL_WINDOW_SECONDS)
+        own = _count(store, _CV_READING, str(int(user_id)))[0]
+        total = store.execute("SELECT COUNT(*) FROM hits WHERE kind = ?", (_CV_READING,)).fetchone()[0]
+        if own >= CV_PREFILL_MAX_PER_USER or total >= CV_PREFILL_MAX_TOTAL:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=t("api.background.too_many_readings")
             )
-        _cv_readings.append((now, user_id))
+        _add(store, _CV_READING, str(int(user_id)), now)
 
 
 def reset_login_attempts() -> None:
-    with _lock:
-        _failures.clear()
-        _cv_readings.clear()
-        _public_forms.clear()
-        _views.clear()
+    with _counting() as store:
+        store.execute("DELETE FROM hits")
