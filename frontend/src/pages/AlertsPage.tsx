@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { get, api } from "../api/client";
 import type { AnalysisOptions, ApplyReadiness, NotificationSettings } from "../api/types";
 import { Alert, Button, Card, Checkbox, Field, Loading, Select, TextInput } from "../components/ui";
+import { PhoneCard } from "../components/PhoneCard";
 import { FollowedCompanies } from "../components/FollowCompany";
 import { formatDate } from "../lib/format";
 import { localToUtcHour, utcToLocalHour } from "../lib/time";
@@ -74,6 +75,7 @@ export function AlertsPage() {
     <div className="page">
       <h1>{t("Alertes et recherche automatique")}</h1>
       <p className="muted">{t("Faites d'abord une analyse : les alertes et la recherche automatique s'appuient dessus.")}</p>
+      <PhoneCard />
       <form className="stack" onSubmit={onSubmit}>
         <Card title={t("Alerte nouvelles offres")} voice="watch">
           <div className="stack">

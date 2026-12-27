@@ -1162,5 +1162,7 @@
   "email.refused_intro": "The recruiter's mail server refused the e-mail sent to {email}, so they did not receive your application for:",
   "email.refused_next": "Your CV and cover letter are kept. Apply directly on the site of the offer from the Applications page.",
   "company.mail.support_subject": "Support message: {sender}",
-  "company.mail.support_text": "{sender} is waiting for your answer in the Support tab."
+  "company.mail.support_text": "{sender} is waiting for your answer in the Support tab.",
+  "push.test_title": "Notifications are working",
+  "push.test_text": "You will be told here, even when DowsonBost is closed."
 }

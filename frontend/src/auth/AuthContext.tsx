@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, get, getToken, post, setToken } from "../api/client";
 import type { User } from "../api/types";
+import { checkPush, silencePush } from "../lib/push";
 
 interface AuthState {
   user: User | null;
@@ -31,22 +32,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(() => Boolean(getToken()));
   const [unreachable, setUnreachable] = useState("");
 
-  const logout = useCallback(() => {
+  const close = useCallback(() => {
     setToken(null);
     setUser(null);
     queryClient.clear();
   }, [queryClient]);
+
+  // A session that ends by itself keeps its notifications: that is when they are useful.
+  const logout = useCallback(() => {
+    void silencePush().catch(() => undefined);
+    close();
+  }, [close]);
 
   useEffect(() => {
     if (!getToken()) return;
     get<User>("/users/me")
       .then(setUser)
       .catch((err) => {
-        if (err instanceof ApiError && [401, 403, 404].includes(err.status)) logout();
+        if (err instanceof ApiError && [401, 403, 404].includes(err.status)) close();
         else setUnreachable(err instanceof Error ? err.message : String(err));
       })
       .finally(() => setLoading(false));
-  }, [logout]);
+  }, [close]);
+
+  // On a shared browser, the next person must not get the notifications of the previous one.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) void checkPush().catch(() => undefined);
+  }, [userId]);
 
   useEffect(() => {
     const onExpired = () => {

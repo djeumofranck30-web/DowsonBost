@@ -782,5 +782,7 @@
   "email.refused_intro": "Il server del selezionatore ha rifiutato l'e-mail inviata a {email}. Non ha quindi ricevuto la tua candidatura per:",
   "email.refused_next": "Il tuo CV e la tua lettera sono conservati. Candidati direttamente sul sito dell'offerta dalla pagina Candidature.",
   "company.mail.support_subject": "Messaggio al supporto: {sender}",
-  "company.mail.support_text": "{sender} attende la tua risposta nella scheda Supporto."
+  "company.mail.support_text": "{sender} attende la tua risposta nella scheda Supporto.",
+  "push.test_title": "Le notifiche funzionano",
+  "push.test_text": "Riceverà gli avvisi qui, anche quando DowsonBost è chiuso."
 }

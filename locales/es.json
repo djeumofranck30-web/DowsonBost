@@ -782,5 +782,7 @@
   "email.refused_intro": "El servidor del reclutador rechazó el correo enviado a {email}. Por eso no ha recibido tu candidatura para:",
   "email.refused_next": "Tu CV y tu carta se conservan. Postúlate directamente en el sitio de la oferta desde la página Candidaturas.",
   "company.mail.support_subject": "Mensaje al soporte: {sender}",
-  "company.mail.support_text": "{sender} espera tu respuesta en la pestaña Soporte."
+  "company.mail.support_text": "{sender} espera tu respuesta en la pestaña Soporte.",
+  "push.test_title": "Las notificaciones funcionan",
+  "push.test_text": "Recibirá los avisos aquí, incluso con DowsonBost cerrado."
 }

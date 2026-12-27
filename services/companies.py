@@ -55,6 +55,17 @@ _TEXT_FIELDS = {
 _CHECKED_FIELDS = ("name", "country", "registration_number")
 
 
+# E-mails also shown as a notification, and the choice of the candidate they belong to.
+_NOTIFIED = {
+    "message": "messages",
+    "invitation": "messages",
+    "interview": "interviews",
+    "interview_dates": "interviews",
+    "interview_cancelled": "interviews",
+    "interview_reminder": "interviews",
+}
+
+
 class CompanyError(ValueError):
     """Refused request; the message is already in the user's language."""
 
@@ -499,7 +510,8 @@ def notify(
 ) -> bool:
     """Short e-mail with a link (texts ``company.mail.<kind>_*``). Never raises: run in background.
 
-    ``details`` writes the lines under the text, in the language it is given. True when the e-mail left.
+    ``details`` writes the lines under the text, in the language it is given. The kinds of ``_NOTIFIED``
+    also go to the phone of a candidate who asked for it. True when one of the two left.
     """
     try:
         user = get_user_by_id(int(user_id))
@@ -508,10 +520,28 @@ def notify(
         return False
     if not user:
         return False
-    return send_mail(
-        str(user["email"]), str(user.get("full_name") or ""), str(user.get("preferred_language") or "fr"),
-        kind, path, values, details,
-    )
+    locale = str(user.get("preferred_language") or "fr")
+    sent = send_mail(str(user["email"]), str(user.get("full_name") or ""), locale, kind, path, values, details)
+    return _push(int(user_id), locale, kind, path, values, details) or sent
+
+
+def _push(
+    user_id: int, locale: str, kind: str, path: str, values: dict[str, Any],
+    details: Callable[[str], list[Item]] | None,
+) -> bool:
+    from services import push
+
+    if kind not in _NOTIFIED:
+        return False
+    try:
+        lines = [t(f"company.mail.{kind}_text", locale=locale, **values)]
+        if details and kind == "interview_reminder":
+            lines.insert(0, details(locale)[0].title)  # the date
+        title = " ".join(t(f"company.mail.{kind}_subject", locale=locale, **values).split())
+    except Exception:  # noqa: BLE001
+        logger.exception("Notification %s failed", kind)
+        return False
+    return push.send(user_id, _NOTIFIED[kind], title, "\n".join(lines), path)
 
 
 def notify_admins(company_name: str) -> None:

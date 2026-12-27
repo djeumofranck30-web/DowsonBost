@@ -21,6 +21,7 @@ from services.company_showcase import followed_companies, list_posts
 from services.company_team import data_of_member
 from services.cv_files import current_cv_file
 from services.offer_browse import saved_offers
+from services.push import devices_of
 from services.reports import reports_of
 
 
@@ -133,6 +134,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "watch_interval_hours": settings.get("watch_interval_hours"),
             "company_offers_enabled": bool(settings.get("company_offers_enabled")),
         },
+        "notification_devices": devices_of(user_id),
         "job_accounts": [
             {
                 "provider": item.get("provider"),

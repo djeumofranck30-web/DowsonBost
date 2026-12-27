@@ -30,6 +30,7 @@ from services.eu_vat import clean_vat_number, look_up_vat
 from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
 from services import reports
 from services.company_showcase import list_posts
+from services.push import tell_support_reply
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -288,6 +289,7 @@ def admin_support_user_thread(
 def admin_support_user_reply(
     user_id: int,
     body: SupportReplyRequest,
+    background: BackgroundTasks,
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
     ok, message, saved = send_admin_support_reply(
@@ -298,6 +300,7 @@ def admin_support_user_reply(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    background.add_task(tell_support_reply, int(user_id))
     return {"message": message, "item": public_support_message(saved)}
 
 
@@ -337,6 +340,7 @@ def admin_support_conversation_thread(
 def admin_support_conversation_reply(
     conversation_id: int,
     body: SupportReplyRequest,
+    background: BackgroundTasks,
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
     space = get_support_conversation(int(conversation_id))
@@ -351,4 +355,5 @@ def admin_support_conversation_reply(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    background.add_task(tell_support_reply, int(space["user_id"]))
     return {"message": message, "item": public_support_message(saved)}
