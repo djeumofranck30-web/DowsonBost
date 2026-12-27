@@ -1163,5 +1163,7 @@
   "email.refused_intro": "La messagerie du recruteur a refusé l'e-mail envoyé à {email}. Il n'a donc pas reçu votre candidature pour :",
   "email.refused_next": "Votre CV et votre lettre sont conservés. Postulez directement sur le site de l'offre depuis la page Candidatures.",
   "company.mail.support_subject": "Message au support : {sender}",
-  "company.mail.support_text": "{sender} attend votre réponse dans l'onglet Support."
+  "company.mail.support_text": "{sender} attend votre réponse dans l'onglet Support.",
+  "push.test_title": "Les notifications fonctionnent",
+  "push.test_text": "Vous serez prévenu ici, même quand DowsonBost est fermé."
 }

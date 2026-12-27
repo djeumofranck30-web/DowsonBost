@@ -783,5 +783,7 @@
   "email.refused_intro": "Der Mailserver des Arbeitgebers hat die E-Mail an {email} abgelehnt. Ihre Bewerbung für diese Stelle ist also nicht angekommen:",
   "email.refused_next": "Ihr Lebenslauf und Ihr Anschreiben bleiben gespeichert. Bewerben Sie sich über die Seite Bewerbungen direkt auf der Website der Stelle.",
   "company.mail.support_subject": "Nachricht an den Support: {sender}",
-  "company.mail.support_text": "{sender} wartet im Reiter Support auf Ihre Antwort."
+  "company.mail.support_text": "{sender} wartet im Reiter Support auf Ihre Antwort.",
+  "push.test_title": "Die Benachrichtigungen funktionieren",
+  "push.test_text": "Sie werden hier informiert, auch wenn DowsonBost geschlossen ist."
 }

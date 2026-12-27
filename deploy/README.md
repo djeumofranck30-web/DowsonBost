@@ -90,6 +90,9 @@ téléphone.
 `JWT_SECRET` doit être défini et ne plus changer : sinon les codes des téléphones ne
 marchent plus. Les codes de secours et la commande ci-dessus marchent encore.
 
+Les notifications sur téléphone utilisent aussi `JWT_SECRET` : aucune autre clé à créer.
+S'il change, chaque candidat doit les réactiver dans la page Alertes.
+
 ### Continuer avec Google
 
 Facultatif et gratuit. Tant que les deux réglages sont vides, le bouton n'apparaît pas.

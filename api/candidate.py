@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from api.deps import current_candidate, current_user
 from api.serializers import (
@@ -57,6 +57,7 @@ from persistence import (
     save_notification_settings,
     update_application_status,
 )
+from services import push
 from services.analysis_queue import (
     enqueue_analysis_job,
     get_analysis_job,
@@ -144,6 +145,31 @@ class NotificationSettingsRequest(BaseModel):
     watch_min_score: int = 75
     watch_interval_hours: int = 24
     company_offers_enabled: bool = False
+
+
+class PushChoices(BaseModel):
+    messages: bool = True
+    interviews: bool = True
+    offers: bool = True
+
+
+class PushEndpoint(BaseModel):
+    """The address the browser gave. In the body: whoever knows it could erase it."""
+
+    endpoint: str = Field(max_length=2000)
+
+    @field_validator("endpoint")
+    @classmethod
+    def of_a_known_service(cls, value: str) -> str:
+        if not push.valid_endpoint(value):
+            raise ValueError("unknown push service")
+        return value
+
+
+class PushDevice(PushEndpoint):
+    p256dh: str = Field(pattern=r"^[A-Za-z0-9_-]{87}=?$")
+    auth: str = Field(pattern=r"^[A-Za-z0-9_-]{22}(==)?$")
+    choices: PushChoices
 
 
 class ApplicationRecordRequest(BaseModel):
@@ -399,6 +425,33 @@ def put_notifications(
     settings = body.model_dump()
     save_notification_settings(int(user["id"]), settings)
     return get_notification_settings(int(user["id"]))
+
+
+@router.get("/me/push")
+def read_push_key(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"key": push.public_key()}
+
+
+@router.put("/me/push")
+def put_push_device(body: PushDevice, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"choices": push.save_device(user, body.endpoint, body.p256dh, body.auth, body.choices.model_dump())}
+
+
+@router.post("/me/push/check")
+def check_push_device(body: PushEndpoint, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """After each sign-in, companies included: a shared browser may announce someone else's messages."""
+    return {"choices": push.check_device(user, body.endpoint)}
+
+
+@router.post("/me/push/remove")
+def remove_push_device(body: PushEndpoint, user: dict[str, Any] = Depends(current_user)) -> dict[str, bool]:
+    push.remove_device(int(user["id"]), body.endpoint)
+    return {"ok": True}
+
+
+@router.post("/me/push/test")
+def test_push_device(body: PushEndpoint, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    return {"sent": push.send_test(user, body.endpoint)}
 
 
 @router.get("/analyses/{analysis_id}")
