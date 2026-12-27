@@ -1524,7 +1524,6 @@
   "Vous recrutez de nouveau ? Reprenez cette offre.": "Recruiting again? Use this job again.",
   "Reprendre l'offre": "Use the job again",
   "Rien ne vous attend. Tout est à jour.": "Nothing awaits you. Everything is up to date.",
-  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "E-mail me this list on Monday morning, only if there is something to do",
   "Répondre": "Answer",
   "Actualités des entreprises": "Company news",
   "Suivie": "Followed",
@@ -1561,5 +1560,9 @@
   "1 école a partagé cette offre avec ses élèves.": "1 school shared this job with its students.",
   "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} schools shared this job with their students.",
   "Partagée le {date}": "Shared on {date}",
-  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "For a school account: the school, its SIRET number, its city, the contact person and the jobs shared with its students. A company sees how many schools shared its job, never which ones."
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "For a school account: the school, its SIRET number, its city, the contact person and the jobs shared with its students. A company sees how many schools shared its job, never which ones.",
+  "Vos résultats des 7 derniers jours": "Your results of the last 7 days",
+  "Candidatures reçues : {count}": "Applications received: {count}",
+  "Nouveaux abonnés : {count}": "New followers: {count}",
+  "Écoles qui ont partagé vos offres : {count}": "Schools that shared your jobs: {count}"
 }

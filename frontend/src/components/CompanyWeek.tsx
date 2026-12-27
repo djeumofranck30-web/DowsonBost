@@ -47,7 +47,12 @@ export function CompanyWeek() {
   });
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   if (!data) return <Loading rows={1} />;
-  const { tasks } = data;
+  const { tasks, results } = data;
+  const got: Array<[IconName, string]> = [
+    ...(results.applications ? [["user", t("Candidatures reçues : {count}", { count: results.applications })] as [IconName, string]] : []),
+    ...(results.followers ? [["bookmark", t("Nouveaux abonnés : {count}", { count: results.followers })] as [IconName, string]] : []),
+    ...(results.schools ? [["graduate", t("Écoles qui ont partagé vos offres : {count}", { count: results.schools })] as [IconName, string]] : []),
+  ];
   return (
     <Card title={t("À faire cette semaine")}>
       <div className="stack">
@@ -72,9 +77,22 @@ export function CompanyWeek() {
         ) : (
           <p className="muted">{t("Rien ne vous attend. Tout est à jour.")}</p>
         )}
+        {got.length ? (
+          <div>
+            <h3>{t("Vos résultats des 7 derniers jours")}</h3>
+            <ul className="week-tasks">
+              {got.map(([icon, text]) => (
+                <li key={icon}>
+                  <Icon name={icon} />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {data.email ? (
           <Checkbox
-            label={t("M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire")}
+            label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
             checked={data.summary}
             busy={save.isPending}
             onChange={(e) => save.mutate(e.target.checked)}

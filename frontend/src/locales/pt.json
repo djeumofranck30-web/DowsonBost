@@ -1524,7 +1524,6 @@
   "Vous recrutez de nouveau ? Reprenez cette offre.": "Está a recrutar de novo? Retome esta oferta.",
   "Reprendre l'offre": "Retomar a oferta",
   "Rien ne vous attend. Tout est à jour.": "Nada está à sua espera. Está tudo em dia.",
-  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Enviar-me esta lista à segunda-feira de manhã por e-mail, só se houver algo a fazer",
   "Répondre": "Responder",
   "Actualités des entreprises": "Notícias das empresas",
   "Suivie": "Seguida",
@@ -1561,5 +1560,9 @@
   "1 école a partagé cette offre avec ses élèves.": "1 escola partilhou esta vaga com os seus alunos.",
   "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} escolas partilharam esta vaga com os seus alunos.",
   "Partagée le {date}": "Partilhada em {date}",
-  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para uma conta de escola: a escola, o seu SIRET, a sua cidade, a pessoa de contacto e as vagas partilhadas com os seus alunos. Uma empresa vê quantas escolas partilharam a sua vaga, nunca quais."
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para uma conta de escola: a escola, o seu SIRET, a sua cidade, a pessoa de contacto e as vagas partilhadas com os seus alunos. Uma empresa vê quantas escolas partilharam a sua vaga, nunca quais.",
+  "Vos résultats des 7 derniers jours": "Os seus resultados dos últimos 7 dias",
+  "Candidatures reçues : {count}": "Candidaturas recebidas: {count}",
+  "Nouveaux abonnés : {count}": "Novos seguidores: {count}",
+  "Écoles qui ont partagé vos offres : {count}": "Escolas que partilharam as suas vagas: {count}"
 }

@@ -242,6 +242,8 @@ export interface CompanyTask {
 
 export interface CompanyWeekData {
   tasks: CompanyTask[];
+  /** What the last seven days brought. */
+  results: { applications: number; followers: number; schools: number };
   /** The e-mail of Monday, for this recruiter. */
   summary: boolean;
   /** The server can send e-mails. */

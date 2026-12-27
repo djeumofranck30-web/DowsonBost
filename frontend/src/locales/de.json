@@ -1524,7 +1524,6 @@
   "Vous recrutez de nouveau ? Reprenez cette offre.": "Stellen Sie wieder ein? Nutzen Sie diese Stelle erneut.",
   "Reprendre l'offre": "Stelle erneut nutzen",
   "Rien ne vous attend. Tout est à jour.": "Nichts wartet auf Sie. Alles ist erledigt.",
-  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Mir diese Liste montagmorgens per E-Mail senden, nur wenn etwas zu tun ist",
   "Répondre": "Antworten",
   "Actualités des entreprises": "Neuigkeiten der Unternehmen",
   "Suivie": "Gefolgt",
@@ -1561,5 +1560,9 @@
   "1 école a partagé cette offre avec ses élèves.": "1 Schule hat diese Stelle mit ihren Schülern geteilt.",
   "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} Schulen haben diese Stelle mit ihren Schülern geteilt.",
   "Partagée le {date}": "Geteilt am {date}",
-  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Für ein Schulkonto: die Schule, ihre SIRET-Nummer, ihre Stadt, die Kontaktperson und die mit ihren Schülern geteilten Stellen. Ein Unternehmen sieht, wie viele Schulen seine Stelle geteilt haben, aber nie welche."
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Für ein Schulkonto: die Schule, ihre SIRET-Nummer, ihre Stadt, die Kontaktperson und die mit ihren Schülern geteilten Stellen. Ein Unternehmen sieht, wie viele Schulen seine Stelle geteilt haben, aber nie welche.",
+  "Vos résultats des 7 derniers jours": "Ihre Ergebnisse der letzten 7 Tage",
+  "Candidatures reçues : {count}": "Erhaltene Bewerbungen: {count}",
+  "Nouveaux abonnés : {count}": "Neue Follower: {count}",
+  "Écoles qui ont partagé vos offres : {count}": "Schulen, die Ihre Stellen geteilt haben: {count}"
 }

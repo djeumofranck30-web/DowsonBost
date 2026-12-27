@@ -1524,7 +1524,6 @@
   "Vous recrutez de nouveau ? Reprenez cette offre.": "¿Vuelve a contratar? Retome esta oferta.",
   "Reprendre l'offre": "Retomar la oferta",
   "Rien ne vous attend. Tout est à jour.": "No tiene nada pendiente. Todo está al día.",
-  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Enviarme esta lista el lunes por la mañana por correo, solo si hay algo que hacer",
   "Répondre": "Responder",
   "Actualités des entreprises": "Noticias de las empresas",
   "Suivie": "Seguida",
@@ -1561,5 +1560,9 @@
   "1 école a partagé cette offre avec ses élèves.": "1 centro ha compartido esta oferta con sus alumnos.",
   "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} centros han compartido esta oferta con sus alumnos.",
   "Partagée le {date}": "Compartida el {date}",
-  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para una cuenta de centro: el centro, su SIRET, su ciudad, la persona de contacto y las ofertas compartidas con sus alumnos. Una empresa ve cuántos centros han compartido su oferta, nunca cuáles."
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Para una cuenta de centro: el centro, su SIRET, su ciudad, la persona de contacto y las ofertas compartidas con sus alumnos. Una empresa ve cuántos centros han compartido su oferta, nunca cuáles.",
+  "Vos résultats des 7 derniers jours": "Sus resultados de los últimos 7 días",
+  "Candidatures reçues : {count}": "Candidaturas recibidas: {count}",
+  "Nouveaux abonnés : {count}": "Nuevos seguidores: {count}",
+  "Écoles qui ont partagé vos offres : {count}": "Centros que han compartido sus ofertas: {count}"
 }

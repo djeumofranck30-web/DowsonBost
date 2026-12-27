@@ -1,4 +1,4 @@
-"""What a company has to do this week: on its home page, and by e-mail on Monday morning when there is something."""
+"""What a company has to do this week and what it got: on its home page, and by e-mail on Monday when there is something."""
 
 from __future__ import annotations
 
@@ -89,6 +89,26 @@ def read_tasks(company_id: int, now: datetime | None = None) -> list[dict[str, A
     return tasks
 
 
+def read_results(company_id: int, now: datetime | None = None) -> dict[str, int]:
+    """What the last seven days brought, whoever did it: numbers only."""
+    since = _iso((now or datetime.now(timezone.utc)) - timedelta(days=7))
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT
+                    (SELECT COUNT(*) FROM company_applications WHERE company_id = ? AND created_at >= ?) AS applications,
+                    (SELECT COUNT(*) FROM company_follows WHERE company_id = ? AND created_at >= ?) AS followers,
+                    (SELECT COUNT(DISTINCT h.user_id) FROM school_shares h
+                     JOIN company_offers o ON o.id = h.offer_id JOIN schools s ON s.user_id = h.user_id
+                     WHERE o.user_id = ? AND h.shared_at >= ? AND s.status = '{STATUS_APPROVED}') AS schools
+                """
+            ),
+            (int(company_id), since) * 3,
+        ).fetchone()
+    return {kind: int(row[kind]) for kind in ("applications", "followers", "schools")}
+
+
 # --- The page and the e-mail ----------------------------------------------
 
 
@@ -117,6 +137,7 @@ def read_company_week(company_id: int, user_id: int) -> dict[str, Any]:
     """The card of the home page. The e-mail is a choice of each recruiter."""
     return {
         "tasks": read_tasks(company_id),
+        "results": read_results(company_id),
         "summary": _wants_email(user_id),
         "email": email_configured(),
     }
@@ -163,7 +184,7 @@ def _recruiters_due(now: datetime) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def _write(person: dict[str, Any], tasks: list[dict[str, Any]]) -> None:
+def _write(person: dict[str, Any], tasks: list[dict[str, Any]], results: dict[str, int]) -> None:
     locale, base = str(person["preferred_language"] or "fr"), get_app_base_url()
     items = [
         Item(
@@ -174,11 +195,15 @@ def _write(person: dict[str, Any], tasks: list[dict[str, Any]]) -> None:
         )
         for task in tasks
     ]
+    got = [t(f"company.week.got_{kind}", locale=locale, count=count) for kind, count in results.items() if count]
+    intro = [t("company.week.intro" if tasks else "company.week.nothing", locale=locale, company=person["company"])]
+    if got:  # before the list of what to do, which follows its own sentence
+        intro.insert(0, "\n".join([t("company.week.results", locale=locale), *got]))
     html_body, text_body = render_email(
         locale=locale,
         heading=t("company.week.heading", locale=locale),
         name=str(person["full_name"] or ""),
-        intro=[t("company.week.intro", locale=locale, company=person["company"])],
+        intro=intro,
         items=items,
         button=Link(t("company.mail.open", locale=locale), base),
         # The box to untick is on the home page of the company.
@@ -200,16 +225,18 @@ def run_due_company_weeks(now: datetime | None = None) -> dict[str, int]:
     local = now.astimezone(ZONE)
     if local.weekday() != 0 or local.hour < SUMMARY_HOUR or not email_configured():
         return counts
-    known: dict[int, list[dict[str, Any]]] = {}
+    known: dict[int, tuple[list[dict[str, Any]], dict[str, int]]] = {}
     for person in _recruiters_due(now):
         try:
             company_id = int(person["company_id"])
             if company_id not in known:
-                known[company_id] = _worth_writing(read_tasks(company_id, now), now)
-            if known[company_id]:
-                _write(person, known[company_id])
+                known[company_id] = (_worth_writing(read_tasks(company_id, now), now), read_results(company_id, now))
+            tasks, results = known[company_id]
+            news = bool(tasks) or any(results.values())
+            if news:
+                _write(person, tasks, results)
             _set(int(person["id"]), "last_week_summary_at", _iso(now))
-            counts["sent" if known[company_id] else "nothing"] += 1
+            counts["sent" if news else "nothing"] += 1
         except Exception:  # noqa: BLE001
             logger.exception("Week of recruiter %s failed", person["id"])
             counts["failed"] += 1

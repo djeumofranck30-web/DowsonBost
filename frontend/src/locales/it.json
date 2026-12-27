@@ -1524,7 +1524,6 @@
   "Vous recrutez de nouveau ? Reprenez cette offre.": "Assume di nuovo? Riprenda questa offerta.",
   "Reprendre l'offre": "Riprendere l'offerta",
   "Rien ne vous attend. Tout est à jour.": "Niente in attesa. È tutto aggiornato.",
-  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Inviarmi questa lista il lunedì mattina via e-mail, solo se c'è qualcosa da fare",
   "Répondre": "Rispondere",
   "Actualités des entreprises": "Novità delle aziende",
   "Suivie": "Seguita",
@@ -1561,5 +1560,9 @@
   "1 école a partagé cette offre avec ses élèves.": "1 scuola ha condiviso questa offerta con i suoi studenti.",
   "{count} écoles ont partagé cette offre avec leurs élèves.": "{count} scuole hanno condiviso questa offerta con i loro studenti.",
   "Partagée le {date}": "Condivisa il {date}",
-  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Per un account scuola: la scuola, il suo SIRET, la sua città, la persona da contattare e le offerte condivise con i suoi studenti. Un'azienda vede quante scuole hanno condiviso la sua offerta, mai quali."
+  "Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles.": "Per un account scuola: la scuola, il suo SIRET, la sua città, la persona da contattare e le offerte condivise con i suoi studenti. Un'azienda vede quante scuole hanno condiviso la sua offerta, mai quali.",
+  "Vos résultats des 7 derniers jours": "I suoi risultati degli ultimi 7 giorni",
+  "Candidatures reçues : {count}": "Candidature ricevute: {count}",
+  "Nouveaux abonnés : {count}": "Nuovi follower: {count}",
+  "Écoles qui ont partagé vos offres : {count}": "Scuole che hanno condiviso le sue offerte: {count}"
 }
