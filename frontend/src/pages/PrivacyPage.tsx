@@ -56,6 +56,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter, ses images et ses offres. Sa page publique montre à tous son nom, son logo, ses images, son secteur, sa taille, sa ville, son site, sa présentation, sa vidéo, sa culture, ses engagements, ses actualités, ses fiches métiers, les témoignages de ses salariés et ses offres en cours.")}</li>
         <li>{t("Si une entreprise vous invite comme recruteur : votre e-mail, jusqu'à votre inscription ou un mois après la fin de l'invitation. Vos collègues voient ensuite votre nom, votre e-mail, vos notes et vos messages aux candidats.")}</li>
         <li>{t("Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
+        <li>{t("Si vous activez les notifications : l'adresse que votre navigateur nous donne pour cet appareil et vos choix. Les désactiver ou vous déconnecter les coupe.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>
       <p>
@@ -84,6 +85,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}
         <li>{t("Si vous utilisez les commandes vocales : votre navigateur transforme votre voix en texte et peut envoyer le son à son éditeur (par exemple Google, Apple ou Microsoft). DowsonBost ne reçoit ni le son ni le texte. Le micro s'ouvre seulement quand vous cliquez dessus, et vous pouvez écrire à la place.")}</li>
+        <li>{t("Si vous activez les notifications : le service de votre navigateur (Google, Apple, Mozilla ou Microsoft) les transporte jusqu'à votre appareil. Leur contenu est chiffré, il ne peut pas le lire.")}</li>
         <li>{t("Nos prestataires d'hébergement et d'envoi d'e-mails traitent les données pour notre compte.")}</li>
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>

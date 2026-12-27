@@ -29,6 +29,7 @@ from services.ai_cache import load_ai_answers
 from services.cv_analysis import match_cache_key
 from services.job_search import cached_search_jobs
 from services.pipeline import build_matching_results, rank_jobs_for_cv
+from services.push import tell_offers
 
 logger = get_logger(__name__)
 
@@ -145,6 +146,7 @@ def watch_offers_for_user(row: dict[str, Any]) -> str:
         cv_fingerprint=str(cv.get("fingerprint") or ""),
         analysis_depth="alerte",
     )
+    subject = t("email.subject", locale=locale, count=len(good), title=title)
     sent, message = False, ""
     try:
         html_body, text_body = build_alert_email(
@@ -156,7 +158,7 @@ def watch_offers_for_user(row: dict[str, Any]) -> str:
         )
         sent, message = send_alert_email(
             str(user.get("email") or ""),
-            t("email.subject", locale=locale, count=len(good), title=title),
+            subject,
             html_body,
             text_body=text_body,
             locale=locale,
@@ -168,6 +170,12 @@ def watch_offers_for_user(row: dict[str, Any]) -> str:
     if not sent:
         raise RuntimeError(f"E-mail non envoyé : {message}")
     log_scheduled_run(user_id, "success", analysis_id=analysis_id, trigger_source=TRIGGER)
+    tell_offers(
+        user,
+        subject,
+        [(str(entry["job"].get("title") or ""), str(entry["job"].get("company") or "")) for entry in good],
+        f"/analyse/{analysis_id}",
+    )
     return "sent"
 
 

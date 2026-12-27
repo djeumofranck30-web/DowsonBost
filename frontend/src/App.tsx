@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { MessagesPage } from "./components/Chat";
 import { CompanyLayout, Layout } from "./components/Layout";
@@ -34,10 +34,21 @@ import { JoinCompanyPage } from "./pages/company/JoinCompanyPage";
 import { OfferFormPage } from "./pages/company/OfferFormPage";
 import { OfferPage } from "./pages/company/OfferPage";
 import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
+import { forgetReturn, returnLater } from "./lib/returnTo";
 import { t, useLanguage } from "./i18n";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  const signedIn = useRef(false);
+  useEffect(() => {
+    if (user) {
+      signedIn.current = true;
+      forgetReturn();
+    } else if (!loading && !signedIn.current) {
+      returnLater(pathname); // from a notification or an e-mail, once the session has ended
+    }
+  }, [user, loading, pathname]);
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (!user) return <Navigate to="/connexion" replace />;
   return <>{children}</>;

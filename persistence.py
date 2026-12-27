@@ -83,6 +83,7 @@ _USER_OWNED_TABLES = (
     "ai_cache",
     "application_sendings",
     "application_emails",
+    "push_devices",
 )
 
 _PERSISTENCE_SCHEMA_KEY = (
@@ -104,6 +105,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "two_factor_v1",
     "application_sendings_v1",
     "application_emails_v1",
+    "push_devices_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -844,6 +846,7 @@ def init_persistence_tables() -> None:
         from services.company_team import ensure_team_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
+        from services.push import ensure_push_table
         from services.reports import ensure_report_table
         from services.two_factor import ensure_two_factor_table
 
@@ -857,6 +860,7 @@ def init_persistence_tables() -> None:
         ensure_offer_tables(conn)
         ensure_report_table(conn)
         ensure_two_factor_table(conn)
+        ensure_push_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 

@@ -782,5 +782,7 @@
   "email.refused_intro": "O servidor do recrutador recusou o e-mail enviado para {email}. Por isso, ele não recebeu sua candidatura para:",
   "email.refused_next": "Seu currículo e sua carta estão guardados. Candidate-se diretamente no site da vaga pela página Candidaturas.",
   "company.mail.support_subject": "Mensagem ao suporte: {sender}",
-  "company.mail.support_text": "{sender} aguarda sua resposta na aba Suporte."
+  "company.mail.support_text": "{sender} aguarda sua resposta na aba Suporte.",
+  "push.test_title": "As notificações funcionam",
+  "push.test_text": "Será avisado aqui, mesmo com o DowsonBost fechado."
 }

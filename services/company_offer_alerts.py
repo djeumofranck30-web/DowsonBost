@@ -1,4 +1,4 @@
-"""E-mail to the candidates when a company posts an offer that matches their profile, or when
+"""E-mail and notification to the candidates when a company posts an offer that matches their profile, or when
 a company they follow posts one.
 
 Each offer is announced once, in one e-mail a day at most per candidate.
@@ -21,6 +21,7 @@ from services.ats_match import build_candidate, evaluate, refused_wishes
 from services.companies import now_iso
 from services.company_offers import active_cvs, open_offers
 from services.offer_pages import offer_path
+from services.push import tell_offers
 
 logger = get_logger(__name__)
 
@@ -66,16 +67,19 @@ def _release_offers(offers: list[dict[str, Any]]) -> None:
             conn.execute(adapt_sql("UPDATE company_offers SET announced_at = NULL WHERE id = ?"), (offer["id"],))
 
 
-def _subscribers() -> list[tuple[dict[str, Any], bool, set[int]]]:
-    """(candidate, asked for the offers that match, companies followed)."""
+def _subscribers() -> list[tuple[dict[str, Any], bool, set[int], bool]]:
+    """(candidate, asked for the offers that match by e-mail, companies followed, asked for notifications)."""
     columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
     with connect() as conn:
         rows = conn.execute(
             f"""
-            SELECT {columns}, COALESCE(s.company_offers_enabled, 0) AS wants_matches FROM users u
+            SELECT {columns}, COALESCE(s.company_offers_enabled, 0) AS wants_matches,
+                EXISTS (SELECT 1 FROM push_devices p WHERE p.user_id = u.id AND p.offers = 1) AS wants_push
+            FROM users u
             LEFT JOIN user_notification_settings s ON s.user_id = u.id
             WHERE u.account_type = 'candidate' AND u.email_verified = 1 AND u.blocked_at = ''
-                AND (s.company_offers_enabled = 1 OR EXISTS (SELECT 1 FROM company_follows f WHERE f.user_id = u.id))
+                AND (s.company_offers_enabled = 1 OR EXISTS (SELECT 1 FROM company_follows f WHERE f.user_id = u.id)
+                    OR EXISTS (SELECT 1 FROM push_devices p WHERE p.user_id = u.id AND p.offers = 1))
             ORDER BY u.id
             """
         ).fetchall()
@@ -83,7 +87,10 @@ def _subscribers() -> list[tuple[dict[str, Any], bool, set[int]]]:
     followed: dict[int, set[int]] = {}
     for row in follows:
         followed.setdefault(int(row["user_id"]), set()).add(int(row["company_id"]))
-    return [(_row_to_user(row), bool(row["wants_matches"]), followed.get(int(row["id"]), set())) for row in rows]
+    return [
+        (_row_to_user(row), bool(row["wants_matches"]), followed.get(int(row["id"]), set()), bool(row["wants_push"]))
+        for row in rows
+    ]
 
 
 def _hidden_offers(user_id: int) -> set[int]:
@@ -140,10 +147,25 @@ def _item(offer: dict[str, Any], locale: str) -> Item:
         offer["title"],
         offer["company"]["name"],
         f"{offer['score']}/100" if matches else t("email.followed_company", locale=locale),
-        Link(
-            t("email.view_offer", locale=locale),
-            get_app_base_url() + (f"/offres/{offer['id']}" if matches else offer_path(offer)),
-        ),
+        Link(t("email.view_offer", locale=locale), get_app_base_url() + _path(offer)),
+    )
+
+
+def _path(offer: dict[str, Any]) -> str:
+    return f"/offres/{offer['id']}" if "score" in offer else offer_path(offer)
+
+
+def _subject(offers: list[dict[str, Any]], locale: str) -> str:
+    kind = "company_offers" if "score" in offers[0] else "followed_offers"
+    return t(f"email.{kind}_subject", locale=locale, count=len(offers))
+
+
+def _push(user: dict[str, Any], offers: list[dict[str, Any]]) -> None:
+    tell_offers(
+        user,
+        _subject(offers, str(user.get("preferred_language") or "fr")),
+        [(offer["title"], offer["company"]["name"]) for offer in offers],
+        _path(offers[0]) if len(offers) == 1 else "/offres",
     )
 
 
@@ -161,7 +183,7 @@ def _send(user: dict[str, Any], offers: list[dict[str, Any]]) -> bool:
     )
     sent, detail = send_alert_email(
         str(user["email"]),
-        t(f"email.{kind}_subject", locale=locale, count=len(offers)),
+        _subject(offers, locale),
         html_body,
         text_body=text_body,
         locale=locale,
@@ -181,9 +203,12 @@ def run_due_company_offer_alerts() -> dict[str, int]:
     if not offers:
         return counts
     counts["offers"] = len(offers)
-    for user, wants_matches, followed in _subscribers():
+    to_push = []
+    for user, wants_matches, followed, wants_push in _subscribers():
         try:
             found = _offers_for(user, offers, wants_matches, followed)
+            if wants_push:
+                to_push.append((user, found if wants_matches else _offers_for(user, offers, True, followed)))
             if found:
                 counts["sent" if _send(user, found) else "failed"] += 1
         except Exception:  # noqa: BLE001
@@ -191,4 +216,8 @@ def run_due_company_offer_alerts() -> dict[str, int]:
             counts["failed"] += 1
     if counts["failed"] and not counts["sent"]:
         _release_offers(offers)  # the e-mail service is down: all of it is tried again
+        return counts
+    for user, found in to_push:
+        if found:
+            _push(user, found)
     return counts
