@@ -1191,5 +1191,15 @@
   "email.week_button": "Open my week",
   "recommendation.error.link": "This recommendation link no longer works. You can still create your account.",
   "company.mail.recommended_subject": "{company} joined DowsonBost thanks to you",
-  "company.mail.recommended_text": "The account of {company} is approved. Thank you for your recommendation! Your link is still there to invite others."
+  "company.mail.recommended_text": "The account of {company} is approved. Thank you for your recommendation! Your link is still there to invite others.",
+  "company.week.subject": "[DowsonBost] {company}: your recruitment this week",
+  "company.week.heading": "Your recruitment week",
+  "company.week.intro": "Here is what awaits {company} on DowsonBost this week.",
+  "company.week.open": "Open",
+  "company.week.waiting": "{count} application(s) to answer, the oldest for {days} day(s)",
+  "company.week.interviews": "{count} interview(s) in the next 7 days",
+  "company.week.messages": "{count} unread message(s)",
+  "company.week.closing": "This job closes soon",
+  "company.week.invite": "{count} candidate(s) to invite",
+  "company.week.restart": "Recruiting again? {count} candidate(s) match your latest job"
 }

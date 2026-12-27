@@ -1523,5 +1523,19 @@
   "Créer un espace entreprise": "Create a company space",
   "Vous formez des élèves": "You train students",
   "{name} verra seulement le nom de votre organisation, la date de son inscription et si son compte est validé.": "{name} will only see the name of your organisation, its sign-up date and whether its account is approved.",
-  "Ouvrir WhatsApp": "Open WhatsApp"
+  "Ouvrir WhatsApp": "Open WhatsApp",
+  "À faire cette semaine": "To do this week",
+  "Entretiens dans les 7 prochains jours : {count}": "Interviews in the next 7 days: {count}",
+  "Candidatures sans réponse : {count}, la plus ancienne depuis {days} j": "Applications without an answer: {count}, the oldest for {days} d",
+  "Candidatures sans réponse : {count}": "Applications without an answer: {count}",
+  "Messages non lus : {count}": "Unread messages: {count}",
+  "Cette offre ferme bientôt.": "This job closes soon.",
+  "Candidats qui correspondent, à inviter : {count}": "Matching candidates to invite: {count}",
+  "Voir les candidats": "See the candidates",
+  "Vous recrutez de nouveau ? Candidats qui correspondent à cette offre : {count}": "Recruiting again? Candidates who match this job: {count}",
+  "Vous recrutez de nouveau ? Reprenez cette offre.": "Recruiting again? Use this job again.",
+  "Reprendre l'offre": "Use the job again",
+  "Rien ne vous attend. Tout est à jour.": "Nothing awaits you. Everything is up to date.",
+  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "E-mail me this list on Monday morning, only if there is something to do",
+  "Répondre": "Answer"
 }

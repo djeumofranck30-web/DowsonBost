@@ -1523,5 +1523,19 @@
   "Créer un espace entreprise": "Unternehmensbereich erstellen",
   "Vous formez des élèves": "Sie bilden Schüler aus",
   "{name} verra seulement le nom de votre organisation, la date de son inscription et si son compte est validé.": "{name} sieht nur den Namen Ihrer Organisation, das Datum der Anmeldung und ob ihr Konto freigegeben ist.",
-  "Ouvrir WhatsApp": "WhatsApp öffnen"
+  "Ouvrir WhatsApp": "WhatsApp öffnen",
+  "À faire cette semaine": "Diese Woche zu tun",
+  "Entretiens dans les 7 prochains jours : {count}": "Gespräche in den nächsten 7 Tagen: {count}",
+  "Candidatures sans réponse : {count}, la plus ancienne depuis {days} j": "Bewerbungen ohne Antwort: {count}, die älteste seit {days} T.",
+  "Candidatures sans réponse : {count}": "Bewerbungen ohne Antwort: {count}",
+  "Messages non lus : {count}": "Ungelesene Nachrichten: {count}",
+  "Cette offre ferme bientôt.": "Diese Stelle schließt bald.",
+  "Candidats qui correspondent, à inviter : {count}": "Passende Bewerber zum Einladen: {count}",
+  "Voir les candidats": "Bewerber ansehen",
+  "Vous recrutez de nouveau ? Candidats qui correspondent à cette offre : {count}": "Stellen Sie wieder ein? Passende Bewerber für diese Stelle: {count}",
+  "Vous recrutez de nouveau ? Reprenez cette offre.": "Stellen Sie wieder ein? Nutzen Sie diese Stelle erneut.",
+  "Reprendre l'offre": "Stelle erneut nutzen",
+  "Rien ne vous attend. Tout est à jour.": "Nichts wartet auf Sie. Alles ist erledigt.",
+  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Mir diese Liste montagmorgens per E-Mail senden, nur wenn etwas zu tun ist",
+  "Répondre": "Antworten"
 }

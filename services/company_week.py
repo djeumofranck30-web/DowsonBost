@@ -1,0 +1,216 @@
+"""What a company has to do this week: on its home page, and by e-mail on Monday morning when there is something."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+
+from config import get_app_base_url
+from database import adapt_sql, connect
+from email_layout import Item, Link, render_email
+from email_service import email_configured, send_alert_email
+from i18n import t
+from observability import get_logger
+from persistence import init_persistence_tables
+from services.companies import STATUS_APPROVED
+from services.company_chat import COMPANY, unread_count
+from services.company_offers import count_to_invite, list_offers
+from services.my_week import SUMMARY_HOUR, ZONE, week_start
+
+logger = get_logger(__name__)
+
+# Reading every profile for every offer would be slow: the latest offers are enough.
+_OFFERS_READ = 5
+# Nobody came for that long: the e-mails stop.
+_ASLEEP_DAYS = 90
+
+
+def _iso(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+
+
+# --- What there is to do --------------------------------------------------
+
+
+def read_tasks(company_id: int, now: datetime | None = None) -> list[dict[str, Any]]:
+    """``kind``, ``count`` and the offer, the most urgent first. Empty before the approval."""
+    now = now or datetime.now(timezone.utc)
+    with connect() as conn:
+        company = conn.execute(
+            adapt_sql("SELECT status FROM companies WHERE user_id = ?"), (int(company_id),)
+        ).fetchone()
+        if not company or company["status"] != STATUS_APPROVED:
+            return []
+        waiting = conn.execute(
+            adapt_sql(
+                """
+                SELECT a.offer_id, o.title, COUNT(*) AS n, MIN(a.created_at) AS oldest
+                FROM company_applications a JOIN company_offers o ON o.id = a.offer_id
+                WHERE a.company_id = ? AND a.status = 'received'
+                GROUP BY a.offer_id, o.title ORDER BY MIN(a.created_at)
+                """
+            ),
+            (int(company_id),),
+        ).fetchall()
+        interviews = conn.execute(
+            adapt_sql(
+                """
+                SELECT a.offer_id, o.title, COUNT(*) AS n
+                FROM company_interviews i JOIN company_applications a ON a.id = i.application_id
+                JOIN company_offers o ON o.id = a.offer_id
+                WHERE i.company_id = ? AND i.status = 'accepted' AND i.starts_at > ? AND i.starts_at <= ?
+                GROUP BY a.offer_id, o.title ORDER BY MIN(i.starts_at)
+                """
+            ),
+            (int(company_id), _iso(now), _iso(now + timedelta(days=7))),
+        ).fetchall()
+
+    def task(kind: str, count: int, offer: Any = None, days: int = 0) -> dict[str, Any]:
+        number = offer and int(offer["offer_id"] if "offer_id" in offer.keys() else offer["id"])
+        return {"kind": kind, "count": int(count), "offer_id": number, "title": offer["title"] if offer else "", "days": days}
+
+    tasks = [task("interviews", row["n"], row) for row in interviews]
+    tasks += [
+        task("waiting", row["n"], row, max(0, (now - datetime.fromisoformat(row["oldest"])).days)) for row in waiting
+    ]
+    if messages := unread_count(COMPANY, company_id):
+        tasks.append(task("messages", messages))
+    offers = [offer for offer in list_offers(company_id) if offer["published_at"] and offer["status"] != "removed"]
+    online = [offer for offer in offers if offer["status"] == "published" and not offer["expired"]]
+    soon = (date.today() + timedelta(days=7)).isoformat()
+    for offer in online:
+        if offer["closing_soon"] or (offer["closes_on"] and offer["closes_on"] <= soon):
+            tasks.append(task("closing", 1, offer))
+    for offer in online[:_OFFERS_READ]:
+        if found := count_to_invite(company_id, offer):
+            tasks.append(task("invite", found, offer))
+    if offers and not online:  # nothing online any more: the latest offer can start again
+        tasks.append(task("restart", count_to_invite(company_id, offers[0]), offers[0]))
+    return tasks
+
+
+# --- The page and the e-mail ----------------------------------------------
+
+
+def _wants_email(user_id: int) -> bool:
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql("SELECT company_week_off FROM user_notification_settings WHERE user_id = ?"), (int(user_id),)
+        ).fetchone()
+    return not (row and row["company_week_off"])
+
+
+def _set(user_id: int, column: str, value: int | str) -> None:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                f"""
+                INSERT INTO user_notification_settings (user_id, {column}) VALUES (?, ?)
+                ON CONFLICT (user_id) DO UPDATE SET {column} = EXCLUDED.{column}
+                """
+            ),
+            (int(user_id), value),
+        )
+
+
+def read_company_week(company_id: int, user_id: int) -> dict[str, Any]:
+    """The card of the home page. The e-mail is a choice of each recruiter."""
+    return {
+        "tasks": read_tasks(company_id),
+        "summary": _wants_email(user_id),
+        "email": email_configured(),
+    }
+
+
+def set_company_summary(user_id: int, wanted: bool) -> None:
+    init_persistence_tables()
+    _set(user_id, "company_week_off", int(not wanted))
+
+
+def _path(task: dict[str, Any]) -> str:
+    if task["kind"] == "messages":
+        return "/messages"
+    if task["kind"] == "restart":
+        return f"/offres/{task['offer_id']}/modifier"
+    return f"/offres/{task['offer_id']}" if task["offer_id"] else "/"
+
+
+def _worth_writing(tasks: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
+    """Without an offer online: once a month, and only when candidates are there."""
+    first_monday = now.astimezone(ZONE).day <= 7
+    return [task for task in tasks if task["kind"] != "restart" or (task["count"] and first_monday)]
+
+
+def _recruiters_due(now: datetime) -> list[dict[str, Any]]:
+    """Owners and colleagues who came lately, not written to since this Monday."""
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT u.id, u.email, u.full_name, u.preferred_language, c.user_id AS company_id, c.name AS company
+                FROM users u
+                LEFT JOIN company_members m ON m.user_id = u.id
+                JOIN companies c ON c.user_id = COALESCE(m.company_id, u.id)
+                LEFT JOIN user_notification_settings s ON s.user_id = u.id
+                WHERE u.account_type = 'company' AND u.blocked_at = '' AND u.email_verified = 1
+                    AND c.status = '{STATUS_APPROVED}' AND u.last_login_at >= ?
+                    AND COALESCE(s.company_week_off, 0) = 0 AND COALESCE(s.last_week_summary_at, '') < ?
+                ORDER BY c.user_id, u.id
+                """
+            ),
+            (_iso(now - timedelta(days=_ASLEEP_DAYS)), _iso(week_start(now))),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def _write(person: dict[str, Any], tasks: list[dict[str, Any]]) -> None:
+    locale, base = str(person["preferred_language"] or "fr"), get_app_base_url()
+    items = [
+        Item(
+            t(f"company.week.{task['kind']}", locale=locale, count=task["count"], days=task["days"]),
+            task["title"],
+            "",
+            Link(t("company.week.open", locale=locale), f"{base}{_path(task)}"),
+        )
+        for task in tasks
+    ]
+    html_body, text_body = render_email(
+        locale=locale,
+        heading=t("company.week.heading", locale=locale),
+        name=str(person["full_name"] or ""),
+        intro=[t("company.week.intro", locale=locale, company=person["company"])],
+        items=items,
+        button=Link(t("company.mail.open", locale=locale), base),
+        # The box to untick is on the home page of the company.
+        stop=Link(t("email.company_offers_stop", locale=locale), base),
+    )
+    sent, detail = send_alert_email(
+        str(person["email"]), t("company.week.subject", locale=locale, company=person["company"]), html_body,
+        text_body=text_body, locale=locale,
+    )
+    if not sent:
+        raise RuntimeError(f"E-mail non envoyé : {detail}")
+
+
+def run_due_company_weeks(now: datetime | None = None) -> dict[str, int]:
+    """On Monday only, once for each recruiter. One failure never stops the others."""
+    init_persistence_tables()
+    now = now or datetime.now(timezone.utc)
+    counts = {"sent": 0, "nothing": 0, "failed": 0}
+    local = now.astimezone(ZONE)
+    if local.weekday() != 0 or local.hour < SUMMARY_HOUR or not email_configured():
+        return counts
+    known: dict[int, list[dict[str, Any]]] = {}
+    for person in _recruiters_due(now):
+        try:
+            company_id = int(person["company_id"])
+            if company_id not in known:
+                known[company_id] = _worth_writing(read_tasks(company_id, now), now)
+            if known[company_id]:
+                _write(person, known[company_id])
+            _set(int(person["id"]), "last_week_summary_at", _iso(now))
+            counts["sent" if known[company_id] else "nothing"] += 1
+        except Exception:  # noqa: BLE001
+            logger.exception("Week of recruiter %s failed", person["id"])
+            counts["failed"] += 1
+    return counts

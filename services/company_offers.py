@@ -642,6 +642,19 @@ def count_candidates(company_id: int, data: dict[str, Any]) -> int:
     return sum(1 for _ in _matching_candidates(company_id, criteria))
 
 
+def count_to_invite(company_id: int, offer: dict[str, Any]) -> int:
+    """How many match the offer and never heard from the company nor applied to it."""
+    known = {
+        *_offers_by_candidate("company_invitations", company_id),
+        *_offers_by_candidate("company_applications", company_id),
+    }
+    return sum(
+        1
+        for candidate, _, conversation_id in _matching_candidates(company_id, offer)
+        if conversation_id is None and int(candidate["user"]["id"]) not in known
+    )
+
+
 def _application_from_row(row: Any) -> dict[str, Any]:
     return {
         "id": int(row["id"]),

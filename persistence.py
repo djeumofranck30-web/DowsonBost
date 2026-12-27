@@ -103,7 +103,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "support_conversations_v1",
     "user_profile_photos_v1",
     "analysis_jobs_v1",
-    "notification_settings_v4",
+    "notification_settings_v5",
     "admin_events_v2",
     "ai_cache_v1",
     "companies_v4",
@@ -345,6 +345,8 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
         ("weekly_goal", "INTEGER NOT NULL DEFAULT 0"),
         ("week_summary_enabled", "INTEGER NOT NULL DEFAULT 0"),
         ("last_week_summary_at", "TEXT"),
+        # Recruiters, see services/company_week.py.
+        ("company_week_off", "INTEGER NOT NULL DEFAULT 0"),
     )
     for column, typedef in extras:
         if column in cols:
