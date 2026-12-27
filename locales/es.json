@@ -833,5 +833,9 @@
   "company.week.got_applications": "Candidaturas recibidas: {count}",
   "company.week.got_followers": "Nuevos seguidores: {count}",
   "company.week.got_schools": "Centros que han compartido sus ofertas: {count}",
-  "company.week.nothing": "Nada más espera a {company} esta semana."
+  "company.week.nothing": "Nada más espera a {company} esta semana.",
+  "report.kind.school": "la página del centro {title}",
+  "report.measure.school_page": "página del centro retirada del sitio",
+  "school.error.page_empty": "Escriba la presentación del centro antes de mostrar su página.",
+  "school.error.page_not_found": "Esta página no existe o no está en línea."
 }

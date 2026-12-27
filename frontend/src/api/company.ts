@@ -286,7 +286,7 @@ export interface OfferPageData {
 }
 
 /** "12-cafe-creme". Only the number counts; the name is there for people. */
-function readable(id: number, name: string): string {
+export function readable(id: number, name: string): string {
   const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${id}${slug ? `-${slug}` : ""}`;
 }

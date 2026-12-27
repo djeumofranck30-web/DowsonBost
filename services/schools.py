@@ -13,7 +13,8 @@ import secrets
 from typing import Any
 
 from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
-from database import adapt_sql, connect, is_unique_violation
+from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
+from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
 from job_filters import CONTRACT_TYPES, wanted_contracts
 from services import companies
@@ -75,6 +76,17 @@ def ensure_school_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS school_shares_offer_idx ON school_shares (offer_id)",
     ):
         conn.execute(sql)
+    # The public page, see ``services.school_pages``. Off until the school turns it on.
+    guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+    columns = existing_columns(conn, "schools")
+    for column, typedef in (
+        ("website", "TEXT NOT NULL DEFAULT ''"),
+        ("description", "TEXT NOT NULL DEFAULT ''"),
+        ("trainings", "TEXT NOT NULL DEFAULT ''"),
+        ("page_online", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE schools ADD COLUMN {guard}{column} {typedef}")
 
 
 # --- The school -----------------------------------------------------------
@@ -218,6 +230,14 @@ def school_home(school_id: int) -> dict[str, Any]:
         "found": int(totals["found"]),
         "named": [{"id": int(row["id"]), "name": row["full_name"], "found": bool(row["found_at"])} for row in named],
     }
+
+
+def region_of(postal_code: str) -> str:
+    """« 69002 » -> « Auvergne-Rhône-Alpes ». Empty when unknown."""
+    code = postal_code.replace(" ", "")
+    if code.startswith("20"):  # Corsica: 2A and 2B
+        return find_region_for_department_code("2A")
+    return find_region_for_department_code(code[: 3 if code.startswith("97") else 2])
 
 
 def update_school(school_id: int, *, contact_name: str, phone: str, details: dict[str, Any]) -> dict[str, Any]:

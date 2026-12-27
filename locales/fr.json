@@ -1213,5 +1213,9 @@
   "company.week.got_applications": "Candidatures reçues : {count}",
   "company.week.got_followers": "Nouveaux abonnés : {count}",
   "company.week.got_schools": "Écoles qui ont partagé vos offres : {count}",
-  "company.week.nothing": "Rien d'autre n'attend {company} cette semaine."
+  "company.week.nothing": "Rien d'autre n'attend {company} cette semaine.",
+  "report.kind.school": "la page de l'école {title}",
+  "report.measure.school_page": "page de l'école retirée du site",
+  "school.error.page_empty": "Écrivez la présentation de l'école avant de montrer sa page.",
+  "school.error.page_not_found": "Cette page n'existe pas ou n'est pas en ligne."
 }

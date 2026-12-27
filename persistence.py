@@ -111,7 +111,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "application_sendings_v1",
     "application_emails_v1",
     "push_devices_v2",
-    "schools_v2",
+    "schools_v3",
     "recommendations_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})

@@ -1213,5 +1213,9 @@
   "company.week.got_applications": "Applications received: {count}",
   "company.week.got_followers": "New followers: {count}",
   "company.week.got_schools": "Schools that shared your jobs: {count}",
-  "company.week.nothing": "Nothing else awaits {company} this week."
+  "company.week.nothing": "Nothing else awaits {company} this week.",
+  "report.kind.school": "the page of the school {title}",
+  "report.measure.school_page": "page of the school removed from the site",
+  "school.error.page_empty": "Write the presentation of the school before showing its page.",
+  "school.error.page_not_found": "This page does not exist or is not online."
 }

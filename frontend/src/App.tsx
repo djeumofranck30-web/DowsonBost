@@ -28,6 +28,7 @@ import { RecommendationPage } from "./pages/RecommendationPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
 import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
+import { PublicSchoolPage, SchoolPage } from "./pages/SchoolPage";
 import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
 import { CompanyHomePage } from "./pages/company/CompanyHomePage";
 import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
@@ -73,6 +74,7 @@ const CANDIDATE_ROUTES = (
     <Route path="offres" element={<MatchingOffersPage />} />
     <Route path="offres/:id" element={<MatchingOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
+    <Route path="ecoles/:id" element={<SchoolPage />} />
     <Route path="emplois" element={<AllOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="alternance" element={<ApprenticeshipsPage />} />
@@ -90,6 +92,7 @@ const COMPANY_ROUTES = (
     <Route path="offres/:id" element={<OfferPage />} />
     <Route path="offres/:id/modifier" element={<OfferFormPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
+    <Route path="ecoles/:id" element={<SchoolPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="statistiques" element={<CompanyStatsPage />} />
     <Route path="recommander" element={<RecommendPage />} />
@@ -106,6 +109,7 @@ const SCHOOL_ROUTES = (
     <Route path="offres" element={<SchoolOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
+    <Route path="ecoles/:id" element={<SchoolPage />} />
     <Route path="recommander" element={<RecommendPage />} />
     <Route path="support" element={<SupportPage tour={false} />} />
     <Route path="profil" element={<SchoolProfilePage />} />
@@ -137,6 +141,7 @@ export function App() {
       <Routes>
         {user ? null : <Route index element={<HomePage />} />}
         {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
+        {user ? null : <Route path="/ecoles/:id" element={<PublicSchoolPage />} />}
         {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/connexion/google" element={<GoogleReturnPage />} />

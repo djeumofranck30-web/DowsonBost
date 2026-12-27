@@ -13,7 +13,6 @@ from config import get_app_base_url
 from database import adapt_sql, connect
 from email_layout import Item, Link, render_email
 from email_service import email_configured, send_alert_email
-from france_geo import find_region_for_department_code
 from i18n import t
 from observability import get_logger
 from persistence import init_persistence_tables
@@ -21,7 +20,7 @@ from services import student_offers
 from services.companies import STATUS_APPROVED
 from services.company_week import _ASLEEP_DAYS, _iso, _set, _wants_email, set_company_summary
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
-from services.schools import _known_school
+from services.schools import _known_school, region_of
 
 logger = get_logger(__name__)
 
@@ -31,14 +30,6 @@ _OFFERS_SHOWN = 3
 
 # The same box as for a recruiter: an account is one or the other.
 set_school_summary = set_company_summary
-
-
-def region_of(postal_code: str) -> str:
-    """« 69002 » -> « Auvergne-Rhône-Alpes ». Empty when unknown."""
-    code = postal_code.replace(" ", "")
-    if code.startswith("20"):  # Corsica: 2A and 2B
-        return find_region_for_department_code("2A")
-    return find_region_for_department_code(code[: 3 if code.startswith("97") else 2])
 
 
 def _news(school_id: int, region: str, now: datetime) -> tuple[dict[str, int], list[dict[str, Any]]]:
