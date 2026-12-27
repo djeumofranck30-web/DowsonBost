@@ -1148,7 +1148,7 @@
   "Entreprises suivies": "Aziende seguite",
   "Vous recevez un e-mail quand l'une d'elles publie une offre : un par jour au maximum.": "Riceve un'e-mail quando una di loro pubblica un'offerta: al massimo una al giorno.",
   "Notre culture": "La nostra cultura",
-  "Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.": "Le aziende che segue, per scriverle quando pubblicano un'offerta. Vedono quanti le seguono, mai il suo nome.",
+  "Les entreprises et les écoles que vous suivez, pour vous écrire quand une entreprise publie une offre et montrer leurs actualités en premier. Elles voient leur nombre d'abonnés, jamais votre nom.": "Le aziende e le scuole che segue, per scriverle quando un'azienda pubblica un'offerta e mostrare prima le loro novità. Vedono il numero dei loro follower, mai il suo nome.",
   "La vidéo d'une entreprise vient de YouTube, Vimeo ou Dailymotion : ce site n'est contacté, et ne peut déposer des cookies, que si vous cliquez pour la lire.": "Il video di un'azienda proviene da YouTube, Vimeo o Dailymotion: questo sito viene contattato, e può installare cookie, solo se fa clic per riprodurlo.",
   "Visites de la page : {count}": "Visite della pagina: {count}",
   "Abonnés : {count}": "Follower: {count}",
@@ -1587,5 +1587,9 @@
   "Résultats : {count}": "Risultati: {count}",
   "Aucun résultat. Essayez un autre mot, ou une ville.": "Nessun risultato. Provi un'altra parola o una città.",
   "Voir la page": "Vedere la pagina",
-  "Voir la page : {name}": "Vedere la pagina: {name}"
+  "Voir la page : {name}": "Vedere la pagina: {name}",
+  "Ses actualités passent en premier sur votre accueil.": "Le sue novità appaiono per prime nella sua home.",
+  "Écoles suivies": "Scuole che segue",
+  "Leurs actualités passent en premier sur votre accueil.": "Le loro novità appaiono per prime nella sua home.",
+  "Vous voyez leur nombre, jamais leurs noms.": "Lei vede quanti sono, mai i loro nomi."
 }

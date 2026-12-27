@@ -42,7 +42,7 @@ function FoundCard({ found }: { found: Found }) {
         <Link className="btn btn-secondary" to={(school ? schoolPath : companyPath)(found)} aria-label={t("Voir la page : {name}", { name: found.name })}>
           {t("Voir la page")}
         </Link>
-        {school ? null : <FollowButton company={found} />}
+        <FollowButton company={found} kind={found.kind} />
       </div>
     </article>
   );

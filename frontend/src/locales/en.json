@@ -1148,7 +1148,7 @@
   "Entreprises suivies": "Companies you follow",
   "Vous recevez un e-mail quand l'une d'elles publie une offre : un par jour au maximum.": "You get an e-mail when one of them posts a job: one a day at most.",
   "Notre culture": "Our culture",
-  "Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.": "The companies you follow, to write to you when they post a job. They see how many followers they have, never your name.",
+  "Les entreprises et les écoles que vous suivez, pour vous écrire quand une entreprise publie une offre et montrer leurs actualités en premier. Elles voient leur nombre d'abonnés, jamais votre nom.": "The companies and schools you follow, to write to you when a company posts a job and to show their news first. They see how many followers they have, never your name.",
   "La vidéo d'une entreprise vient de YouTube, Vimeo ou Dailymotion : ce site n'est contacté, et ne peut déposer des cookies, que si vous cliquez pour la lire.": "A company's video comes from YouTube, Vimeo or Dailymotion: that site is only contacted, and can only set cookies, if you click to play it.",
   "Visites de la page : {count}": "Page visits: {count}",
   "Abonnés : {count}": "Followers: {count}",
@@ -1587,5 +1587,9 @@
   "Résultats : {count}": "Results: {count}",
   "Aucun résultat. Essayez un autre mot, ou une ville.": "No result. Try another word, or a city.",
   "Voir la page": "See the page",
-  "Voir la page : {name}": "See the page: {name}"
+  "Voir la page : {name}": "See the page: {name}",
+  "Ses actualités passent en premier sur votre accueil.": "Its news comes first on your home page.",
+  "Écoles suivies": "Schools you follow",
+  "Leurs actualités passent en premier sur votre accueil.": "Their news comes first on your home page.",
+  "Vous voyez leur nombre, jamais leurs noms.": "You see how many they are, never their names."
 }

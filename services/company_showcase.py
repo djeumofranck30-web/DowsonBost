@@ -285,9 +285,10 @@ def set_post_removed(post_id: int, removed: bool) -> int | None:
 
 
 def follow(user_id: int, company_id: int) -> None:
+    """``company_id``: a company, or a school that shows its page."""
     with connect() as conn:
         if not conn.execute(
-            adapt_sql(f"SELECT 1 FROM companies WHERE user_id = ? AND status = '{STATUS_APPROVED}'"), (int(company_id),)
+            adapt_sql(f"SELECT 1 FROM {PUBLISHERS} online WHERE user_id = ?"), (int(company_id),)
         ).fetchone():
             raise CompanyError("company.error.page_not_found", status=404)
         conn.execute(
@@ -310,29 +311,34 @@ def unfollow(user_id: int, company_id: int) -> None:
 
 
 def followed_companies(user_id: int) -> list[dict[str, Any]]:
-    """``online``: false while the account of the company is suspended."""
+    """Companies and schools. ``online``: false while the account is suspended, or the page of the school hidden."""
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
-                SELECT f.company_id AS id, c.name, c.logo, c.status, f.created_at
-                FROM company_follows f JOIN companies c ON c.user_id = f.company_id
-                WHERE f.user_id = ? ORDER BY c.name, f.company_id
+                f"""
+                SELECT f.company_id AS id, COALESCE(c.name, s.name) AS name, COALESCE(c.logo, '') AS logo,
+                    CASE WHEN s.user_id IS NULL THEN '{COMPANY}' ELSE '{SCHOOL}' END AS kind,
+                    CASE WHEN p.user_id IS NULL THEN 0 ELSE 1 END AS online, f.created_at
+                FROM company_follows f
+                LEFT JOIN companies c ON c.user_id = f.company_id
+                LEFT JOIN schools s ON s.user_id = f.company_id
+                LEFT JOIN {PUBLISHERS} p ON p.user_id = f.company_id
+                WHERE f.user_id = ? ORDER BY COALESCE(c.name, s.name), f.company_id
                 """
             ),
             (int(user_id),),
         ).fetchall()
     return [
         {
-            **{key: row[key] for key in ("id", "name", "logo", "created_at")},
-            "online": row["status"] == STATUS_APPROVED,
+            **{key: row[key] for key in ("id", "name", "logo", "kind", "created_at")},
+            "online": bool(row["online"]),
         }
         for row in rows
     ]
 
 
 def count_followers(company_id: int) -> int:
-    """The company is told how many, never who."""
+    """The company or the school is told how many, never who."""
     with connect() as conn:
         row = conn.execute(
             adapt_sql("SELECT COUNT(*) AS n FROM company_follows WHERE company_id = ?"), (int(company_id),)

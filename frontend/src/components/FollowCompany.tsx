@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { del, put } from "../api/client";
-import { companyPath, useFollowedCompanies } from "../api/company";
+import { companyPath, useFollowedCompanies, type FollowedCompany } from "../api/company";
+import { schoolPath } from "../api/school";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
 import { returnLater } from "../lib/returnTo";
@@ -19,15 +20,17 @@ function useFollowChange(companyId: number) {
   });
 }
 
+const pathOf = (page: { id: number; name: string; kind?: "company" | "school" }) => (page.kind === "school" ? schoolPath : companyPath)(page);
+
 /** For candidates. A visitor first creates an account, then comes back to the page. */
-export function FollowButton({ company }: { company: { id: number; name: string } }) {
+export function FollowButton({ company, kind = "company" }: { company: { id: number; name: string }; kind?: "company" | "school" }) {
   const { user } = useAuth();
   const candidate = user?.account_type === "candidate";
   const { data } = useFollowedCompanies(candidate);
   const change = useFollowChange(company.id);
   if (!user) {
     return (
-      <Link className="btn btn-primary" to="/inscription" onClick={() => returnLater(companyPath(company))}>
+      <Link className="btn btn-primary" to="/inscription" onClick={() => returnLater(pathOf({ ...company, kind }))}>
         {t("Suivre")}
       </Link>
     );
@@ -40,7 +43,7 @@ export function FollowButton({ company }: { company: { id: number; name: string 
         type="button"
         variant={followed ? "secondary" : "primary"}
         busy={change.isPending}
-        title={t("Vous recevez un e-mail quand cette entreprise publie une offre.")}
+        title={kind === "school" ? t("Ses actualités passent en premier sur votre accueil.") : t("Vous recevez un e-mail quand cette entreprise publie une offre.")}
         onClick={() => change.mutate(!followed)}
       >
         {followed ? t("Ne plus suivre") : t("Suivre")}
@@ -50,12 +53,12 @@ export function FollowButton({ company }: { company: { id: number; name: string 
   );
 }
 
-function FollowedRow({ company }: { company: { id: number; name: string; logo: string; online: boolean } }) {
+function FollowedRow({ company }: { company: FollowedCompany }) {
   const change = useFollowChange(company.id);
   return (
     <li>
       <CompanyLogo company={company} size={40} />
-      {company.online ? <Link to={companyPath(company)}>{company.name}</Link> : <span className="muted">{company.name}</span>}
+      {company.online ? <Link to={pathOf(company)}>{company.name}</Link> : <span className="muted">{company.name}</span>}
       <button
         type="button"
         className="link-button"
@@ -69,18 +72,33 @@ function FollowedRow({ company }: { company: { id: number; name: string; logo: s
   );
 }
 
-/** Among the alerts: where the link at the foot of the e-mails leads. */
-export function FollowedCompanies() {
-  const { data } = useFollowedCompanies();
-  if (!data?.companies.length) return null;
+function FollowedList({ title, help, followed }: { title: string; help: string; followed: FollowedCompany[] }) {
+  if (!followed.length) return null;
   return (
-    <Card title={t("Entreprises suivies")}>
-      <p className="muted small">{t("Vous recevez un e-mail quand l'une d'elles publie une offre : un par jour au maximum.")}</p>
+    <Card title={title}>
+      <p className="muted small">{help}</p>
       <ul className="followed">
-        {data.companies.map((company) => (
+        {followed.map((company) => (
           <FollowedRow key={company.id} company={company} />
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** Among the alerts: where the link at the foot of the e-mails leads. */
+export function FollowedCompanies() {
+  const { data } = useFollowedCompanies();
+  const schools = data?.companies.filter(({ kind }) => kind === "school") ?? [];
+  const companies = data?.companies.filter(({ kind }) => kind !== "school") ?? [];
+  return (
+    <>
+      <FollowedList
+        title={t("Entreprises suivies")}
+        help={t("Vous recevez un e-mail quand l'une d'elles publie une offre : un par jour au maximum.")}
+        followed={companies}
+      />
+      <FollowedList title={t("Écoles suivies")} help={t("Leurs actualités passent en premier sur votre accueil.")} followed={schools} />
+    </>
   );
 }

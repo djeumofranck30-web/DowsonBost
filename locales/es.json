@@ -828,6 +828,7 @@
   "school.week.offers": "Nuevas ofertas en su región: {count}.",
   "school.week.joined": "Nuevos alumnos inscritos: {count}.",
   "school.week.found": "Alumnos que encontraron un contrato: {count}.",
+  "school.week.followers": "Nuevos seguidores de su página: {count}.",
   "school.week.button": "Ver las ofertas y enviarlas",
   "company.week.results": "Sus resultados de los últimos 7 días:",
   "company.week.got_applications": "Candidaturas recibidas: {count}",

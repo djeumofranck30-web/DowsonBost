@@ -1148,7 +1148,7 @@
   "Entreprises suivies": "Empresas seguidas",
   "Vous recevez un e-mail quand l'une d'elles publie une offre : un par jour au maximum.": "Recebe um e-mail quando uma delas publica uma oferta: no máximo um por dia.",
   "Notre culture": "A nossa cultura",
-  "Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.": "As empresas que segue, para lhe escrever quando publicam uma oferta. Veem o número de seguidores, nunca o seu nome.",
+  "Les entreprises et les écoles que vous suivez, pour vous écrire quand une entreprise publie une offre et montrer leurs actualités en premier. Elles voient leur nombre d'abonnés, jamais votre nom.": "As empresas e as escolas que segue, para lhe escrever quando uma empresa publica uma vaga e mostrar primeiro as suas notícias. Veem o número de seguidores, nunca o seu nome.",
   "La vidéo d'une entreprise vient de YouTube, Vimeo ou Dailymotion : ce site n'est contacté, et ne peut déposer des cookies, que si vous cliquez pour la lire.": "O vídeo de uma empresa vem do YouTube, Vimeo ou Dailymotion: esse site só é contactado, e só pode instalar cookies, se clicar para o reproduzir.",
   "Visites de la page : {count}": "Visitas da página: {count}",
   "Abonnés : {count}": "Seguidores: {count}",
@@ -1587,5 +1587,9 @@
   "Résultats : {count}": "Resultados: {count}",
   "Aucun résultat. Essayez un autre mot, ou une ville.": "Nenhum resultado. Tente outra palavra ou uma cidade.",
   "Voir la page": "Ver a página",
-  "Voir la page : {name}": "Ver a página: {name}"
+  "Voir la page : {name}": "Ver a página: {name}",
+  "Ses actualités passent en premier sur votre accueil.": "As suas notícias aparecem primeiro no seu início.",
+  "Écoles suivies": "Escolas que segue",
+  "Leurs actualités passent en premier sur votre accueil.": "As notícias delas aparecem primeiro no seu início.",
+  "Vous voyez leur nombre, jamais leurs noms.": "Vê quantos são, nunca os seus nomes."
 }

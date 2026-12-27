@@ -1208,6 +1208,7 @@
   "school.week.offers": "Nouvelles offres dans votre région : {count}.",
   "school.week.joined": "Nouveaux élèves inscrits : {count}.",
   "school.week.found": "Élèves qui ont trouvé un contrat : {count}.",
+  "school.week.followers": "Nouveaux abonnés à votre page : {count}.",
   "school.week.button": "Voir les offres et les envoyer",
   "company.week.results": "Vos résultats des 7 derniers jours :",
   "company.week.got_applications": "Candidatures reçues : {count}",

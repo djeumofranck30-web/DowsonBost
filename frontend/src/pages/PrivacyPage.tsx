@@ -58,7 +58,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous rejoignez votre école ou votre CFA : son nom, la date de votre accord, si vous montrez votre nom et si vous avez trouvé un contrat.")}</li>
         <li>{t("Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles. Si l'école ouvre sa page publique, tout le monde y voit son nom, sa ville, sa présentation, ses formations, son site et ses articles.")}</li>
         <li>{t("Si une entreprise ou une école vous a recommandé DowsonBost et que vous créez un compte avec son lien : elle voit le nom de votre organisation, la date de votre inscription et si votre compte est validé.")}</li>
-        <li>{t("Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
+        <li>{t("Les entreprises et les écoles que vous suivez, pour vous écrire quand une entreprise publie une offre et montrer leurs actualités en premier. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
         <li>{t("Si vous activez les notifications : l'adresse que votre navigateur nous donne pour cet appareil et vos choix. Les désactiver ou vous déconnecter les coupe.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>

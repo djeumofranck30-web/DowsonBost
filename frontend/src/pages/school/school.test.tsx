@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { setToken } from "../../api/client";
 import { AuthProvider } from "../../auth/AuthContext";
+import { FollowedCompanies } from "../../components/FollowCompany";
 import { mockApi, renderPage } from "../../test/utils";
 
 const CFA = "CFA des Ateliers";
@@ -172,5 +173,30 @@ it("lets a candidate find the companies and the schools", async () => {
   expect(screen.getByRole("link", { name: "Voir la page : Acme" })).toHaveAttribute("href", "/entreprises/9-acme");
   expect(screen.getByText("Offres en cours (3)")).toBeInTheDocument();
   expect(screen.getByText("CAP Cuisine · BTS Commerce")).toBeInTheDocument();
-  expect(await screen.findAllByRole("button", { name: "Suivre" })).toHaveLength(1);
+  expect(await screen.findAllByRole("button", { name: "Suivre" })).toHaveLength(2);
+});
+
+it("lets a candidate follow a school", async () => {
+  setToken("token");
+  let companies: object[] = [];
+  mockApi({
+    "/api/users/me": { id: 2, full_name: "Léa", account_type: "candidate" },
+    "/api/schools/5": {
+      school: { id: 5, name: CFA, city: "Lyon", region: "", website: "", description: "Un CFA.", trainings: "", posts: [] },
+      online: true,
+    },
+    "/api/me/followed-companies": () => ({ companies }),
+    "/api/me/followed-companies/5": () => {
+      companies = [{ id: 5, name: CFA, logo: "", kind: "school", online: true }];
+      return {};
+    },
+  });
+  const view = open("/ecoles/5");
+  await userEvent.click(await screen.findByRole("button", { name: "Suivre" }));
+  expect(await screen.findByRole("button", { name: "Ne plus suivre" })).toBeInTheDocument();
+  view.unmount();
+  renderPage(<FollowedCompanies />);
+  expect(await screen.findByRole("heading", { name: "Écoles suivies" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: CFA })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
+  expect(screen.queryByText("Entreprises suivies")).not.toBeInTheDocument();
 });

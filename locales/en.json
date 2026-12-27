@@ -1208,6 +1208,7 @@
   "school.week.offers": "New jobs in your region: {count}.",
   "school.week.joined": "New students registered: {count}.",
   "school.week.found": "Students who found a contract: {count}.",
+  "school.week.followers": "New followers of your page: {count}.",
   "school.week.button": "See the jobs and send them",
   "company.week.results": "Your results of the last 7 days:",
   "company.week.got_applications": "Applications received: {count}",
