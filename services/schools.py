@@ -203,16 +203,17 @@ def school_home(school_id: int) -> dict[str, Any]:
     school = _known_school(school_id)
     code = school.pop("invite_code")
     if school["status"] != STATUS_APPROVED:
-        return {"school": school, "code": "", "students": 0, "found": 0, "named": []}
+        return {"school": school, "code": "", "students": 0, "found": 0, "shared": False, "named": []}
     with connect() as conn:
         totals = conn.execute(
             adapt_sql(
                 """
-                SELECT COUNT(*) AS students, COALESCE(SUM(CASE WHEN found_at <> '' THEN 1 ELSE 0 END), 0) AS found
+                SELECT COUNT(*) AS students, COALESCE(SUM(CASE WHEN found_at <> '' THEN 1 ELSE 0 END), 0) AS found,
+                    (SELECT COUNT(*) FROM school_shares WHERE user_id = ?) AS shares
                 FROM school_students WHERE school_id = ?
                 """
             ),
-            (int(school_id),),
+            (int(school_id), int(school_id)),
         ).fetchone()
         # Those who still search come first: they are the ones to help.
         named = conn.execute(
@@ -230,6 +231,7 @@ def school_home(school_id: int) -> dict[str, Any]:
         "code": code,
         "students": int(totals["students"]),
         "found": int(totals["found"]),
+        "shared": bool(totals["shares"]),
         "named": [{"id": int(row["id"]), "name": row["full_name"], "found": bool(row["found_at"])} for row in named],
     }
 

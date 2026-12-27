@@ -1592,5 +1592,20 @@
   "Écoles suivies": "Schools you follow",
   "Leurs actualités passent en premier sur votre accueil.": "Their news comes first on your home page.",
   "Vous voyez leur nombre, jamais leurs noms.": "You see how many they are, never their names.",
-  "Raison indiquée par l'administrateur :": "Reason given by the administrator:"
+  "Raison indiquée par l'administrateur :": "Reason given by the administrator:",
+  "Vos premiers pas : {done} sur {total}": "Your first steps: {done} of {total}",
+  "Masquer": "Hide",
+  "Ajoutez votre logo et quelques phrases : les candidats veulent savoir chez qui ils postulent.": "Add your logo and a few sentences: candidates want to know who they apply to.",
+  "Compléter ma page": "Complete my page",
+  "Publiez votre première offre": "Publish your first job",
+  "Quelques minutes suffisent. Nous vous montrons ensuite les candidats qui correspondent.": "It only takes a few minutes. Then we show you the candidates who match.",
+  "Écrivez une première actualité": "Write your first news",
+  "Un projet, une équipe, un événement : les candidats qui suivent votre page la voient sur leur accueil.": "A project, a team, an event: candidates who follow your page see it on their home page.",
+  "Envoyez votre lien à vos élèves": "Send your link to your students",
+  "Copiez-le plus bas sur cette page. Ce pas est fait dès qu'un élève s'inscrit.": "Copy it further down this page. This step is done as soon as a student signs up.",
+  "Envoyez-leur une première offre": "Send them a first job",
+  "Choisissez un stage, une alternance ou un emploi près de chez vous.": "Choose an internship, a work-study contract or a job near you.",
+  "Montrez votre école": "Show your school",
+  "Votre page publique présente vos formations aux familles et aux entreprises. Vous choisissez de la montrer ou non.": "Your public page presents your courses to families and companies. You choose whether to show it.",
+  "Préparer ma page": "Prepare my page"
 }

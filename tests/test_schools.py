@@ -443,6 +443,9 @@ def test_the_figures_of_companies_and_schools(client, school, approved, admin, c
     candidate("POST", f"/company-offers/{offer['id']}/apply")
     join(candidate, school)
     stats = admin("GET", path)
+    assert school("GET", "/school")["shared"] is False
+    school("POST", "/school/shares", {"offer_id": offer["id"]})
+    assert school("GET", "/school")["shared"] is True
     assert stats["totals"] == {
         "companies": 1, "companies_seen": 1, "schools": 1, "schools_seen": 1, "offers": 1, "applications": 1,
         "unanswered": 1, "hired": 0, "students": 1, "students_found": 0,
