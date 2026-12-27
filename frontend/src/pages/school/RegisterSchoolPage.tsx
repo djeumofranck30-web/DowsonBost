@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { post } from "../../api/client";
 import { EMPTY_SCHOOL, type SchoolDetails } from "../../api/school";
 import { useAuth } from "../../auth/AuthContext";
 import { AuthLayout } from "../../components/AuthLayout";
 import { ConfirmEmail, needsEmailCode } from "../../components/ConfirmEmail";
+import { RecommendedBy } from "../../components/Recommend";
 import { Alert, Button, Field, TextInput } from "../../components/ui";
 import { getLanguage, rich, t } from "../../i18n";
 import { SchoolFields } from "./SchoolFields";
@@ -13,12 +14,13 @@ import { SchoolFields } from "./SchoolFields";
 export function RegisterSchoolPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const recommended_by = useLocation().hash.slice(1); // see RecommendationPage
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [details, setDetails] = useState<SchoolDetails>(EMPTY_SCHOOL);
   const register = useMutation({
     mutationFn: async () => {
-      await post("/auth/register-school", { ...details, email: email.trim(), password, preferred_language: getLanguage() });
+      await post("/auth/register-school", { ...details, email: email.trim(), password, preferred_language: getLanguage(), recommended_by });
       await login(email.trim(), password);
     },
     onSuccess: () => navigate("/", { replace: true }),
@@ -41,6 +43,7 @@ export function RegisterSchoolPage() {
       title={t("Créer un espace école ou CFA")}
       subtitle={t("Invitez vos élèves avec un lien et suivez combien ont trouvé une alternance.")}
     >
+      <RecommendedBy code={recommended_by} />
       <form onSubmit={submit} className="stack">
         <SchoolFields value={details} onChange={setDetails} />
         <Field label={t("E-mail professionnel")}>

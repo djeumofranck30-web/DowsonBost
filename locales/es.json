@@ -808,5 +808,8 @@
   "email.week_offers": "{count} oferta(s) nueva(s)",
   "email.week_followups": "{count} candidatura(s) pendiente(s) de seguimiento",
   "email.week_to_follow_up": "Seguimiento pendiente",
-  "email.week_button": "Abrir mi semana"
+  "email.week_button": "Abrir mi semana",
+  "recommendation.error.link": "Este enlace de recomendación ya no funciona. Aun así puede crear su cuenta.",
+  "company.mail.recommended_subject": "{company} se unió a DowsonBost gracias a usted",
+  "company.mail.recommended_text": "La cuenta de {company} está validada. ¡Gracias por su recomendación! Su enlace sigue disponible para invitar a otros."
 }

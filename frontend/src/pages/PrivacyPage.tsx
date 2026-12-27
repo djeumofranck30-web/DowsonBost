@@ -57,6 +57,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si une entreprise vous invite comme recruteur : votre e-mail, jusqu'à votre inscription ou un mois après la fin de l'invitation. Vos collègues voient ensuite votre nom, votre e-mail, vos notes et vos messages aux candidats.")}</li>
         <li>{t("Si vous rejoignez votre école ou votre CFA : son nom, la date de votre accord, si vous montrez votre nom et si vous avez trouvé une alternance.")}</li>
         <li>{t("Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.")}</li>
+        <li>{t("Si une entreprise ou une école vous a recommandé DowsonBost et que vous créez un compte avec son lien : elle voit le nom de votre organisation, la date de votre inscription et si votre compte est validé.")}</li>
         <li>{t("Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
         <li>{t("Si vous activez les notifications : l'adresse que votre navigateur nous donne pour cet appareil et vos choix. Les désactiver ou vous déconnecter les coupe.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>

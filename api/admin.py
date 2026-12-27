@@ -27,8 +27,8 @@ from services.admin_events import (
 from services.offer_collection import collection_report
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
-from services.companies import STATUS_PENDING, get_company, list_companies, notify, set_company_status
-from services import reports
+from services.companies import STATUS_APPROVED, STATUS_PENDING, get_company, list_companies, notify, set_company_status
+from services import recommendations, reports
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
 from services.schools import get_school, list_schools, set_school_status
@@ -202,6 +202,8 @@ def admin_company_status(
     company = set_company_status(int(company_id), body.status)
     if company["status"] != before and company["status"] != STATUS_PENDING:
         background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
+        if company["status"] == STATUS_APPROVED:
+            background.add_task(recommendations.thank, int(company_id), company["name"])
     return {"company": company}
 
 
@@ -222,6 +224,8 @@ def admin_school_status(
     school, changed = set_school_status(int(school_id), body.status)
     if changed and school["status"] != STATUS_PENDING:
         background.add_task(notify, int(school_id), f"school_{school['status']}", "/", company=school["name"])
+        if school["status"] == STATUS_APPROVED:
+            background.add_task(recommendations.thank, int(school_id), school["name"])
     return {"schools": list_schools()}
 
 

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { CompanyDetails } from "../../api/company";
 import { post } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import { AuthLayout } from "../../components/AuthLayout";
 import { ConfirmEmail, needsEmailCode } from "../../components/ConfirmEmail";
+import { RecommendedBy } from "../../components/Recommend";
 import { Alert, Button, Field, TextInput } from "../../components/ui";
 import { getLanguage, rich, t } from "../../i18n";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
@@ -12,6 +13,7 @@ import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 export function RegisterCompanyPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const recommended_by = useLocation().hash.slice(1); // see RecommendationPage
   const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +31,7 @@ export function RegisterCompanyPage() {
     }
     setBusy(true);
     try {
-      await post("/auth/register-company", { ...details, email: email.trim(), password, preferred_language: getLanguage() });
+      await post("/auth/register-company", { ...details, email: email.trim(), password, preferred_language: getLanguage(), recommended_by });
       await login(email.trim(), password);
       navigate("/", { replace: true });
     } catch (err) {
@@ -53,6 +55,7 @@ export function RegisterCompanyPage() {
       title={t("Créer un compte entreprise")}
       subtitle={step === 1 ? t("Étape 1 sur 2 : votre accès") : t("Étape 2 sur 2 : votre entreprise")}
     >
+      <RecommendedBy code={recommended_by} />
       <form onSubmit={submit} className="stack" data-voice="form">
         {step === 1 ? (
           <>

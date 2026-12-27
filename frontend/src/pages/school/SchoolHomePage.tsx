@@ -5,6 +5,7 @@ import { post } from "../../api/client";
 import { invitationPath, useSchoolHome, type SchoolHome } from "../../api/school";
 import { Empty } from "../../components/Empty";
 import { Hero } from "../../components/Hero";
+import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Loading, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
@@ -141,6 +142,7 @@ export function SchoolHomePage() {
         <>
           <InvitationCard code={data.code} />
           <StudentsCard home={data} />
+          <RecommendInvite />
         </>
       ) : null}
     </div>

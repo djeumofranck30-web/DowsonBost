@@ -1188,5 +1188,8 @@
   "email.week_offers": "{count} nouvelle(s) offre(s)",
   "email.week_followups": "{count} candidature(s) à relancer",
   "email.week_to_follow_up": "À relancer",
-  "email.week_button": "Ouvrir ma semaine"
+  "email.week_button": "Ouvrir ma semaine",
+  "recommendation.error.link": "Ce lien de recommandation ne marche plus. Vous pouvez quand même créer votre compte.",
+  "company.mail.recommended_subject": "{company} a rejoint DowsonBost grâce à vous",
+  "company.mail.recommended_text": "Le compte de {company} est validé. Merci pour votre recommandation ! Votre lien reste disponible pour en inviter d'autres."
 }
