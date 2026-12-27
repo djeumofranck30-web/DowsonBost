@@ -20,9 +20,11 @@ from persistence import (
     init_persistence_tables,
     job_offer_key,
     save_analysis,
+    save_result_match,
     utc_now_iso,
 )
 from services.companies import CompanyError
+from services.offer_store import keep_offer_texts, stored_offer
 
 MAX_TRACKED = 500
 MAX_AGE_DAYS = 730
@@ -111,6 +113,35 @@ def track(
             adapt_sql("SELECT id FROM analysis_results WHERE analysis_id = ? AND job_key = ?"), (holder, key)
         ).fetchone()
     return {"result_id": int(row["id"]), "status": status}
+
+
+def with_text(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
+    """The followed offer with its text, read the first time a letter is asked for: the AI needs it.
+
+    The report of the offer then comes with it, so the candidate is asked about the missing skills.
+    """
+    from job_providers import _add_board_details
+
+    job = dict(result.get("job") or {})
+    if "description" in job:  # every offer of an analysis
+        return result
+    stored = stored_offer(str(job.get("url") or ""))
+    if not stored:
+        return result
+    if not stored["description"] and stored["_details_url"]:
+        _add_board_details([(stored, stored["_details_url"])])
+        keep_offer_texts({stored["url"]: stored["description"]})
+    if not stored["description"]:
+        return result
+    job["description"] = stored["description"]
+    match = {"score_pending": 1, "details_pending": 1}
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE analysis_results SET job_json = ? WHERE id = ? AND user_id = ?"),
+            (_json_dumps(job), int(result["result_id"]), user_id),
+        )
+        save_result_match(user_id, int(result["result_id"]), match)
+    return {**result, "job": job, "match": match}
 
 
 def untrack(user_id: int, result_id: int) -> None:

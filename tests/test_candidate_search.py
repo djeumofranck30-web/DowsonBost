@@ -170,3 +170,48 @@ def test_words_too_general_are_not_a_job(left, right, relation):
 )
 def test_titles_found(title, wanted, fits):
     assert title_matches(title, wanted) is fits
+
+
+def test_a_followed_offer_is_applied_to_by_email(candidate, offers, monkeypatch):  # noqa: F811
+    """Its text is read when the letter is asked for, and the missing skills are asked as elsewhere."""
+    import api.applying as applying
+    import job_providers
+    import services.match_details as match_details
+    from persistence import get_analysis_result, save_result_recruiter_email, upsert_active_cv_document
+
+    user_id = int(candidate.user["id"])
+    upsert_active_cv_document(user_id, "f", "Vendeur, caisse")
+    read: list[str] = []
+
+    def add_details(found):
+        for job, url in found:
+            read.append(url)
+            job["description"] = "Vente en magasin. Permis B."
+
+    monkeypatch.setattr(job_providers, "_add_board_details", add_details)
+    report = {"score_correspondance": 71, "analyse_competences": {"presentes": ["Caisse"], "offre_technos": ["Caisse", "Permis B"]}}
+    seen: list[dict] = []
+    monkeypatch.setattr(match_details, "match_cv_to_job", lambda _cv, job, **_k: seen.append(job) or report)
+    offer = _offer(candidate, "1")
+    number = candidate("POST", "/applications/tracked", {key: offer[key] for key in ("title", "company", "url")} | {"status": "saved"})["result_id"]
+
+    assert candidate("POST", f"/results/{number}/skills")["to_confirm"] == ["Permis B"]
+    candidate("POST", f"/results/{number}/skills")
+    assert len(read) == len(seen) == 1 and seen[0]["description"].startswith("Vente")
+    (entry,) = candidate("GET", "/applications")["applications"]
+    assert (entry["score"], entry["match"]["score_pending"]) == (71, False)
+
+    monkeypatch.setattr(applying, "ensure_application_documents", lambda *a, **k: ("Lettre", "CV"))
+    candidate("POST", f"/results/{number}/documents/generate", {"confirmed_skills": []})
+    save_result_recruiter_email(user_id, number, "rh@colisee.fr", "listing")
+    sent: list[str] = []
+    monkeypatch.setattr(
+        applying, "submit_application_automatically",
+        lambda *a, **k: sent.append(k["recipient"]) or {"success": True, "method": "email", "apply_email": k["recipient"]},
+    )
+    screen = {"cover_letter_text": "Lettre", "adapted_cv_text": "CV", "to_email": "rh@colisee.fr"}
+    assert candidate("POST", f"/results/{number}/apply", screen)["success"]
+    candidate("POST", f"/results/{number}/apply", screen, code=409)
+    assert sent == ["rh@colisee.fr"]
+    stored = get_analysis_result(user_id, number)
+    assert (stored["application_status"], stored["application_method"]) == ("applied", "auto_email")
