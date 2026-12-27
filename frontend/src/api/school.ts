@@ -14,11 +14,13 @@ export interface SchoolDetails {
 }
 
 export interface SchoolHome {
-  school: SchoolDetails & { user_id: number; status: string; refusal_reason: string };
+  school: SchoolDetails & { user_id: number; status: string; refusal_reason: string; description: string; page_online: number };
   /** End of the invitation link; empty until the school is approved. */
   code: string;
   students: number;
   found: number;
+  /** It sent at least one offer to its students. */
+  shared: boolean;
   /** Only the students who chose to show their name. */
   named: Array<{ id: number; name: string; found: boolean }>;
   support_unread: number;

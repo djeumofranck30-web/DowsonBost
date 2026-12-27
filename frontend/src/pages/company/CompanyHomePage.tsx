@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { companyPath, isOwner, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { companyPath, isOwner, offerStatus, useCompanyHome, type CompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
 import { CompanyWeek } from "../../components/CompanyWeek";
 import { Empty } from "../../components/Empty";
+import { FirstSteps, type FirstStep } from "../../components/FirstSteps";
 import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
 import { imageUrl } from "../../components/OfferImage";
@@ -73,6 +74,32 @@ export function StatusNotice({ status, owner = true, reason = "" }: { status: st
   return null;
 }
 
+/** Only the owner writes the public page. */
+function companySteps({ company, offers }: CompanyHome, owner: boolean): FirstStep[] {
+  const page: FirstStep = {
+    icon: "building",
+    title: t("Présentez votre entreprise"),
+    why: t("Ajoutez votre logo et quelques phrases : les candidats veulent savoir chez qui ils postulent."),
+    done: Boolean(company.logo && company.description),
+    link: { to: "/profil", label: t("Compléter ma page") },
+  };
+  const offer: FirstStep = {
+    icon: "briefcase",
+    title: t("Publiez votre première offre"),
+    why: t("Quelques minutes suffisent. Nous vous montrons ensuite les candidats qui correspondent."),
+    done: offers.some((item) => item.published_at),
+    link: { to: "/offres/nouvelle", label: t("Déposer une offre") },
+  };
+  const news: FirstStep = {
+    icon: "chat",
+    title: t("Écrivez une première actualité"),
+    why: t("Un projet, une équipe, un événement : les candidats qui suivent votre page la voient sur leur accueil."),
+    done: company.posts.length > 0,
+    link: { to: "/profil", label: t("Écrire") },
+  };
+  return owner ? [page, offer, news] : [offer];
+}
+
 export function CompanyHomePage() {
   const { data, isLoading, error } = useCompanyHome();
   const { user } = useAuth();
@@ -92,6 +119,9 @@ export function CompanyHomePage() {
         </div>
       </Hero>
       <StatusNotice status={data.company.status} owner={isOwner(user)} reason={data.company.refusal_reason} />
+      {data.company.status === "refused" ? null : (
+        <FirstSteps account={user?.id ?? 0} steps={companySteps(data, isOwner(user))} />
+      )}
       {data.company.status === "approved" && user?.two_factor === false ? (
         <Alert kind="info">
           {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}

@@ -5,6 +5,7 @@ import { post, put } from "../../api/client";
 import { invitationPath, useSchoolHome, useSchoolWeek, WEEK, type SchoolHome, type SchoolWeek } from "../../api/school";
 import { Empty } from "../../components/Empty";
 import { Icon } from "../../components/Icon";
+import { FirstSteps, type FirstStep } from "../../components/FirstSteps";
 import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
@@ -180,6 +181,31 @@ function StudentsCard({ home }: { home: SchoolHome }) {
   );
 }
 
+function schoolSteps({ school, students, shared }: SchoolHome): FirstStep[] {
+  return [
+    {
+      icon: "send",
+      title: t("Envoyez votre lien à vos élèves"),
+      why: t("Copiez-le plus bas sur cette page. Ce pas est fait dès qu'un élève s'inscrit."),
+      done: students > 0,
+    },
+    {
+      icon: "briefcase",
+      title: t("Envoyez-leur une première offre"),
+      why: t("Choisissez un stage, une alternance ou un emploi près de chez vous."),
+      done: shared,
+      link: { to: "/offres", label: t("Voir les offres") },
+    },
+    {
+      icon: "building",
+      title: t("Montrez votre école"),
+      why: t("Votre page publique présente vos formations aux familles et aux entreprises. Vous choisissez de la montrer ou non."),
+      done: Boolean(school.page_online && school.description),
+      link: { to: "/profil", label: t("Préparer ma page") },
+    },
+  ];
+}
+
 export function SchoolHomePage() {
   const { data, isLoading, error } = useSchoolHome();
   if (isLoading) return <Loading />;
@@ -201,6 +227,7 @@ export function SchoolHomePage() {
       ) : null}
       {data.code ? (
         <>
+          <FirstSteps account={data.school.user_id} steps={schoolSteps(data)} />
           <WeekCard />
           <InvitationCard code={data.code} />
           <StudentsCard home={data} />
