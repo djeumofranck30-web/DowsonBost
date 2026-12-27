@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -16,7 +17,8 @@ OFFER = {
     "id": "204XYZ",
     "intitule": "Comptable (H/F)",
     "description": "Tenue des comptes.",
-    "dateCreation": "2026-12-20T08:00:00.000Z",
+    # Recent: the search leaves out the older offers.
+    "dateCreation": f"{date.today() - timedelta(days=2)}T08:00:00.000Z",
     "lieuTravail": {"libelle": "33 - Bordeaux", "codePostal": "33000"},
     "entreprise": {"nom": "Acme"},
     "typeContrat": "CDI",

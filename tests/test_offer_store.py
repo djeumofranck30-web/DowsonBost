@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -100,7 +101,7 @@ def ft_offer(number: int, department: str = "33", contract: str = "CDI") -> dict
         "id": f"{number}X",
         "intitule": "Comptable (H/F)",
         "description": "Écrire à rh@acme.test ou au 05 56 00 00 00.",
-        "dateCreation": "2026-12-24T08:00:00.000Z",
+        "dateCreation": f"{date.today() - timedelta(days=2)}T08:00:00.000Z",
         "lieuTravail": {"libelle": f"{department} - Ville", "codePostal": f"{department}000"},
         "typeContrat": contract,
     }
