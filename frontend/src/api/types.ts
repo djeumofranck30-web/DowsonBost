@@ -266,6 +266,8 @@ export interface ApplicationEntry extends Omit<DashboardResult, "job_provider"> 
   channel: "automatic" | "manual" | string;
   /** CV the candidate sent on the site of the offer, when they said it. */
   applied_cv?: "original" | "adapted" | null;
+  /** Added by the candidate, who can take it away again. */
+  tracked?: boolean;
 }
 
 export interface FollowupDraft {

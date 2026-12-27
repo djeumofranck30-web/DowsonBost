@@ -86,6 +86,8 @@ OFFER_STORE_UNUSED_SEARCH_DAYS = 14
 OFFER_STORE_MAX_OFFERS = 80_000
 # Offers read to build the first ranking, before the filters of the candidate.
 OFFER_STORE_PREVIEW_ROWS = 600
+# Offers read for one free search of a candidate, newest first.
+OFFER_STORE_BROWSE_ROWS = 3000
 
 ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "complet", "etendu")
 ANALYSIS_DEPTH_POOL = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}

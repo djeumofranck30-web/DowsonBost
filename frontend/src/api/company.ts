@@ -279,9 +279,11 @@ export interface BrowsedOffer extends PublicOffer {
 }
 
 export interface OfferPageOf {
-  offers: BrowsedOffer[];
+  offers: Array<BrowsedOffer | ElsewhereOffer>;
   /** On every page. */
   total: number;
+  /** How many of them are on the career sites. */
+  elsewhere?: number;
   page_size: number;
 }
 
@@ -293,6 +295,10 @@ export interface ElsewhereOffer {
   url: string;
   source: string;
   published_at: string;
+  contract_type?: string;
+  /** Once the candidate keeps it or applied: its line in « Candidatures ». */
+  result_id?: number | null;
+  application_status?: string;
 }
 
 /** An offer as the candidate sees it. */

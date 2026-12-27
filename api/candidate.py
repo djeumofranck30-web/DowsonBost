@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
@@ -57,7 +58,7 @@ from persistence import (
     save_notification_settings,
     update_application_status,
 )
-from services import push
+from services import push, tracked_offers
 from services.analysis_queue import (
     enqueue_analysis_job,
     get_analysis_job,
@@ -192,9 +193,31 @@ class ApplicationRecordRequest(BaseModel):
     cv: Literal["original", "adapted"] | None = None
 
 
+class TrackedOfferRequest(BaseModel):
+    """An offer found elsewhere, or an application sent outside DowsonBost."""
+
+    title: str = Field(min_length=1, max_length=200)
+    company: str = Field(default="", max_length=160)
+    location: str = Field(default="", max_length=160)
+    # Shown as a link: nothing but a web page.
+    url: str = Field(default="", max_length=2000, pattern=r"^(https?://\S+)?$")
+    source: str = Field(default="", max_length=80)
+    contract_type: str = Field(default="", max_length=40)
+    published_at: str = Field(default="", max_length=40)
+    status: Literal["saved", "applied", "interview", "offer", "rejected"] = "applied"
+    applied_on: date | None = None
+    notes: str = Field(default="", max_length=5000)
+
+    @field_validator("title", "url", mode="before")
+    @classmethod
+    def _trim(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+
 class ApplicationStatusRequest(BaseModel):
     status: str
-    notes: str = ""
+    # None: the notes already written stay.
+    notes: str | None = None
 
 
 class GeneratedDocumentsRequest(BaseModel):
@@ -634,6 +657,21 @@ def post_application(
     )
     if not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.save_failed"))
+    return {"ok": True}
+
+
+@router.post("/applications/tracked")
+def post_tracked_offer(
+    body: TrackedOfferRequest, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    return tracked_offers.track(
+        int(user["id"]), body.model_dump(), body.status, applied_on=body.applied_on, notes=body.notes.strip()
+    )
+
+
+@router.delete("/applications/tracked/{result_id}")
+def delete_tracked_offer(result_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    tracked_offers.untrack(int(user["id"]), result_id)
     return {"ok": True}
 
 

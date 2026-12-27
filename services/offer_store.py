@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from constants import (
+    OFFER_STORE_BROWSE_ROWS,
     OFFER_STORE_FRESH_HOURS,
     OFFER_STORE_MAX_SEARCHES,
     OFFER_STORE_PREVIEW_ROWS,
@@ -497,6 +498,37 @@ def work_study_offers() -> list[dict[str, Any]]:
             ).fetchall()
     except Exception:  # noqa: BLE001
         logger.warning("Stored work-study offers not read", exc_info=True)
+        return []
+    return [_job(row) for row in rows]
+
+
+def offers_named(words: list[tuple[str, ...]], company: str = "") -> list[dict[str, Any]]:
+    """Newest offers of every fresh source whose title holds each word, or a synonym, without their text."""
+    if not store_enabled() or not (words or company):
+        return []
+    clauses = ["(" + " OR ".join("o.title_words LIKE ?" for _ in names) + ")" for names in words]
+    params = [f"%{name}%" for names in words for name in names]
+    if company:
+        clauses.append("LOWER(o.company) LIKE ?")
+        params.append(f"%{company}%")
+    try:
+        with connect() as conn:
+            rows = conn.execute(
+                adapt_sql(
+                    f"""
+                    SELECT {_LIST_COLUMNS} FROM job_offers o
+                    WHERE {" AND ".join(clauses)} AND EXISTS (
+                        SELECT 1 FROM offer_links l
+                        JOIN offer_sources s ON s.source_key = l.source_key
+                        WHERE l.offer_key = o.offer_key AND s.collected_at >= ?
+                    )
+                    ORDER BY o.published_at DESC LIMIT ?
+                    """
+                ),
+                (*params, _ago(hours=OFFER_STORE_FRESH_HOURS), OFFER_STORE_BROWSE_ROWS),
+            ).fetchall()
+    except Exception:  # noqa: BLE001
+        logger.warning("Stored offers not read", exc_info=True)
         return []
     return [_job(row) for row in rows]
 

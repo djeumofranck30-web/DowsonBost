@@ -7,82 +7,62 @@ option for candidates, even when the work-study offers stay free.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Query
 
-from france_geo import FRANCE_REGIONS
-from job_filters import infer_job_contract, normalize_text, parse_job_published_at
-from services.ats_match import title_score
+from job_filters import normalize_text, parse_job_published_at
 from services.company_offers import open_offers
-from services.offer_browse import PAGE_SIZE, SAME_JOB, candidate_views, place_fits, title_fits
+from services.offer_browse import collected_views, one_page, place_fits, recent_enough, title_fits
 from services.offer_store import work_study_offers
 
 CONTRACT = "Alternance"
-_PLACES = {code: f"{name} {region}" for region, found in FRANCE_REGIONS.items() for code, name in found}
+
+# Words that start in the title, without accents. An offer may be in two domains, or in none.
+_DOMAIN_WORDS = {
+    "sales": r"vend|vente|commerc|magasin|boutique|conseill|caiss|sales|business dev|achet|achats?\b|merchandis|retail|relation client",
+    "finance": r"compta|financ|gestion\b|audit|banqu|bancaire|assuranc|tresor|paie\b|fisca|accountant|credit",
+    "tech": r"informati|developpeu|developer|developpement (?:web|logiciel|appli|informati)|logiciel|data|cyber|reseau|systemes?\b|devops|web|software|cloud|full ?stack|front|back|\bia\b|support it",
+    "office": r"assistan|rh\b|ressources humaines|recrut|secretar|administrat|juri|droit|formation|human resources|\bhr\b|office manager",
+    "communication": "communic|marketing|graphi|design|media|digital|evenement|redact|journalis|seo|content|creat|motion",
+    "industry": r"industri|mainten|technicien|mecan|usin|soud|chaudronn|production|qualite|qhse|hse\b|electro|automati|operateur|ingenieur|methodes|energ",
+    "building": "batiment|btp|macon|electricien|plomb|chauffag|menuis|peintre|couvr|travaux|chantier|genie civil|conduct|architect|charpent|carrel|immobil",
+    "food": r"cuisin|restaur|serveu|barman|barista|patiss|boulang|bouch|hotel|reception|tourism|traiteur|equipier|salle\b",
+    "logistics": r"logisti|transport|chauffeur|cariste|entrepot|supply|magasinier|prepar\w* de command|livr|exploitation|douan|approvision",
+    "care": "soign|infirm|sante|medic|pharma|sanitaire|petite enfance|auxiliaire|educat|social|coiff|esthet|sport|animat|dietet|optic",
+}
+_DOMAINS = {name: re.compile(rf"\b(?:{words})") for name, words in _DOMAIN_WORDS.items()}
 
 
 @dataclass
 class Filters:
     title: str = Query("", max_length=160)
     place: str = Query("", max_length=160)
+    domain: Literal["", "sales", "finance", "tech", "office", "communication", "industry", "building", "food", "logistics", "care"] = Query("")
+    days: int = Query(0, ge=0, le=365)
     page: int = Query(1, ge=1, le=1000)
 
 
-@lru_cache(maxsize=16_384)
-def _is_work_study(title: str, contract_type: str) -> bool:
-    # Not the description: many offers of a CDI mention an apprenticeship as past experience.
-    return infer_job_contract({"title": title, "contract_type": contract_type}) == CONTRACT
-
-
-def _title_matches(title: str, wanted: str) -> bool:
-    text = normalize_text(title)
-    return all(word in text for word in normalize_text(wanted).split()) or title_score(title, [wanted]) >= SAME_JOB
-
-
-def _collected(filters: Filters) -> list[dict[str, Any]]:
-    """Newest first, once each: a company often publishes the same offer twice."""
-    found: dict[tuple[str, ...], dict[str, Any]] = {}
-    for job in work_study_offers():
-        title, place = str(job["title"]), f"{job['location']} {_PLACES.get(job['_area'], '')}"
-        if (
-            not _is_work_study(title, str(job["contract_type"]))
-            or not place_fits(place, filters.place)
-            or (filters.title.strip() and not _title_matches(title, filters.title))
-        ):
-            continue
-        published = parse_job_published_at(job)
-        view = {
-            **{key: job[key] for key in ("title", "company", "location", "url", "source")},
-            "published_at": published.isoformat() if published else "",
-        }
-        key = tuple(normalize_text(str(view[name])) for name in ("title", "company", "location"))
-        if key not in found or found[key]["published_at"] < view["published_at"]:
-            found[key] = view
-    return sorted(found.values(), key=lambda view: view["published_at"], reverse=True)
+def in_domain(title: str, domain: str) -> bool:
+    return not domain or bool(_DOMAINS[domain].search(normalize_text(title)))
 
 
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
-    """One page. Offers of DowsonBost come first: the candidate applies without leaving the site.
-
-    An offer from elsewhere has a ``url``, the page of its own site.
-    """
+    """One page, the offers of DowsonBost first."""
     ours = [
         offer
         for offer in open_offers()
         if offer["contract_type"] == CONTRACT
         and offer["country"] == "France"
+        and in_domain(offer["title"], filters.domain)
+        and recent_enough(parse_job_published_at(offer), filters.days)
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
         and (not filters.title.strip() or title_fits(offer, filters.title))
     ]
-    elsewhere = _collected(filters)
-    start = (filters.page - 1) * PAGE_SIZE
-    shown = ours[start : start + PAGE_SIZE]
-    first = max(0, start - len(ours))
-    return {
-        "offers": candidate_views(shown, user) + elsewhere[first : first + PAGE_SIZE - len(shown)],
-        "total": len(ours) + len(elsewhere),
-        "page_size": PAGE_SIZE,
-    }
+    jobs = [job for job in work_study_offers() if in_domain(str(job["title"]), filters.domain)]
+    elsewhere = collected_views(
+        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=[CONTRACT]
+    )
+    return one_page(ours, elsewhere, filters.page, user)

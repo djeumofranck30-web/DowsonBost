@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { get, patch } from "../api/client";
+import { del, get, patch } from "../api/client";
 import type { MyApplication } from "../api/company";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
+import { AddApplication } from "../components/AddApplication";
 import { ApplicationBoard } from "../components/ApplicationBoard";
 import { Collapse } from "../components/Collapse";
 import { CompanyApplications } from "../components/CompanyApplications";
@@ -15,7 +16,7 @@ import { SavedOffers } from "../components/SaveOffer";
 import { Stats } from "../components/Stats";
 import { SelfApply } from "../components/SelfApply";
 import { StatusSelect } from "../components/StatusSelect";
-import { Alert, Button, Card, Select, TextArea } from "../components/ui";
+import { Alert, Button, Card, Field, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
 import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
@@ -70,6 +71,33 @@ function NotesEditor({ entry, describedBy }: { entry: ApplicationEntry; describe
   );
 }
 
+/** Takes away an offer the candidate added. Asked twice: it cannot be undone. */
+function RemoveEntry({ entry, describedBy }: { entry: ApplicationEntry; describedBy: string }) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => del(`/applications/tracked/${entry.result_id}`),
+    onSuccess: () => {
+      for (const key of [["applications"], ["control-center"], ["workspace"], ["today"], ["offer-search"]]) queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+  return (
+    <>
+      <button
+        type="button"
+        className="link-button"
+        aria-describedby={describedBy}
+        aria-disabled={remove.isPending}
+        onBlur={() => setAsking(false)}
+        onClick={() => (asking ? remove.isPending || remove.mutate() : setAsking(true))}
+      >
+        {asking ? t("Confirmer la suppression") : t("Supprimer")}
+      </button>
+      <Alert>{remove.error instanceof Error ? remove.error.message : ""}</Alert>
+    </>
+  );
+}
+
 function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
   const title = useId();
   const [following, setFollowing] = useState(false);
@@ -90,7 +118,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
             entry.job.company,
             entry.job.location,
             entry.status_updated_at ? formatDate(entry.status_updated_at, false) : "",
-            t("score {score}", { score: entry.score }),
+            entry.match.score_pending ? "" : t("score {score}", { score: entry.score }),
             entry.application_method === "auto_email" ? t("envoyée par DowsonBost") : "",
             entry.application_method === "auto_refused" ? t("le recruteur n'a rien reçu, postulez sur le site de l'offre") : "",
             entry.application_method === "auto_prepared" ? t("dossier prêt, à envoyer vous-même") : "",
@@ -120,6 +148,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
             {preparing ? t("Masquer l'entretien") : t("Préparer l'entretien")}
           </button>
           <NotesEditor entry={entry} describedBy={title} />
+          {entry.tracked ? <RemoveEntry entry={entry} describedBy={title} /> : null}
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
         <Collapse open={toSend && applying}>
@@ -135,6 +164,10 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
     </article>
   );
 }
+
+type Sort = "recent" | "old" | "company";
+
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Remembers the display chosen on this device. */
 const BOARD_KEY = "dowsonbost.board";
@@ -158,6 +191,9 @@ export function ApplicationsPage() {
   });
   const statuses = useFormOptions().data?.application_statuses ?? [];
   const [statusFilter, setStatusFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("recent");
+  const [adding, setAdding] = useState(false);
   const [csvError, setCsvError] = useState("");
   const [board, setBoard] = useState(() => localStorage.getItem(BOARD_KEY) === "1");
   const list = useSlidingList<HTMLDivElement>();
@@ -167,12 +203,20 @@ export function ApplicationsPage() {
     setBoard(on);
   }
 
-  const visible = useMemo(
-    () => (applications.data ?? []).filter((a) => statusFilter === "all" || a.application_status === statusFilter),
-    [applications.data, statusFilter],
-  );
+  const found = useMemo(() => {
+    const words = plain(query).split(/\s+/).filter(Boolean);
+    const rows = (applications.data ?? []).filter(({ job, notes }) => {
+      const text = plain(`${job.title} ${job.company} ${job.location} ${notes}`);
+      return words.every((word) => text.includes(word));
+    });
+    const date = (entry: ApplicationEntry) => entry.status_updated_at ?? "";
+    if (sort === "old") rows.sort((a, b) => date(a).localeCompare(date(b)));
+    if (sort === "company") rows.sort((a, b) => (a.job.company || "").localeCompare(b.job.company || "", "fr"));
+    return rows; // the server sends the newest first
+  }, [applications.data, query, sort]);
+  const visible = found.filter((a) => statusFilter === "all" || a.application_status === statusFilter);
   const steps = statuses
-    .map((s) => ({ ...s, count: (applications.data ?? []).filter((a) => a.application_status === s.value).length }))
+    .map((s) => ({ ...s, count: found.filter((a) => a.application_status === s.value).length }))
     .filter((s) => s.count > 0);
   const columns = statuses.filter((s) => !["new", "archived"].includes(s.value));
   const followupIds = new Set((followups.data ?? []).map((a) => a.result_id));
@@ -187,10 +231,22 @@ export function ApplicationsPage() {
     }
   }
 
+  function showAll() {
+    setStatusFilter("all");
+    setQuery("");
+  }
+
   const c = center.data;
+  const count = applications.data?.length ?? 0;
   return (
     <div className="page">
-      <h1>{t("Candidatures")}</h1>
+      <div className="page-head">
+        <h1>{t("Candidatures")}</h1>
+        <Button type="button" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+          {t("Ajouter une candidature")}
+        </Button>
+      </div>
+      {adding ? <AddApplication onClose={() => setAdding(false)} /> : null}
 
       {c ? (
         <Stats
@@ -203,8 +259,10 @@ export function ApplicationsPage() {
         />
       ) : null}
 
+      <Alert>{company.error instanceof Error ? company.error.message : ""}</Alert>
+      <CompanyApplications applications={company.data ?? []} />
       <Card
-        title={t("Mes candidatures ({count})", { count: applications.data?.length ?? 0 })}
+        title={t("Mes candidatures ({count})", { count })}
         actions={
           <div className="row">
             <div className="switch" data-voice="display" role="group" aria-label={t("Affichage")}>
@@ -229,6 +287,20 @@ export function ApplicationsPage() {
         }
       >
         <Alert>{csvError}</Alert>
+        {count > 2 ? (
+          <div className="app-tools">
+            <Field label={t("Chercher dans mes candidatures")}>
+              <TextInput type="search" placeholder={t("Métier, entreprise, ville ou note")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            </Field>
+            <Field label={t("Classer par")}>
+              <Select disabled={board} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                <option value="recent">{t("Plus récentes")}</option>
+                <option value="old">{t("Plus anciennes")}</option>
+                <option value="company">{t("Entreprise")}</option>
+              </Select>
+            </Field>
+          </div>
+        ) : null}
         {!board && steps.length > 1 ? (
           <div className="pipeline" role="group" aria-label={t("Répartition par statut")}>
             {steps.map((s) => (
@@ -250,28 +322,27 @@ export function ApplicationsPage() {
         {applications.data?.length === 0 ? (
           <Empty picture="applications" title={t("Aucune candidature pour l'instant.")}>
             <p className="muted">
-              {rich("Marquez une offre « Postulé » depuis {link} : vous suivrez ici chaque réponse.", {
+              {rich("Enregistrez une offre depuis {offers} ou {link}, ou ajoutez une candidature faite ailleurs : vous suivrez ici chaque réponse.", {
+                offers: <Link to="/emplois">{t("la recherche d'offres")}</Link>,
                 link: <Link to="/analyse">{t("vos analyses")}</Link>,
               })}
             </p>
           </Empty>
-        ) : !board && applications.data && visible.length === 0 ? (
-          <Empty picture="search" title={t("Aucune candidature avec ce statut.")}>
-            <Button type="button" variant="secondary" onClick={() => setStatusFilter("all")}>
+        ) : applications.data && (board ? found : visible).length === 0 ? (
+          <Empty picture="search" title={query ? t("Aucune candidature ne correspond.") : t("Aucune candidature avec ce statut.")}>
+            <Button type="button" variant="secondary" onClick={showAll}>
               {t("Voir toutes les candidatures")}
             </Button>
           </Empty>
         ) : null}
-        {board && applications.data?.length ? <ApplicationBoard applications={applications.data} statuses={columns} /> : null}
+        {board && found.length ? <ApplicationBoard applications={found} statuses={columns} /> : null}
         <div className="app-list" ref={list} hidden={board} data-voice={visible.length ? "applications" : undefined}>
           {visible.map((entry) => (
             <ApplicationRow key={entry.result_id} entry={entry} due={followupIds.has(entry.result_id)} />
           ))}
         </div>
       </Card>
-      <Alert>{company.error instanceof Error ? company.error.message : ""}</Alert>
       <SavedOffers />
-      <CompanyApplications applications={company.data ?? []} />
     </div>
   );
 }

@@ -11,7 +11,8 @@ const GOOD_NEWS = new Set(["interview", "offer"]);
 interface Change {
   resultId: number;
   status: string;
-  notes: string;
+  /** Unknown to the page: the notes already written stay. */
+  notes?: string;
   next: string;
 }
 
@@ -44,7 +45,7 @@ export function useStatusChange(invalidate: unknown[][] = []) {
 interface Props {
   resultId: number;
   status: string;
-  notes: string;
+  notes?: string;
   /** Extra query keys to refresh after a change. */
   invalidate?: unknown[][];
   /** Id of the title of the offer, read after the name of the list. */
