@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, recommendations, schools, student_offers
+from services import companies, recommendations, school_week, schools, student_offers
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -53,6 +53,11 @@ class StudentBody(BaseModel):
     found: bool | None = None
 
 
+class SchoolWeekBody(BaseModel):
+    # The e-mail of Monday.
+    summary: bool
+
+
 def _tell_admins(background: BackgroundTasks, name: str) -> None:
     background.add_task(companies.notify_admins, name, "school_to_approve")
 
@@ -79,7 +84,13 @@ def read_school(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any
 
 @router.get("/school/week")
 def read_school_week(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return schools.school_week(int(user["id"]))
+    return school_week.read_school_week(int(user["id"]))
+
+
+@router.put("/school/week")
+def put_school_week(body: SchoolWeekBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    school_week.set_school_summary(int(user["id"]), body.summary)
+    return {"summary": body.summary}
 
 
 @router.get("/school/offers")

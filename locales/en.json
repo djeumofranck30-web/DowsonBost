@@ -1201,5 +1201,12 @@
   "company.week.messages": "{count} unread message(s)",
   "company.week.closing": "This job closes soon",
   "company.week.invite": "{count} candidate(s) to invite",
-  "company.week.restart": "Recruiting again? {count} candidate(s) match your latest job"
+  "company.week.restart": "Recruiting again? {count} candidate(s) match your latest job",
+  "school.week.subject": "[DowsonBost] Jobs for your students this week",
+  "school.week.heading": "Your students' week",
+  "school.week.intro": "Here is what changed for {school} in the last 7 days.",
+  "school.week.offers": "New jobs in your region: {count}.",
+  "school.week.joined": "New students registered: {count}.",
+  "school.week.found": "Students who found a contract: {count}.",
+  "school.week.button": "See the jobs and send them"
 }

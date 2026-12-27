@@ -10,12 +10,10 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
 from database import adapt_sql, connect, is_unique_violation
-from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
 from job_filters import CONTRACT_TYPES, wanted_contracts
 from services import companies
@@ -33,7 +31,6 @@ from services.companies import (
 _TEXT_FIELDS = {"name": 160, "registration_number": 40, "postal_code": 16, "city": 100, "contact_role": 100}
 # Changing one of these after approval sends the account back to the administrator.
 _CHECKED_FIELDS = ("name", "registration_number")
-WEEK_DAYS = 7
 
 # How we know that a student found a contract.
 BY_STUDENT = "student"
@@ -210,39 +207,6 @@ def school_home(school_id: int) -> dict[str, Any]:
         "found": int(totals["found"]),
         "named": [{"id": int(row["id"]), "name": row["full_name"], "found": bool(row["found_at"])} for row in named],
     }
-
-
-def region_of(postal_code: str) -> str:
-    """« 69002 » -> « Auvergne-Rhône-Alpes ». Empty when unknown."""
-    code = postal_code.replace(" ", "")
-    if code.startswith("20"):  # Corsica: 2A and 2B
-        return find_region_for_department_code("2A")
-    return find_region_for_department_code(code[: 3 if code.startswith("97") else 2])
-
-
-def school_week(school_id: int) -> dict[str, Any]:
-    """What changed in seven days: numbers only, about the students as about the offers around."""
-    from services import student_offers  # reads the offers, which know the students
-
-    school = _known_school(school_id)
-    region = region_of(school["postal_code"])
-    if school["status"] != STATUS_APPROVED:
-        return {"region": region, "joined": 0, "found": 0, "offers": 0}
-    since = (datetime.now(timezone.utc) - timedelta(days=WEEK_DAYS)).replace(microsecond=0).isoformat()
-    with connect() as conn:
-        row = conn.execute(
-            adapt_sql(
-                """
-                SELECT COALESCE(SUM(CASE WHEN joined_at >= ? THEN 1 ELSE 0 END), 0) AS joined,
-                    COALESCE(SUM(CASE WHEN found_at >= ? THEN 1 ELSE 0 END), 0) AS found
-                FROM school_students WHERE school_id = ?
-                """
-            ),
-            (since, since, int(school_id)),
-        ).fetchone()
-    filters = student_offers.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1, contract=[])
-    offers = student_offers.browse(filters)["total"]
-    return {"region": region, "joined": int(row["joined"]), "found": int(row["found"]), "offers": offers}
 
 
 def update_school(school_id: int, *, contact_name: str, phone: str, details: dict[str, Any]) -> dict[str, Any]:

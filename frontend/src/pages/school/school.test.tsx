@@ -96,12 +96,14 @@ it("shows the offers of the region, and copies one for the students", async () =
     "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
     "/api/school": home,
     "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
-    "/api/school/week": { region: "Bretagne", joined: 2, found: 0, offers: 4 },
+    "/api/school/week": (init?: RequestInit) => (init?.method === "PUT" ? { summary: false } : { region: "Bretagne", joined: 2, found: 0, offers: 4, summary: true, email: true }),
     "/api/school/offers": { offers: [offer], total: 1, page_size: 20 },
   });
   open("/");
   expect(await screen.findByText("Nouvelles offres pour vos élèves : 4")).toBeInTheDocument();
   expect(screen.getByText("Nouveaux élèves inscrits : 2")).toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText(/^M'envoyer un résumé le lundi matin/));
+  await waitFor(() => expect(screen.getByLabelText(/^M'envoyer un résumé le lundi matin/)).not.toBeChecked());
   await userEvent.click(screen.getByRole("link", { name: "Envoyer à mes élèves" }));
   await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/offers?") && url.includes("place=Bretagne") && url.includes("days=7"))).toBe(true));
   await userEvent.click(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" }));

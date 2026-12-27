@@ -41,9 +41,14 @@ export interface SchoolWeek {
   joined: number;
   found: number;
   offers: number;
+  /** The school wants the e-mail of Monday. */
+  summary: boolean;
+  /** The site can send e-mails. */
+  email: boolean;
 }
 
-export const useSchoolWeek = () => useQuery({ queryKey: ["school", "week"], queryFn: () => get<SchoolWeek>("/school/week") });
+export const WEEK = ["school", "week"];
+export const useSchoolWeek = () => useQuery({ queryKey: WEEK, queryFn: () => get<SchoolWeek>("/school/week") });
 
 export const EMPTY_SCHOOL: SchoolDetails = {
   contact_name: "",

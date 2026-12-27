@@ -821,5 +821,12 @@
   "company.week.messages": "{count} mensagem(ns) por ler",
   "company.week.closing": "Esta oferta fecha em breve",
   "company.week.invite": "{count} candidato(s) por convidar",
-  "company.week.restart": "Está a recrutar de novo? {count} candidato(s) correspondem à sua última oferta"
+  "company.week.restart": "Está a recrutar de novo? {count} candidato(s) correspondem à sua última oferta",
+  "school.week.subject": "[DowsonBost] Vagas para os seus alunos esta semana",
+  "school.week.heading": "A semana dos seus alunos",
+  "school.week.intro": "Eis o que mudou para {school} nos últimos 7 dias.",
+  "school.week.offers": "Novas vagas na sua região: {count}.",
+  "school.week.joined": "Novos alunos inscritos: {count}.",
+  "school.week.found": "Alunos que encontraram um contrato: {count}.",
+  "school.week.button": "Ver as vagas e enviá-las"
 }
