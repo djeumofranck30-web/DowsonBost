@@ -1541,5 +1541,9 @@
   "Actualités des entreprises": "Noticias de las empresas",
   "Suivie": "Seguida",
   "Lire la suite": "Leer más",
-  "Réduire": "Mostrar menos"
+  "Réduire": "Mostrar menos",
+  "Vos publications": "Sus publicaciones",
+  "Clics vers votre page : {count}": "Clics hacia su página: {count}",
+  "Aucune publication pour le moment. Tous les candidats voient vos actualités sur leur accueil.": "Ninguna publicación por ahora. Todos los candidatos ven sus noticias en su inicio.",
+  "Publier une actualité": "Publicar una noticia"
 }

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
+import { isOwner, offerStatus, useCompanyHome, type CompanyHome, type CompanyOffer } from "../../api/company";
+import { useAuth } from "../../auth/AuthContext";
 import { Empty } from "../../components/Empty";
 import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, Loading, Select } from "../../components/ui";
 import { msg, t } from "../../i18n";
+import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
 
 const RANKINGS = { applications: msg("Candidatures"), views: msg("Vues"), hired: msg("Recrutements") };
@@ -39,7 +41,59 @@ function RankedOffer({ offer, by, best }: { offer: CompanyOffer; by: Ranking; be
   );
 }
 
-/** All the offers of the company together, then one by one from the best. */
+/** The news of the company, from the most seen. */
+function NewsFigures({ company }: { company: CompanyHome["company"] }) {
+  const { user } = useAuth();
+  const [all, setAll] = useState(false);
+  const news = company.posts
+    .filter((post) => post.kind === "news" && !post.removed)
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || (b.clicks ?? 0) - (a.clicks ?? 0) || b.id - a.id);
+  const best = news[0]?.views ?? 0;
+  return (
+    <Card title={t("Vos publications")}>
+      <div className="stack">
+        {news.length ? (
+          <ol className="ranking">
+            {(all ? news : news.slice(0, SHOWN)).map((post) => (
+              <li key={post.id}>
+                <h3>{post.title}</h3>
+                <div className="rank-track" aria-hidden="true">
+                  <div className="rank-bar" style={{ width: `${best ? ((post.views ?? 0) / best) * 100 : 0}%` }} />
+                </div>
+                <p className="rank-figures">
+                  <strong>{t("Vues : {count}", { count: post.views ?? 0 })}</strong>
+                  <span className="muted">{t("Clics vers votre page : {count}", { count: post.clicks ?? 0 })}</span>
+                  <span className="muted">{t("publiée le {date}", { date: formatDate(post.created_at, false) })}</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="muted">{t("Aucune publication pour le moment. Tous les candidats voient vos actualités sur leur accueil.")}</p>
+        )}
+        {!all && news.length > SHOWN ? (
+          <div>
+            <Button variant="secondary" onClick={() => setAll(true)}>
+              {t("Voir toutes les actualités ({count})", { count: news.length })}
+            </Button>
+          </div>
+        ) : null}
+        <p className="muted small">
+          {t("Visites de la page : {count}", { count: company.page_views })} · {t("Abonnés : {count}", { count: company.followers })}
+        </p>
+        {isOwner(user) ? (
+          <div>
+            <Link className="btn btn-secondary btn-small" to="/profil">
+              {t("Publier une actualité")}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/** All the offers of the company together, then one by one from the best, and its news. */
 export function CompanyStatsPage() {
   const { data, isLoading, error } = useCompanyHome();
   const [by, setBy] = useState<Ranking>("applications");
@@ -101,6 +155,7 @@ export function CompanyStatsPage() {
           </Card>
         </>
       )}
+      <NewsFigures company={data.company} />
     </div>
   );
 }

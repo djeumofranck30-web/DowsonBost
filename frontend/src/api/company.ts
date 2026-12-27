@@ -109,6 +109,9 @@ export interface CompanyPost {
   created_at: string;
   /** Taken down by the administrator. Only told to its company. */
   removed?: boolean;
+  /** Only told to its company. `clicks`: from the home page of a candidate to the page of the company. */
+  views?: number;
+  clicks?: number;
 }
 
 export interface CompanyHome {
@@ -422,6 +425,7 @@ function useView(path: string, open: boolean): void {
   }, [path, counts]);
 }
 export const useOfferView = (offerId: number, open: boolean) => useView(`/company-offers/${offerId}/view`, open);
+export const usePostView = (postId: number, seen: boolean) => useView(`/company-posts/${postId}/view`, seen);
 export const usePageView = (companyId: number, open: boolean) => useView(`/companies/${companyId}/view`, open);
 
 export interface FollowedCompany {

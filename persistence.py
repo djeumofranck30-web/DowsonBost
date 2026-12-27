@@ -106,7 +106,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "notification_settings_v5",
     "admin_events_v2",
     "ai_cache_v1",
-    "companies_v4",
+    "companies_v5",
     "two_factor_v1",
     "application_sendings_v1",
     "application_emails_v1",

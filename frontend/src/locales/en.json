@@ -1541,5 +1541,9 @@
   "Actualités des entreprises": "Company news",
   "Suivie": "Followed",
   "Lire la suite": "Read more",
-  "Réduire": "Show less"
+  "Réduire": "Show less",
+  "Vos publications": "Your posts",
+  "Clics vers votre page : {count}": "Clicks to your page: {count}",
+  "Aucune publication pour le moment. Tous les candidats voient vos actualités sur leur accueil.": "No posts yet. Every candidate sees your news on their home page.",
+  "Publier une actualité": "Post news"
 }
