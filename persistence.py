@@ -106,6 +106,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "application_sendings_v1",
     "application_emails_v1",
     "push_devices_v1",
+    "schools_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -848,6 +849,7 @@ def init_persistence_tables() -> None:
         from services.offer_store import ensure_offer_tables
         from services.push import ensure_push_table
         from services.reports import ensure_report_table
+        from services.schools import ensure_school_tables
         from services.two_factor import ensure_two_factor_table
 
         ensure_llm_usage_table(conn)
@@ -856,6 +858,7 @@ def init_persistence_tables() -> None:
         ensure_company_image_table(conn)
         ensure_showcase_tables(conn)
         ensure_team_tables(conn)
+        ensure_school_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)
@@ -926,6 +929,8 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
         delete_company_links(conn, user_id)
     if _table_exists(conn, "content_reports"):
         forget_account(conn, user_id)
+    if _table_exists(conn, "school_students"):
+        conn.execute(adapt_sql("DELETE FROM school_students WHERE school_id = ?"), (user_id,))
     deleted: set[str] = set()
     for table in _USER_OWNED_TABLES:
         if not _table_exists(conn, table):

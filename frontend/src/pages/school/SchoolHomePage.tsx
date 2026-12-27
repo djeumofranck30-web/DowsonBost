@@ -1,0 +1,148 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { post } from "../../api/client";
+import { invitationPath, useSchoolHome, type SchoolHome } from "../../api/school";
+import { Empty } from "../../components/Empty";
+import { Hero } from "../../components/Hero";
+import { Stats } from "../../components/Stats";
+import { Alert, Button, Card, Loading, TextInput } from "../../components/ui";
+import { t } from "../../i18n";
+
+export function SchoolNotice({ status }: { status: string }) {
+  if (status === "approved") return null;
+  return (
+    <Alert kind={status === "pending" ? "info" : "error"}>
+      {status === "pending"
+        ? t("Votre compte attend la validation de l'administrateur. Votre lien d'invitation apparaîtra ici dès la validation.")
+        : t("Votre compte n'a pas été validé. Corrigez les informations de l'école pour une nouvelle vérification.")}{" "}
+      {status === "refused" ? (
+        <>
+          <Link to="/profil">{t("Corriger")}</Link> ·{" "}
+        </>
+      ) : null}
+      <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+    </Alert>
+  );
+}
+
+function InvitationCard({ code }: { code: string }) {
+  const queryClient = useQueryClient();
+  const [copied, setCopied] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const link = `${window.location.origin}${invitationPath(code)}`;
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const renew = useMutation({
+    mutationFn: () => post<{ code: string }>("/school/link"),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["school"] });
+      setRenewing(false);
+    },
+  });
+  return (
+    <Card title={t("Inviter vos élèves")}>
+      <div className="stack">
+        <p>{t("Envoyez ce lien à vos élèves, par e-mail ou dans votre groupe de classe. Chacun crée son compte et donne son accord.")}</p>
+        <div className="invite-link">
+          <TextInput readOnly aria-label={t("Lien d'invitation")} value={link} onFocus={(event) => event.target.select()} />
+          <Button
+            type="button"
+            onClick={() => {
+              // Refused by some browsers: the link is still in the field, to copy by hand.
+              navigator.clipboard?.writeText(link).then(() => setCopied(true), () => undefined);
+            }}
+          >
+            <span aria-live="polite">{copied ? t("Lien copié") : t("Copier le lien")}</span>
+          </Button>
+        </div>
+        {renewing ? (
+          <div className="stack">
+            <p>{t("L'ancien lien ne marchera plus. Les élèves déjà inscrits restent dans votre espace.")}</p>
+            <div className="row">
+              <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
+                {t("Changer le lien")}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setRenewing(false)}>
+                {t("Annuler")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <button type="button" className="link-button" onClick={() => setRenewing(true)}>
+              {t("Le lien circule trop ? Changez-le")}
+            </button>
+          </div>
+        )}
+        <Alert>{renew.error instanceof Error ? renew.error.message : ""}</Alert>
+      </div>
+    </Card>
+  );
+}
+
+function StudentsCard({ home }: { home: SchoolHome }) {
+  const hidden = home.students - home.named.length;
+  return (
+    <Card title={t("Vos élèves")}>
+      {home.students === 0 ? (
+        <Empty picture="people" title={t("Aucun élève pour le moment.")}>
+          <p className="muted">{t("Ils apparaîtront ici dès qu'ils ouvriront votre lien et donneront leur accord.")}</p>
+        </Empty>
+      ) : (
+        <div className="stack">
+          {home.named.length > 0 ? (
+            <ul className="team students">
+              {home.named.map((student) => (
+                <li className="app-row" key={student.id}>
+                  <h3>{student.name}</h3>
+                  <span className={`tag tag-flat ${student.found ? "" : "tag-warn"}`}>{student.found ? t("A trouvé") : t("Cherche encore")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {hidden > 0 ? (
+            <p className="muted">
+              {hidden === 1
+                ? t("1 élève est compté sans montrer son nom.")
+                : t("{count} élèves sont comptés sans montrer leur nom.", { count: hidden })}
+            </p>
+          ) : null}
+          <p className="muted small">{t("Vous ne voyez ni les CV, ni les candidatures : chaque élève décide de ce qu'il montre.")}</p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function SchoolHomePage() {
+  const { data, isLoading, error } = useSchoolHome();
+  if (isLoading) return <Loading />;
+  if (!data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  const rate = data.students ? Math.round((data.found / data.students) * 100) : 0;
+  return (
+    <div className="page">
+      <Hero title={data.school.name} text={t("Suivez vos élèves jusqu'à leur alternance.")} />
+      <SchoolNotice status={data.school.status} />
+      {data.students > 0 ? (
+        <Stats
+          items={[
+            { icon: "user", value: data.students, label: t("élèves inscrits") },
+            { icon: "graduate", value: data.found, label: t("ont trouvé une alternance") },
+            { icon: "search", value: data.students - data.found, label: t("cherchent encore") },
+            { icon: "trend", value: rate, label: t("de vos élèves ont trouvé"), format: (n) => `${n} %` },
+          ]}
+        />
+      ) : null}
+      {data.code ? (
+        <>
+          <InvitationCard code={data.code} />
+          <StudentsCard home={data} />
+        </>
+      ) : null}
+    </div>
+  );
+}

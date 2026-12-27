@@ -31,6 +31,7 @@ from services.companies import STATUS_PENDING, get_company, list_companies, noti
 from services import reports
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
+from services.schools import get_school, list_schools, set_school_status
 from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
@@ -202,6 +203,26 @@ def admin_company_status(
     if company["status"] != before and company["status"] != STATUS_PENDING:
         background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
     return {"company": company}
+
+
+@router.get("/schools/{school_id}/registry")
+def admin_school_registry(school_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    school = get_school(int(school_id)) or {"name": "", "registration_number": ""}
+    found = look_up_siret(school["registration_number"])
+    return {**found, "same_name": same_name(school["name"], found.get("name", ""))}
+
+
+@router.post("/schools/{school_id}/status")
+def admin_school_status(
+    school_id: int,
+    body: CompanyStatusRequest,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(current_admin),
+) -> dict[str, Any]:
+    school, changed = set_school_status(int(school_id), body.status)
+    if changed and school["status"] != STATUS_PENDING:
+        background.add_task(notify, int(school_id), f"school_{school['status']}", "/", company=school["name"])
+    return {"schools": list_schools()}
 
 
 @router.get("/reports")

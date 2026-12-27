@@ -785,5 +785,18 @@
   "company.mail.support_subject": "Mensagem ao suporte: {sender}",
   "company.mail.support_text": "{sender} aguarda sua resposta na aba Suporte.",
   "push.test_title": "As notificações funcionam",
-  "push.test_text": "Será avisado aqui, mesmo com o DowsonBost fechado."
+  "push.test_text": "Será avisado aqui, mesmo com o DowsonBost fechado.",
+  "school.error.schools_only": "Esta página é reservada às escolas.",
+  "school.error.not_found": "Escola não encontrada.",
+  "school.error.name": "Indique o nome da escola ou do centro de formação.",
+  "school.error.place": "Indique o código postal e a cidade.",
+  "school.error.not_approved": "O administrador tem primeiro de validar a sua escola.",
+  "school.error.invitation": "Esta ligação já não é válida. Peça a nova à sua escola.",
+  "school.error.agreement": "Dê o seu acordo para se juntar à escola.",
+  "company.mail.school_approved_subject": "O seu espaço de escola está aberto",
+  "company.mail.school_approved_text": "A conta de {company} está validada. A sua ligação de convite está pronta: envie-a aos seus alunos.",
+  "company.mail.school_refused_subject": "A sua conta de escola não está validada",
+  "company.mail.school_refused_text": "A conta de {company} não foi validada. Corrija os dados da escola ou escreva ao administrador a partir do seu espaço.",
+  "company.mail.school_to_approve_subject": "Escola a aprovar: {company}",
+  "company.mail.school_to_approve_text": "{company} aguarda a sua aprovação no separador Écoles."
 }

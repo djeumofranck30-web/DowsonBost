@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
 import { useCompanyHome } from "../api/company";
+import { useSchoolHome } from "../api/school";
 import type { AnalysisJob, Workspace } from "../api/types";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
@@ -43,6 +44,12 @@ const COMPANY_NAV: NavItem[] = [
   { icon: "building", to: "/profil", label: msg("Mon entreprise") },
 ];
 
+const SCHOOL_NAV: NavItem[] = [
+  { icon: "graduate", to: "/", label: msg("Mes élèves"), end: true },
+  { icon: "help", to: "/support", label: msg("Administrateur") },
+  { icon: "building", to: "/profil", label: msg("Mon école") },
+];
+
 /** While an analysis runs the figures move quickly; otherwise once a minute is enough. */
 export function useWorkspace() {
   return useQuery({
@@ -70,6 +77,12 @@ export function CompanyLayout() {
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.unread ?? 0 }, [data]);
   const logo = data?.company?.logo ? <CompanyLogo company={data.company} size={36} /> : undefined;
   return <Shell nav={COMPANY_NAV} unread={unread} logo={logo} fresh={data?.offers.length === 0} />;
+}
+
+export function SchoolLayout() {
+  const { data } = useSchoolHome();
+  const unread = useMemo(() => data && { "/support": data.support_unread }, [data]);
+  return <Shell nav={SCHOOL_NAV} unread={unread} />;
 }
 
 /** Yellow mark that slides behind the current page of the menu. */
@@ -107,7 +120,7 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
-  const photo = useProfilePhoto(user?.account_type === "company" ? undefined : user?.id); // companies have no photo
+  const photo = useProfilePhoto(["company", "school"].includes(user?.account_type ?? "") ? undefined : user?.id); // they have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
   const tour = useTour(user?.id, fresh);
   const marker = useMarker(pathname);

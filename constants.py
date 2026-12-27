@@ -60,6 +60,8 @@ AI_CACHE_DAYS = 30
 ANALYSIS_RETENTION_MONTHS = 3
 # Applications to companies and chats, after the last contact (CNIL: two years at most).
 COMPANY_RETENTION_MONTHS = 24
+# A student stops being counted by their school this long after joining it.
+SCHOOL_RETENTION_MONTHS = 24
 # Reports about a content, after the decision: time to complain or to go to court.
 REPORT_RETENTION_MONTHS = 12
 # Administration: candidates on one page, and accounts listed at once in the support chat.

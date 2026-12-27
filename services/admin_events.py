@@ -46,6 +46,7 @@ KIND_LABELS: dict[str, str] = {
     "support.message": "Message support",
     "company.register": "Inscription entreprise",
     "company.join": "Nouveau recruteur",
+    "school.register": "Inscription école",
     "content.report": "Contenu signalé",
     "user.two_factor": "Double authentification",
 }
@@ -63,7 +64,7 @@ KIND_GROUPS: dict[str, tuple[str, ...]] = {
         "apply.failed",
         "user.login_failed",
     ),
-    "comptes": ("user.register", "company.register", "company.join", "user.login", "user.profile_update", "user.two_factor"),
+    "comptes": ("user.register", "company.register", "company.join", "school.register", "user.login", "user.profile_update", "user.two_factor"),
     "analyse": (
         "analysis.started",
         "analysis.completed",

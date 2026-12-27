@@ -1,0 +1,84 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../../App";
+import { setToken } from "../../api/client";
+import { AuthProvider } from "../../auth/AuthContext";
+import { mockApi, renderPage } from "../../test/utils";
+
+const CFA = "CFA des Ateliers";
+const details = { user_id: 5, name: CFA, city: "Lyon", postal_code: "69002", registration_number: "73282932000074", contact_name: "Nora", contact_role: "", phone: "0400000000" };
+const home = {
+  school: { ...details, status: "approved" }, code: "abc", students: 3, found: 1, support_unread: 0,
+  named: [{ id: 1, name: "Camille Durand", found: false }, { id: 2, name: "Lucas Bernard", found: true }],
+};
+const mine = { name: CFA, city: "Lyon", show_name: false, found: false, found_by: "", joined_at: "2026-12-20T10:00:00Z" };
+
+const open = (path: string) =>
+  renderPage(
+    <AuthProvider>
+      <App />
+    </AuthProvider>,
+    path,
+  );
+
+afterEach(() => {
+  setToken(null);
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+it("shows a school its link, its figures and only the names it may see", async () => {
+  setToken("token");
+  mockApi({ "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" }, "/api/school": home });
+  open("/");
+  expect(await screen.findByLabelText("Lien d'invitation")).toHaveValue(`${window.location.origin}/ecole#abc`);
+  expect(screen.getByText("Camille Durand").closest("li")).toHaveTextContent("Cherche encore");
+  expect(screen.getByText("Lucas Bernard").closest("li")).toHaveTextContent("A trouvé");
+  expect(screen.getByText("1 élève est compté sans montrer son nom.")).toBeInTheDocument();
+  expect(screen.queryByText("Assistance vocale")).not.toBeInTheDocument();
+});
+
+it("gives no link before the approval", async () => {
+  setToken("token");
+  mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": { ...home, school: { ...details, status: "pending" }, code: "", students: 0, found: 0, named: [] },
+  });
+  open("/");
+  expect(await screen.findByText(/attend la validation/)).toBeInTheDocument();
+  expect(screen.queryByLabelText("Lien d'invitation")).not.toBeInTheDocument();
+});
+
+it("brings a visitor back to the invitation after the sign-up", async () => {
+  mockApi({ "/api/auth/school-invitation": { name: CFA, city: "Lyon" } });
+  open("/ecole#abc");
+  await userEvent.click(await screen.findByRole("link", { name: "Créer mon compte" }));
+  expect(sessionStorage.getItem("dowsonbost.return-to")).toBe("/ecole#abc");
+});
+
+it("lets a student agree, then say that they found", async () => {
+  setToken("token");
+  let school: object | null = null;
+  const bodies: object[] = [];
+  mockApi({
+    "/api/users/me": { id: 1, full_name: "Camille", account_type: "candidate" },
+    "/api/auth/school-invitation": { name: CFA, city: "Lyon" },
+    "/api/apprenticeships": { offers: [], total: 0, page_size: 20 },
+    "/api/me/school": (init?: RequestInit) => {
+      if (init?.body) {
+        bodies.push(JSON.parse(String(init.body)));
+        school = init.method === "POST" ? mine : { ...mine, found: true, found_by: "student" };
+      }
+      return { school };
+    },
+  });
+  open("/ecole#abc");
+  const button = await screen.findByRole("button", { name: "Rejoindre mon école" });
+  expect(button).toBeDisabled();
+  await userEvent.click(screen.getByLabelText(`J'accepte que ${CFA} me compte parmi ses élèves`));
+  await userEvent.click(button);
+  await userEvent.click(await screen.findByRole("button", { name: "J'ai trouvé mon alternance" }));
+  expect(await screen.findByText(/^Bravo/)).toBeInTheDocument();
+  await waitFor(() => expect(bodies).toEqual([{ code: "abc", agreed: true, show_name: false }, { found: true }]));
+});

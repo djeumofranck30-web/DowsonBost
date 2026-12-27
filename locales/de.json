@@ -785,5 +785,18 @@
   "company.mail.support_subject": "Nachricht an den Support: {sender}",
   "company.mail.support_text": "{sender} wartet im Reiter Support auf Ihre Antwort.",
   "push.test_title": "Die Benachrichtigungen funktionieren",
-  "push.test_text": "Sie werden hier informiert, auch wenn DowsonBost geschlossen ist."
+  "push.test_text": "Sie werden hier informiert, auch wenn DowsonBost geschlossen ist.",
+  "school.error.schools_only": "Diese Seite ist Schulen vorbehalten.",
+  "school.error.not_found": "Schule nicht gefunden.",
+  "school.error.name": "Geben Sie den Namen der Schule oder des Ausbildungszentrums an.",
+  "school.error.place": "Geben Sie Postleitzahl und Ort an.",
+  "school.error.not_approved": "Der Administrator muss Ihre Schule zuerst freigeben.",
+  "school.error.invitation": "Dieser Link ist nicht mehr gültig. Fragen Sie Ihre Schule nach dem neuen.",
+  "school.error.agreement": "Stimmen Sie zu, um der Schule beizutreten.",
+  "company.mail.school_approved_subject": "Ihr Schulbereich ist geöffnet",
+  "company.mail.school_approved_text": "Das Konto von {company} ist freigegeben. Ihr Einladungslink ist bereit: Senden Sie ihn Ihren Schülern.",
+  "company.mail.school_refused_subject": "Ihr Schulkonto ist nicht freigegeben",
+  "company.mail.school_refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Angaben der Schule oder schreiben Sie dem Administrator aus Ihrem Bereich.",
+  "company.mail.school_to_approve_subject": "Schule freizugeben: {company}",
+  "company.mail.school_to_approve_text": "{company} wartet im Reiter Écoles auf Ihre Freigabe."
 }

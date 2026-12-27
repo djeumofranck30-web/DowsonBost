@@ -19,6 +19,7 @@ from services.company_images import check_owner, delete_if_unused, list_photos
 from services.company_showcase import page_content
 from services.cv_files import delete_unused_cv_files
 from services.interviews import attach_interviews, close
+from services.schools import follow_hires
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
@@ -739,6 +740,7 @@ def set_application_status(company_id: int, application_id: int, status: str) ->
         )
         if "hired" in (status, application["status"]):
             _update_days_to_hire(conn, application["offer_id"])
+            follow_hires(conn, application["candidate_id"])
     if status in ("hired", "rejected"):
         close(application_id)
     return application

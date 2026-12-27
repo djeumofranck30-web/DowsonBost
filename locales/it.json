@@ -785,5 +785,18 @@
   "company.mail.support_subject": "Messaggio al supporto: {sender}",
   "company.mail.support_text": "{sender} attende la tua risposta nella scheda Supporto.",
   "push.test_title": "Le notifiche funzionano",
-  "push.test_text": "Riceverà gli avvisi qui, anche quando DowsonBost è chiuso."
+  "push.test_text": "Riceverà gli avvisi qui, anche quando DowsonBost è chiuso.",
+  "school.error.schools_only": "Questa pagina è riservata alle scuole.",
+  "school.error.not_found": "Scuola non trovata.",
+  "school.error.name": "Indichi il nome della scuola o del centro di formazione.",
+  "school.error.place": "Indichi il CAP e la città.",
+  "school.error.not_approved": "L'amministratore deve prima approvare la sua scuola.",
+  "school.error.invitation": "Questo link non è più valido. Chieda quello nuovo alla sua scuola.",
+  "school.error.agreement": "Dia il suo consenso per unirsi alla scuola.",
+  "company.mail.school_approved_subject": "Il suo spazio scuola è aperto",
+  "company.mail.school_approved_text": "L'account di {company} è approvato. Il link di invito è pronto: lo invii ai suoi studenti.",
+  "company.mail.school_refused_subject": "Il suo account scuola non è approvato",
+  "company.mail.school_refused_text": "L'account di {company} non è stato approvato. Corregga i dati della scuola o scriva all'amministratore dal suo spazio.",
+  "company.mail.school_to_approve_subject": "Scuola da approvare: {company}",
+  "company.mail.school_to_approve_text": "{company} attende la tua approvazione nella scheda Écoles."
 }

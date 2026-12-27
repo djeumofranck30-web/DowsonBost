@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { MessagesPage } from "./components/Chat";
-import { CompanyLayout, Layout } from "./components/Layout";
+import { CompanyLayout, Layout, SchoolLayout } from "./components/Layout";
 import { Problem } from "./components/Problem";
 import { VoiceAssistant } from "./voice/VoiceAssistant";
 import { AlertsPage } from "./pages/AlertsPage";
@@ -34,6 +34,10 @@ import { JoinCompanyPage } from "./pages/company/JoinCompanyPage";
 import { OfferFormPage } from "./pages/company/OfferFormPage";
 import { OfferPage } from "./pages/company/OfferPage";
 import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
+import { JoinSchoolPage } from "./pages/school/JoinSchoolPage";
+import { RegisterSchoolPage } from "./pages/school/RegisterSchoolPage";
+import { SchoolHomePage } from "./pages/school/SchoolHomePage";
+import { SchoolProfilePage } from "./pages/school/SchoolProfilePage";
 import { forgetReturn, returnLater } from "./lib/returnTo";
 import { t, useLanguage } from "./i18n";
 
@@ -91,6 +95,14 @@ const COMPANY_ROUTES = (
   </>
 );
 
+const SCHOOL_ROUTES = (
+  <>
+    <Route index element={<SchoolHomePage />} />
+    <Route path="support" element={<SupportPage tour={false} />} />
+    <Route path="profil" element={<SchoolProfilePage />} />
+  </>
+);
+
 export function App() {
   useLanguage(); // draws every page again when the language changes
   const { user, loading, unreachable } = useAuth();
@@ -98,6 +110,7 @@ export function App() {
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (unreachable && !user) return <Problem message={unreachable} />;
   const company = user?.account_type === "company";
+  const school = user?.account_type === "school";
   return (
     <>
       <Routes>
@@ -109,6 +122,8 @@ export function App() {
         <Route path="/inscription" element={<RegisterPage />} />
         <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
         <Route path="/rejoindre" element={<JoinCompanyPage />} />
+        <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
+        <Route path="/ecole" element={<JoinSchoolPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
         <Route path="/mentions-legales" element={<LegalPage />} />
         <Route path="/conditions" element={<TermsPage />} />
@@ -117,15 +132,15 @@ export function App() {
         <Route
           element={
             <RequireAuth>
-              {company ? <CompanyLayout /> : <Layout />}
+              {company ? <CompanyLayout /> : school ? <SchoolLayout /> : <Layout />}
             </RequireAuth>
           }
         >
-          {company ? COMPANY_ROUTES : CANDIDATE_ROUTES}
+          {company ? COMPANY_ROUTES : school ? SCHOOL_ROUTES : CANDIDATE_ROUTES}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <VoiceAssistant />
+      {school ? null : <VoiceAssistant />}
     </>
   );
 }

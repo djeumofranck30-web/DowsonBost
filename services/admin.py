@@ -25,6 +25,7 @@ from services.admin_events import admin_activity_payload, list_admin_events
 from services.companies import list_companies
 from services.reports import list_reports
 from services.llm_usage import ensure_llm_usage_table
+from services.schools import list_schools
 from services.support import admin_support_conversations, admin_support_unread
 
 _APPLIED_STATUSES = ("applied", "interview", "offer")
@@ -610,6 +611,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
         ],
         "email_ready": email_configured(),
         "companies": list_companies(),
+        "schools": list_schools(),
         "reports": list_reports(),
         "support": {
             "unread": admin_support_unread() if include_support else 0,

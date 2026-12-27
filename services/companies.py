@@ -493,13 +493,15 @@ def list_companies() -> list[dict[str, Any]]:
 
 
 def company_names() -> dict[int, str]:
-    """By account: the owners and their colleagues."""
+    """By account: the owners, their colleagues and the schools."""
     with connect() as conn:
         rows = conn.execute(
             """
             SELECT user_id, name FROM companies
             UNION ALL
             SELECT m.user_id, c.name FROM company_members m JOIN companies c ON c.user_id = m.company_id
+            UNION ALL
+            SELECT user_id, name FROM schools
             """
         ).fetchall()
     return {int(row["user_id"]): str(row["name"]) for row in rows}
@@ -544,12 +546,12 @@ def _push(
     return push.send(user_id, _NOTIFIED[kind], title, "\n".join(lines), path)
 
 
-def notify_admins(company_name: str) -> None:
-    """A company waits for approval. Never raises: run in background."""
+def notify_admins(company_name: str, kind: str = "to_approve") -> None:
+    """A company or a school waits for approval. Never raises: run in background."""
     from config import get_admin_emails
 
     for email in sorted(get_admin_emails()):
-        send_mail(email, "", "fr", "to_approve", "/dashboard", {"company": company_name})
+        send_mail(email, "", "fr", kind, "/dashboard", {"company": company_name})
 
 
 def tell_admins_of_support_message(user_id: int) -> None:
@@ -566,6 +568,8 @@ def tell_admins_of_support_message(user_id: int) -> None:
         if user["account_type"] == "company":
             company = get_company(int(user["company_id"])) or {}
             sender = f"{company.get('name') or ''} ({sender})"
+        elif user["account_type"] == "school":
+            sender = f"{company_names().get(int(user_id), '')} ({sender})"
     except Exception:  # noqa: BLE001
         logger.exception("Support message of user %s not announced", user_id)
         return
