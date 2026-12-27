@@ -5,6 +5,7 @@ import { EMPTY_BACKGROUND, profileProgress } from "../api/background";
 import { get } from "../api/client";
 import type { AnalysisSummary, ApplicationEntry, Today } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { CompanyNews } from "../components/CompanyNews";
 import { FollowupPanel } from "../components/FollowupPanel";
 import { MyWeek } from "../components/MyWeek";
 import { Hero } from "../components/Hero";
@@ -163,7 +164,10 @@ export function DashboardPage() {
       ) : null}
 
       {data.analyses.length > 0 ? (
-        <Analyses analyses={data.analyses} />
+        <>
+          <CompanyNews />
+          <Analyses analyses={data.analyses} />
+        </>
       ) : (
         <Card title={t("Pour commencer")} voice="start">
           <p>
@@ -191,6 +195,7 @@ export function DashboardPage() {
           </div>
         </Card>
       )}
+      {data.analyses.length === 0 ? <CompanyNews /> : null}
     </div>
   );
 }

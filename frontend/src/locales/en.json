@@ -1171,7 +1171,7 @@
   "Prénom ou nom affiché": "Name shown",
   "Son métier (facultatif)": "Their job (optional)",
   "Son témoignage": "Their testimonial",
-  "Un projet, une réussite, un événement.": "A project, a success, an event.",
+  "Un projet, une réussite, un événement. Tous les candidats la voient sur leur accueil, même sans suivre votre page.": "A project, a success, an event. Every candidate sees it on their home page, even without following your page.",
   "Ajouter une actualité": "Add news",
   "Titre": "Title",
   "Texte": "Text",
@@ -1537,5 +1537,9 @@
   "Reprendre l'offre": "Use the job again",
   "Rien ne vous attend. Tout est à jour.": "Nothing awaits you. Everything is up to date.",
   "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "E-mail me this list on Monday morning, only if there is something to do",
-  "Répondre": "Answer"
+  "Répondre": "Answer",
+  "Actualités des entreprises": "Company news",
+  "Suivie": "Followed",
+  "Lire la suite": "Read more",
+  "Réduire": "Show less"
 }

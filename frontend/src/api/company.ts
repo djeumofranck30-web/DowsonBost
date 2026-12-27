@@ -432,6 +432,12 @@ export interface FollowedCompany {
   online: boolean;
 }
 
+/** A piece of news on the home page of the candidates. */
+export interface CompanyNewsItem extends CompanyPost {
+  company: { id: number; name: string; logo: string };
+  followed: boolean;
+}
+
 export const useFollowedCompanies = (enabled = true) =>
   useQuery({
     queryKey: ["followed-companies"],

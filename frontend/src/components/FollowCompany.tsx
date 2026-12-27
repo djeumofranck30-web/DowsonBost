@@ -12,7 +12,10 @@ function useFollowChange(companyId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (follow: boolean) => (follow ? put : del)(`/me/followed-companies/${companyId}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["followed-companies"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["company-news"] });
+      return queryClient.invalidateQueries({ queryKey: ["followed-companies"] });
+    },
   });
 }
 
