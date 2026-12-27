@@ -9,6 +9,7 @@ import { AlertsPage } from "./pages/AlertsPage";
 import { AllOffersPage } from "./pages/AllOffersPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
+import { ApprenticeshipsPage } from "./pages/ApprenticeshipsPage";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -55,6 +56,7 @@ const CANDIDATE_ROUTES = (
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="emplois" element={<AllOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
+    <Route path="alternance" element={<ApprenticeshipsPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
     <Route path="support" element={<SupportPage />} />

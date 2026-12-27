@@ -17,7 +17,7 @@ from services.skills import mentions
 PAGE_SIZE = 20
 MAX_SAVED = 200
 # A title this close is the same job said otherwise: « Vendeuse » for « Vendeur ».
-_SAME_JOB = 60
+SAME_JOB = 60
 
 
 @dataclass
@@ -32,18 +32,18 @@ class Filters:
     page: int = Query(1, ge=1, le=1000)
 
 
-def _title_fits(offer: dict[str, Any], wanted: str) -> bool:
+def title_fits(offer: dict[str, Any], wanted: str) -> bool:
     text = normalize_text(offer["title"])
     if all(word in text for word in normalize_text(wanted).split()):
         return True
     skills = [*offer["required_skills"], *offer["preferred_skills"]]
     return any(mentions(normalize_text(skill), wanted) for skill in skills) or title_score(
         offer["title"], [wanted]
-    ) >= _SAME_JOB
+    ) >= SAME_JOB
 
 
-def _place_fits(offer: dict[str, Any], wanted: str) -> bool:
-    place = normalize_text(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")))
+def place_fits(place: str, wanted: str) -> bool:
+    place = normalize_text(place)
     return all(word in place for word in normalize_text(wanted).replace(",", " ").split())
 
 
@@ -52,15 +52,13 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
         (not filters.contract or offer["contract_type"] in filters.contract)
         and (not filters.work_mode or offer["work_mode"] == filters.work_mode)
         and normalize_text(filters.company) in normalize_text(offer["company"]["name"])
-        and _place_fits(offer, filters.place)
-        and (not filters.title.strip() or _title_fits(offer, filters.title))
+        and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
+        and (not filters.title.strip() or title_fits(offer, filters.title))
     )
 
 
-def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
-    """One page of the open offers, newest first, with the scores of the candidate. ``total``: on every page."""
-    found = [offer for offer in open_offers() if _fits(offer, filters)]
-    shown = found[(filters.page - 1) * PAGE_SIZE : filters.page * PAGE_SIZE]
+def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the candidate reads of these offers, with the scores."""
     offers = [{**public_view(offer), "company": offer["company"]} for offer in shown]
     if shown:
         candidate = candidate_of(user)
@@ -69,7 +67,14 @@ def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
             # Without a CV nor a profile, the score would only discourage.
             view["score"] = evaluate(offer, candidate)["score"] if candidate["has_background"] else None
             view["application_status"] = applied.get(offer["id"], "")
-    return {"offers": offers, "total": len(found), "page_size": PAGE_SIZE}
+    return offers
+
+
+def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
+    """One page of the open offers, newest first, with the scores of the candidate. ``total``: on every page."""
+    found = [offer for offer in open_offers() if _fits(offer, filters)]
+    shown = found[(filters.page - 1) * PAGE_SIZE : filters.page * PAGE_SIZE]
+    return {"offers": candidate_views(shown, user), "total": len(found), "page_size": PAGE_SIZE}
 
 
 def save_offer(user_id: int, offer_id: int) -> None:

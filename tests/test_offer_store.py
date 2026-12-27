@@ -137,11 +137,11 @@ def test_a_search_made_once_is_ready_for_the_next_candidates(api) -> None:
     assert len(api) == 1  # first time: asked live, and remembered
     assert searches_to_collect() == [("france_travail:comptable", "Comptable")]
     counts = offer_collection.run_due_offer_collection()
-    assert (counts["searches"], counts["offers"], len(api)) == (1, 151, 3)
+    assert (counts["searches"], counts["offers"], len(api)) == (2, 151, 5)  # and the work-study offers
 
     jobs = search()
     assert {job["url"].rsplit("/", 1)[1] for job in jobs} == {"1X", "2X"}  # Gironde and CDI only
-    assert len(api) == 3
+    assert len(api) == 5
     # The licence leaves the contact details out.
     assert "rh@" not in jobs[0]["description"] and "05 56" not in jobs[0]["description"]
     assert offer_collection.run_due_offer_collection()["searches"] == 0  # not twice in four hours

@@ -47,6 +47,7 @@ logger = get_logger(__name__)
 # Few at a time: the server also runs the analyses, and the boards are public services.
 BOARD_WORKERS = 2
 FRANCE_TRAVAIL = "france_travail"
+WORK_STUDY = "alternance"
 # The scheduler itself, whatever it found.
 PASS = "pass"
 # A short cut of the service is not worth an e-mail.
@@ -107,6 +108,7 @@ def _register_candidate_titles() -> None:
 
 def _collect_searches(recent: set[str], client_id: str, client_secret: str) -> int:
     _register_candidate_titles()
+    register_search(search_key([WORK_STUDY]), WORK_STUDY)  # for services/apprenticeships.py
     collected = 0
     for source, query in searches_to_collect():
         if source in recent:
