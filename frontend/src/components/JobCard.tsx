@@ -55,7 +55,10 @@ function ResultDetail({ resultId, prepare }: { resultId: number; prepare?: numbe
   const applyPanel = useRef<HTMLDivElement>(null);
   const loaded = Boolean(data);
   useEffect(() => {
-    if (prepare && loaded) applyPanel.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (!prepare || !loaded) return;
+    // Once the card has unfolded: before that the panel is not at its place yet.
+    const timer = setTimeout(() => applyPanel.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 420);
+    return () => clearTimeout(timer);
   }, [prepare, loaded]);
   if (isLoading) return <Loading rows={1} />;
   if (error || !data) return <Alert>{t("Impossible de charger le détail.")}</Alert>;

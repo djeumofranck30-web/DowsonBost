@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { CvReading } from "../api/background";
 import { patch, post } from "../api/client";
-import { profilePayload, searchAreaFromUser, validateSearchArea } from "../api/profile";
+import { profilePayload, areaIsBlank, searchAreaFromUser, validateSearchArea } from "../api/profile";
 import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
@@ -26,7 +26,11 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
   const { setUser } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState(() => searchValuesFrom(user));
-  const [area, setArea] = useState(() => searchAreaFromUser(user));
+  const [area, setArea] = useState(() => {
+    const saved = searchAreaFromUser(user);
+    // A department is enough to start; cities can still be picked.
+    return areaIsBlank(saved) ? { ...saved, france: { ...saved.france, all_cities: true } } : saved;
+  });
   const schemas = useCountrySchemas(area.countries);
   const [error, setError] = useState("");
   const read = useMutation({

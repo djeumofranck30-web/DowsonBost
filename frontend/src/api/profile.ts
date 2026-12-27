@@ -98,8 +98,8 @@ export function validateSearchArea(area: SearchArea, schemas: Record<string, Cou
 
 /** Nothing chosen yet: France is only the country shown at the start. */
 export function areaIsBlank({ countries, france }: SearchArea): boolean {
-  const { admin_regions, selected_departments, selected_cities, all_cities } = france;
-  return String(countries) === "France" && !all_cities && !admin_regions.length && !selected_departments.length && !selected_cities.length;
+  const { admin_regions, selected_departments, selected_cities } = france;
+  return String(countries) === "France" && !admin_regions.length && !selected_departments.length && !selected_cities.length;
 }
 
 /** An account starts without a search: an analysis needs a job title and places. */
