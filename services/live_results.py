@@ -12,6 +12,7 @@ What the candidate did meanwhile (status, notes, report opened) is never undone.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from database import adapt_sql, connect
@@ -25,6 +26,7 @@ from persistence import (
     delete_analysis,
     insert_analysis_results,
     job_offer_key,
+    offers_set_aside,
     save_analysis,
     utc_now_iso,
 )
@@ -52,6 +54,10 @@ class LiveResults:
         self._user_id = int(job["user_id"])
         self._depth = str(job.get("analysis_depth") or "standard")
         self._fingerprint = str(job.get("cv_fingerprint") or "")
+
+    def set_aside(self) -> Callable[[dict[str, Any]], bool]:
+        """Offers of the earlier analyses; this one may already show its first ranking."""
+        return offers_set_aside(self._user_id, except_analysis=self._linked_analysis())
 
     def _linked_analysis(self) -> int:
         """The analysis this ticket points to, if it still exists."""

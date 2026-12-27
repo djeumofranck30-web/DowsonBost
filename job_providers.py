@@ -1912,8 +1912,12 @@ def _select_board_jobs(
     location: str,
     countries: list[str] | tuple[str, ...] | None,
     accept: Callable[[dict[str, Any]], bool] | None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """The offers of one company closest to the title, within the candidate's criteria."""
+    """The offers of one company closest to the title, within the candidate's criteria.
+
+    Those the candidate has already seen (``set_aside``) come after the others.
+    """
     from world_geo import COUNTRY_NAME_TO_CODE, normalize_country_name
 
     tokens = _query_tokens_for_ats(query)
@@ -1927,6 +1931,7 @@ def _select_board_jobs(
         return sum(1 for token in tokens if _title_matches_ats_query(job["title"], token))
 
     kept: list[dict[str, Any]] = []
+    seen: list[dict[str, Any]] = []
     for job in sorted(jobs, key=words_found, reverse=True):
         if job["title"] == "N/A" or not job["url"] or not _title_matches_ats_query(job["title"], query):
             continue
@@ -1936,10 +1941,10 @@ def _select_board_jobs(
             continue
         if accept is not None and not accept(job):
             continue
-        kept.append(job)
+        (seen if set_aside is not None and set_aside(job) else kept).append(job)
         if len(kept) >= DIRECT_ATS_PER_BOARD:
             break
-    return kept
+    return (kept + seen)[:DIRECT_ATS_PER_BOARD]
 
 
 def _board_offer_text(url: str, company: str) -> str:
@@ -1982,11 +1987,13 @@ def search_jobs_direct_ats_boards(
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
     accept: Callable[[dict[str, Any]], bool] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Query public Greenhouse / Lever / SmartRecruiters boards without SerpApi.
 
     ``accept`` tells whether an offer fits the candidate's profile, so that the
-    few offers kept per company are not used up by other countries.
+    few offers kept per company are not used up by other countries. ``set_aside``
+    tells the ones already seen: they are only kept after the others.
     """
     from services import offer_store
 
@@ -2029,7 +2036,7 @@ def search_jobs_direct_ats_boards(
         known_country_codes(countries or ()),
     )
     prepared = [
-        _select_board_jobs(offers, query, location, countries, accept) for offers in stored.values()
+        _select_board_jobs(offers, query, location, countries, accept, set_aside) for offers in stored.values()
     ]
     fetches = [(key, fetch) for key, fetch in fetches if f"{key[0]}:{key[1]}" not in stored]
 
@@ -2038,7 +2045,7 @@ def search_jobs_direct_ats_boards(
             offers = _board_cached(key, fetch)
             # Copies: the offers kept are completed below, the cached ones must not change.
             return [
-                dict(job) for job in _select_board_jobs(offers, query, location, countries, accept)
+                dict(job) for job in _select_board_jobs(offers, query, location, countries, accept, set_aside)
             ]
         except Exception:  # noqa: BLE001 — one board must not fail the search
             _logger.warning("Career board skipped", exc_info=True)
@@ -2057,7 +2064,10 @@ def search_jobs_direct_ats_boards(
     # Best offer of each company, then the second ones: no company fills the list.
     collected = merge_job_lists(
         [[board[rank] for board in boards if len(board) > rank] for rank in range(DIRECT_ATS_PER_BOARD)]
-    )[:limit]
+    )
+    if set_aside is not None:
+        collected.sort(key=set_aside)
+    collected = collected[:limit]
     texts = offer_store.offer_texts([job["url"] for job in collected]) if prepared else {}
     details = []
     for job in collected:
@@ -2136,6 +2146,7 @@ def search_jobs_career_sites(
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
     accept: Callable[[dict[str, Any]], bool] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Find openings on company career / ATS pages (direct APIs, then Google)."""
     if not query.strip():
@@ -2143,7 +2154,7 @@ def search_jobs_career_sites(
 
     wanted = _search_countries(countries, country)
     jobs = search_jobs_direct_ats_boards(
-        query, location, limit=limit, countries=wanted, accept=accept
+        query, location, limit=limit, countries=wanted, accept=accept, set_aside=set_aside
     )
     if (
         api_key.strip()
@@ -2182,6 +2193,7 @@ def try_search_career_sites(
     limit: int = 80,
     countries: list[str] | tuple[str, ...] | None = None,
     accept: Callable[[dict[str, Any]], bool] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Career-site search that never fails the surrounding analysis."""
     if not query.strip():
@@ -2195,6 +2207,7 @@ def try_search_career_sites(
             limit=limit,
             countries=countries,
             accept=accept,
+            set_aside=set_aside,
         )
     except (RuntimeError, requests.RequestException, ValueError, TypeError, KeyError):
         return []
@@ -2212,6 +2225,7 @@ def merge_career_site_results(
     api_key: str = "",
     limit: int = 80,
     accept: Callable[[dict[str, Any]], bool] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Prepend company career-site jobs to an existing search result (once)."""
     used = [str(p) for p in (result.get("providers_used") or [])]
@@ -2228,6 +2242,7 @@ def merge_career_site_results(
         limit=limit,
         countries=countries,
         accept=accept,
+        set_aside=set_aside,
     )
     if not extra:
         return result

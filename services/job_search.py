@@ -133,6 +133,10 @@ def resolve_careerjet_referer(configured: str) -> str:
 _active_search_progress: ContextVar[ProgressReporter | None] = ContextVar(
     "active_search_progress", default=None
 )
+# Whether the candidate has already seen an offer (persistence.offers_set_aside).
+_offers_not_counted: ContextVar[Callable[[dict[str, Any]], bool] | None] = ContextVar(
+    "offers_not_counted", default=None
+)
 
 
 @cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
@@ -475,9 +479,14 @@ def _keep_jobs_within_profile_age(
 
 
 def _profile_match_count(jobs: list[dict[str, Any]], profile: dict[str, Any]) -> int:
-    """How many offers still match zone / contract / date / level after filters."""
+    """How many offers still match zone / contract / date / level after filters.
+
+    Offers that the candidate has already seen do not count: the search goes on until
+    it has enough new ones.
+    """
     kept, _stats = apply_strict_job_filters(list(jobs or []), profile, min_keep=0)
-    return len(kept)
+    set_aside = _offers_not_counted.get()
+    return sum(1 for job in kept if not set_aside(job)) if set_aside else len(kept)
 
 
 def _with_company_career_sites(
@@ -491,6 +500,7 @@ def _with_company_career_sites(
     provider: str,
     limit: int = 80,
     profile: dict[str, Any] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Always mix company career-site openings into an analysis search."""
     secrets = provider_secrets_from_getter(get_secret)
@@ -509,6 +519,7 @@ def _with_company_career_sites(
         api_key=secrets.get("serpapi_api_key") or "",
         limit=max(80, int(limit or 80)),
         accept=(lambda job: _profile_match_count([job], profile) > 0) if profile else None,
+        set_aside=set_aside,
     )
 
 
@@ -647,6 +658,7 @@ def search_jobs_for_profile(
                 provider="",
                 limit=career_limit,
                 profile=profile,
+                set_aside=_offers_not_counted.get(),
             )
 
         matching = 0

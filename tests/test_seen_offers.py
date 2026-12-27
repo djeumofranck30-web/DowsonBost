@@ -8,7 +8,13 @@ import zipfile
 import pytest
 
 import services.pipeline as pipeline
-from persistence import list_dashboard_results, record_application, save_analysis, update_application_status
+from persistence import (
+    list_dashboard_results,
+    offers_set_aside,
+    record_application,
+    save_analysis,
+    update_application_status,
+)
 from services.cv_import import extract_docx_text
 from test_applying_api import _setup
 
@@ -173,3 +179,79 @@ def test_upload_accepts_word_and_refuses_unknown_files(sqlite_db):
     old_word = upload("cv.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\xff" * 100)
     assert (old_word.status_code, old_word.json()["detail"]) == (400, "unsupported_cv")
     assert upload("cv.docx", _docx(_p("Jane Doe"))).status_code == 200
+
+
+def _found(*titles):
+    return [{**_job(title, "2"), "company": "Acme", "location": "Paris"} for title in titles]
+
+
+def test_new_offers_come_before_those_already_seen(sqlite_db):
+    """The places are limited: seen offers only take the ones left, those to apply to keep theirs."""
+    _, user, _ = _setup("places@example.com")
+    uid = int(user["id"])
+    first = _save(user, (_job("Développeur Python Django"), 90), (_job("Développeur Python Flask"), 80))
+    update_application_status(uid, first["Développeur Python Flask"]["result_id"], "saved")
+    jobs = _found("Développeur Python Django", "Développeur Python Flask", "Développeur Python", "Comptable")
+
+    def ranked(top_n):
+        kept = pipeline.rank_jobs_for_cv(
+            jobs, "", ["django"], top_n=top_n, target_job_title="Développeur Python", set_aside=offers_set_aside(uid)
+        )
+        return [job["title"] for job in kept]
+
+    assert set(ranked(2)) == {"Développeur Python Flask", "Développeur Python"}
+    # Then the seen one, before a new offer for another job.
+    assert ranked(4)[2:] == ["Développeur Python Django", "Comptable"]
+
+
+def test_the_analysis_and_its_search_know_the_offers_already_seen(sqlite_db, search, monkeypatch):
+    from services import job_search
+
+    found, _scored = search
+    _, user, _ = _setup("relaunch@example.com")
+    _save(user, (_job("Python"), 80))
+    found[:] = _found("Python", "Java")
+    monkeypatch.setattr(job_search, "apply_strict_job_filters", lambda jobs, *_a, **_k: (list(jobs), {}))
+    counted: list[int] = []
+    asked: list[list[bool]] = []
+
+    def fake_search(*_args, **_kwargs):
+        counted.append(job_search._profile_match_count(found, {}))
+        return {"jobs": list(found)}
+
+    def fake_scoring(jobs, *_args, set_aside, **_kwargs):
+        asked.append([set_aside(job) for job in jobs])
+        return [{"job": job, "match": {"score_correspondance": 70}} for job in jobs], False
+
+    monkeypatch.setattr(pipeline, "cached_search_jobs", fake_search)
+    monkeypatch.setattr(pipeline, "build_matching_results", fake_scoring)
+    assert pipeline.run_cv_analysis_pipeline(None, "wttj", user, cv_text_override="CV " * 40)[0]
+    assert counted == [1] and asked == [[True, False]]
+    assert job_search._profile_match_count(found, {}) == 2  # only during the analysis
+
+
+def test_the_first_ranking_of_an_analysis_is_not_an_earlier_one(sqlite_db):
+    from persistence import init_persistence_tables
+    from services.analysis_queue import claim_next_analysis_job, enqueue_analysis_job
+    from services.live_results import LiveResults
+
+    _, user, _ = _setup("live@example.com")
+    init_persistence_tables()
+    enqueue_analysis_job(
+        int(user["id"]), {}, job_provider="all", analysis_depth="standard", cv_fingerprint="f", cv_text="CV"
+    )
+    live = LiveResults(claim_next_analysis_job())
+    offer = _found("Python")[0]
+    assert live.open({"cv_text": "CV", "criteria": {}, "user_profile": {}, "target_job_title": "Dev"}, [offer])
+    assert not live.set_aside()(offer)
+    assert offers_set_aside(int(user["id"]))(offer)
+
+
+def test_a_company_shows_its_new_offers_first():
+    from job_providers import DIRECT_ATS_PER_BOARD, _select_board_jobs
+
+    jobs = [{"title": "Python", "url": f"https://e.com/{n}", "location": "Paris"} for n in range(12)]
+    seen = {job["url"] for job in jobs[:10]}
+    kept = _select_board_jobs(jobs, "Python", "", None, None, lambda job: job["url"] in seen)
+    assert [job["url"][-2:].strip("/") for job in kept[:3]] == ["10", "11", "0"]
+    assert len(kept) == DIRECT_ATS_PER_BOARD
