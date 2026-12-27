@@ -489,6 +489,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .private-notes p { margin: 0 0 .2rem; }
 .interview-plan { gap: .6rem; }
 .interview-plan p, .interview-plan ul { margin: 0 0 .35rem; }
+.interview-plan .links + p { margin-top: .4rem; }
 .interview { margin-top: .75rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .interview details { border-bottom: 1px solid var(--border); padding-bottom: .6rem; }
 .interview details p { margin: .35rem 0 0; }

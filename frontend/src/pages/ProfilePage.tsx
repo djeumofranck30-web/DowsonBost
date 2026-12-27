@@ -15,6 +15,7 @@ import { PreferredSectors, SearchFields, searchValuesFrom, useFormOptions, type 
 import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
 import { CvStyle } from "../components/CvStyle";
+import { EmailCard } from "../components/EmailCard";
 import { downloadText } from "../lib/download";
 import { msg, rich, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
@@ -121,7 +122,7 @@ function ProfileForm({ user }: { user: User }) {
               onChange={(e) => setIdentity({ ...identity, full_name: e.target.value })}
             />
           </Field>
-          <Field label="E-mail" hint={t("L'e-mail du compte ne se modifie pas.")}>
+          <Field label="E-mail" hint={t("Pour le changer, ouvrez « Adresse e-mail » plus bas.")}>
             <TextInput value={user.email} disabled />
           </Field>
           <Field label={t("Téléphone")}>
@@ -349,6 +350,7 @@ export function ProfilePage() {
       <FoldCard title={t("Modèle de CV")} summary={t("Pour les CV adaptés et les lettres")}>
         <CvStyle preview={() => getBlob("/users/me/cv-style/preview")} hint={t("Exemple avec votre nom : vos vrais CV reprennent votre parcours.")} />
       </FoldCard>
+      <EmailCard user={user} />
       <PasswordCard />
       <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
         <MyCvFile removable />

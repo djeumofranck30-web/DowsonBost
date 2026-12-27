@@ -59,6 +59,7 @@ it("asks twice before cancelling, and offers nothing once the application is ref
 it("lets a candidate pick one of the dates still to come", async () => {
   const fetchMock = mockApi({ "/api/company-applications/5/interview": { ok: true } });
   renderPage(<CandidateInterview application={mine(interview({ slots: ["2020-01-01T09:00:00+00:00", ...SLOTS] }))} />);
+  expect(screen.queryByRole("button", { name: "Ajouter à mon agenda" })).not.toBeInTheDocument();
   expect(screen.getAllByRole("radio")).toHaveLength(2);
   expect(screen.getByRole("link", { name: "Ouvrir le lien de la visio" })).toHaveAttribute("href", "https://visio.example.com/a");
   const confirm = screen.getByRole("button", { name: "Confirmer cette date" });
@@ -78,4 +79,6 @@ it("lets a candidate say that no date suits them, or that they can no longer com
   unmount();
   renderPage(<CandidateInterview application={mine(interview({ status: "accepted", starts_at: SLOTS[0] }))} />);
   expect(screen.getByRole("button", { name: "Je ne peux plus venir" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ajouter à mon agenda" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Google Agenda" })).toHaveAttribute("href", expect.stringContaining("dates=20350108T090000Z"));
 });

@@ -3,6 +3,8 @@ import { useState, type FormEvent } from "react";
 import { del, post, put } from "../api/client";
 import { INTERVIEW_MODES, useCompanyHome, type Application, type Interview, type MyApplication } from "../api/company";
 import { t } from "../i18n";
+import { googleCalendarLink, interviewEvent, interviewFile } from "../lib/calendar";
+import { downloadText } from "../lib/download";
 import { formatMoment } from "../lib/format";
 import { Alert, Button, Field, Select, TextArea, TextInput } from "./ui";
 
@@ -215,6 +217,25 @@ export function CompanyInterview({ application }: { application: Application }) 
   );
 }
 
+/** A file for the calendar of the phone or computer (Apple, Outlook…), or Google's page. */
+function AddToCalendar({ application }: { application: MyApplication }) {
+  const event = interviewEvent(application);
+  if (!event) return null;
+  return (
+    <div>
+      <div className="row links">
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => downloadText("entretien.ics", interviewFile(event), "text/calendar;charset=utf-8")}>
+          {t("Ajouter à mon agenda")}
+        </button>
+        <a href={googleCalendarLink(event)} target="_blank" rel="noopener noreferrer">
+          {t("Google Agenda")}
+        </a>
+      </div>
+      <p className="muted small">{t("L'agenda ne suit pas les changements : si la date change, ajoutez-la de nouveau.")}</p>
+    </div>
+  );
+}
+
 /** Candidate side: pick a date, or say that none suits. */
 export function CandidateInterview({ application }: { application: MyApplication }) {
   const interview = application.interview;
@@ -260,6 +281,7 @@ export function CandidateInterview({ application }: { application: MyApplication
           <Practical interview={interview} />
         </div>
       ) : null}
+      {accepted && !isPast(interview.starts_at!) ? <AddToCalendar application={application} /> : null}
       {declining ? (
         <div className="confirm stack">
           <Field label={t("Votre message à l'entreprise (facultatif)")}>

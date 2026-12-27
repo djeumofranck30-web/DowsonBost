@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
+from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_user
 from api.serializers import (
@@ -16,6 +16,7 @@ from api.serializers import (
 )
 from api.security import create_access_token
 from api.slow_routes import waits
+from api.throttle import LoginAttempt, check_public_form_limit
 from auth import (
     change_password,
     delete_user_account,
@@ -63,6 +64,7 @@ from services.analysis_queue import (
 )
 from services.company_chat import CANDIDATE, unread_count
 from services.cv_import import detect_document_kind
+from services.email_change import confirm_change, request_change, tell_former_address
 from services.hunter import find_recruiter_email, hunter_configured
 from services.live_results import analysis_status
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
@@ -113,6 +115,18 @@ class CvStyleRequest(BaseModel):
 class PasswordChangeRequest(BaseModel):
     current_password: str = Field(min_length=1)
     new_password: str = Field(min_length=8)
+
+
+class EmailChangeRequest(BaseModel):
+    email: EmailStr
+    # Empty for an account opened with Google.
+    password: str = ""
+
+
+class EmailChangeConfirm(BaseModel):
+    code: str = Field(min_length=1, max_length=32)
+    # Sent to the current address, only when the account has no password.
+    current_code: str = Field(default="", max_length=32)
 
 
 class NotificationSettingsRequest(BaseModel):
@@ -345,6 +359,28 @@ def post_password(
     renewed = get_user_by_id(int(user["id"])) or user
     # Two-factor sessions only get here after a code.
     return {"message": message, "access_token": create_access_token(renewed, two_factor=user["two_factor"])}
+
+
+@router.post("/users/me/email", dependencies=[Depends(check_public_form_limit)])
+def post_email(
+    body: EmailChangeRequest, request: Request, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, str]:
+    """The address only changes once the code sent to it is given to ``/users/me/email/confirm``."""
+    attempt = LoginAttempt(request, str(user["email"]), "email-change")
+    ok, message = request_change(user, str(body.email), body.password)
+    _http_error(ok, message)
+    attempt.accepted()
+    return {"message": message}
+
+
+@router.post("/users/me/email/confirm")
+def post_email_confirm(
+    body: EmailChangeConfirm, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    ok, message = confirm_change(int(user["id"]), body.code, body.current_code)
+    _http_error(ok, message)
+    background.add_task(tell_former_address, user)
+    return {"message": message, "user": public_user(get_user_by_id(int(user["id"])))}
 
 
 @router.get("/me/notifications")

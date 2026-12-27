@@ -543,6 +543,11 @@ def send_email_confirmation_code(
     return _send_code_email("confirm_code", user_email, code, locale)
 
 
+def send_email_change_code(user_email: str, code: str, *, locale: str | None = None) -> tuple[bool, str]:
+    """Send a code needed to change the address of an account."""
+    return _send_code_email("change_code", user_email, code, locale)
+
+
 def _send_code_email(kind: str, user_email: str, code: str, locale: str | None) -> tuple[bool, str]:
     """``kind`` selects the ``email.<kind>_*`` texts."""
     lang = locale or get_locale()

@@ -121,7 +121,7 @@ it("counts a project as much as a job in the progress", () => {
 it("keeps this session open after a new password", async () => {
   setToken("old");
   setup({ "/api/users/me/password": { message: "Mot de passe modifié.", access_token: "new" } });
-  await userEvent.click(await screen.findByText("Mot de passe"));
+  await userEvent.click(await screen.findByText("Mot de passe", { selector: ":not(.field-label)" }));
   await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "Secret123!");
   await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), "Another456!{Enter}");
   expect(await screen.findByText("Mot de passe modifié.")).toBeInTheDocument();
