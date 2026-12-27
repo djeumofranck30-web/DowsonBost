@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
@@ -74,10 +74,11 @@ function PictureCard({ id, offer, onChange }: { id?: number; offer: OfferContent
   );
 }
 
-function OfferForm({ offer }: { offer?: CompanyOffer }) {
+/** `offer`: the one to change. `model`: the one to start from, for a new offer. */
+function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffer }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [value, setValue] = useState<OfferContent>(offer ?? EMPTY_OFFER);
+  const [value, setValue] = useState<OfferContent>(offer ?? (model ? { ...model, closes_on: "" } : EMPTY_OFFER));
   const set = (change: Partial<OfferContent>) => setValue((current) => ({ ...current, ...change }));
   const save = useMutation({
     mutationFn: (status: OfferStatus) => {
@@ -160,17 +161,24 @@ function OfferForm({ offer }: { offer?: CompanyOffer }) {
 
 export function OfferFormPage() {
   const { id } = useParams();
+  const copied = useSearchParams()[0].get("copie");
+  const source = id ?? copied;
   const { data, error } = useQuery({
-    queryKey: ["company", "offer", id],
-    queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
-    enabled: Boolean(id),
+    queryKey: ["company", "offer", source],
+    queryFn: () => get<CompanyOffer>(`/company/offers/${source}`),
+    enabled: Boolean(source),
   });
   return (
     <div className="page">
-      <Link to={id ? `/offres/${id}` : "/"}>{t("Retour")}</Link>
-      <h1>{id ? t("Modifier l'offre") : t("Déposer une offre")}</h1>
+      <Link to={source ? `/offres/${source}` : "/"}>{t("Retour")}</Link>
+      <h1>{id ? t("Modifier l'offre") : copied ? t("Dupliquer l'offre") : t("Déposer une offre")}</h1>
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
-      {!id || data ? <OfferForm key={id ?? "new"} offer={data} /> : null}
+      {!id && data ? (
+        <Alert kind="info">
+          {t("Copie de « {title} ». Changez ce qui est différent, puis publiez. L'offre d'origine reste telle quelle.", { title: data.title })}
+        </Alert>
+      ) : null}
+      {!source || data ? <OfferForm key={source ?? "new"} offer={id ? data : undefined} model={data} /> : null}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
@@ -22,6 +22,7 @@ import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
+import { canReject, MAX_TOGETHER, RejectApplications } from "../../components/RejectApplications";
 import { ScoreBadge } from "../../components/Score";
 import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
@@ -77,7 +78,8 @@ function ApplicationDetail({ id }: { id: number }) {
   );
 }
 
-function ApplicationCard({ application }: { application: Application }) {
+/** `choice`: box to tick while several applications are being chosen. */
+function ApplicationCard({ application, choice }: { application: Application; choice?: ReactNode }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const change = useMutation({
@@ -87,6 +89,7 @@ function ApplicationCard({ application }: { application: Application }) {
   return (
     <article className="job">
       <div className="job-head">
+        {choice}
         <ScoreBadge score={application.score} />
         <div className="job-main">
           <h3>
@@ -171,6 +174,8 @@ export function OfferPage() {
   const queryClient = useQueryClient();
   const status = useCompanyHome().data?.company.status;
   const [step, setStep] = useState("");
+  // Applications ticked to be rejected together; null outside of that choice.
+  const [chosen, setChosen] = useState<number[] | null>(null);
   const offerQuery = useQuery({
     queryKey: ["company", "offer", id],
     queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
@@ -211,6 +216,10 @@ export function OfferPage() {
   }
   const received = applications.data ?? [];
   const shown = received.filter((application) => !step || application.status === step);
+  const chooseStep = (next: string) => {
+    setStep(next);
+    setChosen((current) => current && []); // nothing stays ticked out of sight
+  };
   const error = change.error ?? renew.error ?? remove.error ?? applications.error ?? candidates.error;
   return (
     <div className="page">
@@ -253,6 +262,9 @@ export function OfferPage() {
         <div className="row" data-voice="actions">
           <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
             {offer.expired ? t("Prolonger") : t("Modifier")}
+          </Link>
+          <Link className="btn btn-secondary" to={`/offres/nouvelle?copie=${id}`}>
+            {t("Dupliquer")}
           </Link>
           {offer.status === "published" ? (
             <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
@@ -305,11 +317,27 @@ export function OfferPage() {
             </p>
           </Empty>
         ) : null}
-        {received.length > 0 ? <StepFilter applications={received} value={step} onChange={setStep} /> : null}
+        {received.length > 0 ? <StepFilter applications={received} value={step} onChange={chooseStep} /> : null}
+        {received.length > 0 ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
         {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
           {shown.map((application) => (
-            <ApplicationCard key={application.id} application={application} />
+            <ApplicationCard
+              key={application.id}
+              application={application}
+              choice={
+                chosen && canReject(application) ? (
+                  <input
+                    type="checkbox"
+                    className="job-choice"
+                    aria-label={t("Sélectionner {name}", { name: application.name })}
+                    checked={chosen.includes(application.id)}
+                    disabled={!chosen.includes(application.id) && chosen.length >= MAX_TOGETHER}
+                    onChange={(e) => setChosen(e.target.checked ? [...chosen, application.id] : chosen.filter((one) => one !== application.id))}
+                  />
+                ) : null
+              }
+            />
           ))}
         </div>
       </Card>

@@ -214,6 +214,51 @@ it("shows the applications of one step", async () => {
   expect(screen.getByText("Aucune candidature à cette étape.")).toBeInTheDocument();
 });
 
+it("rejects several applications after a confirmation", async () => {
+  const application = (id: number, name: string, status: string, interview = {}) => ({
+    id, offer_id: 3, offer_title: "Dev", candidate_id: id, name, status, score: 82, seen: true, created_at: "2026-12-20T10:00:00Z", ...interview,
+  });
+  const fetchMock = mockApi({
+    ...META,
+    "/api/company": home("approved"),
+    "/api/company/offers/3/reject": { rejected: 2 },
+    "/api/company/offers/": {
+      ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "", candidates: [],
+      applications: [application(1, "Jeanne Martin", "received"), application(2, "Paul Roy", "hired"), application(3, "Lina Petit", "shortlisted"), application(4, "Omar Diallo", "received")],
+    },
+  });
+  const sent = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/reject"));
+  renderPage(<OfferPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Refuser plusieurs candidatures" }));
+  expect(screen.queryByLabelText("Sélectionner Paul Roy")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Refuser la sélection (0)" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Tout cocher (3)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Refuser la sélection (3)" }));
+  expect(screen.getByText("Jeanne Martin, Lina Petit, Omar Diallo")).toBeInTheDocument();
+  // Another choice asks again.
+  await userEvent.click(screen.getByLabelText("Sélectionner Lina Petit"));
+  expect(screen.queryByRole("button", { name: "Refuser et prévenir les candidats" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Refuser la sélection (2)" }));
+  expect(sent()).toHaveLength(0);
+  await userEvent.click(screen.getByRole("button", { name: "Refuser et prévenir les candidats" }));
+  expect(await screen.findByText("Candidatures refusées : 2. Chaque candidat est prévenu par e-mail.")).toBeInTheDocument();
+  expect(JSON.parse(sent()[0][1]!.body as string)).toEqual({ application_ids: [1, 4] });
+  expect(screen.queryByLabelText("Sélectionner Jeanne Martin")).not.toBeInTheDocument();
+});
+
+it("starts a new offer from another one", async () => {
+  const model = { ...EMPTY_OFFER, id: 3, title: "Vendeur", description: "Vous accueillez les clients et tenez la caisse du magasin.", contract_type: "CDI", country: "France", city: "Lyon", required_skills: ["Caisse"], image: "tok1", closes_on: "2026-01-31", status: "closed", published_at: "" };
+  const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offers/3": model, "/api/company/offers": { id: 9 } });
+  renderPage(<OfferFormPage />, "/offres/nouvelle?copie=3");
+  expect(await screen.findByRole("heading", { name: "Dupliquer l'offre" })).toBeInTheDocument();
+  expect(await screen.findByText(/^Copie de « Vendeur »/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Intitulé du poste")).toHaveValue("Vendeur");
+  expect(screen.getByLabelText(/^Date limite/)).toHaveValue("");
+  await userEvent.click(screen.getByRole("button", { name: "Garder en brouillon" }));
+  expect(bodyOf(fetchMock, "/api/company/offers")).toMatchObject({ title: "Vendeur", required_skills: ["Caisse"], image: "tok1", closes_on: "", status: "draft" });
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+});
+
 it("shows the picture of an offer before it is published", async () => {
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offer-images": { image: "tok1" }, "/api/company/offers": { id: 9 } });
   renderPage(<OfferFormPage />);

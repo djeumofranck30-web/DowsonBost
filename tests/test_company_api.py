@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -333,6 +335,62 @@ def test_candidate_is_told_of_each_decision_once(approved, candidate, mails):
         ("jeanne@example.com", "Bonne nouvelle pour votre candidature : Développeur Python"),
         ("jeanne@example.com", "Réponse à votre candidature : Développeur Python"),
     ]
+
+
+def test_several_applications_are_rejected_at_once(client, approved, candidate, request):
+    from persistence import upsert_active_cv_document
+
+    offers = [approved("POST", "/company/offers", OFFER)["id"] for _ in range(2)]
+    people = []
+    for name in ("paul", "lina", "omar"):
+        assert client.post("/auth/register", json={**CANDIDATE, "email": f"{name}@example.com"}).status_code == 200
+        people.append(Session(client, f"{name}@example.com"))
+        upsert_active_cv_document(
+            people[-1].user["id"], "cv", "Python, Docker.", {"competences_techniques": ["Python"]}
+        )
+    for person in (candidate, *people):
+        person("POST", f"/company-offers/{offers[0]}/apply")
+    candidate("POST", f"/company-offers/{offers[1]}/apply")
+    listed = {a["candidate_id"]: a["id"] for a in approved("GET", f"/company/offers/{offers[0]}/applications")["applications"]}
+    jeanne, paul, lina, omar = (listed[person.user["id"]] for person in (candidate, *people))
+    elsewhere = approved("GET", f"/company/offers/{offers[1]}/applications")["applications"][0]["id"]
+    approved("PATCH", f"/company/applications/{paul}", {"status": "hired"})
+    approved("PATCH", f"/company/applications/{lina}", {"status": "rejected"})
+    slot = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+    approved("PUT", f"/company/applications/{jeanne}/interview", {"slots": [slot], "mode": "phone", "place": "0102030405"})
+    mails = request.getfixturevalue("mails")  # now: with e-mails, a new account must confirm its address
+
+    path = f"/company/offers/{offers[0]}/reject"
+    chosen = {"application_ids": [jeanne, paul, lina, elsewhere]}
+    assert approved("POST", path, chosen) == {"rejected": 1}
+    assert mails == [("jeanne@example.com", "Réponse à votre candidature : Développeur Python")]
+    after = {a["id"]: a for a in approved("GET", f"/company/offers/{offers[0]}/applications")["applications"]}
+    assert {number: a["status"] for number, a in after.items()} == {
+        jeanne: "rejected", paul: "hired", lina: "rejected", omar: "received",
+    }
+    assert (after[jeanne]["interview"] or {}).get("status") in (None, "cancelled")
+    assert approved("GET", f"/company/offers/{offers[1]}/applications")["applications"][0]["status"] == "received"
+    # A second click sends nothing more.
+    assert approved("POST", path, chosen) == {"rejected": 0}
+    assert len(mails) == 1
+    approved("POST", path, {"application_ids": []}, 422)
+    approved("POST", path, {"application_ids": list(range(101))}, 422)
+    candidate("POST", path, chosen, 403)
+
+
+def test_another_company_cannot_reject(client, admin, approved, candidate, request):
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    candidate("POST", f"/company-offers/{offer}/apply")
+    row = approved("GET", f"/company/offers/{offer}/applications")["applications"][0]["id"]
+    other = {**COMPANY, "email": "rh@autre.fr", "name": "Autre"}
+    assert client.post("/auth/register-company", json=other).status_code == 200
+    stranger = Session(client, "rh@autre.fr")
+    admin("POST", f"/api/admin/companies/{stranger.user['id']}/status", {"status": "approved"})
+    own = stranger("POST", "/company/offers", OFFER)["id"]
+    mails = request.getfixturevalue("mails")  # now: with e-mails, a new account must confirm its address
+    stranger("POST", f"/company/offers/{offer}/reject", {"application_ids": [row]}, 404)
+    assert stranger("POST", f"/company/offers/{own}/reject", {"application_ids": [row]}) == {"rejected": 0}
+    assert mails == []
 
 
 def test_administrator_is_told_of_a_company_to_approve(client, admin, company, mails):
@@ -724,6 +782,15 @@ def test_logo_and_offer_image_reach_the_candidate(client, approved, candidate):
     shown = Image.open(BytesIO(answer.content))
     assert (shown.format, shown.size, dict(shown.getexif())) == ("WEBP", (1200, 1600), {})
     assert Image.open(BytesIO(client.get(f"/company-images/{logo}").content)).size == (320, 107)
+
+
+def test_a_copy_keeps_the_picture_when_the_first_offer_goes(client, approved):
+    token = send_picture(approved, "POST", "/company/offer-images", picture())["image"]
+    first = approved("POST", "/company/offers", {**OFFER, "image": token, "status": "draft"})
+    copy = approved("POST", "/company/offers", {**first, "status": "draft"})
+    assert copy["id"] != first["id"] and copy["image"] == token
+    approved("DELETE", f"/company/offers/{first['id']}")
+    assert client.get(f"/company-images/{token}").status_code == 200
 
 
 def test_replaced_and_removed_images_are_deleted(client, approved):

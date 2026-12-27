@@ -144,6 +144,10 @@ class StatusBody(BaseModel):
     status: str
 
 
+class RejectionBody(BaseModel):
+    application_ids: list[int] = Field(min_length=1, max_length=company_offers.MAX_REJECTED_TOGETHER)
+
+
 class NoteBody(BaseModel):
     body: str = Field(max_length=application_notes.MAX_NOTE)
 
@@ -419,6 +423,27 @@ def read_offer_applications(
     company_id = int(user["company_id"])
     applications = company_offers.list_applications(company_id, offer_id)
     return {"applications": application_notes.attach_notes(company_id, int(user["id"]), applications)}
+
+
+def _tell_rejected(candidate_ids: list[int], company_name: str, title: str) -> None:
+    for candidate_id in candidate_ids:
+        companies.notify(candidate_id, "rejected", "/candidatures", sender=company_name, title=title)
+
+
+@router.post("/company/offers/{offer_id}/reject")
+def reject_offer_applications(
+    offer_id: int,
+    body: RejectionBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, int]:
+    """Several applications at once. ``rejected``: how many really changed."""
+    company_id = int(user["company_id"])
+    title, candidate_ids = company_offers.reject_applications(company_id, offer_id, body.application_ids)
+    if candidate_ids:
+        name = (companies.get_company(company_id) or {}).get("name", "")
+        background.add_task(_tell_rejected, candidate_ids, name, title)
+    return {"rejected": len(candidate_ids)}
 
 
 @router.get("/company/offers/{offer_id}/candidates")
