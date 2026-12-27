@@ -478,6 +478,13 @@ a.btn { text-decoration: none; display: inline-block; }
 .notes-editor { flex: 1 1 100%; }
 .followup { margin-top: .75rem; }
 .step-filter { margin-bottom: 1rem; }
+.reject-bar { gap: .7rem; margin-bottom: 1rem; }
+.reject-bar:empty { display: none; }
+.reject-choice { position: sticky; top: .75rem; z-index: 4; box-shadow: var(--shadow); }
+@media (max-width: 760px) { .reject-choice { top: 4.5rem; } }
+.reject-choice p { margin: 0; }
+.reject-names { max-height: 6rem; overflow-y: auto; }
+.job-choice { flex: none; align-self: center; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); cursor: pointer; }
 .detail .private-notes { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
 .private-notes p { margin: 0 0 .2rem; }
 .interview-plan { gap: .6rem; }
