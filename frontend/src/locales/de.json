@@ -1171,7 +1171,7 @@
   "Prénom ou nom affiché": "Angezeigter Name",
   "Son métier (facultatif)": "Beruf der Person (freiwillig)",
   "Son témoignage": "Aussage der Person",
-  "Un projet, une réussite, un événement.": "Ein Projekt, ein Erfolg, ein Ereignis.",
+  "Un projet, une réussite, un événement. Tous les candidats la voient sur leur accueil, même sans suivre votre page.": "Ein Projekt, ein Erfolg, ein Ereignis. Alle Bewerber sehen sie auf ihrer Startseite, auch ohne Ihrer Seite zu folgen.",
   "Ajouter une actualité": "Neuigkeit hinzufügen",
   "Titre": "Titel",
   "Texte": "Text",
@@ -1537,5 +1537,9 @@
   "Reprendre l'offre": "Stelle erneut nutzen",
   "Rien ne vous attend. Tout est à jour.": "Nichts wartet auf Sie. Alles ist erledigt.",
   "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Mir diese Liste montagmorgens per E-Mail senden, nur wenn etwas zu tun ist",
-  "Répondre": "Antworten"
+  "Répondre": "Antworten",
+  "Actualités des entreprises": "Neuigkeiten der Unternehmen",
+  "Suivie": "Gefolgt",
+  "Lire la suite": "Weiterlesen",
+  "Réduire": "Weniger anzeigen"
 }

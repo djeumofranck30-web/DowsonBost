@@ -664,6 +664,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .news { display: flex; gap: 1.2rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border); }
 .news:last-child { padding-bottom: 0; border-bottom: 0; }
 .news > div { flex: 1; min-width: 0; }
+.news-company { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .news .post-picture { width: 220px; height: 140px; flex: none; margin: 0; }
 .post-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .post-preview { display: block; max-width: 100%; height: 160px; object-fit: cover; border-radius: 12px; }

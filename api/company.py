@@ -761,6 +761,11 @@ def post_interview_answer(
     return {"ok": True}
 
 
+@router.get("/me/company-news")
+def read_company_news(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"news": company_showcase.latest_news(int(user["id"]))}
+
+
 @router.get("/me/followed-companies")
 def read_followed_companies(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     return {"companies": company_showcase.followed_companies(int(user["id"]))}

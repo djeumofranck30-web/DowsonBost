@@ -86,7 +86,7 @@ const KINDS: Record<PostKind, KindTexts> = {
   },
   news: {
     title: msg("Actualités"),
-    help: msg("Un projet, une réussite, un événement."),
+    help: msg("Un projet, une réussite, un événement. Tous les candidats la voient sur leur accueil, même sans suivre votre page."),
     add: msg("Ajouter une actualité"),
     name: msg("Titre"),
     body: msg("Texte"),

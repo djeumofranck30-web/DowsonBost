@@ -211,3 +211,27 @@ def test_columns_are_added_to_an_older_database(approved):
             conn.execute(f"ALTER TABLE companies DROP COLUMN {column}")
         ensure_showcase_tables(conn)
     assert approved("GET", "/company")["company"]["culture"] == ""
+
+
+def test_news_reach_every_candidate_and_followed_companies_come_first(client, admin, approved, candidate):
+    from database import connect
+
+    for number in range(3):
+        approved("POST", "/company/posts", {**NEWS, "title": f"Acme {number}"})
+    approved("POST", "/company/posts", TESTIMONIAL)
+    assert client.post("/auth/register-company", json={**COMPANY, "name": "Bois", "email": "autre@acme.fr"}).status_code == 200
+    other = Session(client, "autre@acme.fr")
+    other("POST", "/company/posts", {**NEWS, "title": "Bois"})
+    titles = lambda: [item["title"] for item in candidate("GET", "/me/company-news")["news"]]  # noqa: E731
+    assert titles() == ["Acme 2", "Acme 1"]  # two for each company, and nothing before the approval
+
+    admin("POST", f"/api/admin/companies/{other.user['id']}/status", {"status": "approved"})
+    assert titles() == ["Bois", "Acme 2", "Acme 1"]
+    candidate("PUT", f"/me/followed-companies/{approved.user['id']}")
+    assert titles() == ["Acme 2", "Acme 1", "Bois"]
+    assert [item["followed"] for item in candidate("GET", "/me/company-news")["news"]] == [True, True, False]
+    approved("GET", "/me/company-news", code=403)
+    with connect() as conn:
+        conn.execute("UPDATE company_posts SET created_at = '2020-01-01T00:00:00+00:00' WHERE title LIKE 'Acme%'")
+        conn.execute("UPDATE company_posts SET removed = 1 WHERE title = 'Bois'")
+    assert titles() == []

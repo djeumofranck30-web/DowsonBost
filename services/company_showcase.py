@@ -8,6 +8,7 @@ An empty part is left out of the page.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from constants import COMPANY_MAX_POSTS
@@ -30,6 +31,10 @@ MAX_TITLE = 160
 # Function of the employee, or prospects of the job.
 MAX_DETAIL = 1000
 MAX_BODY = 4000
+# Home page of the candidates.
+_NEWS_SHOWN = 4
+_NEWS_BY_COMPANY = 2
+_NEWS_DAYS = 60
 
 _HOST = r"https?://(?:www\.|m\.)?"
 # Provider, addresses that hold a video, address of its player.
@@ -296,3 +301,32 @@ def count_followers(company_id: int) -> int:
             adapt_sql("SELECT COUNT(*) AS n FROM company_follows WHERE company_id = ?"), (int(company_id),)
         ).fetchone()
     return int(row["n"])
+
+
+def latest_news(user_id: int) -> list[dict[str, Any]]:
+    """For the home page of a candidate: recent news of the companies online, those they follow first."""
+    since = (datetime.now(timezone.utc) - timedelta(days=_NEWS_DAYS)).replace(microsecond=0).isoformat()
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT * FROM (
+                    SELECT p.*, c.name, c.logo, CASE WHEN f.user_id IS NULL THEN 0 ELSE 1 END AS followed,
+                        ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.id DESC) AS place
+                    FROM company_posts p JOIN companies c ON c.user_id = p.user_id
+                    LEFT JOIN company_follows f ON f.company_id = p.user_id AND f.user_id = ?
+                    WHERE p.kind = '{NEWS}' AND p.removed = 0 AND c.status = '{STATUS_APPROVED}' AND p.created_at >= ?
+                ) news
+                WHERE place <= {_NEWS_BY_COMPANY} ORDER BY followed DESC, id DESC LIMIT {_NEWS_SHOWN}
+                """
+            ),
+            (int(user_id), since),
+        ).fetchall()
+    return [
+        {
+            **_post_from_row(row),
+            "company": {"id": int(row["user_id"]), "name": row["name"], "logo": row["logo"]},
+            "followed": bool(row["followed"]),
+        }
+        for row in rows
+    ]

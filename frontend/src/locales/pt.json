@@ -1171,7 +1171,7 @@
   "Prénom ou nom affiché": "Nome apresentado",
   "Son métier (facultatif)": "A sua profissão (opcional)",
   "Son témoignage": "O seu depoimento",
-  "Un projet, une réussite, un événement.": "Um projeto, um sucesso, um evento.",
+  "Un projet, une réussite, un événement. Tous les candidats la voient sur leur accueil, même sans suivre votre page.": "Um projeto, um sucesso, um evento. Todos os candidatos a veem na sua página inicial, mesmo sem seguir a sua página.",
   "Ajouter une actualité": "Adicionar uma notícia",
   "Titre": "Título",
   "Texte": "Texto",
@@ -1537,5 +1537,9 @@
   "Reprendre l'offre": "Retomar a oferta",
   "Rien ne vous attend. Tout est à jour.": "Nada está à sua espera. Está tudo em dia.",
   "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Enviar-me esta lista à segunda-feira de manhã por e-mail, só se houver algo a fazer",
-  "Répondre": "Responder"
+  "Répondre": "Responder",
+  "Actualités des entreprises": "Notícias das empresas",
+  "Suivie": "Seguida",
+  "Lire la suite": "Ler mais",
+  "Réduire": "Mostrar menos"
 }
