@@ -39,7 +39,9 @@ from world_geo import (
 )
 from constants import (
     ANALYSIS_DEPTH_TOP,
+    CV_READINGS_AT_ONCE,
     MATCHING_CANDIDATE_POOL,
+    OFFER_SEARCHES_AT_ONCE,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
     PREFERRED_SECTOR_BONUS,
@@ -83,6 +85,11 @@ from services.cv_extraction import (  # noqa: F401
     extract_cv_text,
 )
 
+
+# The analyses of one process share its processor, its memory and the job sites: a hundred
+# started together read their CVs and search for offers a few at a time.
+_cv_readings = threading.BoundedSemaphore(CV_READINGS_AT_ONCE)
+_searches = threading.BoundedSemaphore(OFFER_SEARCHES_AT_ONCE)
 
 
 def job_closeness(job_title: str, target_job_title: str) -> int:
@@ -286,17 +293,14 @@ def build_matching_results(
                 group = futures[future]
                 for index, match in zip(group, future.result(), strict=True):
                     matches[index] = {**match, "cache_key": keys[index]}
+                # Already paid: kept even if the worker stops before the end.
+                save_ai_answers(
+                    user_id,
+                    {keys[index]: matches[index] for index in group if not matches[index].get("_fallback")},
+                )
                 _announce(group)
                 done += len(group)
                 _report_match_progress(done)
-        save_ai_answers(
-            user_id,
-            {
-                keys[index]: matches[index]
-                for index in to_score
-                if matches[index] and not matches[index].get("_fallback")
-            },
-        )
 
     results: list[dict[str, Any]] = [
         {"job": job, "match": match} for job, match in zip(candidates, matches, strict=True) if match
@@ -501,7 +505,8 @@ def run_cv_analysis_pipeline(
         if cv_text_override:
             cv_text, method = cv_text_override, extraction_method_override
         else:
-            cv_text, method = extract_cv_text(pdf_bytes or b"")
+            with _cv_readings:
+                cv_text, method = extract_cv_text(pdf_bytes or b"")
         _report_progress(progress, 14, t("analysis.progress.extract"))
         criteria = _criteria_for(user_id, cv_text)
         search_plan = plan_future.result()
@@ -540,19 +545,20 @@ def run_cv_analysis_pipeline(
     # cached_search_jobs reads the reporter from the job_search module.
     reporter = _job_search._active_search_progress.set(progress)
     try:
-        search_result = cached_search_jobs(
-            job_provider,
-            query,
-            country,
-            profile_json,
-            metier,
-            contract_type=contract_type,
-            alternate_queries=alternate_queries,
-            refresh_key=search_refresh_key,
-            skill_queries=skill_queries,
-            target_count=pool_size,
-            local_titles=tuple(sorted((search_plan.get("locaux") or {}).items())),
-        )
+        with _searches:
+            search_result = cached_search_jobs(
+                job_provider,
+                query,
+                country,
+                profile_json,
+                metier,
+                contract_type=contract_type,
+                alternate_queries=alternate_queries,
+                refresh_key=search_refresh_key,
+                skill_queries=skill_queries,
+                target_count=pool_size,
+                local_titles=tuple(sorted((search_plan.get("locaux") or {}).items())),
+            )
     finally:
         _job_search._active_search_progress.reset(reporter)
 

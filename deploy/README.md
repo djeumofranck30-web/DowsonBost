@@ -149,21 +149,31 @@ git pull && docker compose up -d --build   # mise à jour
 
 ### Plusieurs analyses en même temps
 
-Le worker mène **2 analyses à la fois** ; les suivantes attendent leur tour. Pour
-changer ce nombre, mettez `ANALYSIS_WORKER_CONCURRENCY=3` dans `.env` puis relancez
-`docker compose up -d`.
+Le worker mène jusqu'à **100 analyses à la fois** : une analyse attend surtout les réponses
+de l'IA et des sites d'emploi. Les appels à l'IA sont partagés à tour de rôle, donc
+l'analyse d'un candidat n'attend jamais la fin de celle d'un autre. Rien à régler.
+Comptez environ 500 Mo de mémoire pour 100 analyses. Au-delà de 100, les suivantes
+attendent leur tour ; `ANALYSIS_WORKER_CONCURRENCY` dans `.env` change ce nombre
+(200 au plus).
 
-La clé d'IA est la vraie limite, avant le serveur. Une clé Groq gratuite accepte
-environ 10 demandes par minute et 100 par jour pour tout le compte
-([limites à jour](https://console.groq.com/docs/rate-limits)). Quand elle est la
-seule clé, une analyse patiente jusqu'à la minute suivante. Augmentez ce nombre
-seulement avec une offre payante, ou avec une clé Gemini en plus (`GEMINI_API_KEY`).
-Le nombre peut monter jusqu'à 32. Avec une clé payante, `LLM_CALLS_PER_KEY=4` fait aussi
-noter plusieurs groupes d'offres en même temps dans une même analyse : elle va plus vite
-et coûte le même prix. Surveillez alors la dépense, qui part plus vite elle aussi.
+**La clé d'IA est la vraie limite.** Une analyse fait une quinzaine d'appels, et chaque clé
+en accepte un certain nombre par minute. Quand la limite est atteinte, toutes les analyses
+ralentissent ensemble, puis repartent seules à la minute suivante :
 
-Les recherches planifiées par les candidats passent par la même file, après les
-analyses que quelqu'un attend devant son écran.
+- une clé gratuite accepte environ 10 appels par minute : moins d'une analyse par minute
+  pour tout le site ([limites de Groq](https://console.groq.com/docs/rate-limits)) ;
+- une clé payante en accepte bien plus. La limite exacte de votre compte Gemini est affichée
+  dans [Google AI Studio](https://ai.google.dev/gemini-api/docs/rate-limits) ;
+- la clé d'un deuxième fournisseur s'ajoute à la première (Gemini, Groq ou OpenAI).
+
+Une analyse fait noter jusqu'à 4 groupes d'offres en même temps (`LLM_CALLS_PER_KEY`). Le
+prix d'une analyse ne change pas, mais la dépense part plus vite quand il y a du monde.
+
+Si le worker s'arrête, ses analyses reprennent au bout de 5 minutes et les offres déjà notées
+ne sont pas payées une deuxième fois.
+
+Les recherches planifiées par les candidats passent après les analyses que quelqu'un attend
+devant son écran, et n'occupent jamais plus de la moitié des places.
 
 ### Beaucoup de visiteurs en même temps
 

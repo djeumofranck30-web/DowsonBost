@@ -26,14 +26,15 @@ from config import (
 )
 from constants import (
     ATS_MATCH_MAX_TOKENS,
-    GROQ_ONLY_KEY_WAIT_SEC,
     GROQ_RATE_LIMIT_RETRY_SEC,
     LLM_HEDGE_DELAY_SEC,
+    MATCH_CALLS_PER_KEY,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
     PARALLEL_MATCH_NUMBERED_KEY_MAX,
     GEMINI_MODELS_CACHE_TTL_SEC,
 )
+from services.ai_turns import QuotaReached, with_a_turn
 
 
 class GroqRateLimitError(RuntimeError):
@@ -330,9 +331,9 @@ def can_use_gemini_fallback() -> bool:
 
 
 def calls_per_key() -> int:
-    """Calls made at once with each key for one analysis. ``LLM_CALLS_PER_KEY``: 1 suits the free offers."""
+    """Calls made at once with each key for one analysis (``LLM_CALLS_PER_KEY``)."""
     asked = os.getenv("LLM_CALLS_PER_KEY", "").strip()
-    return min(PARALLEL_MATCH_MAX_WORKERS, max(1, int(asked))) if asked.isdigit() else 1
+    return min(PARALLEL_MATCH_MAX_WORKERS, max(1, int(asked))) if asked.isdigit() else MATCH_CALLS_PER_KEY
 
 
 def get_ai_provider_preference() -> str:
@@ -431,10 +432,16 @@ def _chat_completion(
         response = client.chat.completions.create(**kwargs)
     except Exception as exc:  # noqa: BLE001
         err = str(exc)
-        if "429" in err or "insufficient_quota" in err or "credit_balance" in err:
-            raise RuntimeError(
+        if "insufficient_quota" in err or "credit_balance" in err:
+            raise QuotaReached(
                 "Crédits OpenAI épuisés (429). Utilisez Groq gratuit : "
-                "console.groq.com/keys → GROQ_API_KEY (+ GEMINI_API_KEY en secours)"
+                "console.groq.com/keys → GROQ_API_KEY (+ GEMINI_API_KEY en secours)",
+                spent=True,
+            ) from exc
+        if "429" in err:
+            headers = getattr(getattr(exc, "response", None), "headers", None) or {}
+            raise QuotaReached(
+                f"HTTP 429 — {err[:250]}", retry_after=_seconds(headers.get("retry-after"))
             ) from exc
         raise
 
@@ -546,10 +553,11 @@ def build_groq_model_priority(
     return [m for m in ordered if m and not (m in seen or seen.add(m))]
 
 
-class GroqHttpError(RuntimeError):
-    """Refusal by Groq, with the seconds it asks to wait when the key is over its limit."""
-
-    retry_after: float | None = None
+def _seconds(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _groq_chat_raw(
@@ -584,10 +592,10 @@ def _groq_chat_raw(
         timeout=90,
     )
     if not response.ok:
-        error = GroqHttpError(f"HTTP {response.status_code} — {response.text[:250]}")
-        with contextlib.suppress(TypeError, ValueError):
-            error.retry_after = float(response.headers.get("retry-after"))
-        raise error
+        message = f"HTTP {response.status_code} — {response.text[:250]}"
+        if response.status_code == 429:
+            raise QuotaReached(message, retry_after=_seconds(response.headers.get("retry-after")))
+        raise RuntimeError(message)
 
     data = response.json()
     content = data["choices"][0]["message"]["content"]
@@ -643,27 +651,8 @@ def call_groq_text(
     """Call Groq — uses live account models, caches the first working one."""
     if api_key:
         model = get_secret("GROQ_MODEL") or session_state().get("groq_working_model") or GROQ_MODEL
-        # Several analyses share the key. Without another key to turn to, waiting for
-        # the next minute is better than an offer scored without AI.
-        only_key = len(collect_parallel_llm_slots()) <= 1
-        attempts, patience = (4, GROQ_ONLY_KEY_WAIT_SEC) if only_key else (2, GROQ_RATE_LIMIT_RETRY_SEC)
-        for attempt in range(attempts):
-            try:
-                return _groq_chat_raw(
-                    model,
-                    system_prompt,
-                    user_prompt,
-                    api_key=api_key,
-                    max_tokens=max_tokens,
-                )
-            except Exception as exc:  # noqa: BLE001
-                if not _is_groq_rate_limit(exc) or attempt == attempts - 1:
-                    raise
-                asked = getattr(exc, "retry_after", None) or GROQ_RATE_LIMIT_RETRY_SEC
-                if asked > GROQ_ONLY_KEY_WAIT_SEC:
-                    raise  # the limit of the day
-                time.sleep(min(asked, patience))
-        raise RuntimeError("Appel Groq échoué avec la clé fournie.")
+        # Over its limit, the wait belongs to services/ai_turns.py: it is the same for everyone.
+        return _groq_chat_raw(model, system_prompt, user_prompt, api_key=api_key, max_tokens=max_tokens)
 
     format_ok, format_msg = validate_groq_api_key()
     if not format_ok:
@@ -902,7 +891,8 @@ def _cached_gemini_client(api_key_fingerprint: str, api_key: str):
     return genai.Client(
         api_key=api_key,
         vertexai=False,
-        http_options=types.HttpOptions(api_version="v1beta"),
+        # Milliseconds. Without a limit, a call left without answer would keep its turn for ever.
+        http_options=types.HttpOptions(api_version="v1beta", timeout=120_000),
     )
 
 
@@ -988,6 +978,26 @@ def _gemini_is_quota_error(err: str) -> bool:
     )
 
 
+def _gemini_failure(label: str, exc_or_text: Any, limit: int) -> str:
+    """Short error; what Google says about the wait comes first, before the text is cut."""
+    text = str(exc_or_text)
+    hint = ""
+    if _gemini_is_quota_error(text):
+        asked = re.search(r"retry(?:Delay)?[\"']?(?: in |\s*:\s*[\"'])(\d+(?:\.\d+)?)s", text)
+        if "PerDay" in text:
+            hint = "[quota day] "
+        elif asked:
+            hint = f"[quota {asked[1]}s] "
+    return f"{label}: {hint}{text[:limit]}"
+
+
+def _gemini_quota_reached(message: str, errors: list[str]) -> QuotaReached:
+    """The shortest wait among the models: each one has its own limit."""
+    waits = [float(asked) for error in errors for asked in re.findall(r"\[quota ([\d.]+)s\]", error)]
+    minute = [error for error in errors if _gemini_is_quota_error(error) and "[quota day]" not in error]
+    return QuotaReached(message, retry_after=min(waits, default=None), spent=not minute)
+
+
 def _gemini_via_sdk(
     parts: list[dict[str, Any]],
     system_prompt: str | None,
@@ -1028,7 +1038,7 @@ def _gemini_via_sdk(
                 return response.text.strip(), None
             return None, f"{model}/SDK: réponse vide"
     except Exception as exc:  # noqa: BLE001
-        return None, f"{model}/SDK: {str(exc)[:160]}"
+        return None, _gemini_failure(f"{model}/SDK", exc, 160)
 
 
 def _gemini_via_rest(
@@ -1084,7 +1094,7 @@ def _gemini_via_rest(
                 except Exception:  # noqa: BLE001
                     pass
                 return text, None
-            last_error = f"HTTP {response.status_code} — {response.text[:120]}"
+            last_error = _gemini_failure(f"HTTP {response.status_code}", response.text, 120)
         except Exception as exc:  # noqa: BLE001
             last_error = str(exc)[:120]
 
@@ -1113,6 +1123,7 @@ def _gemini_generate_content(
         models_to_try = list(GEMINI_PREFERRED_MODELS)
 
     errors: list[str] = []
+    refusals: list[str] = []
     quota_hit = False
     for model in models_to_try:
         text, err = _gemini_via_sdk(parts, system_prompt, model, api_key=gemini_key)
@@ -1126,6 +1137,7 @@ def _gemini_generate_content(
                 quota_hit = True
                 if working == model:
                     _GEMINI_WORKING_MODEL.pop(key_fp, None)
+                refusals.append(err)
                 errors.append(f"{model}: quota / 429")
                 continue
             errors.append(err)
@@ -1141,6 +1153,7 @@ def _gemini_generate_content(
                 quota_hit = True
                 if working == model:
                     _GEMINI_WORKING_MODEL.pop(key_fp, None)
+                refusals.append(err)
                 errors.append(f"{model}: quota / 429")
                 continue
             errors.append(err)
@@ -1174,6 +1187,9 @@ def _gemini_generate_content(
                 return text
             if err:
                 errors.append(err)
+
+    if quota_hit:
+        raise _gemini_quota_reached(f"Gemini 429 : quota atteint (clé {key_label}).", refusals)
 
     available = ", ".join(models_to_try[:6]) if models_to_try else "aucun"
     raise RuntimeError(
@@ -1322,6 +1338,8 @@ def _call_llm_backend(
         except GroqRateLimitError:
             raise
         except Exception as exc:  # noqa: BLE001
+            if api_key and isinstance(exc, QuotaReached):
+                raise
             last_error = f"{provider} : {str(exc)[:160]}"
             continue
     raise RuntimeError(last_error or f"{provider} indisponible")
@@ -1380,7 +1398,8 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
 
     Every key asked is billed for the whole prompt, so the same question is not
     sent to all of them at once. A key that has not answered after
-    ``LLM_HEDGE_DELAY_SEC`` gets a backup, and the first reply wins.
+    ``LLM_HEDGE_DELAY_SEC`` gets a backup, and the first reply wins. When every key
+    is busy or over its limit, the call waits for its turn (services/ai_turns.py).
     """
     from services.llm_errors import public_llm_error
 
@@ -1391,6 +1410,12 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
         )
 
     errors: list[str] = []
+    # Another key to turn to: a busy one is not waited for.
+    max_wait: Any = 0 if len(all_slots) > 1 else "usual"
+
+    def _ask(slot: tuple[str, str]) -> str:
+        provider, key = slot
+        return call_llm_direct(provider, system_prompt, user_prompt, api_key=key, max_tokens=max_tokens)
 
     def _first_reply(slots: list[tuple[str, str]]) -> str | None:
         waiting = list(slots)
@@ -1400,20 +1425,13 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
         def _start_next() -> None:
             if not waiting:
                 return
-            provider, key = waiting.pop(0)
+            slot = waiting.pop(0)
             # copy_context: token usage stays attached to the candidate.
             future = executor.submit(
                 contextvars.copy_context().run,
-                functools.partial(
-                    call_llm_direct,
-                    provider,
-                    system_prompt,
-                    user_prompt,
-                    api_key=key,
-                    max_tokens=max_tokens,
-                ),
+                functools.partial(with_a_turn, [slot], _ask, max_wait=max_wait),
             )
-            running[future] = provider
+            running[future] = slot[0]
 
         try:
             _start_next()
@@ -1460,10 +1478,11 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
 
     joined = " ".join(errors).lower()
     if any(marker in joined for marker in ("429", "resource_exhausted", "quota", "rate limit")):
-        gemini_slots = [(provider, key) for provider, key in all_slots if provider == "gemini"]
-        if gemini_slots:
-            time.sleep(1.2)
-            result = _first_reply(gemini_slots)
+        try:
+            result = with_a_turn(all_slots, _ask)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(str(exc)[:120])
+        else:
             if result:
                 return result
 

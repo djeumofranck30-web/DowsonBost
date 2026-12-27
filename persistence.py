@@ -790,6 +790,10 @@ def _migrate_analysis_jobs_columns(conn: Any) -> None:
     if "previewed_at" not in existing_columns(conn, "analysis_jobs"):
         guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
         conn.execute(f"ALTER TABLE analysis_jobs ADD COLUMN {guard}previewed_at TEXT")
+    # Last sign of life of the worker running it (services/analysis_worker.py).
+    if "alive_at" not in existing_columns(conn, "analysis_jobs"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE analysis_jobs ADD COLUMN {guard}alive_at TEXT")
 
 
 def _create_ai_cache_table(conn: Any) -> None:

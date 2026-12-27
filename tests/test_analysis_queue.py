@@ -370,18 +370,18 @@ def test_two_analyses_run_at_the_same_time(monkeypatch):
 def test_a_claimed_ticket_wakes_the_idle_loops(monkeypatch):
     import services.analysis_worker as worker
 
-    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda: {"id": 1, "user_id": 1})
+    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda **_k: {"id": 1, "user_id": 1})
     monkeypatch.setattr(worker, "_run_claimed_job", lambda _job: None)
     worker._wake_event.clear()
     assert worker.process_next_analysis_job()
     assert worker._wake_event.is_set()
-    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda: None)
+    monkeypatch.setattr(worker, "claim_next_analysis_job", lambda **_k: None)
     worker._wake_event.clear()
     assert not worker.process_next_analysis_job()
     assert not worker._wake_event.is_set()
 
 
-@pytest.mark.parametrize(("value", "expected"), [("", 1), ("2", 2), ("0", 1), ("500", 32), ("deux", 1)])
+@pytest.mark.parametrize(("value", "expected"), [("", 1), ("2", 2), ("0", 1), ("500", 200), ("deux", 1)])
 def test_number_of_simultaneous_analyses(monkeypatch, value, expected):
     import services.analysis_worker as worker
 
@@ -418,3 +418,95 @@ def test_an_analysis_replaces_the_planned_search_that_still_waits(sqlite_db):
     _ticket(user_id, "ui")
     assert claim_next_analysis_job()["trigger_source"] == "ui"
     assert claim_next_analysis_job() is None
+
+
+def test_only_a_silent_analysis_starts_again(sqlite_db):
+    """A long analysis says that it is running; the one of a stopped worker is taken up quickly."""
+    from datetime import datetime, timedelta, timezone
+
+    from database import connect
+    from services.analysis_queue import keep_analysis_jobs_alive
+
+    init_persistence_tables()
+    job_id = _ticket(_register(), "ui")
+    assert claim_next_analysis_job()["id"] == job_id
+    long_ago = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(microsecond=0).isoformat()
+
+    def _set_past():
+        with connect() as conn:
+            conn.execute("UPDATE analysis_jobs SET started_at = ?, alive_at = ?", (long_ago, long_ago))
+
+    _set_past()
+    keep_analysis_jobs_alive([job_id])
+    assert claim_next_analysis_job() is None
+    _set_past()
+    assert claim_next_analysis_job()["id"] == job_id
+
+
+def test_planned_searches_leave_room(sqlite_db, monkeypatch):
+    import services.analysis_worker as worker
+
+    init_persistence_tables()
+    planned = _ticket(_register(), "auto")
+    crew = worker._Crew(1, 4)
+    monkeypatch.setattr(worker, "_running_jobs", {101, 102})
+    assert not crew.has_room_for_planned()
+    assert claim_next_analysis_job(planned=False) is None
+    monkeypatch.setattr(worker, "_running_jobs", {101})
+    assert crew.has_room_for_planned()
+    assert claim_next_analysis_job()["id"] == planned
+
+
+def test_threads_start_only_when_analyses_arrive(monkeypatch):
+    import threading
+    import time
+
+    import services.analysis_worker as worker
+
+    tickets = [{"id": number, "user_id": number} for number in range(1, 9)]
+    lock = threading.Lock()
+    together: set[int] = set()
+    peak = threading.Event()
+    stop = threading.Event()
+
+    def claim(**_kwargs):
+        if stop.is_set():
+            raise SystemExit
+        with lock:
+            return tickets.pop() if tickets else None
+
+    def run(job):
+        with lock:
+            together.add(job["id"])
+            if len(together) == 5:
+                peak.set()
+        peak.wait(5)
+        time.sleep(0.05)
+        with lock:
+            assert len(together) <= 5
+            together.discard(job["id"])
+
+    monkeypatch.setattr(worker, "claim_next_analysis_job", claim)
+    monkeypatch.setattr(worker, "_run_claimed_job", run)
+    monkeypatch.setattr(worker, "preview_next_analysis", claim)
+    monkeypatch.setattr(worker, "_start_previews", lambda *_a: None)
+    monkeypatch.setattr(worker, "ANALYSIS_JOB_ALIVE_SECONDS", 0.05)
+    monkeypatch.setattr(worker, "keep_analysis_jobs_alive", lambda _jobs: None)
+    before = set(threading.enumerate())
+    loop = threading.Thread(
+        target=worker.run_analysis_worker_forever, kwargs={"idle_sleep": 0.05, "concurrency": 5}, daemon=True
+    )
+    loop.start()
+    try:
+        assert peak.wait(5)
+        deadline = time.monotonic() + 5
+        while (tickets or together or len(set(threading.enumerate()) - before) > 2) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not tickets and not together
+        assert len(set(threading.enumerate()) - before) <= 2  # the others left
+    finally:
+        stop.set()
+        worker._wake_loops()
+        for thread in set(threading.enumerate()) - before:
+            thread.join(timeout=5)
+    assert not loop.is_alive() and worker._crew is None

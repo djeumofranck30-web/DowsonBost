@@ -312,6 +312,15 @@ def fail_analysis_job(job_id: int, error: str, notices: list[dict[str, str]] | N
         pass
 
 
+def keep_analysis_jobs_alive(job_ids: list[int]) -> None:
+    """These analyses are still running: no other worker must start them again."""
+    with connect() as conn:
+        conn.cursor().executemany(
+            adapt_sql("UPDATE analysis_jobs SET alive_at = ? WHERE id = ? AND status = 'running'"),
+            [(utc_now_iso(), int(job_id)) for job_id in job_ids],
+        )
+
+
 def _requeue_stale_jobs(conn: Any) -> None:
     cutoff = (
         datetime.now(timezone.utc) - timedelta(seconds=ANALYSIS_JOB_STALE_SECONDS)
@@ -327,47 +336,53 @@ def _requeue_stale_jobs(conn: Any) -> None:
                 progress_label = 'Relancé après interruption'
             WHERE status = 'running'
               AND started_at IS NOT NULL
-              AND started_at < ?
+              AND COALESCE(alive_at, started_at) < ?
             """
         ),
         (cutoff,),
     )
 
 
-def claim_next_analysis_job() -> dict[str, Any] | None:
+def claim_next_analysis_job(*, planned: bool = True) -> dict[str, Any] | None:
     """Atomically take the oldest queued ticket. Safe for several workers.
 
-    The searches planned by the candidates come after the analyses that someone is waiting for.
+    The searches planned by the candidates come after the analyses that someone is waiting for;
+    ``planned`` False leaves them in the queue.
     """
+    wanted = "" if planned else "AND trigger_source <> 'auto'"
     init_persistence_tables()
     now = utc_now_iso()
     if database_backend() == "postgres":
         with connect() as conn:
             _requeue_stale_jobs(conn)
             row = conn.execute(
-                """
+                f"""
                 UPDATE analysis_jobs
                 SET status = 'running',
                     started_at = %s,
+                    alive_at = %s,
                     progress_percent = 1,
                     progress_label = 'Démarrage…'
                 WHERE id = (
                     SELECT id FROM analysis_jobs
-                    WHERE status = 'queued'
+                    WHERE status = 'queued' {wanted}
                     ORDER BY (trigger_source = 'auto'), id
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1
                 )
                 RETURNING *
                 """,
-                (now,),
+                (now, now),
             ).fetchone()
         return _row_to_job(row) if row else None
 
     with connect() as conn:
         _requeue_stale_jobs(conn)
         pending = conn.execute(
-            "SELECT id FROM analysis_jobs WHERE status = 'queued' ORDER BY (trigger_source = 'auto'), id LIMIT 1"
+            f"""
+            SELECT id FROM analysis_jobs WHERE status = 'queued' {wanted}
+            ORDER BY (trigger_source = 'auto'), id LIMIT 1
+            """
         ).fetchone()
         if not pending:
             return None
@@ -377,11 +392,12 @@ def claim_next_analysis_job() -> dict[str, Any] | None:
             UPDATE analysis_jobs
             SET status = 'running',
                 started_at = ?,
+                alive_at = ?,
                 progress_percent = 1,
                 progress_label = 'Démarrage…'
             WHERE id = ? AND status = 'queued'
             """,
-            (now, job_id),
+            (now, now, job_id),
         )
         if int(getattr(updated, "rowcount", 0) or 0) == 0:
             return None
