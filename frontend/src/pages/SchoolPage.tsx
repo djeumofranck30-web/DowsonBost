@@ -6,6 +6,7 @@ import { schoolPath, type SchoolPageData } from "../api/school";
 import { useAuth } from "../auth/AuthContext";
 import { ShareButton } from "../components/CompanyPublic";
 import { News } from "../components/CompanyShowcase";
+import { FollowButton } from "../components/FollowCompany";
 import { DefaultPicture } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
 import { Alert, Card, Loading } from "../components/ui";
@@ -53,6 +54,7 @@ export function SchoolPage() {
             <p className="muted">{[t("École ou CFA"), school.city, school.region].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="row">
+            {online ? <FollowButton company={school} kind="school" /> : null}
             {school.website ? (
               <a className="btn btn-secondary" href={school.website} target="_blank" rel="noopener noreferrer">
                 {t("Site de l'école")}

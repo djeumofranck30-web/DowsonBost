@@ -440,7 +440,9 @@ export interface FollowedCompany {
   id: number;
   name: string;
   logo: string;
-  /** False while its account is suspended. */
+  /** Left out: a company. */
+  kind?: "company" | "school";
+  /** False while its account is suspended, or the page of the school hidden. */
   online: boolean;
 }
 

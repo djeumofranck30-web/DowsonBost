@@ -345,3 +345,31 @@ def test_a_news_of_a_school_can_be_reported(client, admin, monkeypatch):  # noqa
     admin("POST", f"/api/admin/reports/{row['id']}/decision", {"outcome": "removed", "measure": "post", **REASONING})
     assert client.get(page).json()["school"]["posts"] == []
     assert school("GET", "/school/page")["school"]["posts"][0]["removed"] is True
+
+
+def test_a_candidate_follows_a_school(client, admin, candidate, approved):  # noqa: F811
+    client.post("/auth/register-school", json=SCHOOL)
+    school = Session(client, SCHOOL["email"])
+    number = school.user["id"]
+    admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
+    candidate("PUT", f"/me/followed-companies/{number}", code=404)  # no page yet
+    page = {"description": "Un CFA.", "online": True}
+    school("PUT", "/school/page", page)
+    school("POST", "/school/posts", {"title": "Porte ouverte", "body": "Samedi."})
+    approved("POST", "/company/posts", {"kind": "news", "title": "Nouvel atelier", "body": "Texte."})
+    news = lambda: [item["title"] for item in candidate("GET", "/me/company-news")["news"]]  # noqa: E731
+    assert news() == ["Nouvel atelier", "Porte ouverte"]
+
+    candidate("PUT", f"/me/followed-companies/{number}")
+    candidate("PUT", f"/me/followed-companies/{approved.user['id']}")
+    candidate("DELETE", f"/me/followed-companies/{approved.user['id']}")
+    assert news() == ["Porte ouverte", "Nouvel atelier"]  # followed first
+    followed = candidate("GET", "/me/followed-companies")["companies"]
+    assert [(one["id"], one["kind"], one["online"]) for one in followed] == [(number, "school", True)]
+    assert school("GET", "/school/page")["followers"] == 1 and school("GET", "/school/week")["followers"] == 1
+    assert "followers" not in client.get(f"/schools/{number}").json()
+
+    school("PUT", "/school/page", {**page, "online": False})
+    assert candidate("GET", "/me/followed-companies")["companies"][0]["online"] is False
+    candidate("DELETE", f"/me/followed-companies/{number}")
+    assert candidate("GET", "/me/followed-companies")["companies"] == []

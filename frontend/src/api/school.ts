@@ -31,6 +31,8 @@ export interface SchoolPageData {
   online: boolean;
   /** For the school alone: it asked to show the page, even if it is not approved yet. */
   wanted?: boolean;
+  /** For the school alone. */
+  followers?: number;
 }
 
 /** Address of the public page of a school. */
@@ -54,6 +56,8 @@ export interface SchoolWeek {
   joined: number;
   found: number;
   offers: number;
+  /** New ones, of its public page. */
+  followers?: number;
   /** The school wants the e-mail of Monday. */
   summary: boolean;
   /** The site can send e-mails. */

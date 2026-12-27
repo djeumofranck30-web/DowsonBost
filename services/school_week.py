@@ -40,22 +40,24 @@ def _news(school_id: int, region: str, now: datetime) -> tuple[dict[str, int], l
             adapt_sql(
                 """
                 SELECT COALESCE(SUM(CASE WHEN joined_at >= ? THEN 1 ELSE 0 END), 0) AS joined,
-                    COALESCE(SUM(CASE WHEN found_at >= ? THEN 1 ELSE 0 END), 0) AS found
+                    COALESCE(SUM(CASE WHEN found_at >= ? THEN 1 ELSE 0 END), 0) AS found,
+                    (SELECT COUNT(*) FROM company_follows WHERE company_id = ? AND created_at >= ?) AS followers
                 FROM school_students WHERE school_id = ?
                 """
             ),
-            (since, since, int(school_id)),
+            (since, since, int(school_id), since, int(school_id)),
         ).fetchone()
     filters = student_offers.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1, contract=[])
     page = student_offers.browse(filters)
-    return {"joined": int(row["joined"]), "found": int(row["found"]), "offers": page["total"]}, page["offers"]
+    numbers = {name: int(row[name]) for name in ("joined", "found", "followers")}
+    return {**numbers, "offers": page["total"]}, page["offers"]
 
 
 def read_school_week(school_id: int) -> dict[str, Any]:
     """The card of the home page."""
     school = _known_school(school_id)
     region = region_of(school["postal_code"])
-    numbers = {"joined": 0, "found": 0, "offers": 0}
+    numbers = {"joined": 0, "found": 0, "followers": 0, "offers": 0}
     if school["status"] == STATUS_APPROVED:
         numbers = _news(school_id, region, datetime.now(timezone.utc))[0]
     return {"region": region, **numbers, "summary": _wants_email(school_id), "email": email_configured()}
@@ -102,7 +104,7 @@ def _item(offer: dict[str, Any], base: str, locale: str) -> Item:
 
 def _write(school: dict[str, Any], region: str, numbers: dict[str, int], offers: list[dict[str, Any]]) -> None:
     locale, base = str(school["preferred_language"] or "fr"), get_app_base_url()
-    lines = [t(f"school.week.{kind}", locale=locale, count=numbers[kind]) for kind in ("offers", "joined", "found") if numbers[kind]]
+    lines = [t(f"school.week.{kind}", locale=locale, count=numbers[kind]) for kind in ("offers", "joined", "found", "followers") if numbers[kind]]
     search = urlencode({"days": WEEK_DAYS, **({"place": region} if region else {})})
     html_body, text_body = render_email(
         locale=locale,

@@ -29,6 +29,11 @@ function PageForm({ page, approved }: { page: SchoolPageData; approved: boolean 
   return (
     <form className="stack" onSubmit={submit}>
       <p className="muted">{t("Faites connaître votre école aux familles, aux élèves et aux entreprises. Rien sur vos élèves n'y apparaît.")}</p>
+      {page.online ? (
+        <p>
+          {t("Abonnés : {count}", { count: page.followers ?? 0 })} <span className="muted small">{t("Vous voyez leur nombre, jamais leurs noms.")}</span>
+        </p>
+      ) : null}
       <Field label={t("Présentation de l'école")}>
         <TextArea rows={5} maxLength={3000} required={value.online} value={value.description} onChange={(e) => set({ description: e.target.value })} />
       </Field>
