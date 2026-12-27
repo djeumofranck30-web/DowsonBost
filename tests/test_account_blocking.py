@@ -147,3 +147,27 @@ def test_support_search_reads_every_account(admin, approved, candidate, monkeypa
     assert found("jeanne") == [CANDIDATE["email"]]
     assert found("acme") == ["rh@acme.fr"]
     assert found("personne") == []
+
+
+def test_new_address_does_not_open_a_blocked_account(client, admin, candidate, monkeypatch):  # noqa: F811
+    codes = {}
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr(
+        "email_service.send_email_change_code", lambda to, code, **_: (codes.update({to: code}) or True, "")
+    )
+    monkeypatch.setattr("services.companies.send_mail", lambda *_, **__: True)
+    monkeypatch.setattr("services.reports._mail", lambda *_: None)
+
+    def ask(email):
+        candidate("POST", "/users/me/email", {"email": email, "password": LOGIN["password"]})
+        return {"code": codes[email]}
+
+    candidate("POST", "/users/me/email/confirm", ask("new@example.com"))
+    waiting = ask("third@example.com")
+    block(admin, candidate.user["id"])
+    # The code received before the block is useless, and both addresses stay closed.
+    candidate("POST", "/users/me/email/confirm", waiting, code=401)
+    candidate("POST", "/users/me/email", {"email": "other@example.com", "password": LOGIN["password"]}, code=401)
+    for email in ("new@example.com", LOGIN["email"], "third@example.com"):
+        assert client.post("/auth/login", json={**LOGIN, "email": email}).status_code == 401
+    assert client.post("/auth/register", json={**CANDIDATE, "email": "new@example.com"}).status_code == 400
