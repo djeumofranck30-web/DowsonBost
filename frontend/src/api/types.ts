@@ -55,6 +55,7 @@ export interface User {
   email: string;
   /** False for an account opened with Google. */
   has_password?: boolean;
+  google_linked?: boolean;
   two_factor?: boolean;
   phone?: string | null;
   created_at?: string;
