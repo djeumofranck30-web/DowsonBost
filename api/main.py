@@ -44,6 +44,7 @@ from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
 from api.reports import router as reports_router
+from api.recommendations import router as recommendations_router
 from api.schools import router as schools_router
 from api.support import router as support_router
 from api.two_factor import router as two_factor_router
@@ -94,6 +95,7 @@ app.include_router(google_router)
 app.include_router(two_factor_router)
 app.include_router(reports_router)
 app.include_router(schools_router)
+app.include_router(recommendations_router)
 
 
 @app.exception_handler(CompanyError)

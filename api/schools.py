@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, schools
+from services import companies, recommendations, schools
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -32,6 +32,8 @@ class SchoolRegistration(SchoolDetails):
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     preferred_language: str = "fr"
+    # End of the link of the organisation that recommended the site.
+    recommended_by: str = Field(default="", max_length=100)
 
 
 class InvitationCode(BaseModel):
@@ -63,6 +65,7 @@ def register_school(body: SchoolRegistration, background: BackgroundTasks) -> di
         details=body.details(),
         preferred_language=body.preferred_language,
     )
+    recommendations.remember(str(body.email), body.recommended_by)
     _tell_admins(background, " ".join(body.name.split()))
     return {"message": message}
 

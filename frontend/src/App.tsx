@@ -23,6 +23,8 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { PublicOfferPage, VisitorOfferPage } from "./pages/PublicOfferPage";
 import { RulesPage } from "./pages/RulesPage";
 import { TermsPage } from "./pages/TermsPage";
+import { RecommendPage } from "./pages/RecommendPage";
+import { RecommendationPage } from "./pages/RecommendationPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
 import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
@@ -89,6 +91,7 @@ const COMPANY_ROUTES = (
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="statistiques" element={<CompanyStatsPage />} />
+    <Route path="recommander" element={<RecommendPage />} />
     <Route path="candidats" element={<CandidateSearchPage />} />
     <Route path="messages" element={<MessagesPage side="company" />} />
     <Route path="support" element={<SupportPage />} />
@@ -99,6 +102,7 @@ const COMPANY_ROUTES = (
 const SCHOOL_ROUTES = (
   <>
     <Route index element={<SchoolHomePage />} />
+    <Route path="recommander" element={<RecommendPage />} />
     <Route path="support" element={<SupportPage tour={false} />} />
     <Route path="profil" element={<SchoolProfilePage />} />
   </>
@@ -137,6 +141,7 @@ export function App() {
         <Route path="/rejoindre" element={<JoinCompanyPage />} />
         <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
         <Route path="/ecole" element={<JoinSchoolPage />} />
+        <Route path="/recommandation" element={<RecommendationPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
         <Route path="/mentions-legales" element={<LegalPage />} />
         <Route path="/conditions" element={<TermsPage />} />

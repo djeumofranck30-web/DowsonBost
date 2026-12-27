@@ -1188,5 +1188,8 @@
   "email.week_offers": "{count} new job(s)",
   "email.week_followups": "{count} application(s) to follow up",
   "email.week_to_follow_up": "To follow up",
-  "email.week_button": "Open my week"
+  "email.week_button": "Open my week",
+  "recommendation.error.link": "This recommendation link no longer works. You can still create your account.",
+  "company.mail.recommended_subject": "{company} joined DowsonBost thanks to you",
+  "company.mail.recommended_text": "The account of {company} is approved. Thank you for your recommendation! Your link is still there to invite others."
 }

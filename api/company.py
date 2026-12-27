@@ -30,6 +30,7 @@ from services import (
     cv_files,
     interviews,
     offer_browse,
+    recommendations,
 )
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
@@ -63,6 +64,8 @@ class CompanyRegistration(CompanyDetails):
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     preferred_language: str = "fr"
+    # End of the link of the organisation that recommended the site.
+    recommended_by: str = Field(default="", max_length=100)
 
 
 class Criteria(BaseModel):
@@ -247,6 +250,7 @@ def register_company(body: CompanyRegistration, background: BackgroundTasks) -> 
         details=body.details(),
         preferred_language=body.preferred_language,
     )
+    recommendations.remember(str(body.email), body.recommended_by)
     background.add_task(companies.notify_admins, " ".join(body.name.split()))
     return {"message": message}
 
