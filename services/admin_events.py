@@ -601,6 +601,19 @@ def record_two_factor_change(*, user_id: int | None, email: str, enabled: bool, 
     )
 
 
+def record_email_change(*, user_id: int, before: str, after: str) -> None:
+    """The former address helps the support when somebody says that they did not ask for it."""
+    record_admin_event(
+        "user.profile_update",
+        title="Adresse e-mail modifiée",
+        message=f"{before} est devenu {after}.",
+        user_id=user_id,
+        user_email=after,
+        source="auth",
+        dedupe=False,
+    )
+
+
 def record_profile_update(*, user_id: int, email: str = "", full_name: str = "") -> None:
     record_admin_event(
         "user.profile_update",

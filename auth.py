@@ -110,6 +110,8 @@ _USER_COLUMNS = [
     ("confirm_expires_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("confirm_sent_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("confirm_attempts", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    # Address waiting for its code, see ``services.email_change`` ("" without one).
+    ("new_email", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # "candidate" or "company" (details in the ``companies`` table).
     ("account_type", "TEXT NOT NULL DEFAULT 'candidate'", "TEXT NOT NULL DEFAULT 'candidate'"),
     # Companies only find the candidates who said yes.

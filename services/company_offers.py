@@ -28,6 +28,8 @@ MAX_OFFERS_PER_COMPANY = 200
 MAX_RESULTS = 100
 MAX_SKILLS = 30
 MAX_APPLICATION_MESSAGE = 2000
+# Each one sends an e-mail, one after the other. Same number in RejectApplications.tsx.
+MAX_REJECTED_TOGETHER = 100
 
 
 def _skill_list(values: Any) -> list[str]:
@@ -740,6 +742,29 @@ def set_application_status(company_id: int, application_id: int, status: str) ->
     if status in ("hired", "rejected"):
         close(application_id)
     return application
+
+
+def reject_applications(company_id: int, offer_id: int, application_ids: list[int]) -> tuple[str, list[int]]:
+    """Title of the offer, and the candidates to tell.
+
+    Skips the applications already rejected, and those hired meanwhile by a colleague.
+    """
+    offer = get_offer(company_id, offer_id)
+    marks = ", ".join("?" for _ in application_ids)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                UPDATE company_applications SET status = 'rejected', updated_at = ?
+                WHERE company_id = ? AND offer_id = ? AND id IN ({marks}) AND status NOT IN ('hired', 'rejected')
+                RETURNING id, user_id
+                """
+            ),
+            (now_iso(), int(company_id), int(offer_id), *application_ids),
+        ).fetchall()
+    for row in rows:
+        close(int(row["id"]))
+    return offer["title"], [int(row["user_id"]) for row in rows]
 
 
 def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:
