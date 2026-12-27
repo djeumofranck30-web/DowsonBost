@@ -10,8 +10,9 @@ import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Checkbox, Loading, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
+import { RefusalReason } from "../company/CompanyHomePage";
 
-export function SchoolNotice({ status }: { status: string }) {
+export function SchoolNotice({ status, reason }: { status: string; reason: string }) {
   if (status === "approved") return null;
   return (
     <Alert kind={status === "pending" ? "info" : "error"}>
@@ -24,6 +25,7 @@ export function SchoolNotice({ status }: { status: string }) {
         </>
       ) : null}
       <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+      {status === "refused" ? <RefusalReason text={reason} /> : null}
     </Alert>
   );
 }
@@ -186,7 +188,7 @@ export function SchoolHomePage() {
   return (
     <div className="page">
       <Hero title={data.school.name} text={t("Stage, alternance ou emploi : suivez vos élèves jusqu'à leur contrat.")} />
-      <SchoolNotice status={data.school.status} />
+      <SchoolNotice status={data.school.status} reason={data.school.refusal_reason} />
       {data.students > 0 ? (
         <Stats
           items={[

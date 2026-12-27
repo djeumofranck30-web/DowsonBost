@@ -6,11 +6,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from database import connect
+from database import adapt_sql, connect
+from services.companies import now_iso
 from services.data_retention import purge_old_data
 from services.offer_store import BOARD, replace_offers
 from tests.test_company_api import (  # noqa: F401 - fixtures
     CANDIDATE,
+    COMPANY,
     OFFER,
     SIRET,
     Session,
@@ -393,3 +395,66 @@ def test_the_administrator_can_choose_every_measure():
         assert f" {kind}: " in kinds
         listed = re.search(rf"^      {kind}: (.*?)(?=^      \w+: |\Z)", measures, re.S | re.M)
         assert listed and set(target.measures) == set(re.findall(r'\["(\w+)"', listed[1])), kind
+
+
+def test_a_refusal_tells_its_reason(client, admin, company, monkeypatch):  # noqa: F811
+    sent = []
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr(
+        "email_service.send_alert_email", lambda to, *_a, **values: sent.append((to, values["text_body"])) or (True, "")
+    )
+    path = f"/api/admin/companies/{company.user['id']}/status"
+    admin("POST", path, {"status": "refused", "reason": " Le SIRET est celui d'un autre établissement. "})
+    reason = "Le SIRET est celui d'un autre établissement."
+    assert company("GET", "/company")["company"]["refusal_reason"] == reason
+    assert sent[-1][0] == company.user["email"] and reason in sent[-1][1]
+
+    # Kept with the correction, for the administrator to check it. Forgotten once approved.
+    company("PUT", "/company", COMPANY)
+    [row] = admin("GET", "/api/admin/companies")["companies"]
+    assert (row["status"], row["refusal_reason"]) == ("pending", reason)
+    admin("POST", path, {"status": "approved", "reason": "ignored"})
+    assert company("GET", "/company")["company"]["refusal_reason"] == ""
+
+
+def test_a_school_is_suspended_with_reasons_even_without_a_page(client, school, admin):  # noqa: F811
+    decision = {"ground": "rules", "basis": "Informations exactes", "explanation": "Cette école a fermé ses portes."}
+    target = {"kind": "school_account", "target_id": str(school.user["id"]), "measure": "suspend_school"}
+    answer = admin("POST", "/api/admin/restrictions", {**target, **decision})
+    [row] = answer["schools"]
+    assert (row["status"], row["refusal_reason"]) == ("refused", decision["explanation"])
+    home = school("GET", "/school")
+    assert (home["code"], home["school"]["refusal_reason"]) == ("", decision["explanation"])
+    assert "compte école suspendu" in school("GET", "/api/support/messages")["messages"][-1]["body"]
+
+    [row] = admin("POST", f"/api/admin/reports/{answer['reports'][0]['id']}/restore")["schools"]
+    assert (row["status"], row["refusal_reason"]) == ("approved", "")
+    # Nobody reports an account, only its page.
+    assert client.post("/reports", json={
+        "kind": "school_account", "target_id": target["target_id"], "reason": "scam", "details": "Une fausse école.",
+        "good_faith": True, "name": "Zoé Petit", "email": "zoe@example.com",
+    }).status_code == 404
+
+
+def test_the_figures_of_companies_and_schools(client, school, approved, admin, candidate):  # noqa: F811
+    path = "/api/admin/organisations/statistics"
+    assert client.get(path).status_code in (401, 403)
+    offer = approved("POST", "/company/offers", OFFER)
+    candidate("POST", f"/company-offers/{offer['id']}/apply")
+    join(candidate, school)
+    stats = admin("GET", path)
+    assert stats["totals"] == {
+        "companies": 1, "companies_seen": 1, "schools": 1, "schools_seen": 1, "offers": 1, "applications": 1,
+        "unanswered": 1, "hired": 0, "students": 1, "students_found": 0,
+    }
+    assert [stats["series"][name][-1]["value"] for name in ("signups", "offers", "applications")] == [2, 1, 1]
+    assert (stats["quiet"], stats["quiet_total"]) == ([], 0)
+
+    with connect() as conn:
+        conn.execute("UPDATE users SET created_at = '2020-01-01T00:00:00+00:00', last_login_at = ''")
+        conn.execute(adapt_sql("UPDATE users SET last_login_at = ? WHERE id = ?"), (now_iso(), school.user["id"]))
+    stats = admin("GET", path)
+    [quiet] = stats["quiet"]
+    assert (quiet["kind"], quiet["id"], quiet["in_use"]) == ("companies", approved.user["id"], 1)
+    assert quiet["days_away"] > 2000
+    assert (stats["totals"]["companies_seen"], stats["totals"]["schools_seen"]) == (0, 1)

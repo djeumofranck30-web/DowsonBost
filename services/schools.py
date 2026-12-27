@@ -76,14 +76,16 @@ def ensure_school_tables(conn: Any) -> None:
         "CREATE INDEX IF NOT EXISTS school_shares_offer_idx ON school_shares (offer_id)",
     ):
         conn.execute(sql)
-    # The public page, see ``services.school_pages``. Off until the school turns it on.
     guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
     columns = existing_columns(conn, "schools")
     for column, typedef in (
+        # The public page, see ``services.school_pages``. Off until the school turns it on.
         ("website", "TEXT NOT NULL DEFAULT ''"),
         ("description", "TEXT NOT NULL DEFAULT ''"),
         ("trainings", "TEXT NOT NULL DEFAULT ''"),
         ("page_online", "INTEGER NOT NULL DEFAULT 0"),
+        # Written by the administrator, kept until the approval.
+        ("refusal_reason", "TEXT NOT NULL DEFAULT ''"),
     ):
         if column not in columns:
             conn.execute(f"ALTER TABLE schools ADD COLUMN {guard}{column} {typedef}")
@@ -279,7 +281,7 @@ def list_schools() -> list[dict[str, Any]]:
         rows = conn.execute(
             """
             SELECT s.user_id, s.name, s.registration_number, s.postal_code, s.city, s.contact_role, s.status,
-                s.created_at, u.full_name AS contact_name, u.email, u.phone, u.email_verified,
+                s.refusal_reason, s.created_at, u.full_name AS contact_name, u.email, u.phone, u.email_verified,
                 CASE WHEN s.status = 'approved' AND s.page_online = 1 AND s.description <> ''
                     THEN 1 ELSE 0 END AS page_shown,
                 (SELECT COUNT(*) FROM company_posts p WHERE p.user_id = s.user_id) AS posts,
@@ -291,15 +293,15 @@ def list_schools() -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def set_school_status(school_id: int, status: str) -> tuple[dict[str, Any], bool]:
-    """The school, and whether its status changed."""
+def set_school_status(school_id: int, status: str, reason: str = "") -> tuple[dict[str, Any], bool]:
+    """The school, and whether its status changed. ``reason``: why it is refused or suspended, shown to the school."""
     if status not in STATUSES:
         raise CompanyError("company.error.status")
     before = _known_school(school_id)["status"]
     with connect() as conn:
         conn.execute(
-            adapt_sql("UPDATE schools SET status = ?, updated_at = ? WHERE user_id = ?"),
-            (status, now_iso(), int(school_id)),
+            adapt_sql("UPDATE schools SET status = ?, refusal_reason = ?, updated_at = ? WHERE user_id = ?"),
+            (status, companies.clean_refusal_reason(status, reason), now_iso(), int(school_id)),
         )
     return _known_school(school_id), status != before
 

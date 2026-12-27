@@ -838,5 +838,8 @@
   "report.kind.school": "a página da escola {title}",
   "report.measure.school_page": "página da escola retirada do site",
   "school.error.page_empty": "Escreva a apresentação da escola antes de mostrar a sua página.",
-  "school.error.page_not_found": "Esta página não existe ou não está online."
+  "school.error.page_not_found": "Esta página não existe ou não está online.",
+  "company.mail.refusal_reason": "Motivo indicado pelo administrador",
+  "report.kind.school_account": "a conta da escola {title}",
+  "report.measure.suspend_school": "conta da escola suspensa, página e ligação de convite fora de linha"
 }

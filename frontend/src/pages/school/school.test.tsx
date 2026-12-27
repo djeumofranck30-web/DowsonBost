@@ -200,3 +200,16 @@ it("lets a candidate follow a school", async () => {
   expect(screen.getByRole("link", { name: CFA })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
   expect(screen.queryByText("Entreprises suivies")).not.toBeInTheDocument();
 });
+
+it("tells a refused school why, and where to correct it", async () => {
+  setToken("token");
+  mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": {
+      ...home, school: { ...details, status: "refused", refusal_reason: "Le SIRET est celui d'une autre école." }, code: "", students: 0, found: 0, named: [],
+    },
+  });
+  open("/");
+  expect(await screen.findByText(/Le SIRET est celui d'une autre école/)).toHaveTextContent("Raison indiquée par l'administrateur");
+  expect(screen.getByRole("link", { name: "Corriger" })).toHaveAttribute("href", "/profil");
+});

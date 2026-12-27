@@ -50,6 +50,8 @@
     header.top .ghost:hover { border-color: #fff; filter: none; }
     .brand p { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 500; }
     .top-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .account { display: flex; gap: .6rem; flex-wrap: wrap; }
+    #account-btn { display: none; margin-left: auto; }
     .tabs { display: flex; gap: .2rem; border-radius: 8px; flex-wrap: wrap; }
     .tabs button {
       border: 0; background: transparent; color: #fff; font-weight: 600;
@@ -147,11 +149,12 @@
     .event-table th { color: var(--muted); font-size: .82rem; }
     details { margin-top: .8rem; }
     #stats { margin-top: 1rem; }
-    #stats > summary { font-weight: 700; font-size: 1rem; color: var(--ink); margin: 0; }
-    #stats h2 { font-size: .95rem; margin: 0 0 .7rem; }
+    #stats > summary, #organisations > summary { font-weight: 700; font-size: 1rem; color: var(--ink); margin: 0; }
+    #stats h2, #organisations h2 { font-size: .95rem; margin: 0 0 .7rem; }
     .stats-kpis { grid-template-columns: repeat(4, 1fr); }
     .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 1.4rem; margin-bottom: 1.6rem; }
     .stats-grid > * { min-width: 0; }
+    .stats-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     .activity-wrap { max-height: 420px; }
     .run-list, .match-list { max-height: 330px; overflow: auto; }
     summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-bottom: .55rem; }
@@ -252,6 +255,9 @@
     .decision select, .decision textarea, .decision input:not([type=radio]) {
       width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; font-size: 1rem; background: #fff;
     }
+    #decision-reasons { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+    #decision-reasons:empty { display: none; }
+    #decision-reasons button { min-height: 40px; padding: .4rem .7rem; font-size: .82rem; }
     .decision textarea { min-height: 96px; resize: vertical; }
     .report-text { margin: .7rem 0; padding: .7rem .9rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
     .report-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
@@ -271,9 +277,43 @@
       .stats-kpis { grid-template-columns: 1fr 1fr; }
       header.top { flex-direction: column; align-items: stretch; }
     }
+    td .pill { white-space: nowrap; }
+    td.actions { min-width: 230px; }
+    td .ghost, td .primary { min-height: 40px; padding: .45rem .8rem; font-size: .85rem; margin: 0 .3rem .3rem 0; }
+    .reason { display: block; margin-top: .3rem; white-space: pre-line; overflow-wrap: anywhere; max-width: 26rem; }
+    .quiet { display: flex; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+    .quiet small { display: block; color: var(--muted); }
+    .quiet .ghost { min-height: 40px; padding: .45rem .9rem; font-size: .85rem; }
     @media (max-width: 640px) {
-      .kpis, .stats-grid { grid-template-columns: 1fr; }
-      .shell { padding: .85rem .75rem 1.5rem; }
+      .kpis, .stats-grid { grid-template-columns: 1fr 1fr; gap: .6rem; }
+      .stats-grid { grid-template-columns: 1fr; }
+      #todo { grid-template-columns: 1fr 1fr; gap: .6rem; }
+      .kpi { padding: .8rem .9rem; }
+      .kpi .value { font-size: 1.5rem; }
+      .shell { padding: .6rem .6rem 1.5rem; }
+      header.top { padding: .7rem; gap: .6rem; }
+      .top-actions { flex-direction: column; align-items: stretch; }
+      #account-btn { display: block; white-space: nowrap; min-height: 40px; padding: .35rem .7rem; font-size: .82rem; }
+      .brand h1 { font-size: .98rem; }
+      .account { display: none; order: -1; }
+      .account.open { display: grid; }
+      .account .ghost { min-height: 44px; padding: .5rem .9rem; text-align: center; }
+      .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tabs { gap: .1rem; }
+      .tabs button { padding: .3rem 0; font-size: .78rem; }
+      .toolbar input, .toolbar select { flex: 1 1 100%; width: 100%; }
+      /* Each row becomes a card, with the name of the column before the value. */
+      .table-wrap { overflow: visible; }
+      .activity-wrap { overflow: auto; }
+      table { min-width: 0; }
+      table, tbody, tr, td { display: block; }
+      thead { display: none; }
+      tbody tr { border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; margin-bottom: .7rem; }
+      tr:hover td { background: none; }
+      td { border: 0; padding: .25rem 0; overflow-wrap: anywhere; }
+      td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; font-weight: 600; color: var(--muted); }
+      td.actions { min-width: 0; padding-top: .5rem; }
+      td.actions button { min-height: 44px; }
     }
     .company-images { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
     .company-images:empty { display: none; }
@@ -319,6 +359,7 @@
           <h1>Dowson<span>Bost</span> · Admin</h1>
           <p id="viewer-label">Administrateur</p>
         </div>
+        <button type="button" class="ghost" id="account-btn" aria-expanded="false" aria-controls="account">Mon compte</button>
       </div>
       <div class="top-actions">
         <nav class="tabs" aria-label="Rubriques">
@@ -329,9 +370,11 @@
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
         </nav>
-        <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
-        <a class="ghost" href="/" id="back-link">Retour à l’app</a>
-        <button type="button" class="ghost" id="logout-btn">Se déconnecter</button>
+        <div class="account" id="account">
+          <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
+          <a class="ghost" href="/" id="back-link">Retour à l’app</a>
+          <button type="button" class="ghost" id="logout-btn">Se déconnecter</button>
+        </div>
       </div>
     </header>
 
@@ -408,8 +451,23 @@
           </div>
         </nav>
       </article>
+      <details id="organisations" class="card">
+        <summary>Statistiques des entreprises et des écoles</summary>
+        <p id="organisations-status" class="muted"></p>
+        <div id="organisations-body" class="hidden">
+          <div class="kpis" id="organisations-kpis"></div>
+          <h2>À relancer</h2>
+          <p class="muted" id="quiet-hint" style="margin:0 0 .4rem"></p>
+          <div id="quiet" style="margin-bottom:1.6rem"></div>
+          <div class="stats-grid">
+            <article><h2>Inscriptions par jour</h2><div id="organisation-signups-bars" class="token-bars"></div><p id="organisation-signups-range" class="token-range"></p></article>
+            <article><h2>Offres publiées par jour</h2><div id="organisation-offers-bars" class="token-bars"></div><p id="organisation-offers-range" class="token-range"></p></article>
+            <article><h2>Candidatures reçues par jour</h2><div id="organisation-applications-bars" class="token-bars"></div><p id="organisation-applications-range" class="token-range"></p></article>
+          </div>
+        </div>
+      </details>
       <details id="stats" class="card">
-        <summary>Statistiques</summary>
+        <summary>Statistiques des candidats</summary>
         <p id="stats-status" class="muted"></p>
         <div id="stats-body" class="hidden">
           <div class="kpis stats-kpis">
@@ -584,6 +642,7 @@
         <input id="decision-basis" maxlength="300" />
       </div>
       <label for="decision-explanation">Votre explication</label>
+      <div id="decision-reasons"></div>
       <textarea id="decision-explanation" maxlength="2000" required></textarea>
       <small id="decision-hint" style="color:var(--muted)"></small>
       <div id="decision-error" class="error hidden" role="alert" style="margin-top:.8rem"></div>
@@ -738,7 +797,7 @@
           <td>${escapeHtml(formatDate(u.last_login_at))}${u.blocked_at ? "" : `<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div>`}<small class="muted" style="display:block">Inscription : ${escapeHtml(formatDate(u.created_at))}</small></td>
           <td>${fmt.format(u.analyses_count || 0)}</td>
           <td><strong>${fmt.format(u.tokens_consumed || 0)}</strong></td>
-          <td style="white-space:nowrap"></td>`;
+          <td class="actions"></td>`;
         if (!embedded) {
           const block = document.createElement("button");
           block.type = "button";
@@ -754,6 +813,7 @@
         }
         body.appendChild(tr);
       });
+      nameCells(body);
     }
 
     /* What waits for the administrator, each with the tab where it is dealt with. */
@@ -856,8 +916,8 @@
             <div class="company-images"></div></td>
           <td>${escapeHtml(c.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([c.contact_role, c.email, c.phone].filter(Boolean).join(" · "))}</small></td>
           <td>${fmt.format(c.offers || 0)} offre(s)<small style="display:block;color:var(--muted)">${fmt.format(c.applications || 0)} candidature(s)</small></td>
-          <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span></td>
-          <td style="white-space:nowrap"></td>`;
+          <td><span class="pill ${c.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[c.status] || c.status)}</span>${refusalReason(c)}</td>
+          <td class="actions"></td>`;
         (c.images || []).forEach((image) => {
           const label = image.kind === "offer" ? "Offre : " + image.title : image.kind === "post" ? "Contenu : " + image.title : { logo: "Logo", banner: "Bannière", photo: "Photo" }[image.kind];
           const url = "/api/company-images/" + encodeURIComponent(image.token);
@@ -884,7 +944,7 @@
         if (c.can_check) actions.push(["ghost", "Vérifier", () => checkRegistry(c, tr.querySelector(".registry"))]);
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status === "approved") actions.push(["ghost", "Suspendre", () => suspendCompany(c)]);
-        if (c.status === "pending") actions.push(["ghost", "Refuser", () => setCompanyStatus(c, "refused")]);
+        if (c.status === "pending") actions.push(["ghost", "Refuser", () => refuse(c, (reason) => setCompanyStatus(c, "refused", reason))]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
         if (c.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetCompanyTwoFactor(c)]);
         actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
@@ -892,13 +952,13 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = kind;
-          btn.style.margin = "0 .3rem .3rem 0";
           btn.textContent = label;
           btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
           tr.lastElementChild.appendChild(btn);
         });
         body.append(tr, postsRow);
       });
+      nameCells(body);
     }
 
     function renderSchools() {
@@ -918,8 +978,8 @@
             <small style="display:block;color:var(--muted)">${escapeHtml([s.postal_code, s.city].filter(Boolean).join(" "))}</small></td>
           <td>${escapeHtml(s.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([s.contact_role, s.email, s.phone].filter(Boolean).join(" · "))}</small></td>
           <td>${fmt.format(s.students || 0)}</td>
-          <td><span class="pill ${s.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[s.status] || s.status)}</span></td>
-          <td style="white-space:nowrap"></td>`;
+          <td><span class="pill ${s.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[s.status] || s.status)}</span>${refusalReason(s)}</td>
+          <td class="actions"></td>`;
         const postsRow = document.createElement("tr");
         postsRow.className = "hidden";
         postsRow.innerHTML = '<td colspan="5" class="company-posts"></td>';
@@ -928,26 +988,57 @@
         if (s.posts) actions.push(["ghost", "Articles (" + Number(s.posts) + ")", () => showCompanyPosts(s, postsRow.firstElementChild, SCHOOL_HINT)]);
         actions.push(["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]);
         if (s.status !== "approved") actions.push(["primary", "Valider", () => setSchoolStatus(s, "approved")]);
-        if (s.status !== "refused") actions.push(["ghost", s.status === "approved" ? "Suspendre" : "Refuser", () => setSchoolStatus(s, "refused")]);
+        if (s.status === "approved") actions.push(["ghost", "Suspendre", () => suspendSchool(s)]);
+        if (s.status === "pending") actions.push(["ghost", "Refuser", () => refuse(s, (reason) => setSchoolStatus(s, "refused", reason))]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
         actions.push(["danger", "Supprimer", () => openDelete({ id: s.user_id, full_name: s.name, email: s.email })]);
         if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = kind;
-          btn.style.margin = "0 .3rem .3rem 0";
           btn.textContent = label;
           btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
           tr.lastElementChild.appendChild(btn);
         });
         body.append(tr, postsRow);
       });
+      nameCells(body);
     }
 
-    async function setSchoolStatus(school, status) {
+    /* On a phone, the name of the column goes with each value. */
+    function nameCells(body) {
+      const names = [...body.parentElement.tHead.rows[0].cells].map((cell) => cell.querySelector(".sr-only") ? "" : cell.textContent);
+      [...body.rows].forEach((row) => [...row.cells].forEach((cell, index) => {
+        if (index && names[index] && cell.colSpan === 1) cell.dataset.label = names[index];
+      }));
+    }
+
+    /* What a refused account was told. After a correction, it helps to check that it was followed. */
+    function refusalReason(organisation) {
+      if (!organisation.refusal_reason) return "";
+      const label = organisation.status === "pending" ? "Corrigée après votre décision : " : "Raison : ";
+      return `<small class="reason">${label}${escapeHtml(organisation.refusal_reason)}</small>`;
+    }
+
+    const REFUSAL_REASONS = {
+      "Numéro ou nom différent": "Le numéro d’immatriculation et le nom ne correspondent pas dans l’annuaire officiel. Vérifiez-les, puis enregistrez de nouveau.",
+      "Établissement fermé": "L’annuaire officiel indique que cet établissement est fermé. Donnez le numéro d’un établissement ouvert.",
+      "Contact à préciser": "Nous n’arrivons pas à vérifier que vous travaillez pour cette structure. Écrivez-nous avec une adresse e-mail professionnelle.",
+    };
+
+    function refuse(organisation, save) {
+      openDecision({
+        title: "Refuser " + organisation.name + " ?", reasons: REFUSAL_REASONS, action: "Refuser et prévenir",
+        text: "Le compte pourra corriger ses informations, puis revenir dans votre liste « À valider ».",
+        hint: "Ce texte sera envoyé par e-mail et affiché sur la page d’accueil du compte.",
+        submit: (body) => save(body.explanation),
+      });
+    }
+
+    async function setSchoolStatus(school, status, reason = "") {
       state.data.schools = (await api("/api/admin/schools/" + Number(school.user_id) + "/status", {
         method: "POST",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, reason }),
       })).schools;
       renderSchools();
     }
@@ -976,10 +1067,10 @@
       target.style.color = ok ? "#067647" : "#b42318";
     }
 
-    async function setCompanyStatus(company, status) {
+    async function setCompanyStatus(company, status, reason = "") {
       await api("/api/admin/companies/" + Number(company.user_id) + "/status", {
         method: "POST",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, reason }),
       });
       state.data.companies = (await api("/api/admin/companies")).companies;
       renderCompanies();
@@ -1138,6 +1229,7 @@
           + "<td><strong>" + escapeHtml(item.title || "") + "</strong><small style=\"display:block;color:var(--muted)\">"
           + escapeHtml(item.message || "") + "</small></td></tr>";
       }).join("");
+      nameCells(body);
     }
 
     function renderStats(stats) {
@@ -1172,6 +1264,58 @@
         $("stats-status").textContent = "";
       } catch (err) {
         $("stats-status").textContent = err.message;
+      }
+    }
+
+    // --- Entreprises et écoles ---
+
+    function renderOrganisations(stats) {
+      const n = stats.totals;
+      const seen = (count) => fmt.format(count) + " venue" + (count > 1 ? "s" : "") + " depuis 30 jours";
+      $("organisations-kpis").innerHTML = [
+        ["Entreprises validées", n.companies, seen(n.companies_seen)],
+        ["Écoles validées", n.schools, seen(n.schools_seen)],
+        ["Offres en ligne", n.offers, "publiées par les entreprises"],
+        ["Candidatures reçues", n.applications, "en 30 jours, dont " + fmt.format(n.unanswered) + " sans réponse"],
+        ["Candidats recrutés", n.hired, "par une entreprise, depuis le début"],
+        ["Élèves inscrits", n.students, "dont " + fmt.format(n.students_found) + " avec un contrat"],
+      ].map(([label, value, hint]) => `<article class="kpi"><div class="label">${label}</div><div class="value">${fmt.format(value)}</div><div class="hint">${hint}</div></article>`).join("");
+      $("quiet-hint").textContent = stats.quiet_total > stats.quiet.length
+        ? `Les ${stats.quiet.length} plus anciennes sur ${fmt.format(stats.quiet_total)}.` : "";
+      $("quiet").innerHTML = stats.quiet.length ? "" : emptyInsight("Personne à relancer", "Les entreprises et les écoles qui ne viennent plus, ou qui n’ont pas commencé, apparaîtront ici.");
+      stats.quiet.forEach((one) => {
+        const school = one.kind === "schools";
+        const facts = [
+          school ? "École" : "Entreprise",
+          one.days_away ? "dernière connexion il y a " + fmt.format(one.days_away) + " jour" + (one.days_away > 1 ? "s" : "") : "connectée aujourd’hui",
+          one.in_use ? "" : school ? "aucun élève inscrit" : "aucune offre en ligne",
+        ].filter(Boolean).join(" · ");
+        const row = document.createElement("div");
+        row.className = "quiet";
+        row.innerHTML = `<span><strong>${escapeHtml(one.name)}</strong><small>${escapeHtml(facts)}</small></span>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost";
+        btn.textContent = "Écrire";
+        btn.setAttribute("aria-label", "Écrire à " + one.name);
+        btn.addEventListener("click", () => openSupportThread(one.id, null).catch((err) => alert(err.message || String(err))));
+        row.appendChild(btn);
+        $("quiet").appendChild(row);
+      });
+      renderDayBars("organisation-signups", stats.series.signups, "inscriptions");
+      renderDayBars("organisation-offers", stats.series.offers, "offres");
+      renderDayBars("organisation-applications", stats.series.applications, "candidatures");
+    }
+
+    async function loadOrganisations() {
+      if (!$("organisations").open) return;
+      if ($("organisations-body").classList.contains("hidden")) $("organisations-status").textContent = "Chargement…";
+      try {
+        renderOrganisations(await api("/api/admin/organisations/statistics"));
+        show($("organisations-body"), true);
+        $("organisations-status").textContent = "";
+      } catch (err) {
+        $("organisations-status").textContent = err.message;
       }
     }
 
@@ -1223,6 +1367,7 @@
             + escapeHtml(board.error) + ' Depuis le ' + escapeHtml(formatDate(board.failing_since)) + '</small>'
           : board.succeeded_at ? "Lu" : "En attente") + '</td><td>' + fmt.format(board.offers) + '</td><td>'
         + escapeHtml(formatDate(board.succeeded_at)) + '</td></tr>').join("");
+      nameCells($("collection-boards"));
     }
 
     async function loadCollection() {
@@ -1550,7 +1695,8 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
+    const SUSPEND_SCHOOL = "Suspendre l’école : sa page et son lien d’invitation ne sont plus en ligne";
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
       offer: [["offer", "Retirer l’offre"]],
@@ -1559,7 +1705,11 @@
         ["images", "Retirer le logo, la bannière et les photos", true],
         ["suspend", "Suspendre l’entreprise : sa page et ses offres ne sont plus en ligne"],
       ],
-      school: [["school_page", "Retirer la page de l’école : sa présentation, ses formations et son site"]],
+      school: [
+        ["school_page", "Retirer la page de l’école : sa présentation, ses formations et son site"],
+        ["suspend_school", SUSPEND_SCHOOL],
+      ],
+      school_account: [["suspend_school", SUSPEND_SCHOOL]],
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
       image: [["image", "Retirer l’image", true]],
@@ -1639,20 +1789,29 @@
       $("reports-done-feed").replaceChildren(...done.map(reportCard));
     }
 
-    /* `kind` : le contenu est retiré, avec la mesure et la règle. Sans `kind`, seule l'explication est demandée. */
-    function openDecision({ title, text = "", kind, only, submit, hint, action = "Retirer et prévenir" }) {
+    /* `kind` : le contenu est retiré, avec la mesure et la règle. Sans `kind`, seule l'explication est demandée.
+       `reasons` : textes tout prêts, à modifier si besoin. */
+    function openDecision({ title, text = "", kind, only, reasons = {}, submit, hint, action = kind ? "Retirer et prévenir" : "Laisser en ligne et répondre" }) {
       const measures = (REPORT_MEASURES[kind] || []).filter(([name]) => !only || name === only);
       $("decision-title").textContent = title;
       $("decision-text").textContent = text;
       $("decision-measures").innerHTML = measures.map(([name, label, final], index) =>
         `<label class="choice"><input type="radio" name="measure" value="${name}" ${index === 0 ? "checked" : ""} />
           <span>${escapeHtml(label)}${final ? " (définitif)" : ""}</span></label>`).join("");
+      $("decision-reasons").replaceChildren(...Object.entries(reasons).map(([label, value]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost";
+        btn.textContent = label;
+        btn.addEventListener("click", () => { $("decision-explanation").value = value; $("decision-explanation").focus(); });
+        return btn;
+      }));
       show($("decision-ground"), !!kind);
       $("decision-basis").required = !!kind;
       $("decision-basis").value = "";
       $("decision-explanation").value = "";
       $("decision-hint").textContent = hint;
-      $("decision-submit").textContent = kind ? action : "Laisser en ligne et répondre";
+      $("decision-submit").textContent = action;
       state.decisionKind = kind;
       show($("decision-error"), false);
       nameBasis();
@@ -1661,12 +1820,13 @@
         const chosen = document.querySelector("#decision-measures input:checked");
         $("decision-submit").disabled = true;
         try {
-          showDecisions(await submit({
+          const answer = await submit({
             measure: chosen ? chosen.value : "",
             ground: kind ? $("decision-ground-select").value : "",
             basis: $("decision-basis").value,
             explanation: $("decision-explanation").value,
-          }));
+          });
+          if (answer) showDecisions(answer);
           show($("decision-modal"), false);
         } catch (err) {
           $("decision-error").textContent = err.message || String(err);
@@ -1701,8 +1861,15 @@
 
     function suspendCompany(company) {
       openDecision({
-        title: "Suspendre " + company.name + " ?", kind: "company", only: "suspend",
+        title: "Suspendre " + company.name + " ?", kind: "company", only: "suspend", action: "Suspendre et prévenir",
         submit: restrict("company", company.user_id), hint: COMPANY_HINT,
+      });
+    }
+
+    function suspendSchool(school) {
+      openDecision({
+        title: "Suspendre " + school.name + " ?", kind: "school_account", action: "Suspendre et prévenir",
+        submit: restrict("school_account", school.user_id), hint: SCHOOL_HINT,
       });
     }
 
@@ -1836,6 +2003,11 @@
     document.querySelectorAll(".tabs button").forEach((btn) => {
       btn.addEventListener("click", () => setTab(btn.dataset.tab));
     });
+    $("account-btn").addEventListener("click", () => {
+      const open = $("account").classList.toggle("open");
+      $("account-btn").setAttribute("aria-expanded", String(open));
+    });
+    $("organisations").addEventListener("toggle", loadOrganisations);
     $("stats").addEventListener("toggle", loadStats);
     $("activity-search").addEventListener("input", renderActivity);
     $("user-search").addEventListener("input", later(() => loadUsers(1)));

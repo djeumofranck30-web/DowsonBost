@@ -120,6 +120,8 @@ export interface CompanyHome {
   company: CompanyDetails & {
     user_id: number;
     status: "pending" | "approved" | "refused";
+    /** Written by the administrator. */
+    refusal_reason: string;
     email: string;
     logo: string;
     banner: string;

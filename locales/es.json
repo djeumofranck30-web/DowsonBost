@@ -838,5 +838,8 @@
   "report.kind.school": "la página del centro {title}",
   "report.measure.school_page": "página del centro retirada del sitio",
   "school.error.page_empty": "Escriba la presentación del centro antes de mostrar su página.",
-  "school.error.page_not_found": "Esta página no existe o no está en línea."
+  "school.error.page_not_found": "Esta página no existe o no está en línea.",
+  "company.mail.refusal_reason": "Motivo indicado por el administrador",
+  "report.kind.school_account": "la cuenta del centro {title}",
+  "report.measure.suspend_school": "cuenta del centro suspendida, página y enlace de invitación fuera de línea"
 }
