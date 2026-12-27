@@ -3,10 +3,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { del, get, patch } from "../api/client";
 import type { MyApplication } from "../api/company";
-import type { ApplicationEntry, ControlCenter, FullResult } from "../api/types";
+import type { ApplicationEntry, ControlCenter } from "../api/types";
 import { AddApplication } from "../components/AddApplication";
-import { ApplyPanel } from "../components/ApplyPanel";
 import { ApplicationBoard } from "../components/ApplicationBoard";
+import { AutoApply } from "../components/AutoApply";
 import { Collapse } from "../components/Collapse";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { Empty } from "../components/Empty";
@@ -17,7 +17,7 @@ import { SavedOffers } from "../components/SaveOffer";
 import { Stats } from "../components/Stats";
 import { SelfApply } from "../components/SelfApply";
 import { StatusSelect } from "../components/StatusSelect";
-import { Alert, Button, Card, Field, Loading, Select, TextArea, TextInput } from "../components/ui";
+import { Alert, Button, Card, Field, Select, TextArea, TextInput } from "../components/ui";
 import { downloadText } from "../lib/download";
 import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
@@ -99,13 +99,6 @@ function RemoveEntry({ entry, describedBy }: { entry: ApplicationEntry; describe
   );
 }
 
-/** The letter and the CV of one offer, then the e-mail to the recruiter: the same panel as in an analysis. */
-function EmailApplication({ resultId }: { resultId: number }) {
-  const { data, error } = useQuery({ queryKey: ["result", resultId], queryFn: () => get<FullResult>(`/results/${resultId}`) });
-  if (error) return <Alert>{t("Impossible de charger le détail.")}</Alert>;
-  return data ? <ApplyPanel result={data} /> : <Loading rows={1} />;
-}
-
 function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
   const title = useId();
   const [following, setFollowing] = useState(false);
@@ -168,7 +161,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
         <Collapse open={emailing}>
-          <EmailApplication resultId={entry.result_id} />
+          <AutoApply resultId={entry.result_id} />
         </Collapse>
         <Collapse open={toSend && Boolean(link) && applying === "self"}>
           <SelfApply resultId={entry.result_id} link={link} onPrepare={() => setApplying("email")} onClose={() => setApplying("")} />

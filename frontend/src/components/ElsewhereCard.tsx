@@ -5,6 +5,8 @@ import type { ElsewhereOffer } from "../api/company";
 import { t } from "../i18n";
 import { celebrate } from "../lib/confetti";
 import { formatDate } from "../lib/format";
+import { AutoApply } from "./AutoApply";
+import { Collapse } from "./Collapse";
 import { Icon } from "./Icon";
 import { CompanyLogo } from "./OfferImage";
 import { StatusSelect } from "./StatusSelect";
@@ -39,12 +41,20 @@ export function useTrackOffer() {
 export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
   const title = useId();
   const [opened, setOpened] = useState(false);
+  const [applying, setApplying] = useState(false);
   const track = useTrackOffer();
   const resultId = offer.result_id ?? track.data?.result_id;
   const status = offer.application_status || track.data?.status || "";
   const followed = Boolean(resultId) && !["", "new", "archived"].includes(status);
   const { title: name, company, location, url, source, contract_type, published_at } = offer;
   const add = (next: string) => track.mutate({ title: name, company, location, url, source, contract_type, published_at, status: next });
+  const toSend = ["", "new", "saved"].includes(status);
+  // The offer goes to « Candidatures » first: the letter, the CV and the e-mail are kept there.
+  const applyNow = () => {
+    if (track.isPending) return;
+    if (!resultId) add("saved");
+    setApplying((open) => !open);
+  };
   return (
     <article className="job" aria-labelledby={title}>
       <div className="job-head">
@@ -70,8 +80,20 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
         </div>
       ) : null}
       <div className="row links">
+        {toSend || applying ? (
+          <button
+            type="button"
+            className={`btn btn-small ${applying ? "btn-secondary" : "btn-primary"}`}
+            aria-describedby={title}
+            aria-expanded={applying}
+            aria-disabled={track.isPending}
+            onClick={applyNow}
+          >
+            {applying ? t("Fermer") : t("Postuler automatiquement")}
+          </button>
+        ) : null}
         <a
-          className="btn btn-primary btn-small"
+          className="btn btn-secondary btn-small"
           href={url}
           target="_blank"
           rel="noopener noreferrer"
@@ -104,6 +126,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
           </>
         )}
       </div>
+      <Collapse open={applying && Boolean(resultId)}>{resultId ? <AutoApply resultId={resultId} /> : null}</Collapse>
       <Alert>{track.error instanceof Error ? track.error.message : ""}</Alert>
     </article>
   );

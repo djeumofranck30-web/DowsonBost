@@ -1463,7 +1463,7 @@
   "Retirer le filtre {name}": "Remove the filter {name}",
   "Chercher avec mon CV": "Search with my CV",
   "Écrivez un métier : vous voyez d'abord les offres déposées sur DowsonBost par des entreprises vérifiées, puis celles des sites carrières.": "Type a job: you first see the jobs posted on DowsonBost by verified companies, then those of career sites.",
-  "Dont {count} sur les sites carrières : vous postulez sur leur site, et vous les suivez ici.": "Including {count} on career sites: you apply on their site and follow them here.",
+  "Dont {count} sur les sites carrières : postulez d'ici ou sur leur site, puis suivez-les dans « Candidatures ».": "Including {count} on career sites: apply from here or on their site, then follow them in “Applications”.",
   "Indiquez un métier ou une entreprise pour chercher aussi sur les sites carrières.": "Enter a job or a company to search career sites too.",
   "Chercher dans mes candidatures": "Search my applications",
   "Métier, entreprise, ville ou note": "Job, company, city or note",
@@ -1481,5 +1481,6 @@
   "Transport et logistique": "Transport and logistics",
   "Santé et social": "Health and social care",
   "Contrat, date et classement": "Contract, date and order",
-  "Postuler automatiquement": "Apply automatically"
+  "Postuler automatiquement": "Apply automatically",
+  "DowsonBost lit l'offre, puis écrit votre lettre et votre CV adapté. Cela peut prendre une minute.": "DowsonBost reads the offer, then writes your letter and your adapted CV. This can take a minute."
 }

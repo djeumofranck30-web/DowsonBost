@@ -1,6 +1,6 @@
 import { celebrate } from "../lib/confetti";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { get, post, postForFile } from "../api/client";
 import type { ApplyOutcome, ApplyReadiness, FullResult, Recipient, SkillsCheck } from "../api/types";
 import { downloadBlob } from "../lib/download";
@@ -81,8 +81,11 @@ const SOURCES: Record<string, string> = {
   hunter: msg("Adresse trouvée par Hunter, un annuaire d'e-mails d'entreprises : vérifiez qu'elle sert bien au recrutement."),
 };
 
-/** Cover letter, adapted CV and the automatic e-mail application for one offer. */
-export function ApplyPanel({ result }: { result: FullResult }) {
+/**
+ * Cover letter, adapted CV and the automatic e-mail application for one offer.
+ * `auto`: writes the documents and looks for the address without being asked. Sending is always confirmed.
+ */
+export function ApplyPanel({ result, auto = false }: { result: FullResult; auto?: boolean }) {
   const queryClient = useQueryClient();
   const readiness = useQuery({
     queryKey: ["apply", "readiness"],
@@ -97,7 +100,7 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   const hasDocuments = Boolean(letter.trim() || adapted.trim());
 
   const refresh = () => {
-    for (const key of [["result", result.result_id], ["analysis-results", result.analysis_id], ["applications"], ["workspace"], ["control-center"], ["today"]]) {
+    for (const key of [["result", result.result_id], ["analysis-results", result.analysis_id], ["applications"], ["workspace"], ["control-center"], ["today"], ["offer-search"]]) {
       queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -119,6 +122,7 @@ export function ApplyPanel({ result }: { result: FullResult }) {
       setAsking(false);
       saveDocs.reset();
       remember({ ...docs, confirmed_skills });
+      if (auto && readiness.data?.ready) recipient.mutate();
     },
   });
   const skills = useMutation({
@@ -160,6 +164,16 @@ export function ApplyPanel({ result }: { result: FullResult }) {
   const ready = readiness.data;
   const outcome = apply.data;
   const preparing = skills.isPending || generate.isPending;
+  const started = useRef(false);
+  // No letter for an offer that is gone, unless the candidate asks.
+  const start =
+    auto && Boolean(ready?.ready) && !hasDocuments && !alreadyApplied && !availability.isPending && availability.data?.status !== "closed";
+  const { mutate: readSkills } = skills;
+  useEffect(() => {
+    if (!start || started.current) return;
+    started.current = true;
+    readSkills();
+  }, [start, readSkills]);
   const canSend = ready?.ready && checked && !asking && !preparing && letter.trim() && adapted.trim() && !alreadyApplied && !outcome?.success;
   const to = recipient.data;
 
@@ -214,6 +228,11 @@ export function ApplyPanel({ result }: { result: FullResult }) {
           </Button>
         </div>
       )}
+      {auto && preparing ? (
+        <p className="muted small" role="status">
+          {t("DowsonBost lit l'offre, puis écrit votre lettre et votre CV adapté. Cela peut prendre une minute.")}
+        </p>
+      ) : null}
       {saveDocs.isSuccess ? <Alert kind="success">{t("Documents enregistrés.")}</Alert> : null}
       {[skills, generate, saveDocs].map(({ error }, index) => (
         <Alert key={index}>{error instanceof Error ? error.message : ""}</Alert>
@@ -226,7 +245,7 @@ export function ApplyPanel({ result }: { result: FullResult }) {
           })}
         </Alert>
       ) : null}
-      {ready?.ready && !hasDocuments && !alreadyApplied ? (
+      {ready?.ready && !hasDocuments && !alreadyApplied && !(auto && (preparing || asking)) ? (
         <p className="muted small">{t("Pour postuler par e-mail, générez d'abord la lettre et le CV, puis relisez-les.")}</p>
       ) : null}
       {alreadyApplied && !outcome ? (
