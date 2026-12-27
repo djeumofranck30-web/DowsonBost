@@ -3,7 +3,7 @@ import { OfferSearch } from "../components/OfferSearch";
 import { msg, t } from "../i18n";
 
 /** Same names as on the server, see services/apprenticeships.py. */
-const DOMAINS = {
+export const DOMAINS = {
   sales: msg("Commerce et vente"),
   finance: msg("Gestion et finance"),
   tech: msg("Informatique"),

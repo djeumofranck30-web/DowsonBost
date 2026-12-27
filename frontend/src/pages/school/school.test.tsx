@@ -82,3 +82,29 @@ it("lets a student agree, then say that they found", async () => {
   expect(await screen.findByText(/^Bravo/)).toBeInTheDocument();
   await waitFor(() => expect(bodies).toEqual([{ code: "abc", agreed: true, show_name: false }, { found: true }]));
 });
+
+it("shows the offers of the region, and copies one for the students", async () => {
+  setToken("token");
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+  const offer = { title: "Apprenti cuisinier", company: "Colisée", location: "Lyon, France", url: "https://jobs.test/9", source: "Site carrière entreprise", published_at: "2026-12-18T09:00:00Z" };
+  const mock = mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": home,
+    "/api/school/week": { region: "Bretagne", joined: 2, found: 0, offers: 4 },
+    "/api/school/apprenticeships": { offers: [offer], total: 1, page_size: 20 },
+  });
+  open("/");
+  expect(await screen.findByText("Nouvelles offres d'alternance : 4")).toBeInTheDocument();
+  expect(screen.getByText("Nouveaux élèves inscrits : 2")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Envoyer à mes élèves" }));
+  await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/apprenticeships?") && url.includes("place=Bretagne") && url.includes("days=7"))).toBe(true));
+  await userEvent.click(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" }));
+  expect(writeText).toHaveBeenCalledWith("Offre d'alternance : Apprenti cuisinier, chez Colisée\nhttps://jobs.test/9");
+  expect(await screen.findByText("Texte copié, collez-le dans votre message")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Enregistrer/ })).toBeNull();
+
+  await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Voir seulement ma région : Bretagne" }));
+  expect(screen.getByLabelText("Ville ou région")).toHaveValue("Bretagne");
+});
