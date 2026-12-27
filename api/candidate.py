@@ -374,14 +374,17 @@ def delete_photo(user: dict[str, Any] = Depends(current_candidate)) -> dict[str,
 
 @router.post("/users/me/password")
 def post_password(
+    request: Request,
     body: PasswordChangeRequest,
     user: dict[str, Any] = Depends(current_user),
 ) -> dict[str, str]:
     """The other open sessions are closed; ``access_token`` replaces the one of this session."""
+    attempt = LoginAttempt(request, str(user["email"]), "password-change")
     ok, message = change_password(
         int(user["id"]), body.current_password, body.new_password
     )
     _http_error(ok, message)
+    attempt.accepted()
     renewed = get_user_by_id(int(user["id"])) or user
     # Two-factor sessions only get here after a code.
     return {"message": message, "access_token": create_access_token(renewed, two_factor=user["two_factor"])}

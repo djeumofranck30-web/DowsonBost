@@ -297,7 +297,7 @@ def test_followup_is_reread_then_sent_once_to_the_known_recruiter(monkeypatch, s
 
     draft = client.get(f"/results/{result_id}/followup").json()
     assert draft["to_email"] == "rh@acme.fr"
-    assert "Dev au sein de Acme" in draft["message"] and "Jane Doe" in draft["message"]
+    assert "« Dev » au sein de Acme" in draft["message"] and "Jane Doe" in draft["message"]
     assert sent == []
 
     body = {"message": "Mon texte relu", "to_email": "autre@example.com"}

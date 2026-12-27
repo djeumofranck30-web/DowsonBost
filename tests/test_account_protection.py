@@ -216,3 +216,51 @@ def test_a_forgotten_password_closes_every_session(client, codes):
     body = {"token": proof["reset_token"], "new_password": "Another456!"}
     assert client.post("/auth/password-reset/confirm", json=body).status_code == 200
     assert _profile(client, token) == 401
+
+
+def test_a_password_longer_than_bcrypt_reads(client):
+    """bcrypt reads 72 bytes and raises an error above."""
+    long = "Une très longue phrase secrète, facile à retenir mais bien au-delà de soixante-douze octets"
+    _register(client, password=long)
+    token = _login(client, password=long).json()["access_token"]
+    assert _login(client, password="x" * 200).status_code == 401
+    change = {"current_password": long, "new_password": f"{long} !"}
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.post("/users/me/password", headers=headers, json=change).status_code == 200
+
+
+def test_an_open_session_cannot_guess_the_password(client):
+    _register(client)
+    headers = {"Authorization": f"Bearer {_login(client).json()['access_token']}"}
+    wrong = {"current_password": "nope", "new_password": "Another456!"}
+    answers = [client.post("/users/me/password", headers=headers, json=wrong).status_code for _ in range(6)]
+    assert answers == [400] * 5 + [429]
+
+
+def test_admin_session_ends_with_the_password_or_the_address(client, monkeypatch):
+    def admins(*accounts):
+        monkeypatch.setattr("config.get_admin_accounts", lambda: list(accounts))
+
+    def overview(token):
+        return client.get("/api/admin/overview", headers={"Authorization": f"Bearer {token}"}).status_code
+
+    admins(("boss@example.com", "Right-Password-1"))
+    body = {"email": "boss@example.com", "password": "Right-Password-1"}
+    token = client.post("/api/admin/login", json=body).json()["access_token"]
+    assert overview(token) == 200
+    admins(("boss@example.com", "New-Password-2"))
+    assert overview(token) == 401
+    admins(("other@example.com", "Right-Password-1"))
+    assert overview(token) == 401
+
+
+def test_a_value_the_database_refuses_is_not_a_crash(client, monkeypatch):
+    from psycopg import DataError
+
+    def refuse(*_args, **_kwargs):
+        raise DataError("PostgreSQL text fields cannot contain NUL (0x00) bytes")
+
+    monkeypatch.setattr("api.main.register_user", refuse)
+    response = client.post("/auth/register", json={**ACCOUNT, "full_name": "Jane\x00Doe"})
+    assert response.status_code == 400
+    assert "Vérifiez-la" in response.json()["detail"]

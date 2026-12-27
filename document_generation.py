@@ -126,6 +126,7 @@ INTERDIT : un seul paragraphe / un seul bloc. Si tu colles tout ensemble, la let
 STRUCTURE OBLIGATOIRE — une ligne blanche réelle entre CHAQUE bloc :
 
 1) Objet : Candidature au poste de [intitulé EXACT de l'offre] — [entreprise]
+   (« d' » devant une voyelle : « au poste d'Assistante »)
 2) Madame, Monsieur,
 3) INTRODUCTION (1 paragraphe, 4 à 6 lignes) :
    accroche claire — pourquoi CE poste, CETTE entreprise, CE type de contrat ;

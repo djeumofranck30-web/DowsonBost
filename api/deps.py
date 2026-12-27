@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from auth import AccountBlocked, get_user_by_id
+from auth import AccountBlocked, admin_password_mark, get_user_by_id
 from i18n import t
 from api.security import decode_access_token
 from services.two_factor import admin_account, is_enabled
@@ -85,6 +85,9 @@ def current_admin(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Accès réservé aux administrateurs.",
         )
+    mark = admin_password_mark(str(payload.get("email") or ""))
+    if not mark or payload.get("pwd") != mark:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t("auth.session.password_changed"))
     _require_second_factor(payload, is_enabled(admin_account(str(payload.get("email") or ""))))
     try:
         user_id = int(payload.get("sub") or 0)

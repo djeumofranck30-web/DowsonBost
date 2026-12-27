@@ -43,7 +43,8 @@ def extract_text_native(pdf_bytes: bytes, *, max_pages: int | None = None) -> st
     pages = list(range(1, max_pages + 1)) if max_pages else None
     with pdfplumber.open(io.BytesIO(pdf_bytes), pages=pages) as pdf:
         for page in pdf.pages:
-            page_text = page.extract_text()
+            # Relative to the font size: with the default (3 points), the narrow spaces of a justified text are lost.
+            page_text = page.extract_text(x_tolerance_ratio=0.15)
             if page_text:
                 text_parts.append(page_text)
     from cv_layout import normalize_extracted_cv_text

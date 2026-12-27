@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from psycopg import DataError
 from pydantic import BaseModel, EmailStr, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -25,7 +26,7 @@ from auth import (
 )
 from config import get_database_password, get_database_url
 from database import configure_database
-from i18n import set_locale
+from i18n import set_locale, t
 from observability import get_logger, setup_logging
 from persistence import list_analyses as list_user_analyses
 from services.gdpr_export import export_user_data
@@ -98,6 +99,13 @@ app.include_router(reports_router)
 @app.exception_handler(AccountBlocked)
 def refused_request(_request: Request, exc: CompanyError | TwoFactorError | AccountBlocked) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
+@app.exception_handler(DataError)
+def refused_value(request: Request, exc: DataError) -> JSONResponse:
+    """A value PostgreSQL cannot store: a NUL character, a number too large."""
+    logger.warning("Value refused by the database on %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse({"detail": t("api.invalid_value")}, status_code=status.HTTP_400_BAD_REQUEST)
 
 
 class LoginRequest(BaseModel):

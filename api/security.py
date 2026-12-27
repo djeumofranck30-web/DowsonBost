@@ -7,6 +7,7 @@ from typing import Any
 
 import jwt
 
+from auth import admin_password_mark
 from config import get_jwt_secret
 
 JWT_ALGORITHM = "HS256"
@@ -34,7 +35,8 @@ def create_access_token(user: dict[str, Any], *, two_factor: bool = False) -> st
 
 
 def create_admin_token(email: str, user_id: int = 0, *, two_factor: bool = False) -> str:
-    return _create_token(int(user_id or 0), email, two_factor=two_factor, adm=True)
+    """The session ends when the password changes or when the address is no longer an administrator."""
+    return _create_token(int(user_id or 0), email, two_factor=two_factor, adm=True, pwd=admin_password_mark(email))
 
 
 def decode_access_token(token: str) -> dict[str, Any] | None:

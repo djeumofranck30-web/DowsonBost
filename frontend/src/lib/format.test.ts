@@ -9,6 +9,13 @@ it("flattens LLM fields into readable lines", () => {
     "Présentes : Python",
     "Niveau : bon",
   ]);
+  expect(
+    asTextList({
+      niveau_offre: "confirme",
+      cv_outils: ["Excel"],
+      experiences_pertinentes: [{ poste: "Assistante", duree: "3 ans", secteur: "" }, { poste: "Secrétaire" }],
+    }),
+  ).toEqual(["Niveau demandé : confirmé", "Outils de votre CV : Excel", "Expériences en rapport : Assistante — 3 ans, Secrétaire"]);
   expect(asTextList(null)).toEqual([]);
 });
 

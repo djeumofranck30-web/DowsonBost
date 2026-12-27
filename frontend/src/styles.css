@@ -364,7 +364,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .detail { border-top: 1px solid var(--border); padding-top: 1rem; }
 .detail h3 { font-size: .95rem; margin: 0 0 .3rem; }
 .detail ul { margin: 0; padding-left: 1.2rem; }
-.pre { white-space: pre-wrap; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 a.btn { text-decoration: none; display: inline-block; }
 
 @media (max-width: 760px) {

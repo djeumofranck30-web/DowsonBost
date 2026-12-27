@@ -9,6 +9,7 @@ from PIL import Image
 from auth import authenticate_user, register_user
 from persistence import get_user_profile_photo
 from services.profile_photo import (
+    normalize_profile_photo,
     profile_photo_data_url,
     remove_profile_photo,
     save_profile_photo,
@@ -70,3 +71,23 @@ def test_invalid_profile_photo_is_rejected(sqlite_db):
     assert not ok
     assert reason == "invalid"
     assert get_user_profile_photo(int(jane["id"])) is None
+
+
+def test_huge_picture_in_a_small_file_is_refused() -> None:
+    buffer = BytesIO()
+    Image.new("1", (12000, 12000)).save(buffer, format="PNG")
+    assert len(buffer.getvalue()) < 100_000
+    assert normalize_profile_photo(buffer.getvalue(), "image/png")[:2] == (False, "too_large")
+
+
+def test_photo_taken_with_a_phone_is_upright() -> None:
+    photo = Image.new("RGB", (400, 400), "white")
+    photo.paste("black", (0, 0, 400, 200))
+    exif = Image.Exif()
+    exif[0x0112] = 6  # turn by 90 degrees: the dark top goes to the right
+    buffer = BytesIO()
+    photo.save(buffer, format="JPEG", exif=exif)
+    ok, _, data = normalize_profile_photo(buffer.getvalue(), "image/jpeg")
+    upright = Image.open(BytesIO(data)).convert("L")
+    assert ok
+    assert upright.getpixel((upright.width - 5, 50)) < 50 < 200 < upright.getpixel((5, 50))

@@ -25,21 +25,42 @@ const KEY_LABELS: Record<string, string> = {
   alignement_niveau: msg("Niveau"),
   ecarts: msg("Écarts"),
   points_forts: msg("Points forts"),
+  cv_techniques: msg("Compétences techniques de votre CV"),
+  cv_transversales: msg("Compétences transversales de votre CV"),
+  cv_outils: msg("Outils de votre CV"),
+  cv_certifications: msg("Certifications de votre CV"),
+  cv_langages: msg("Langages de votre CV"),
+  offre_obligatoires: msg("Exigées par l'offre"),
+  offre_souhaitees: msg("Souhaitées par l'offre"),
+  offre_technos: msg("Outils cités par l'offre"),
+  niveau_offre: msg("Niveau demandé"),
+  niveau_cv: msg("Votre niveau"),
+  experiences_pertinentes: msg("Expériences en rapport"),
 };
+
+/** Codes that the AI returns without accents. */
+const LEVELS: Record<string, string> = {
+  debutant: msg("débutant"),
+  junior: msg("junior"),
+  confirme: msg("confirmé"),
+  senior: msg("senior"),
+};
+
+function asText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(", ");
+  if (value && typeof value === "object") return Object.values(value).filter(Boolean).join(" — ");
+  return typeof value === "string" && LEVELS[value] ? t(LEVELS[value]) : String(value);
+}
 
 /** LLM fields may be a string, a list of strings or a list of objects. */
 export function asTextList(value: unknown): string[] {
   if (value == null || value === "") return [];
   if (typeof value === "string") return [value];
-  if (Array.isArray(value)) {
-    return value
-      .map((item) => (typeof item === "string" ? item : item && typeof item === "object" ? Object.values(item).join(" — ") : String(item)))
-      .filter(Boolean);
-  }
+  if (Array.isArray(value)) return value.map(asText).filter(Boolean);
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0))
-      .map(([key, v]) => t("{label} : {value}", { label: t(KEY_LABELS[key] ?? key), value: Array.isArray(v) ? v.join(", ") : String(v) }));
+      .map(([key, v]) => t("{label} : {value}", { label: t(KEY_LABELS[key] ?? key), value: asText(v) }));
   }
   return [String(value)];
 }
