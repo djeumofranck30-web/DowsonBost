@@ -5,6 +5,8 @@ import { get } from "../api/client";
 import type { DashboardResult } from "../api/types";
 import { Empty } from "../components/Empty";
 import { JobCard } from "../components/JobCard";
+import { useWorkspace } from "../components/Layout";
+import { NextSteps } from "../components/NextSteps";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
@@ -75,6 +77,8 @@ export function AnalysisResultsPage() {
   const [withSetAside, setWithSetAside] = useState(false);
   const list = useSlidingList<HTMLDivElement>();
   const [shown, setShown] = useState(PAGE_SIZE);
+  const firstAnalysis = useWorkspace().data?.analyses?.length === 1;
+  const [prepared, setPrepared] = useState({ id: 0, clicks: 0 });
 
   const setAside = (data ?? []).filter(isSetAside).length;
 
@@ -106,6 +110,20 @@ export function AnalysisResultsPage() {
       </div>
     );
   }
+  const best = (data ?? [])
+    .filter((r) => !isSetAside(r) && !r.job.offline && ["new", "saved"].includes(r.application_status))
+    .reduce<DashboardResult | undefined>((top, r) => (top && top.score >= r.score ? top : r), undefined);
+
+  /** The offer has to be in the list to be opened there. */
+  function prepare(id: number) {
+    resetFilters();
+    setSort("score");
+    setPrepared(({ clicks }) => ({ id, clicks: clicks + 1 }));
+  }
+  function resetFilters() {
+    setMinScore(0);
+    setQuery("");
+  }
   const rated = (data ?? []).filter((r) => !r.match.score_pending).length;
 
   return (
@@ -130,6 +148,8 @@ export function AnalysisResultsPage() {
         </Alert>
       ) : null}
 
+      {firstAnalysis && !scoring && data?.length ? <NextSteps best={best} onPrepare={prepare} /> : null}
+
       <Card voice="filters">
         <div className="filters">
           <Field label={t("Rechercher")}>
@@ -151,15 +171,12 @@ export function AnalysisResultsPage() {
       {visible.length === 0 ? (
         <Nothing
           kind={!data?.length ? "none" : setAside === data.length && !withSetAside ? "seen" : "filtered"}
-          onReset={() => {
-            setMinScore(0);
-            setQuery("");
-          }}
+          onReset={resetFilters}
         />
       ) : (
         <div className="jobs" ref={list} data-voice="offers">
           {visible.slice(0, shown).map((r) => (
-            <JobCard key={r.result_id} result={r} />
+            <JobCard key={r.result_id} result={r} prepare={r.result_id === prepared.id ? prepared.clicks : undefined} />
           ))}
           {visible.length > shown ? (
             <Button type="button" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>

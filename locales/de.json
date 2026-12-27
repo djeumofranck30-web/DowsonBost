@@ -798,5 +798,15 @@
   "company.mail.school_refused_subject": "Ihr Schulkonto ist nicht freigegeben",
   "company.mail.school_refused_text": "Das Konto von {company} wurde nicht freigegeben. Korrigieren Sie die Angaben der Schule oder schreiben Sie dem Administrator aus Ihrem Bereich.",
   "company.mail.school_to_approve_subject": "Schule freizugeben: {company}",
-  "company.mail.school_to_approve_text": "{company} wartet im Reiter Écoles auf Ihre Freigabe."
+  "company.mail.school_to_approve_text": "{company} wartet im Reiter Écoles auf Ihre Freigabe.",
+  "email.week_subject": "[DowsonBost] Ihre Woche beginnt",
+  "email.week_heading": "Ihre Woche",
+  "email.week_sent": "Letzte Woche gesendete Bewerbungen: {sent}.",
+  "email.week_sent_goal": "Letzte Woche gesendete Bewerbungen: {sent}. Ihr Ziel: {goal}.",
+  "email.week_answers": "Erhaltene Antworten: {count}.",
+  "email.week_news": "Für diese Woche: {news}.",
+  "email.week_offers": "{count} neue Stelle(n)",
+  "email.week_followups": "{count} Bewerbung(en) zum Nachfassen",
+  "email.week_to_follow_up": "Nachfassen",
+  "email.week_button": "Meine Woche öffnen"
 }

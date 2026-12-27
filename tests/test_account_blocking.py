@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pytest
 
 from tests.test_company_api import (  # noqa: F401
@@ -87,6 +89,7 @@ def test_blocked_candidate_gets_no_alert_and_is_hidden_from_companies(admin, app
     from services.companies import CompanyError
     from services.company_offer_alerts import _subscribers
     from services.company_offers import candidate_reachable
+    from services.my_week import users_due_for_summary
 
     user_id, company_id = candidate.user["id"], approved.user["id"]
     with connect() as conn:
@@ -94,20 +97,21 @@ def test_blocked_candidate_gets_no_alert_and_is_hidden_from_companies(admin, app
         conn.execute("DELETE FROM user_notification_settings")
         conn.execute(
             "INSERT INTO user_notification_settings (user_id, auto_search_enabled, watch_enabled,"
-            " followup_emails_enabled, email_alerts_enabled, alert_frequency, company_offers_enabled)"
-            " VALUES (?, 1, 1, 1, 1, 'daily', 1)",
+            " followup_emails_enabled, email_alerts_enabled, alert_frequency, company_offers_enabled,"
+            " week_summary_enabled) VALUES (?, 1, 1, 1, 1, 'daily', 1, 1)",
             (user_id,),
         )
     assert enqueue_analysis_job(
         user_id, {}, job_provider="all", analysis_depth="standard", cv_fingerprint="cv", cv_text="CV"
     )[0]
     lists = (get_users_due_for_auto_search, get_users_due_for_offer_watch, get_users_due_for_followup_email,
-             get_users_due_for_analysis_digest, _subscribers, lambda: list(visible_candidates(company_id, OFFER)))
-    assert [len(read()) for read in lists] == [1] * 6
+             get_users_due_for_analysis_digest, _subscribers, lambda: users_due_for_summary(datetime.now(timezone.utc)),
+             lambda: list(visible_candidates(company_id, OFFER)))
+    assert [len(read()) for read in lists] == [1] * 7
     assert candidate_reachable(company_id, user_id)["id"] == user_id
 
     block(admin, user_id)
-    assert [len(read()) for read in lists] == [0] * 6
+    assert [len(read()) for read in lists] == [0] * 7
     with pytest.raises(CompanyError):
         candidate_reachable(company_id, user_id)
     with connect() as conn:

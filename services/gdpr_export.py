@@ -136,6 +136,8 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "watch_min_score": settings.get("watch_min_score"),
             "watch_interval_hours": settings.get("watch_interval_hours"),
             "company_offers_enabled": bool(settings.get("company_offers_enabled")),
+            "weekly_goal": settings.get("weekly_goal"),
+            "week_summary_enabled": bool(settings.get("week_summary_enabled")),
         },
         "notification_devices": devices_of(user_id),
         "job_accounts": [

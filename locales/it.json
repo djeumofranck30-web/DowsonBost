@@ -798,5 +798,15 @@
   "company.mail.school_refused_subject": "Il suo account scuola non è approvato",
   "company.mail.school_refused_text": "L'account di {company} non è stato approvato. Corregga i dati della scuola o scriva all'amministratore dal suo spazio.",
   "company.mail.school_to_approve_subject": "Scuola da approvare: {company}",
-  "company.mail.school_to_approve_text": "{company} attende la tua approvazione nella scheda Écoles."
+  "company.mail.school_to_approve_text": "{company} attende la tua approvazione nella scheda Écoles.",
+  "email.week_subject": "[DowsonBost] La tua settimana comincia",
+  "email.week_heading": "La tua settimana",
+  "email.week_sent": "Candidature inviate la settimana scorsa: {sent}.",
+  "email.week_sent_goal": "Candidature inviate la settimana scorsa: {sent}. Il tuo obiettivo: {goal}.",
+  "email.week_answers": "Risposte ricevute: {count}.",
+  "email.week_news": "Per questa settimana: {news}.",
+  "email.week_offers": "{count} nuova/e offerta/e",
+  "email.week_followups": "{count} candidatura/e da sollecitare",
+  "email.week_to_follow_up": "Da sollecitare",
+  "email.week_button": "Apri la mia settimana"
 }

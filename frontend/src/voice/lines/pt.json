@@ -781,6 +781,28 @@
   ],
   "end": 6.77
  },
+ "Voici votre semaine. Choisissez un nombre de candidatures à envoyer, et suivez vos progrès depuis lundi.": {
+  "file": "a729d9cafda2",
+  "text": "Esta é a sua semana. Escolha quantas candidaturas enviar e acompanhe seu progresso desde segunda-feira.",
+  "at": [
+   0.085,
+   0.385,
+   0.435,
+   0.51,
+   0.71,
+   1.535,
+   1.985,
+   2.335,
+   3.035,
+   3.535,
+   3.585,
+   4.235,
+   4.41,
+   4.985,
+   5.26
+  ],
+  "end": 6.11
+ },
  "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
   "file": "e13ed34a9852",
   "text": "Estes números resumem as vagas encontradas, as suas candidaturas e as suas respostas.",
@@ -916,20 +938,25 @@
   ],
   "end": 5.09
  },
- "Dites d'abord quel métier vous cherchez, et où.": {
-  "file": "bca61f1e8e61",
-  "text": "Primeiro, diga qual trabalho você procura, e onde.",
+ "Importez d'abord votre CV, puis dites quel métier vous cherchez, et où.": {
+  "file": "2dd886629aaa",
+  "text": "Importe primeiro seu CV e depois diga qual profissão você procura e onde.",
   "at": [
-   0.075,
-   0.65,
-   0.925,
-   1.15,
-   1.55,
-   1.8,
-   2.4,
-   2.475
+   0.085,
+   0.585,
+   1.06,
+   1.26,
+   2.11,
+   2.16,
+   2.56,
+   2.935,
+   3.16,
+   3.61,
+   3.86,
+   4.36,
+   4.435
   ],
-  "end": 2.98
+  "end": 4.85
  },
  "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.": {
   "file": "ca75ebc811b2",
@@ -990,6 +1017,26 @@
    4.485
   ],
   "end": 5.06
+ },
+ "Préparez votre candidature pour la meilleure offre, et choisissez d'être prévenu des suivantes.": {
+  "file": "c57d611fc3df",
+  "text": "Prepare sua candidatura para a melhor vaga e escolha ser avisado das próximas.",
+  "at": [
+   0.075,
+   0.575,
+   0.775,
+   1.55,
+   1.7,
+   1.75,
+   2.125,
+   2.6,
+   2.65,
+   3.225,
+   3.375,
+   3.85,
+   4.05
+  ],
+  "end": 4.84
  },
  "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.": {
   "file": "140a2b916fff",

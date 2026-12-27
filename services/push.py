@@ -25,13 +25,13 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from auth import get_user_by_id
 from config import get_app_base_url, get_jwt_secret, jwt_secret_is_permanent
-from database import adapt_sql, connect
+from database import adapt_sql, connect, database_backend, existing_columns
 from i18n import t
 from observability import get_logger
 
 logger = get_logger(__name__)
 
-CHOICES = ("messages", "interviews", "offers")
+CHOICES = ("messages", "interviews", "offers", "week")
 MAX_DEVICES = 10
 # The server calls the address the browser gives: only the services of the browsers are accepted.
 _SERVICES = ("fcm.googleapis.com", "jmt17.google.com", "web.push.apple.com")
@@ -53,10 +53,14 @@ def ensure_push_table(conn: Any) -> None:
             messages INTEGER NOT NULL DEFAULT 1,
             interviews INTEGER NOT NULL DEFAULT 1,
             offers INTEGER NOT NULL DEFAULT 1,
+            week INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         )
         """
     )
+    if "week" not in existing_columns(conn, "push_devices"):  # added later: nobody has asked for it yet
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE push_devices ADD COLUMN {guard}week INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE INDEX IF NOT EXISTS push_devices_user_idx ON push_devices (user_id)")
 
 
@@ -109,12 +113,12 @@ def save_device(user: dict[str, Any], endpoint: str, p256dh: str, auth: str, cho
             adapt_sql(
                 """
                 INSERT INTO push_devices
-                    (endpoint, user_id, p256dh, auth, password_mark, messages, interviews, offers, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (endpoint, user_id, p256dh, auth, password_mark, messages, interviews, offers, week, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (endpoint) DO UPDATE SET
                     user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
                     password_mark = EXCLUDED.password_mark, messages = EXCLUDED.messages,
-                    interviews = EXCLUDED.interviews, offers = EXCLUDED.offers
+                    interviews = EXCLUDED.interviews, offers = EXCLUDED.offers, week = EXCLUDED.week
                 """
             ),
             (

@@ -55,6 +55,7 @@ export function AlertsPage() {
       setForm(saved);
       queryClient.setQueryData(["notifications"], saved);
       queryClient.invalidateQueries({ queryKey: ["company-offers"] });
+      queryClient.invalidateQueries({ queryKey: ["today"] });
     },
   });
 
@@ -239,6 +240,18 @@ export function AlertsPage() {
                 ) : null}
               </>
             ) : null}
+          </div>
+        </Card>
+
+        <Card title={t("Résumé du lundi")}>
+          <div className="stack">
+            <Checkbox
+              label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
+              checked={form.week_summary_enabled}
+              onChange={(e) => set("week_summary_enabled", e.target.checked)}
+            />
+            <p className="muted small">{t("Vos nouvelles offres, vos relances à faire et vos candidatures de la semaine passée.")}</p>
+            {form.week_summary_enabled && noEmail ? <Alert>{t(NO_EMAIL)}</Alert> : null}
           </div>
         </Card>
 

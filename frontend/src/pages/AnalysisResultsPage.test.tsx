@@ -34,8 +34,10 @@ function json(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
-function setup(results = RESULTS) {
-  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+function setup(results = RESULTS, more: (url: string, init?: RequestInit) => unknown = () => undefined) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const extra = more(url, init);
+    if (extra) return json(extra);
     if (url.startsWith("/api/analyses/7/dashboard")) return json({ results });
     if (url === "/api/meta/options") return json(OPTIONS);
     if (url === "/api/apply/readiness") return json({ hunter: true, email: true, llm: true, ready: true, missing: [] });
@@ -184,4 +186,31 @@ it("links the other sites of an offer and marks the one that is gone", async () 
   setup([twice, RESULTS[1]]);
   expect(await screen.findByRole("link", { name: "France Travail" })).toHaveAttribute("href", "https://example.org/ft");
   expect(screen.getAllByText("Plus en ligne")).toHaveLength(1);
+});
+
+it("ends the first analysis with the best offer to prepare and the alerts", async () => {
+  const settings = { watch_enabled: false, watch_min_score: 75, week_summary_enabled: false, alert_min_score: 70 };
+  const fetchMock = setup([RESULTS[1], RESULTS[0]], (url, init) => {
+    if (url === "/api/me/workspace") return { analyses: [{ id: 7 }], latest_job: null };
+    if (url === "/api/me/notifications") return init?.body ? JSON.parse(String(init.body)) : settings;
+  });
+  expect(await screen.findByText(/Votre meilleure offre : Dev Python · Acme, 82 sur 100/)).toBeInTheDocument();
+
+  await userEvent.click(await screen.findByLabelText(/Un résumé le lundi matin/));
+  await vi.waitFor(() => expect(screen.getByLabelText(/Un résumé le lundi matin/)).toBeChecked());
+  const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+  expect(JSON.parse(String(put![1]!.body))).toEqual({ ...settings, week_summary_enabled: true });
+
+  // The offer is opened on its application, even when a filter was hiding it.
+  await userEvent.type(screen.getByPlaceholderText("Poste, entreprise, ville"), "globex");
+  await userEvent.click(screen.getByRole("button", { name: "Préparer ma candidature" }));
+  const card = screen.getByRole("heading", { name: "Dev Python" }).closest("article") as HTMLElement;
+  expect(await within(card).findByRole("button", { name: "Générer la lettre et le CV adapté" })).toBeInTheDocument();
+});
+
+it("says nothing more after the next analyses", async () => {
+  const fetchMock = setup(RESULTS, (url) => (url === "/api/me/workspace" ? { analyses: [{ id: 7 }, { id: 6 }], latest_job: null } : undefined));
+  await screen.findByText("Dev Python");
+  await vi.waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/me/workspace")).toBe(true));
+  expect(screen.queryByText("Et maintenant ?")).not.toBeInTheDocument();
 });

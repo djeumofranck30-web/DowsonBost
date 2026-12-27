@@ -127,6 +127,12 @@ def _matches(user: dict[str, Any], offers: list[dict[str, Any]], hidden: set[int
     return sorted(found, key=lambda offer: offer["score"], reverse=True)
 
 
+def new_matches(user: dict[str, Any], since: str) -> list[dict[str, Any]]:
+    """Open offers posted since then that match the candidate and wait for them, best first, with their score."""
+    offers = [offer for offer in open_offers() if str(offer["published_at"] or "") >= since]
+    return _matches(user, offers, _hidden_offers(int(user["id"]))) if offers else []
+
+
 def _offers_for(
     user: dict[str, Any], offers: list[dict[str, Any]], wants_matches: bool, followed: set[int]
 ) -> list[dict[str, Any]]:

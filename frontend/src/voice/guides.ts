@@ -107,6 +107,7 @@ const CANDIDATE: Guides = [
     [
       { target: "hero", text: msg("Voici votre accueil. Vous y retrouvez l'essentiel de votre recherche d'emploi.") },
       { target: "start", text: msg("Commencez ici : importez votre CV et complétez votre profil. DowsonBost cherche ensuite les offres pour vous.") },
+      { target: "week", text: msg("Voici votre semaine. Choisissez un nombre de candidatures à envoyer, et suivez vos progrès depuis lundi.") },
       { target: "stats", text: msg("Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.") },
       { target: "followups", text: msg("Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.") },
       { target: "offers", text: msg("Voici vos meilleures offres du moment. Le score va de zéro à cent : plus il est haut, plus l'offre vous correspond.") },
@@ -118,7 +119,7 @@ const CANDIDATE: Guides = [
     [
       { target: "title", text: msg("Ici, DowsonBost lit votre CV et cherche les offres qui vous correspondent.") },
       { target: "progress", text: msg("Une analyse est en cours. Vous pouvez quitter cette page, elle continue sans vous.") },
-      { target: "setup", text: msg("Dites d'abord quel métier vous cherchez, et où.") },
+      { target: "setup", text: msg("Importez d'abord votre CV, puis dites quel métier vous cherchez, et où.") },
       { target: "form", text: msg("Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.") },
       { target: "advanced", text: msg("Les options avancées sont facultatives. Vous pouvez les laisser telles quelles.") },
     ],
@@ -127,6 +128,7 @@ const CANDIDATE: Guides = [
     /^\/analyse\/[^/]+$/,
     [
       { target: "title", text: msg("Voici les offres trouvées par cette analyse, les plus proches de votre profil en premier.") },
+      { target: "next", text: msg("Préparez votre candidature pour la meilleure offre, et choisissez d'être prévenu des suivantes.") },
       { target: "filters", text: msg("Filtrez par mot, par score minimum, ou changez l'ordre de la liste.") },
       { target: "offers", text: msg("Ouvrez une analyse pour comprendre le score. Vous pouvez ensuite enregistrer l'offre, l'écarter ou préparer votre candidature.") },
       { text: msg("Rien ne part sans votre accord : vous relisez la lettre et le CV avant l'envoi.") },

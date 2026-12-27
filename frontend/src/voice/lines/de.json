@@ -767,6 +767,32 @@
   ],
   "end": 7.13
  },
+ "Voici votre semaine. Choisissez un nombre de candidatures à envoyer, et suivez vos progrès depuis lundi.": {
+  "file": "d25418ca5ed9",
+  "text": "Das ist Ihre Woche. Wählen Sie, wie viele Bewerbungen Sie senden möchten, und verfolgen Sie Ihren Fortschritt seit Montag.",
+  "at": [
+   0.046,
+   0.279,
+   0.476,
+   0.708,
+   1.418,
+   1.778,
+   2.138,
+   2.381,
+   2.625,
+   3.252,
+   3.438,
+   3.763,
+   4.355,
+   4.518,
+   4.994,
+   5.133,
+   5.388,
+   5.888,
+   6.073
+  ],
+  "end": 6.596
+ },
  "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
   "file": "533492b02cca",
   "text": "Diese Zahlen zeigen die gefundenen Stellen, Ihre Bewerbungen und Ihre Antworten.",
@@ -896,21 +922,27 @@
   ],
   "end": 5.028
  },
- "Dites d'abord quel métier vous cherchez, et où.": {
-  "file": "8b9a41f34c93",
-  "text": "Sagen Sie zuerst, welchen Beruf Sie suchen und wo.",
+ "Importez d'abord votre CV, puis dites quel métier vous cherchez, et où.": {
+  "file": "a6581dad2d5d",
+  "text": "Importieren Sie zuerst Ihren Lebenslauf und sagen Sie dann, welchen Beruf Sie suchen und wo.",
   "at": [
-   0.078,
-   0.426,
-   0.565,
-   1.158,
-   1.494,
-   1.761,
-   1.935,
-   2.411,
-   2.574
+   0.053,
+   0.703,
+   0.819,
+   1.144,
+   1.365,
+   2.143,
+   2.293,
+   2.549,
+   2.677,
+   3.06,
+   3.408,
+   3.733,
+   3.849,
+   4.372,
+   4.534
   ],
-  "end": 2.887
+  "end": 4.813
  },
  "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.": {
   "file": "0cfe393c4646",
@@ -967,6 +999,30 @@
    2.632
   ],
   "end": 3.166
+ },
+ "Préparez votre candidature pour la meilleure offre, et choisissez d'être prévenu des suivantes.": {
+  "file": "d97c7e7eb22f",
+  "text": "Bereiten Sie Ihre Bewerbung für die beste Stelle vor und lassen Sie sich über die nächsten informieren.",
+  "at": [
+   0.058,
+   0.592,
+   0.743,
+   0.952,
+   1.555,
+   1.706,
+   1.811,
+   2.159,
+   2.438,
+   2.925,
+   3.123,
+   3.401,
+   3.552,
+   3.75,
+   3.912,
+   4.04,
+   4.388
+  ],
+  "end": 5.062
  },
  "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.": {
   "file": "d51826058c4f",

@@ -7,7 +7,7 @@ import { setToken } from "../api/client";
 import { json, mockApi, renderPage } from "../test/utils";
 import { PhoneCard } from "./PhoneCard";
 
-const ALL = { messages: true, interviews: true, offers: true };
+const ALL = { messages: true, interviews: true, offers: true, week: true };
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1";
 
 /** A browser that knows notifications; `subscribed`: already turned on. */

@@ -88,7 +88,7 @@ _USER_OWNED_TABLES = (
 
 _PERSISTENCE_SCHEMA_KEY = (
     "analyses_v1",
-    "analysis_results_v2",
+    "analysis_results_v3",
     "user_notification_settings_v1",
     "scheduled_runs_v1",
     "cv_documents_v1",
@@ -98,14 +98,14 @@ _PERSISTENCE_SCHEMA_KEY = (
     "support_conversations_v1",
     "user_profile_photos_v1",
     "analysis_jobs_v1",
-    "notification_settings_v3",
+    "notification_settings_v4",
     "admin_events_v2",
     "ai_cache_v1",
     "companies_v4",
     "two_factor_v1",
     "application_sendings_v1",
     "application_emails_v1",
-    "push_devices_v1",
+    "push_devices_v2",
     "schools_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
@@ -335,6 +335,10 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
         ("watch_interval_hours", "INTEGER NOT NULL DEFAULT 24"),
         ("next_watch_at", "TEXT"),
         ("company_offers_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        # « Ma semaine », see services/my_week.py. 0: no goal chosen.
+        ("weekly_goal", "INTEGER NOT NULL DEFAULT 0"),
+        ("week_summary_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("last_week_summary_at", "TEXT"),
     )
     for column, typedef in extras:
         if column in cols:
@@ -699,6 +703,8 @@ def _migrate_analysis_results_columns(conn: Any) -> None:
         "interview_prep_json",
         "confirmed_skills_json",
         "sending_at",
+        # First day of the application: ``status_updated_at`` also moves with a follow-up or an answer.
+        "applied_at",
     ):
         if column not in cols:
             conn.execute(f"ALTER TABLE analysis_results ADD COLUMN {guard}{column} TEXT")
@@ -1788,6 +1794,13 @@ def list_dashboard_results(
     return results
 
 
+def _applied_at(status: str, now: str) -> tuple[str, tuple[str, ...]]:
+    """(assignment, its values). The first day is kept, until the application is undone."""
+    if status in _APPLIED_HISTORY_STATUSES:
+        return "applied_at = COALESCE(applied_at, ?)", (now,)
+    return ("applied_at = NULL" if status in ("new", "saved") else "applied_at = applied_at"), ()
+
+
 def update_application_status(
     user_id: int,
     result_id: int,
@@ -1800,6 +1813,7 @@ def update_application_status(
         return False
     init_persistence_tables()
     updated_at = utc_now_iso()
+    applied_at, sent_on = _applied_at(status, updated_at)
     # A file only prepared by the app, then sent by the candidate, is a manual application.
     method = "application_method = application_method"
     if status == "applied":
@@ -1815,11 +1829,12 @@ def update_application_status(
                     UPDATE analysis_results
                     SET status_updated_at = CASE WHEN application_status = ?
                             THEN status_updated_at ELSE ? END,
+                        {applied_at},
                         application_status = ?, {method}
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, status, result_id, user_id),
+                (status, updated_at, *sent_on, status, result_id, user_id),
             )
         else:
             cur = conn.execute(
@@ -1828,11 +1843,12 @@ def update_application_status(
                     UPDATE analysis_results
                     SET status_updated_at = CASE WHEN application_status = ?
                             THEN status_updated_at ELSE ? END,
+                        {applied_at},
                         application_status = ?, {method}, notes = ?
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, status, notes, result_id, user_id),
+                (status, updated_at, *sent_on, status, notes, result_id, user_id),
             )
         return bool(getattr(cur, "rowcount", 0))
 
@@ -1856,31 +1872,34 @@ def record_application(
         return False
     init_persistence_tables()
     updated_at = utc_now_iso()
+    applied_at, sent_on = _applied_at(status, updated_at)
     with connect() as conn:
         if notes is None:
             cur = conn.execute(
                 adapt_sql(
-                    """
+                    f"""
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, applied_cv = ?, application_method = CASE
+                    SET {applied_at},
+                        application_status = ?, status_updated_at = ?, applied_cv = ?, application_method = CASE
                             WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, cv, method, result_id, user_id),
+                (*sent_on, status, updated_at, cv, method, result_id, user_id),
             )
         else:
             cur = conn.execute(
                 adapt_sql(
-                    """
+                    f"""
                     UPDATE analysis_results
-                    SET application_status = ?, status_updated_at = ?, applied_cv = ?, notes = ?,
+                    SET {applied_at},
+                        application_status = ?, status_updated_at = ?, applied_cv = ?, notes = ?,
                         application_method = CASE
                             WHEN application_method = 'auto_email' THEN application_method ELSE ? END
                     WHERE id = ? AND user_id = ?
                     """
                 ),
-                (status, updated_at, cv, notes, method, result_id, user_id),
+                (*sent_on, status, updated_at, cv, notes, method, result_id, user_id),
             )
         return bool(getattr(cur, "rowcount", 0))
 
@@ -1907,7 +1926,8 @@ def mark_application_refused(user_id: int, result_id: int, note: str) -> dict[st
             adapt_sql(
                 """
                 UPDATE analysis_results
-                SET application_status = 'saved', application_method = 'auto_refused', status_updated_at = ?, notes = ?
+                SET application_status = 'saved', application_method = 'auto_refused', applied_at = NULL,
+                    status_updated_at = ?, notes = ?
                 WHERE id = ? AND user_id = ?
                 """
             ),
@@ -2513,6 +2533,9 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
         "watch_interval_hours": 24,
         "next_watch_at": None,
         "company_offers_enabled": False,
+        "weekly_goal": 0,
+        "week_summary_enabled": False,
+        "last_week_summary_at": None,
     }
     with connect() as conn:
         row = conn.execute(
@@ -2527,6 +2550,7 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
     data["followup_emails_enabled"] = bool(data.get("followup_emails_enabled"))
     data["watch_enabled"] = bool(data.get("watch_enabled"))
     data["company_offers_enabled"] = bool(data.get("company_offers_enabled"))
+    data["week_summary_enabled"] = bool(data.get("week_summary_enabled"))
     try:
         data["auto_search_daily_limit"] = max(
             1, min(50, int(data.get("auto_search_daily_limit") or 10))
@@ -2587,6 +2611,7 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
             watch_interval,
             next_watch,
             1 if settings.get("company_offers_enabled") else 0,
+            1 if settings.get("week_summary_enabled") else 0,
             user_id,
         )
         if existing:
@@ -2609,7 +2634,8 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         watch_min_score = ?,
                         watch_interval_hours = ?,
                         next_watch_at = ?,
-                        company_offers_enabled = ?
+                        company_offers_enabled = ?,
+                        week_summary_enabled = ?
                     WHERE user_id = ?
                     """
                 ),
@@ -2625,8 +2651,9 @@ def save_notification_settings(user_id: int, settings: dict[str, Any]) -> None:
                         auto_search_provider, auto_search_depth,
                         auto_search_daily_limit, followup_emails_enabled,
                         next_auto_search_at, watch_enabled, watch_min_score,
-                        watch_interval_hours, next_watch_at, company_offers_enabled, user_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        watch_interval_hours, next_watch_at, company_offers_enabled,
+                        week_summary_enabled, user_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 values,
@@ -2843,13 +2870,13 @@ def _list_seen_offers(
     return urls, {name for job in seen if job["title"] or job["company"] for name in offer_identities(job)}
 
 
-def best_open_offers(user_id: int, *, limit: int = 5) -> list[dict[str, Any]]:
+def best_open_offers(user_id: int, *, limit: int = 5, since: datetime | None = None) -> list[dict[str, Any]]:
     """Best recent offers the candidate has not dealt with, each once."""
-    since = datetime.now(timezone.utc) - timedelta(days=HOME_OFFER_DAYS)
+    since = since or datetime.now(timezone.utc) - timedelta(days=HOME_OFFER_DAYS)
     done = SeenOffers(user_id, HANDLED_STATUSES)
     best: list[dict[str, Any]] = []
     for row in list_dashboard_results(
-        user_id, since_iso=since.replace(microsecond=0).isoformat(), limit=200
+        user_id, since_iso=since.astimezone(timezone.utc).replace(microsecond=0).isoformat(), limit=200
     ):
         if row["job"]["offline"] or row["job"] in done:
             continue

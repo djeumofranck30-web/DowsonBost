@@ -1178,5 +1178,15 @@
   "company.mail.school_refused_subject": "Votre compte école n'est pas validé",
   "company.mail.school_refused_text": "Le compte de {company} n'a pas été validé. Corrigez les informations de l'école ou écrivez à l'administrateur depuis votre espace.",
   "company.mail.school_to_approve_subject": "École à valider : {company}",
-  "company.mail.school_to_approve_text": "{company} attend votre validation dans l'onglet Écoles."
+  "company.mail.school_to_approve_text": "{company} attend votre validation dans l'onglet Écoles.",
+  "email.week_subject": "[DowsonBost] Votre semaine commence",
+  "email.week_heading": "Votre semaine",
+  "email.week_sent": "La semaine dernière, candidatures envoyées : {sent}.",
+  "email.week_sent_goal": "La semaine dernière, candidatures envoyées : {sent}. Votre objectif : {goal}.",
+  "email.week_answers": "Réponses reçues : {count}.",
+  "email.week_news": "Pour cette semaine : {news}.",
+  "email.week_offers": "{count} nouvelle(s) offre(s)",
+  "email.week_followups": "{count} candidature(s) à relancer",
+  "email.week_to_follow_up": "À relancer",
+  "email.week_button": "Ouvrir ma semaine"
 }

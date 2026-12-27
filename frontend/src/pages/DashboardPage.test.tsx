@@ -20,8 +20,10 @@ const offer = (id: number, title: string, status = "new") => ({
 const analyses = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, created_at: "2026-12-20T10:00:00Z", target_job_title: `Poste ${i + 1}`, jobs_found: 3 }));
 const workspace = (rows: unknown[]) => ({ profile: { target_job_title: "Dev" }, analyses: rows, latest_job: null });
 
+const WEEK = { goal: 0, summary: false, email: true, sent: 0, answers: 0, interviews: 0, found_offers: 0, company_offers: 0, followups: 0 };
+
 function open(routes: Record<string, unknown>) {
-  const fetchMock = mockApi({ "/api/meta/options": { application_statuses: [] }, "/api/applications": { ok: true }, ...routes });
+  const fetchMock = mockApi({ "/api/meta/options": { application_statuses: [] }, "/api/applications": { ok: true }, "/api/me/week": WEEK, ...routes });
   renderPage(
     <AuthProvider>
       <DashboardPage />
@@ -87,4 +89,33 @@ it("saves or dismisses an offer pushed with a finger, not with the mouse", async
   await push(20);
   expect(await screen.findByRole("button", { name: "Annuler" })).toBeInTheDocument();
   expect(sent()).toEqual(["saved", "archived"]);
+});
+
+it("lets the candidate choose a goal, then shows how far it is and what is new", async () => {
+  let week = { ...WEEK, sent: 2, company_offers: 3, followups: 1 };
+  const fetchMock = open({
+    "/api/me/workspace": workspace(analyses),
+    "/api/me/today": { offers: [], followups: [] },
+    "/api/me/week": (init?: RequestInit) => {
+      if (init?.method !== "PUT") return week;
+      const { goal = week.goal, summary = week.summary } = JSON.parse(String(init.body));
+      return (week = { ...week, goal, summary });
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "5" }));
+  expect(await screen.findByRole("progressbar", { name: "Objectif de la semaine" })).toHaveAttribute("aria-valuenow", "2");
+  expect(screen.getByText("Encore 3 avant dimanche soir.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Nouvelles offres d'entreprises : 3" })).toHaveAttribute("href", "/offres");
+  expect(screen.queryByText(/Réponses reçues/)).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByLabelText(/résumé le lundi matin/));
+  await waitFor(() => expect(screen.getByLabelText(/résumé le lundi matin/)).toBeChecked());
+  const sent = fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").map(([, init]) => JSON.parse(String(init?.body)));
+  expect(sent).toEqual([{ goal: 5 }, { summary: true }]); // one choice never changes the other
+});
+
+it("does not show the week before the first analysis", async () => {
+  open({ "/api/me/workspace": workspace([]), "/api/me/today": { offers: [], followups: [] } });
+  await screen.findByRole("link", { name: "Analyser mon CV" });
+  expect(screen.queryByText("Ma semaine")).not.toBeInTheDocument();
 });

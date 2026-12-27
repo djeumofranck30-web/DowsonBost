@@ -132,7 +132,16 @@ export function AnalysisPage() {
         </Alert>
       ) : null}
 
-      {!running && user && !searchReady(user) ? <SearchSetup user={user} /> : null}
+      {!running && user && !searchReady(user) ? (
+        <SearchSetup
+          user={user}
+          file={file}
+          onFile={setFile}
+          hasCv={Boolean(activeCv.data?.extracted_text)}
+          maxMb={maxPdfMb}
+          onReady={() => launch.mutate()}
+        />
+      ) : null}
       {!running && user && searchReady(user) ? (
         <Card title={t("Nouvelle analyse")} voice="form">
           <form className="stack" onSubmit={onSubmit}>

@@ -798,5 +798,15 @@
   "company.mail.school_refused_subject": "Su cuenta de centro no está validada",
   "company.mail.school_refused_text": "La cuenta de {company} no ha sido validada. Corrija los datos del centro o escriba al administrador desde su espacio.",
   "company.mail.school_to_approve_subject": "Centro por validar: {company}",
-  "company.mail.school_to_approve_text": "{company} espera tu validación en la pestaña Écoles."
+  "company.mail.school_to_approve_text": "{company} espera tu validación en la pestaña Écoles.",
+  "email.week_subject": "[DowsonBost] Tu semana empieza",
+  "email.week_heading": "Tu semana",
+  "email.week_sent": "Candidaturas enviadas la semana pasada: {sent}.",
+  "email.week_sent_goal": "Candidaturas enviadas la semana pasada: {sent}. Tu objetivo: {goal}.",
+  "email.week_answers": "Respuestas recibidas: {count}.",
+  "email.week_news": "Para esta semana: {news}.",
+  "email.week_offers": "{count} oferta(s) nueva(s)",
+  "email.week_followups": "{count} candidatura(s) pendiente(s) de seguimiento",
+  "email.week_to_follow_up": "Seguimiento pendiente",
+  "email.week_button": "Abrir mi semana"
 }
