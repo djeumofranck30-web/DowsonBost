@@ -1,0 +1,87 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { get, put } from "../api/client";
+import type { CompanyTask, CompanyWeekData } from "../api/company";
+import { t } from "../i18n";
+import { Icon, type IconName } from "./Icon";
+import { Alert, Card, Checkbox, Loading } from "./ui";
+
+const KEY = ["company", "week"];
+
+/** What to do, why, and where. */
+function describe({ kind, count, days, offer_id }: CompanyTask): { icon: IconName; text: string; to: string; action: string } {
+  const offer = `/offres/${offer_id}`;
+  switch (kind) {
+    case "interviews":
+      return { icon: "clock", text: t("Entretiens dans les 7 prochains jours : {count}", { count }), to: offer, action: t("Voir l'offre") };
+    case "waiting":
+      return {
+        icon: "user",
+        text: days > 0 ? t("Candidatures sans réponse : {count}, la plus ancienne depuis {days} j", { count, days }) : t("Candidatures sans réponse : {count}", { count }),
+        to: offer,
+        action: t("Répondre"),
+      };
+    case "messages":
+      return { icon: "chat", text: t("Messages non lus : {count}", { count }), to: "/messages", action: t("Lire") };
+    case "closing":
+      return { icon: "bell", text: t("Cette offre ferme bientôt."), to: offer, action: t("Voir l'offre") };
+    case "invite":
+      return { icon: "search", text: t("Candidats qui correspondent, à inviter : {count}", { count }), to: offer, action: t("Voir les candidats") };
+    case "restart":
+      return {
+        icon: "replay",
+        text: count > 0 ? t("Vous recrutez de nouveau ? Candidats qui correspondent à cette offre : {count}", { count }) : t("Vous recrutez de nouveau ? Reprenez cette offre."),
+        to: `${offer}/modifier`,
+        action: t("Reprendre l'offre"),
+      };
+  }
+}
+
+/** The home page of a company: what waits for it. */
+export function CompanyWeek() {
+  const queryClient = useQueryClient();
+  const { data, error } = useQuery({ queryKey: KEY, queryFn: () => get<CompanyWeekData>("/company/week") });
+  const save = useMutation({
+    mutationFn: (summary: boolean) => put<{ summary: boolean }>("/company/week", { summary }),
+    onSuccess: (change) => queryClient.setQueryData<CompanyWeekData>(KEY, (old) => old && { ...old, ...change }),
+  });
+  if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  if (!data) return <Loading rows={1} />;
+  const { tasks } = data;
+  return (
+    <Card title={t("À faire cette semaine")}>
+      <div className="stack">
+        {tasks.length ? (
+          <ul className="week-tasks">
+            {tasks.map((task) => {
+              const { icon, text, to, action } = describe(task);
+              return (
+                <li key={`${task.kind} ${task.offer_id}`}>
+                  <Icon name={icon} />
+                  <div>
+                    <strong>{text}</strong>
+                    {task.title ? <span className="muted small">{task.title}</span> : null}
+                  </div>
+                  <Link className="btn btn-secondary btn-small" to={to} aria-label={task.title ? `${action} : ${task.title}` : undefined}>
+                    {action}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="muted">{t("Rien ne vous attend. Tout est à jour.")}</p>
+        )}
+        {data.email ? (
+          <Checkbox
+            label={t("M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire")}
+            checked={data.summary}
+            busy={save.isPending}
+            onChange={(e) => save.mutate(e.target.checked)}
+          />
+        ) : null}
+        <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
+      </div>
+    </Card>
+  );
+}

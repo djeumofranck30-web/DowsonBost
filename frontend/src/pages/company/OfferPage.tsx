@@ -41,6 +41,7 @@ function ApplicationDetail({ id }: { id: number }) {
   useEffect(() => {
     if (!opened) return;
     queryClient.invalidateQueries({ queryKey: ["company", "home"] });
+    queryClient.invalidateQueries({ queryKey: ["company", "week"] });
     queryClient.invalidateQueries({ queryKey: ["company", "applications"] });
   }, [opened, queryClient]);
   if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;

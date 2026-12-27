@@ -27,6 +27,7 @@ from services import (
     company_offers,
     company_showcase,
     company_team,
+    company_week,
     cv_files,
     interviews,
     offer_browse,
@@ -202,6 +203,10 @@ class InterviewAnswer(BaseModel):
     message: str = Field(default="", max_length=interviews.MAX_NOTE)
 
 
+class CompanyWeekBody(BaseModel):
+    summary: bool
+
+
 class CompanyAlertsBody(BaseModel):
     enabled: bool
 
@@ -278,6 +283,17 @@ def read_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, A
         "unread": company_chat.unread_count(company_chat.COMPANY, company_id),
         "support_unread": user_support_unread(int(user["id"])),
     }
+
+
+@router.get("/company/week")
+def read_company_week(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return company_week.read_company_week(int(user["company_id"]), int(user["id"]))
+
+
+@router.put("/company/week")
+def put_company_week(body: CompanyWeekBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, bool]:
+    company_week.set_company_summary(int(user["id"]), body.summary)
+    return {"summary": body.summary}
 
 
 @router.put("/company")

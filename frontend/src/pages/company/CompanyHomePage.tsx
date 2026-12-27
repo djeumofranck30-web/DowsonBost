@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { companyPath, isOwner, offerStatus, useCompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
+import { CompanyWeek } from "../../components/CompanyWeek";
 import { Empty } from "../../components/Empty";
 import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
@@ -95,6 +96,7 @@ export function CompanyHomePage() {
           ]}
         />
       ) : null}
+      {data.company.status === "approved" && data.offers.some((offer) => offer.published_at) ? <CompanyWeek /> : null}
       <Card title={t("Mes offres")} voice="offers">
         {data.offers.length === 0 ? (
           <Empty picture="offers" title={t("Aucune offre pour le moment.")}>

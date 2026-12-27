@@ -811,5 +811,15 @@
   "email.week_button": "Meine Woche öffnen",
   "recommendation.error.link": "Dieser Empfehlungslink funktioniert nicht mehr. Sie können Ihr Konto trotzdem erstellen.",
   "company.mail.recommended_subject": "{company} ist dank Ihnen bei DowsonBost",
-  "company.mail.recommended_text": "Das Konto von {company} ist freigegeben. Danke für Ihre Empfehlung! Ihr Link bleibt verfügbar, um weitere einzuladen."
+  "company.mail.recommended_text": "Das Konto von {company} ist freigegeben. Danke für Ihre Empfehlung! Ihr Link bleibt verfügbar, um weitere einzuladen.",
+  "company.week.subject": "[DowsonBost] Die Personalsuche von {company} diese Woche",
+  "company.week.heading": "Ihre Recruiting-Woche",
+  "company.week.intro": "Das wartet diese Woche auf {company} bei DowsonBost.",
+  "company.week.open": "Öffnen",
+  "company.week.waiting": "{count} Bewerbung(en) zu beantworten, die älteste seit {days} Tag(en)",
+  "company.week.interviews": "{count} Gespräch(e) in den nächsten 7 Tagen",
+  "company.week.messages": "{count} ungelesene Nachricht(en)",
+  "company.week.closing": "Diese Stelle schließt bald",
+  "company.week.invite": "{count} Bewerber einzuladen",
+  "company.week.restart": "Stellen Sie wieder ein? {count} Bewerber passen zu Ihrer letzten Stelle"
 }

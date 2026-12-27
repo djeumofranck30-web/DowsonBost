@@ -25,6 +25,7 @@ def main() -> int:
     from services.analysis_digest import run_due_analysis_digests
     from services.company_offer_alerts import run_due_company_offer_alerts
     from services.company_offer_closing import run_due_company_offer_closings
+    from services.company_week import run_due_company_weeks
     from services.data_retention import purge_old_data
     from services.followup_reminders import run_due_followup_reminders
     from services.incident_alerts import record_backup_incident, run_due_incident_alerts
@@ -47,6 +48,7 @@ def main() -> int:
     print(f"New-offer alerts: {run_due_offer_watches()}", flush=True)
     print(f"Company offers: {run_due_company_offer_alerts()}", flush=True)
     print(f"Company offers without a date: {run_due_company_offer_closings()}", flush=True)
+    print(f"Weeks of the companies: {run_due_company_weeks()}", flush=True)
     print(f"Interview reminders: {run_due_interview_reminders()}", flush=True)
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)

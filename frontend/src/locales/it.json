@@ -1523,5 +1523,19 @@
   "Créer un espace entreprise": "Creare uno spazio azienda",
   "Vous formez des élèves": "Lei forma studenti",
   "{name} verra seulement le nom de votre organisation, la date de son inscription et si son compte est validé.": "{name} vedrà solo il nome della sua organizzazione, la data di iscrizione e se il suo account è approvato.",
-  "Ouvrir WhatsApp": "Aprire WhatsApp"
+  "Ouvrir WhatsApp": "Aprire WhatsApp",
+  "À faire cette semaine": "Da fare questa settimana",
+  "Entretiens dans les 7 prochains jours : {count}": "Colloqui nei prossimi 7 giorni: {count}",
+  "Candidatures sans réponse : {count}, la plus ancienne depuis {days} j": "Candidature senza risposta: {count}, la più vecchia da {days} g",
+  "Candidatures sans réponse : {count}": "Candidature senza risposta: {count}",
+  "Messages non lus : {count}": "Messaggi non letti: {count}",
+  "Cette offre ferme bientôt.": "Questa offerta chiude presto.",
+  "Candidats qui correspondent, à inviter : {count}": "Candidati corrispondenti da invitare: {count}",
+  "Voir les candidats": "Vedere i candidati",
+  "Vous recrutez de nouveau ? Candidats qui correspondent à cette offre : {count}": "Assume di nuovo? Candidati che corrispondono a questa offerta: {count}",
+  "Vous recrutez de nouveau ? Reprenez cette offre.": "Assume di nuovo? Riprenda questa offerta.",
+  "Reprendre l'offre": "Riprendere l'offerta",
+  "Rien ne vous attend. Tout est à jour.": "Niente in attesa. È tutto aggiornato.",
+  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Inviarmi questa lista il lunedì mattina via e-mail, solo se c'è qualcosa da fare",
+  "Répondre": "Rispondere"
 }

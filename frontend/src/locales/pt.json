@@ -1523,5 +1523,19 @@
   "Créer un espace entreprise": "Criar um espaço empresa",
   "Vous formez des élèves": "Forma alunos",
   "{name} verra seulement le nom de votre organisation, la date de son inscription et si son compte est validé.": "{name} verá apenas o nome da sua organização, a data da inscrição e se a conta está validada.",
-  "Ouvrir WhatsApp": "Abrir o WhatsApp"
+  "Ouvrir WhatsApp": "Abrir o WhatsApp",
+  "À faire cette semaine": "A fazer esta semana",
+  "Entretiens dans les 7 prochains jours : {count}": "Entrevistas nos próximos 7 dias: {count}",
+  "Candidatures sans réponse : {count}, la plus ancienne depuis {days} j": "Candidaturas sem resposta: {count}, a mais antiga há {days} d",
+  "Candidatures sans réponse : {count}": "Candidaturas sem resposta: {count}",
+  "Messages non lus : {count}": "Mensagens por ler: {count}",
+  "Cette offre ferme bientôt.": "Esta oferta fecha em breve.",
+  "Candidats qui correspondent, à inviter : {count}": "Candidatos que correspondem, por convidar: {count}",
+  "Voir les candidats": "Ver os candidatos",
+  "Vous recrutez de nouveau ? Candidats qui correspondent à cette offre : {count}": "Está a recrutar de novo? Candidatos que correspondem a esta oferta: {count}",
+  "Vous recrutez de nouveau ? Reprenez cette offre.": "Está a recrutar de novo? Retome esta oferta.",
+  "Reprendre l'offre": "Retomar a oferta",
+  "Rien ne vous attend. Tout est à jour.": "Nada está à sua espera. Está tudo em dia.",
+  "M'envoyer cette liste le lundi matin par e-mail, seulement s'il y a quelque chose à faire": "Enviar-me esta lista à segunda-feira de manhã por e-mail, só se houver algo a fazer",
+  "Répondre": "Responder"
 }

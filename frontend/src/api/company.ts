@@ -224,6 +224,25 @@ export interface ApplicationFile extends Application {
   match: OfferMatch;
 }
 
+/** Something that waits for the company this week. */
+export interface CompanyTask {
+  kind: "interviews" | "waiting" | "messages" | "closing" | "invite" | "restart";
+  count: number;
+  /** Null for the messages. */
+  offer_id: number | null;
+  title: string;
+  /** Age of the oldest application without an answer. */
+  days: number;
+}
+
+export interface CompanyWeekData {
+  tasks: CompanyTask[];
+  /** The e-mail of Monday, for this recruiter. */
+  summary: boolean;
+  /** The server can send e-mails. */
+  email: boolean;
+}
+
 /** What everyone can read about a company. */
 export interface CompanyCard {
   id: number;

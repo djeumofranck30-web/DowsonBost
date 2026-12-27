@@ -974,3 +974,13 @@ nav.switch { align-self: flex-start; }
 .space-choice { display: grid; gap: .6rem; justify-items: start; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 14px; }
 .space-choice h2, .space-choice p { margin: 0; }
 .space-choice h2 { font-size: 1.1rem; }
+
+/* « À faire cette semaine » of a company */
+.week-tasks { display: grid; margin: 0; padding: 0; list-style: none; }
+.week-tasks li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .3rem .9rem; padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.week-tasks li > .icon { color: var(--primary-ink); }
+.week-tasks li > div { display: grid; min-width: 0; }
+@media (max-width: 35em) {
+  .week-tasks li { grid-template-columns: auto 1fr; }
+  .week-tasks .btn { grid-column: 2; justify-self: start; }
+}

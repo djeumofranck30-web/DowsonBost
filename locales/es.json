@@ -811,5 +811,15 @@
   "email.week_button": "Abrir mi semana",
   "recommendation.error.link": "Este enlace de recomendación ya no funciona. Aun así puede crear su cuenta.",
   "company.mail.recommended_subject": "{company} se unió a DowsonBost gracias a usted",
-  "company.mail.recommended_text": "La cuenta de {company} está validada. ¡Gracias por su recomendación! Su enlace sigue disponible para invitar a otros."
+  "company.mail.recommended_text": "La cuenta de {company} está validada. ¡Gracias por su recomendación! Su enlace sigue disponible para invitar a otros.",
+  "company.week.subject": "[DowsonBost] Las contrataciones de {company} esta semana",
+  "company.week.heading": "Su semana de contratación",
+  "company.week.intro": "Esto es lo que espera a {company} en DowsonBost esta semana.",
+  "company.week.open": "Abrir",
+  "company.week.waiting": "{count} candidatura(s) por responder, la más antigua desde hace {days} día(s)",
+  "company.week.interviews": "{count} entrevista(s) en los próximos 7 días",
+  "company.week.messages": "{count} mensaje(s) sin leer",
+  "company.week.closing": "Esta oferta cierra pronto",
+  "company.week.invite": "{count} candidato(s) por invitar",
+  "company.week.restart": "¿Vuelve a contratar? {count} candidato(s) encajan con su última oferta"
 }
