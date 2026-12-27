@@ -279,6 +279,21 @@ export interface Today {
   followups: ApplicationEntry[];
 }
 
+/** « Ma semaine »: everything is counted since Monday, except the follow-ups. */
+export interface Week {
+  /** Applications wanted in a week; 0 when none was chosen. */
+  goal: number;
+  summary: boolean;
+  /** Whether the server can send e-mails. */
+  email: boolean;
+  sent: number;
+  answers: number;
+  interviews: number;
+  found_offers: number;
+  company_offers: number;
+  followups: number;
+}
+
 export interface ControlCenter {
   found: number;
   applied: number;
@@ -331,6 +346,8 @@ export interface NotificationSettings {
   next_watch_at?: string | null;
   /** Offers posted by companies on DowsonBost. */
   company_offers_enabled: boolean;
+  /** Summary of Monday, see « Ma semaine ». */
+  week_summary_enabled: boolean;
 }
 
 export interface ApplyReadiness {

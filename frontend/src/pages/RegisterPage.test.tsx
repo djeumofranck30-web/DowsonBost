@@ -20,7 +20,7 @@ const ready = {
   selected_cities: ["Paris"],
 };
 let current: object = ready;
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: current, login }) }));
+vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user: current, login, setUser: vi.fn() }) }));
 beforeEach(() => {
   current = ready;
   keepPendingCv("", null);
@@ -42,13 +42,53 @@ it("creates an account with a name, an e-mail and a password only", async () => 
   expect(JSON.parse(sent)).toEqual({ full_name: "Jane Doe", email: EMAIL, password: "Secret123!", preferred_language: "fr" });
 });
 
-it("asks for the search once, before the first analysis", async () => {
-  current = { id: 1, email: EMAIL };
-  mockApi({ "/api/meta/options": { contract_types: ["CDI"], experience_levels: [], countries: ["France"] }, "/api/geo": [] });
+const PARIS = {
+  selected_countries: ["France"],
+  admin_regions: ["Île-de-France"],
+  selected_departments: [{ code: "75", name: "Paris", region: "Île-de-France" }],
+  selected_cities: ["Paris"],
+};
+
+function firstVisit(reading: unknown) {
+  return mockApi({
+    "/api/meta/options": { contract_types: ["CDI"], experience_levels: [{ value: "junior", label: "Junior" }], countries: ["France"] },
+    "/api/meta/analysis": { providers: [], depths: [], default_provider: "all", default_depth: "standard", max_pdf_mb: 10 },
+    "/api/geo": [],
+    "/api/me/cv": { document: null },
+    "/api/analysis-jobs/latest": { job: null },
+    "/api/analysis-jobs/upload": { job_id: 3, error: "" },
+    ...(reading ? { "/api/me/background/from-cv": reading } : {}),
+    "/api/users/me": { user: { id: 1, email: EMAIL, target_job_title: "Comptable", ...PARIS } },
+  });
+}
+
+it("asks for the CV first, fills in the search with it, then starts the analysis at once", async () => {
+  current = { id: 1, email: EMAIL, ...PARIS };
+  const fetchMock = firstVisit({ background: {}, target_job_title: "Comptable", experience_level: "junior" });
   renderPage(<AnalysisPage />);
-  expect(await screen.findByText("Que cherchez-vous ?")).toBeInTheDocument();
+  expect(await screen.findByText("Commencez par votre CV")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Poste visé")).not.toBeInTheDocument();
+
+  await userEvent.upload(screen.getByLabelText(/CV \(PDF ou Word\)/), cv);
+  await waitFor(() => expect(screen.getByLabelText("Poste visé")).toHaveValue("Comptable"));
+  expect(screen.getByLabelText("Expérience")).toHaveValue("junior");
+  expect(screen.getByText("cv-jane.pdf")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Voir mes offres" }));
+  const sent = () => fetchMock.mock.calls.find(([url]) => url === "/api/analysis-jobs/upload");
+  await waitFor(() => expect(sent()).toBeDefined());
+  expect(((sent()![1]!.body as FormData).get("pdf") as File).name).toBe("cv-jane.pdf");
+  const saved = fetchMock.mock.calls.find(([url]) => url === "/api/users/me")![1]!.body as string;
+  expect(JSON.parse(saved)).toMatchObject({ target_job_title: "Comptable", experience_level: "junior", selected_cities: ["Paris"] });
+});
+
+it("lets the candidate fill in the search when the CV cannot be read", async () => {
+  current = { id: 1, email: EMAIL };
+  firstVisit(null);
+  renderPage(<AnalysisPage />);
+  await userEvent.upload(await screen.findByLabelText(/CV \(PDF ou Word\)/), cv);
+  expect(await screen.findByText(/n'a pas pu remplir cette page/)).toBeInTheDocument();
   expect(screen.getByLabelText("Poste visé")).toBeRequired();
-  expect(screen.queryByRole("button", { name: "Lancer l'analyse" })).not.toBeInTheDocument();
 });
 
 it("offers the CV of the profile for the first analysis, with the options folded", async () => {

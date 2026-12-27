@@ -749,6 +749,29 @@
   ],
   "end": 5.59
  },
+ "Voici votre semaine. Choisissez un nombre de candidatures à envoyer, et suivez vos progrès depuis lundi.": {
+  "file": "59bc30dc8368",
+  "text": "This is your week. Choose how many applications to send, and follow your progress since Monday.",
+  "at": [
+   0.11,
+   0.36,
+   0.485,
+   0.66,
+   1.435,
+   1.76,
+   1.935,
+   2.16,
+   2.86,
+   2.985,
+   3.61,
+   3.76,
+   4.06,
+   4.185,
+   4.61,
+   4.835
+  ],
+  "end": 5.37
+ },
  "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
   "file": "f874f8d9a4ac",
   "text": "These figures sum up the jobs found, your applications and the answers you received.",
@@ -885,22 +908,26 @@
   ],
   "end": 4.27
  },
- "Dites d'abord quel métier vous cherchez, et où.": {
-  "file": "7db934011fb4",
-  "text": "First, say which job you are looking for, and where.",
+ "Importez d'abord votre CV, puis dites quel métier vous cherchez, et où.": {
+  "file": "95faf3c505fb",
+  "text": "First import your CV, then say which job you are looking for, and where.",
   "at": [
    0.115,
-   0.59,
-   0.74,
-   0.965,
-   1.19,
-   1.265,
-   1.365,
-   1.69,
-   2.015,
-   2.14
+   0.465,
+   0.765,
+   0.89,
+   1.665,
+   1.89,
+   2.115,
+   2.34,
+   2.59,
+   2.665,
+   2.765,
+   3.115,
+   3.49,
+   3.615
   ],
-  "end": 2.56
+  "end": 4.04
  },
  "Choisissez votre CV, en PDF ou en Word, puis cliquez sur Lancer l'analyse.": {
   "file": "cfa639cf4606",
@@ -961,6 +988,28 @@
    3.775
   ],
   "end": 4.29
+ },
+ "Préparez votre candidature pour la meilleure offre, et choisissez d'être prévenu des suivantes.": {
+  "file": "0f17968fcdb9",
+  "text": "Prepare your application for the best job, and choose to hear about the next ones.",
+  "at": [
+   0.085,
+   0.51,
+   0.635,
+   1.335,
+   1.435,
+   1.535,
+   1.81,
+   2.51,
+   2.66,
+   2.96,
+   3.085,
+   3.31,
+   3.51,
+   3.61,
+   3.885
+  ],
+  "end": 4.37
  },
  "Filtrez par mot, par score minimum, ou changez l'ordre de la liste.": {
   "file": "40ea3dab1b41",

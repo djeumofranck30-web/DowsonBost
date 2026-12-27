@@ -1178,5 +1178,15 @@
   "company.mail.school_refused_subject": "Your school account is not approved",
   "company.mail.school_refused_text": "The account of {company} was not approved. Correct the school details or write to the administrator from your account.",
   "company.mail.school_to_approve_subject": "School to approve: {company}",
-  "company.mail.school_to_approve_text": "{company} is waiting for your approval in the Schools tab."
+  "company.mail.school_to_approve_text": "{company} is waiting for your approval in the Schools tab.",
+  "email.week_subject": "[DowsonBost] Your week is starting",
+  "email.week_heading": "Your week",
+  "email.week_sent": "Applications sent last week: {sent}.",
+  "email.week_sent_goal": "Applications sent last week: {sent}. Your goal: {goal}.",
+  "email.week_answers": "Answers received: {count}.",
+  "email.week_news": "For this week: {news}.",
+  "email.week_offers": "{count} new job(s)",
+  "email.week_followups": "{count} application(s) to follow up",
+  "email.week_to_follow_up": "To follow up",
+  "email.week_button": "Open my week"
 }

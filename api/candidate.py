@@ -69,6 +69,7 @@ from services.email_change import confirm_change, request_change, tell_former_ad
 from services.hunter import find_recruiter_email, hunter_configured
 from services.live_results import analysis_status
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
+from services.my_week import MAX_GOAL, read_week, save_week
 from services.support import user_support_unread
 
 router = APIRouter(tags=["candidate"])
@@ -145,12 +146,21 @@ class NotificationSettingsRequest(BaseModel):
     watch_min_score: int = 75
     watch_interval_hours: int = 24
     company_offers_enabled: bool = False
+    week_summary_enabled: bool = False
+
+
+class WeekRequest(BaseModel):
+    """None: not changed. A goal of 0 removes it."""
+
+    goal: int | None = Field(default=None, ge=0, le=MAX_GOAL)
+    summary: bool | None = None
 
 
 class PushChoices(BaseModel):
     messages: bool = True
     interviews: bool = True
     offers: bool = True
+    week: bool = False
 
 
 class PushEndpoint(BaseModel):
@@ -252,6 +262,18 @@ def read_today(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, A
             "offers": best_open_offers(user_id),
             "followups": applications_needing_followup(user_id),
         }
+
+
+@router.get("/me/week")
+def read_my_week(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    with connect():
+        return read_week(user)
+
+
+@router.put("/me/week")
+def put_my_week(body: WeekRequest, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    save_week(int(user["id"]), goal=body.goal, summary=body.summary)
+    return read_week(user)
 
 
 @router.patch("/users/me")

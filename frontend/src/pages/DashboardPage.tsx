@@ -3,10 +3,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { EMPTY_BACKGROUND, profileProgress } from "../api/background";
 import { get } from "../api/client";
-import { searchReady } from "../api/profile";
 import type { AnalysisSummary, ApplicationEntry, Today } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { FollowupPanel } from "../components/FollowupPanel";
+import { MyWeek } from "../components/MyWeek";
 import { Hero } from "../components/Hero";
 import { JobCard } from "../components/JobCard";
 import { isActive, JobProgress } from "../components/JobProgress";
@@ -86,9 +86,8 @@ export function DashboardPage() {
 
   const person = user ?? data.profile;
   const progress = profileProgress(person, person.background ?? EMPTY_BACKGROUND);
-  const ready = searchReady(person);
   const analyse = (
-    <Link className={`btn ${ready ? "btn-primary" : "btn-secondary"}`} to="/analyse">
+    <Link className="btn btn-primary" to="/analyse">
       {t("Analyser mon CV")}
     </Link>
   );
@@ -124,6 +123,8 @@ export function DashboardPage() {
         </Alert>
       ) : null}
       <Alert>{today.error instanceof Error ? today.error.message : ""}</Alert>
+
+      {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
 
       {counts?.found ? (
         <Stats
@@ -170,7 +171,7 @@ export function DashboardPage() {
               ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {
                   title: data.profile.target_job_title,
                 })
-              : t("Importez votre CV : il remplit votre profil, puis nous cherchons les offres qui vous correspondent.")}
+              : t("Importez votre CV et dites où vous cherchez : nous trouvons les offres qui vous correspondent.")}
           </p>
           <div className="stack">
             {progress.next ? (
@@ -180,13 +181,12 @@ export function DashboardPage() {
               </div>
             ) : null}
             <div className="row">
-              {ready ? analyse : null}
+              {analyse}
               {progress.next ? (
-                <Link className={`btn ${ready ? "btn-secondary" : "btn-primary"}`} to="/profil">
+                <Link className="btn btn-secondary" to="/profil">
                   {t("Compléter mon profil")}
                 </Link>
               ) : null}
-              {ready ? null : analyse}
             </div>
           </div>
         </Card>

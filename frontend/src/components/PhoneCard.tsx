@@ -8,6 +8,7 @@ const CHOICES: Array<[keyof PushChoices, string]> = [
   ["messages", msg("Un message d'une entreprise ou du support")],
   ["interviews", msg("Un entretien : proposition, annulation et rappel la veille")],
   ["offers", msg("De nouvelles offres qui me correspondent, ou d'une entreprise que je suis")],
+  ["week", msg("Mon résumé du lundi, seulement s'il y a du nouveau")],
 ];
 
 /** DowsonBost as an app, and its notifications on this device. */

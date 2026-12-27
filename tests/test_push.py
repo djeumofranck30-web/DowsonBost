@@ -17,7 +17,7 @@ from tests.test_company_api import (  # noqa: F401
     CANDIDATE, OFFER, Session, admin, approved, candidate, client, company,
 )
 
-ALL = {"messages": True, "interviews": True, "offers": True}
+ALL = {"messages": True, "interviews": True, "offers": True, "week": True}
 
 
 def b64(data: bytes) -> str:

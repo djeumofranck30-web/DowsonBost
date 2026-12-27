@@ -926,3 +926,12 @@ nav.switch { align-self: flex-start; }
 .invite-link .input { flex: 1; min-width: 0; }
 @media (max-width: 560px) { .invite-link { flex-direction: column; } }
 .plain-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+
+/* « Ma semaine » and the end of the first analysis */
+.week-goal p { margin: 0 0 .5rem; }
+.week-goal strong { font: 750 1.9rem/1.1 var(--title); font-variant-numeric: tabular-nums; }
+.week-goal .meter { height: 12px; }
+.week-goal .small { margin: .5rem 0 0; }
+.week-news { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+.next-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; }
+.next-offer p { flex: 1 1 22rem; margin: 0; }

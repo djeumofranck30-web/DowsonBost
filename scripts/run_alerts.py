@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """E-mails and clean-up of the scheduler (called by scripts/run_scheduler.py).
 
-Analysis summaries, follow-up reminders, new-offer alerts, offers of companies, incident
+Analysis summaries, follow-up reminders, summary of Monday, new-offer alerts, offers of companies, incident
 e-mail to the administrators, then deletion of the analyses past the retention period.
 """
 
@@ -29,6 +29,7 @@ def main() -> int:
     from services.followup_reminders import run_due_followup_reminders
     from services.incident_alerts import record_backup_incident, run_due_incident_alerts
     from services.interviews import run_due_interview_reminders
+    from services.my_week import run_due_week_summaries
     from services.offer_watch import run_due_offer_watches
     from services.refused_applications import run_due_refused_applications
 
@@ -42,6 +43,7 @@ def main() -> int:
     # Before the reminders: nobody follows up an application that never arrived.
     print(f"Refused applications: {run_due_refused_applications()}", flush=True)
     print(f"Follow-up reminders: {run_due_followup_reminders()}", flush=True)
+    print(f"Summaries of the week: {run_due_week_summaries()}", flush=True)
     print(f"New-offer alerts: {run_due_offer_watches()}", flush=True)
     print(f"Company offers: {run_due_company_offer_alerts()}", flush=True)
     print(f"Company offers without a date: {run_due_company_offer_closings()}", flush=True)

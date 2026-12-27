@@ -6,9 +6,10 @@ export interface PushChoices {
   messages: boolean;
   interviews: boolean;
   offers: boolean;
+  week: boolean;
 }
 
-const ALL: PushChoices = { messages: true, interviews: true, offers: true };
+const ALL: PushChoices = { messages: true, interviews: true, offers: true, week: true };
 
 export const pushSupported = () =>
   "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

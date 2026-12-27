@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { useSwipe } from "../lib/swipe";
@@ -37,7 +37,7 @@ function SubScores({ result }: { result: DashboardResult }) {
   );
 }
 
-function ResultDetail({ resultId }: { resultId: number }) {
+function ResultDetail({ resultId, prepare }: { resultId: number; prepare?: number }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["result", resultId],
     queryFn: () => get<FullResult>(`/results/${resultId}`),
@@ -52,6 +52,11 @@ function ResultDetail({ resultId }: { resultId: number }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+  const applyPanel = useRef<HTMLDivElement>(null);
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (prepare && loaded) applyPanel.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [prepare, loaded]);
   if (isLoading) return <Loading rows={1} />;
   if (error || !data) return <Alert>{t("Impossible de charger le détail.")}</Alert>;
   const m = (pending && report.data?.match) || data.match;
@@ -101,16 +106,21 @@ function ResultDetail({ resultId }: { resultId: number }) {
         </details>
       ) : null}
       {data.job.recruiter_email ? <p className="muted small">{t("Recruteur : {email}", { email: data.job.recruiter_email })}</p> : null}
-      <ApplyPanel result={data} />
+      <div ref={applyPanel}>
+        <ApplyPanel result={data} />
+      </div>
       <InterviewPanel resultId={resultId} />
     </div>
   );
 }
 
-/** One offer: score, link, status, and the full analysis on demand. */
-export function JobCard({ result }: { result: DashboardResult }) {
+/** One offer: score, link, status, and the full analysis on demand. `prepare`: changes to open it on the application. */
+export function JobCard({ result, prepare }: { result: DashboardResult; prepare?: number }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (prepare) setOpen(true);
+  }, [prepare]);
   const [applying, setApplying] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const dismiss = useMutation({
@@ -235,7 +245,7 @@ export function JobCard({ result }: { result: DashboardResult }) {
           </Collapse>
         ) : null}
         <Collapse open={open}>
-          <ResultDetail resultId={result.result_id} />
+          <ResultDetail resultId={result.result_id} prepare={prepare} />
         </Collapse>
       </article>
     </div>
