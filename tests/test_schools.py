@@ -158,3 +158,31 @@ def test_the_administrator_sees_the_school_in_the_support(school, admin):  # noq
     school("POST", "/api/support/messages", {"body": "Bonjour"})
     [row] = [r for r in admin("GET", "/api/admin/support/conversations")["conversations"] if r["user_id"] == school.user["id"]]
     assert row["full_name"].startswith("CFA des Ateliers")
+
+
+def test_a_school_reads_the_work_study_offers_and_its_week(school, approved, candidate, company, admin):  # noqa: F811
+    offer = approved("POST", "/company/offers", {**OFFER, "contract_type": "Alternance", "region": "Auvergne-Rhône-Alpes"})
+    approved("POST", "/company/offers", OFFER)
+    [seen] = school("GET", "/school/apprenticeships?place=auvergne-rhone-alpes")["offers"]
+    assert (seen["id"], seen["company"]["name"], "score" in seen, "min_score" in seen) == (offer["id"], "Acme", False, False)
+    assert school("GET", "/school/week") == {"region": "Auvergne-Rhône-Alpes", "joined": 0, "found": 0, "offers": 1}
+    join(candidate, school)
+    candidate("PATCH", "/me/school", {"found": True})
+    week = school("GET", "/school/week")
+    assert (week["joined"], week["found"]) == (1, 1)
+    with connect() as conn:
+        conn.execute("UPDATE school_students SET joined_at = '2020-01-01T00:00:00+00:00', found_at = '2020-02-01T00:00:00+00:00'")
+        conn.execute("UPDATE company_offers SET published_at = '2020-01-01T00:00:00+00:00'")
+    assert school("GET", "/school/week")["joined"] == school("GET", "/school/week")["found"] == 0
+    for path in ("/school/week", "/school/apprenticeships"):
+        candidate("GET", path, code=403)
+
+
+@pytest.mark.parametrize(
+    "postal_code,region",
+    [("69002", "Auvergne-Rhône-Alpes"), ("75 011", "Île-de-France"), ("20090", "Corse"), ("1", ""), ("", "")],
+)
+def test_the_region_comes_from_the_postal_code(postal_code, region):
+    from services.schools import region_of
+
+    assert region_of(postal_code) == region

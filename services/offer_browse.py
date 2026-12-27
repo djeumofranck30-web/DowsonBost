@@ -143,18 +143,18 @@ def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def one_page(
-    ours: list[dict[str, Any]], elsewhere: list[dict[str, Any]], page: int, user: dict[str, Any]
+    ours: list[dict[str, Any]], elsewhere: list[dict[str, Any]], page: int, user: dict[str, Any] | None
 ) -> dict[str, Any]:
     """Offers of DowsonBost come first: the candidate applies without leaving the site.
 
-    An offer from elsewhere has a ``url``, the page of its own site.
+    An offer from elsewhere has a ``url``, the page of its own site. Without ``user``: read by a school.
     """
     start = (page - 1) * PAGE_SIZE
     shown = ours[start : start + PAGE_SIZE]
     first = max(0, start - len(ours))
     others = elsewhere[first : first + PAGE_SIZE - len(shown)]
-    followed = statuses(int(user["id"]), [offer["url"] for offer in others])
-    for offer in others:
+    followed = statuses(int(user["id"]), [offer["url"] for offer in others]) if user else {}
+    for offer in others if user else []:
         known = followed.get(offer["url"])
         offer["result_id"] = known["result_id"] if known else None
         offer["application_status"] = known["status"] if known else ""
@@ -177,10 +177,10 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
     )
 
 
-def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any]) -> list[dict[str, Any]]:
-    """What the candidate reads of these offers, with the scores."""
+def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """What the candidate reads of these offers, with the scores. A school has none."""
     offers = [{**public_view(offer), "company": offer["company"]} for offer in shown]
-    if shown:
+    if shown and user:
         candidate = candidate_of(user)
         applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
         for view, offer in zip(offers, shown, strict=True):

@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { companyPath, offerPath, WORK_MODES, type BrowsedOffer, type OfferPageOf } from "../api/company";
+import { companyPath, offerPath, WORK_MODES, type BrowsedOffer, type ElsewhereOffer, type OfferPageOf } from "../api/company";
 import { get } from "../api/client";
 import { asList } from "../api/profile";
 import type { Department } from "../api/types";
@@ -82,10 +82,14 @@ interface Props {
   note?: (page: OfferPageOf, search: URLSearchParams) => ReactNode;
   /** Shown when nothing is found. */
   advice: string;
+  /** Place to search in one click. */
+  near?: string;
+  /** Instead of the cards made for a candidate. */
+  card?: (offer: BrowsedOffer | ElsewhereOffer) => ReactNode;
 }
 
 /** Free search among the offers. The address holds it: it can be shared, and « back » finds it again. */
-export function OfferSearch({ endpoint, texts: names, detailed = false, domains, note, advice }: Props) {
+export function OfferSearch({ endpoint, texts: names, detailed = false, domains, note, advice, near, card }: Props) {
   const [params, setParams] = useSearchParams();
   const asked = params.toString();
   const [texts, setTexts] = useState(() => names.map((name) => params.get(name) ?? ""));
@@ -193,6 +197,16 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, domains,
               {t("Reprendre ma recherche : {search}", { search: [mine.title, mine.place].filter(Boolean).join(", ") })}
             </button>
           ) : null}
+          {near && !texts[names.indexOf("place")] ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small my-search"
+              onClick={() => setTexts(names.map((name, index) => (name === "place" ? near : texts[index])))}
+            >
+              <Icon name="search" size={18} />
+              {t("Voir seulement ma région : {region}", { region: near })}
+            </button>
+          ) : null}
           {domains ? (
             <Field label={t("Domaine")} group>
               <div className="chips chips-line">
@@ -263,14 +277,16 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, domains,
       {data && total === 0 ? (
         <Empty picture="search" title={active.length ? t("Aucune offre ne correspond à ces filtres.") : t("Aucune offre en cours pour le moment.")}>
           {active.length ? <p className="muted">{advice}</p> : null}
-          <Link className="btn btn-secondary" to="/analyse">
-            {t("Chercher avec mon CV")}
-          </Link>
+          {card ? null : (
+            <Link className="btn btn-secondary" to="/analyse">
+              {t("Chercher avec mon CV")}
+            </Link>
+          )}
         </Empty>
       ) : null}
       {offers.length ? <h2 className="sr-only">{t("Offres")}</h2> : null}
       <div className="jobs" aria-busy={isPlaceholderData} data-voice={offers.length ? "offers" : undefined}>
-        {offers.map((offer) => ("url" in offer ? <ElsewhereCard key={offer.url} offer={offer} /> : <BrowsedCard key={offer.id} offer={offer} />))}
+        {offers.map((offer) => (card ? card(offer) : "url" in offer ? <ElsewhereCard key={offer.url} offer={offer} /> : <BrowsedCard key={offer.id} offer={offer} />))}
       </div>
       {hasNextPage ? (
         <Button type="button" variant="secondary" busy={isFetchingNextPage} onClick={() => fetchNextPage()}>

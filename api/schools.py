@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, recommendations, schools
+from services import apprenticeships, companies, recommendations, schools
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -73,6 +73,19 @@ def register_school(body: SchoolRegistration, background: BackgroundTasks) -> di
 @router.get("/school")
 def read_school(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
     return {**schools.school_home(int(user["id"])), "support_unread": user_support_unread(int(user["id"]))}
+
+
+@router.get("/school/week")
+def read_school_week(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return schools.school_week(int(user["id"]))
+
+
+@router.get("/school/apprenticeships")
+def browse_apprenticeships(
+    filters: apprenticeships.Filters = Depends(), user: dict[str, Any] = Depends(current_school)
+) -> dict[str, Any]:
+    """The same offers as the candidates, to send to the students."""
+    return apprenticeships.browse(filters, None)
 
 
 @router.put("/school")

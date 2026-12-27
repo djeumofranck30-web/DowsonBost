@@ -1,0 +1,93 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { offerPath, type BrowsedOffer, type ElsewhereOffer } from "../../api/company";
+import { useSchoolWeek } from "../../api/school";
+import { placeLine } from "../../components/Match";
+import { CompanyLogo } from "../../components/OfferImage";
+import { OfferSearch } from "../../components/OfferSearch";
+import { t } from "../../i18n";
+import { formatDate } from "../../lib/format";
+import { DOMAINS } from "../ApprenticeshipsPage";
+
+/** Sends the offer to the students: the share menu of a phone, or a text to paste. */
+function SendOffer({ title, company, url }: { title: string; company: string; url: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  async function send() {
+    const text = t("Offre d'alternance : {title}, chez {company}", { title, company });
+    try {
+      if (typeof navigator.share === "function") await navigator.share({ title, text, url });
+      else {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        setCopied(true);
+      }
+    } catch {
+      // Share menu closed, or copy refused by the browser.
+    }
+  }
+  return (
+    <button type="button" className="btn btn-primary btn-small" aria-label={copied ? undefined : t("Envoyer à mes élèves : {title}", { title })} onClick={() => void send()}>
+      <span aria-live="polite">{copied ? t("Texte copié, collez-le dans votre message") : t("Envoyer à mes élèves")}</span>
+    </button>
+  );
+}
+
+function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
+  const elsewhere = "url" in offer;
+  const company = elsewhere ? { name: offer.company } : offer.company;
+  return (
+    <article className="job">
+      <div className="job-head">
+        <CompanyLogo company={company} size={48} />
+        <div className="job-main">
+          <h3>{offer.title}</h3>
+          <p className="muted">
+            {company.name} · {elsewhere ? offer.location : placeLine(offer)}
+          </p>
+          {offer.published_at ? <p className="muted small">{t("publiée le {date}", { date: formatDate(offer.published_at, false) })}</p> : null}
+        </div>
+      </div>
+      <div className="row links">
+        <SendOffer title={offer.title} company={company.name} url={elsewhere ? offer.url : `${window.location.origin}${offerPath(offer)}`} />
+        {elsewhere ? (
+          <a
+            className="btn btn-secondary btn-small"
+            href={offer.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("Voir sur le site d'origine : {title} (nouvel onglet)", { title: offer.title })}
+          >
+            {t("Voir sur le site d'origine")} ↗
+          </a>
+        ) : (
+          <Link className="btn btn-secondary btn-small" to={offerPath(offer)} aria-label={t("Voir l'offre : {title}", { title: offer.title })}>
+            {t("Voir l'offre")}
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Work-study offers, for a school to send to its students. */
+export function SchoolOffersPage() {
+  const region = useSchoolWeek().data?.region;
+  return (
+    <div className="page">
+      <h1>{t("Offres d'alternance")}</h1>
+      <p className="muted">{t("Choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.")}</p>
+      <OfferSearch
+        endpoint="/school/apprenticeships"
+        texts={["title", "place"]}
+        domains={DOMAINS}
+        advice={t("Essayez un autre métier, ou une région au lieu d'une ville.")}
+        near={region}
+        card={(offer) => <SchoolOffer key={"url" in offer ? offer.url : offer.id} offer={offer} />}
+      />
+    </div>
+  );
+}

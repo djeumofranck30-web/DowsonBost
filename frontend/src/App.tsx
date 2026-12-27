@@ -39,6 +39,7 @@ import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
 import { JoinSchoolPage } from "./pages/school/JoinSchoolPage";
 import { RegisterSchoolPage } from "./pages/school/RegisterSchoolPage";
 import { SchoolHomePage } from "./pages/school/SchoolHomePage";
+import { SchoolOffersPage } from "./pages/school/SchoolOffersPage";
 import { SchoolProfilePage } from "./pages/school/SchoolProfilePage";
 import { focusMain, usePageChange } from "./lib/pageChange";
 import { forgetReturn, returnLater } from "./lib/returnTo";
@@ -102,6 +103,9 @@ const COMPANY_ROUTES = (
 const SCHOOL_ROUTES = (
   <>
     <Route index element={<SchoolHomePage />} />
+    <Route path="alternance" element={<SchoolOffersPage />} />
+    <Route path="emplois/:id" element={<PublicOfferPage />} />
+    <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="recommander" element={<RecommendPage />} />
     <Route path="support" element={<SupportPage tour={false} />} />
     <Route path="profil" element={<SchoolProfilePage />} />

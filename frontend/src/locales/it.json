@@ -1545,5 +1545,16 @@
   "Vos publications": "Le vostre pubblicazioni",
   "Clics vers votre page : {count}": "Clic verso la vostra pagina: {count}",
   "Aucune publication pour le moment. Tous les candidats voient vos actualités sur leur accueil.": "Nessuna pubblicazione per ora. Tutti i candidati vedono le vostre novità nella loro pagina iniziale.",
-  "Publier une actualité": "Pubblica una novità"
+  "Publier une actualité": "Pubblica una novità",
+  "Offres d'alternance": "Offerte di apprendistato",
+  "Offre d'alternance : {title}, chez {company}": "Offerta di apprendistato: {title}, presso {company}",
+  "Envoyer à mes élèves": "Invia ai miei studenti",
+  "Envoyer à mes élèves : {title}": "Invia ai miei studenti: {title}",
+  "Texte copié, collez-le dans votre message": "Testo copiato, lo incolli nel suo messaggio",
+  "Choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Scelga un'offerta e la invii ai suoi studenti, via e-mail o nel gruppo di classe.",
+  "Voir seulement ma région : {region}": "Vedi solo la mia regione: {region}",
+  "Cette semaine": "Questa settimana",
+  "Nouvelles offres d'alternance : {count}": "Nuove offerte di apprendistato: {count}",
+  "Nouveaux élèves inscrits : {count}": "Nuovi studenti iscritti: {count}",
+  "Élèves qui ont trouvé une alternance : {count}": "Studenti che hanno trovato un contratto: {count}"
 }

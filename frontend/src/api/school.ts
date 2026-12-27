@@ -34,6 +34,17 @@ export interface MySchool {
   joined_at: string;
 }
 
+/** What changed in seven days. */
+export interface SchoolWeek {
+  /** Empty when the postal code is unknown. */
+  region: string;
+  joined: number;
+  found: number;
+  offers: number;
+}
+
+export const useSchoolWeek = () => useQuery({ queryKey: ["school", "week"], queryFn: () => get<SchoolWeek>("/school/week") });
+
 export const EMPTY_SCHOOL: SchoolDetails = {
   contact_name: "",
   contact_role: "",

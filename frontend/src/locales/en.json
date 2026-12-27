@@ -1545,5 +1545,16 @@
   "Vos publications": "Your posts",
   "Clics vers votre page : {count}": "Clicks to your page: {count}",
   "Aucune publication pour le moment. Tous les candidats voient vos actualités sur leur accueil.": "No posts yet. Every candidate sees your news on their home page.",
-  "Publier une actualité": "Post news"
+  "Publier une actualité": "Post news",
+  "Offres d'alternance": "Work-study jobs",
+  "Offre d'alternance : {title}, chez {company}": "Work-study job: {title}, at {company}",
+  "Envoyer à mes élèves": "Send to my students",
+  "Envoyer à mes élèves : {title}": "Send to my students: {title}",
+  "Texte copié, collez-le dans votre message": "Text copied, paste it in your message",
+  "Choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Choose a job and send it to your students, by e-mail or in your class group.",
+  "Voir seulement ma région : {region}": "See only my region: {region}",
+  "Cette semaine": "This week",
+  "Nouvelles offres d'alternance : {count}": "New work-study jobs: {count}",
+  "Nouveaux élèves inscrits : {count}": "New students signed up: {count}",
+  "Élèves qui ont trouvé une alternance : {count}": "Students who found a work-study contract: {count}"
 }

@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { post } from "../../api/client";
-import { invitationPath, useSchoolHome, type SchoolHome } from "../../api/school";
+import { invitationPath, useSchoolHome, useSchoolWeek, type SchoolHome } from "../../api/school";
 import { Empty } from "../../components/Empty";
+import { Icon } from "../../components/Icon";
 import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
@@ -85,6 +86,44 @@ function InvitationCard({ code }: { code: string }) {
   );
 }
 
+/** A reason to come back: what changed in seven days, and the offers to send. */
+function WeekCard() {
+  const { data } = useSchoolWeek();
+  if (!data) return null;
+  const { region, joined, found, offers } = data;
+  const search = new URLSearchParams({ days: "7", ...(region ? { place: region } : {}) });
+  return (
+    <Card title={t("Cette semaine")}>
+      <div className="stack">
+        <ul className="week-tasks">
+          <li>
+            <Icon name="briefcase" />
+            <div>
+              <strong>{t("Nouvelles offres d'alternance : {count}", { count: offers })}</strong>
+              {region ? <span className="muted small">{region}</span> : null}
+            </div>
+            <Link className="btn btn-primary btn-small" to={offers ? `/alternance?${search}` : "/alternance"}>
+              {offers ? t("Envoyer à mes élèves") : t("Voir toutes les offres")}
+            </Link>
+          </li>
+          {joined ? (
+            <li>
+              <Icon name="user" />
+              <strong>{t("Nouveaux élèves inscrits : {count}", { count: joined })}</strong>
+            </li>
+          ) : null}
+          {found ? (
+            <li>
+              <Icon name="graduate" />
+              <strong>{t("Élèves qui ont trouvé une alternance : {count}", { count: found })}</strong>
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    </Card>
+  );
+}
+
 function StudentsCard({ home }: { home: SchoolHome }) {
   const hidden = home.students - home.named.length;
   return (
@@ -140,6 +179,7 @@ export function SchoolHomePage() {
       ) : null}
       {data.code ? (
         <>
+          <WeekCard />
           <InvitationCard code={data.code} />
           <StudentsCard home={data} />
           <RecommendInvite />
