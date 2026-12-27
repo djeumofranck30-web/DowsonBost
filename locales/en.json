@@ -1227,5 +1227,7 @@
   "admin.reminder.companies_start": "Hello {contact},\n\n{name} has no job online on DowsonBost. Publishing a job takes a few minutes, then we show you the candidates who match.\n\nIs something in your way? Answer us in your DowsonBost space, we will help you.\n\nThe DowsonBost team",
   "admin.reminder.schools_away": "Hello {contact},\n\nStudents of {name} are registered on DowsonBost. In your space, you see how many found a contract, and you can send them jobs.\n\nDo you need help? Answer us in your DowsonBost space.\n\nThe DowsonBost team",
   "admin.reminder.schools_start": "Hello {contact},\n\nNo student of {name} is registered on DowsonBost yet. In your space, copy your invitation link and send it to your students.\n\nIs something in your way? Answer us in your DowsonBost space, we will help you.\n\nThe DowsonBost team",
-  "company.mail.support_reply_text": "{message}"
+  "company.mail.support_reply_text": "{message}",
+  "company.error.reply_empty": "Give this reply a name and a text.",
+  "company.error.reply_limit": "You already have 20 ready replies. Delete one."
 }

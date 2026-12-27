@@ -6,6 +6,7 @@ import { get, post, put } from "../api/client";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { Empty } from "./Empty";
+import { ReadyReplies } from "./ReadyReplies";
 import { ReportButton } from "./ReportButton";
 import { Alert, Button, Card, TextArea } from "./ui";
 
@@ -154,6 +155,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
           <p className="muted">{t("Cette conversation est bloquée.")}</p>
         ) : (
           <form className="stack composer" data-voice="composer" onSubmit={onSubmit}>
+            {side === "company" ? <ReadyReplies key={current.id} candidate={current.name} text={body} onPick={setBody} /> : null}
             <TextArea
               rows={3}
               aria-label={t("Votre message")}
