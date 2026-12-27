@@ -11,6 +11,7 @@ import { t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
 import { SchoolFields } from "./SchoolFields";
 import { SchoolNotice } from "./SchoolHomePage";
+import { SchoolPageCard } from "./SchoolPageCard";
 
 function SchoolForm({ school }: { school: SchoolHome["school"] }) {
   const queryClient = useQueryClient();
@@ -55,6 +56,7 @@ export function SchoolProfilePage() {
       <h1>{t("Mon école")}</h1>
       <SchoolNotice status={data.school.status} />
       <SchoolForm school={data.school} />
+      <SchoolPageCard approved={data.school.status === "approved"} />
       <FoldCard title={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>
           <LanguageSelect />

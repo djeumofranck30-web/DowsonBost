@@ -8,7 +8,7 @@ import pytest
 
 import services.company_week as week
 from database import adapt_sql, connect
-from tests.test_company_api import OFFER, admin, approved, candidate, client, company  # noqa: F401
+from tests.test_company_api import OFFER, Session, admin, approved, candidate, client, company  # noqa: F401
 
 NOW = datetime.now(timezone.utc)
 # The first Monday of a month, 9 a.m. in Paris, always ahead of the accounts just created.
@@ -80,3 +80,22 @@ def test_no_mail_without_anything_to_do_nor_to_a_company_that_left(approved, off
     _sql("UPDATE users SET last_login_at = ? WHERE id = ?", (NOW - timedelta(days=100)).isoformat(), approved.user["id"])
     assert week.run_due_company_weeks(MONDAY + timedelta(days=7))["sent"] == 0
     assert mails == []
+
+
+def test_the_results_of_the_week_are_worth_a_mail(client, admin, approved, candidate, offer, mails, monkeypatch):  # noqa: F811
+    from tests.test_schools import SCHOOL
+
+    assert client.post("/auth/register-school", json=SCHOOL).status_code == 200
+    school = Session(client, SCHOOL["email"])
+    school("POST", "/school/shares", {"offer_id": offer["id"]})
+    assert approved("GET", "/company/week")["results"] == {"applications": 0, "followers": 0, "schools": 0}  # to approve
+    admin("POST", f"/api/admin/schools/{school.user['id']}/status", {"status": "approved"})
+    candidate("POST", f"/company-offers/{offer['id']}/apply", {"message": ""})
+    candidate("PUT", f"/me/followed-companies/{approved.user['id']}")
+    results = approved("GET", "/company/week")["results"]
+    assert results == {"applications": 1, "followers": 1, "schools": 1}
+    monkeypatch.setattr(week, "read_tasks", lambda *_: [])
+    monkeypatch.setattr(week, "read_results", lambda *_: results)
+    assert week.run_due_company_weeks(MONDAY)["sent"] == 1
+    ((_, text),) = mails
+    assert "Écoles qui ont partagé vos offres : 1" in text and "Rien d'autre n'attend Acme" in text

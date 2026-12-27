@@ -242,6 +242,8 @@ export interface CompanyTask {
 
 export interface CompanyWeekData {
   tasks: CompanyTask[];
+  /** What the last seven days brought. */
+  results: { applications: number; followers: number; schools: number };
   /** The e-mail of Monday, for this recruiter. */
   summary: boolean;
   /** The server can send e-mails. */
@@ -284,7 +286,7 @@ export interface OfferPageData {
 }
 
 /** "12-cafe-creme". Only the number counts; the name is there for people. */
-function readable(id: number, name: string): string {
+export function readable(id: number, name: string): string {
   const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${id}${slug ? `-${slug}` : ""}`;
 }

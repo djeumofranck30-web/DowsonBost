@@ -248,6 +248,46 @@ def test_the_career_sites_searched_by_a_school(school, monkeypatch, query, found
     [("69002", "Auvergne-Rhône-Alpes"), ("75 011", "Île-de-France"), ("20090", "Corse"), ("1", ""), ("", "")],
 )
 def test_the_region_comes_from_the_postal_code(postal_code, region):
-    from services.school_week import region_of
+    from services.schools import region_of
 
     assert region_of(postal_code) == region
+
+
+def test_a_school_shows_its_page_when_it_wants(client, admin):  # noqa: F811
+    client.post("/auth/register-school", json=SCHOOL)
+    school = Session(client, SCHOOL["email"])
+    number, body = school.user["id"], {"description": "Un CFA.", "trainings": "CAP Cuisine", "website": "cfa.fr"}
+
+    def seen() -> int:
+        return client.get(f"/schools/{number}").status_code
+
+    school("PUT", "/school/page", {"online": True}, code=400)  # empty
+    school("PUT", "/school/page", {**body, "website": "javascript:alert(1)"}, code=400)
+    saved = school("PUT", "/school/page", {**body, "online": True})
+    assert (saved["online"], saved["wanted"], seen()) == (False, True, 404)  # not approved yet
+    admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
+    shown = client.get(f"/schools/{number}").json()["school"]
+    assert set(shown) == {"id", "name", "city", "region", "website", "description", "trainings"}
+    assert shown["website"] == "https://cfa.fr"
+    assert "/ecoles/" not in client.get("/sitemap.xml").text
+    school("PUT", "/school/page", {**body, "online": False})
+    assert seen() == 404 and school("GET", "/school/page")["school"]["trainings"] == "CAP Cuisine"
+
+
+def test_a_reported_school_page_is_emptied_then_restored(client, admin, monkeypatch):  # noqa: F811
+    from services import reports
+    from tests.test_reports import REASONING, send
+
+    monkeypatch.setattr(reports, "_mail", lambda *_: None)
+    client.post("/auth/register-school", json=SCHOOL)
+    school = Session(client, SCHOOL["email"])
+    number = school.user["id"]
+    send(client, number, 404, kind="school")  # nothing to see yet
+    admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
+    school("PUT", "/school/page", {"description": "Un CFA.", "online": True})
+    send(client, number, kind="school")
+    path = f"/api/admin/reports/{admin('GET', '/api/admin/reports')['reports'][0]['id']}"
+    admin("POST", f"{path}/decision", {"outcome": "removed", "measure": "school_page", **REASONING})
+    assert client.get(f"/schools/{number}").status_code == 404
+    admin("POST", f"{path}/restore")
+    assert client.get(f"/schools/{number}").json()["school"]["description"] == "Un CFA."

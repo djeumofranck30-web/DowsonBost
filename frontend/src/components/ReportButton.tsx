@@ -22,6 +22,7 @@ const REASONS: Array<[value: string, label: string]> = [
 const TITLES = {
   offer: msg("Signaler cette offre"),
   company: msg("Signaler cette page"),
+  school: msg("Signaler cette page"),
   message: msg("Signaler ce message"),
   post: msg("Signaler ce contenu"),
 };

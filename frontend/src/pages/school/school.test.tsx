@@ -121,3 +121,33 @@ it("shows the offers of the region, and copies one for the students", async () =
   await userEvent.click(await screen.findByRole("button", { name: "Voir seulement ma région : Bretagne" }));
   expect(screen.getByLabelText("Ville ou région")).toHaveValue("Bretagne");
 });
+
+it("writes the public page of a school, that a visitor can read", async () => {
+  setToken("token");
+  const page = { school: { id: 5, name: CFA, city: "Lyon", region: "Auvergne-Rhône-Alpes", website: "", description: "", trainings: "" }, online: false };
+  const bodies: object[] = [];
+  mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": home,
+    "/api/school/page": (init?: RequestInit) => {
+      if (init?.method !== "PUT") return page;
+      bodies.push(JSON.parse(String(init.body)));
+      return { school: { ...page.school, description: "Un CFA." }, online: true };
+    },
+  });
+  const view = open("/profil");
+  await userEvent.type(await screen.findByLabelText("Présentation de l'école"), "Un CFA.");
+  await userEvent.click(screen.getByLabelText(/^Montrer cette page à toute personne/));
+  await userEvent.click(screen.getAllByRole("button", { name: "Enregistrer" })[1]);
+  expect(await screen.findByRole("link", { name: "Voir ma page publique" })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
+  expect(bodies).toEqual([{ description: "Un CFA.", trainings: "", website: "", online: true }]);
+  view.unmount();
+
+  setToken(null);
+  mockApi({ "/api/schools/5": { school: { ...page.school, description: "Un CFA.", trainings: "CAP Cuisine" }, online: true } });
+  open("/ecoles/5-cfa-des-ateliers");
+  expect(await screen.findByRole("heading", { level: 1, name: CFA })).toBeInTheDocument();
+  expect(screen.getByText("CAP Cuisine")).toBeInTheDocument();
+  expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  expect(screen.getByRole("button", { name: "Signaler cette page" })).toBeInTheDocument();
+});

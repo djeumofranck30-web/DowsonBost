@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { get } from "./client";
+import { readable } from "./company";
 
 export interface SchoolDetails {
   contact_name: string;
@@ -22,6 +23,18 @@ export interface SchoolHome {
   named: Array<{ id: number; name: string; found: boolean }>;
   support_unread: number;
 }
+
+/** The public page of a school: nothing about its students. */
+export interface SchoolPageData {
+  school: { id: number; name: string; city: string; region: string; website: string; description: string; trainings: string };
+  /** False while the school, alone, prepares its page. */
+  online: boolean;
+  /** For the school alone: it asked to show the page, even if it is not approved yet. */
+  wanted?: boolean;
+}
+
+/** Address of the public page of a school. */
+export const schoolPath = ({ id, name }: { id: number; name: string }) => `/ecoles/${readable(id, name)}`;
 
 /** What a student agreed to share with their school. */
 export interface MySchool {

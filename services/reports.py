@@ -202,6 +202,54 @@ def _remove_pictures(target_id: str) -> str:
     return ""
 
 
+# --- School pages ---------------------------------------------------------
+
+_SCHOOL_TEXTS = ("description", "trainings", "website")
+
+
+def _read_school(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+    from services.school_pages import is_online
+    from services.schools import get_school
+
+    school = get_school(_number(target_id))
+    if not school or not is_online(school):
+        return None
+    return {
+        "author_id": school["user_id"], "author_name": school["name"], "title": school["name"],
+        "excerpt": "\n\n".join(school[name] for name in _SCHOOL_TEXTS if school[name]),
+        "path": f"/ecoles/{school['user_id']}",
+    }
+
+
+def _write_school(target_id: str, texts: dict[str, Any]) -> None:
+    assignments = ", ".join(f"{name} = ?" for name in _SCHOOL_TEXTS)
+    _write(
+        f"UPDATE schools SET {assignments}, page_online = ? WHERE user_id = ?",
+        *(texts.get(name, "") for name in _SCHOOL_TEXTS), int(texts.get("page_online", 0)), _number(target_id),
+    )
+
+
+def _school_row(target_id: str) -> dict[str, Any]:
+    row = _one("SELECT * FROM schools WHERE user_id = ?", _number(target_id))
+    if not row:
+        raise CompanyError("school.error.not_found", status=404)
+    return row
+
+
+def _remove_school_page(target_id: str) -> str:
+    school = _school_row(target_id)
+    if not school["description"]:
+        raise CompanyError("Cette page n'a plus de texte.")
+    _write_school(target_id, {})
+    return json.dumps({name: school[name] for name in (*_SCHOOL_TEXTS, "page_online")}, ensure_ascii=False)
+
+
+def _restore_school_page(target_id: str, before: str) -> None:
+    if any(_school_row(target_id)[name] for name in _SCHOOL_TEXTS):
+        raise CompanyError("L'école a déjà écrit de nouveaux textes.")
+    _write_school(target_id, json.loads(before))
+
+
 # --- News, testimonials and job sheets -----------------------------------
 
 
@@ -323,6 +371,7 @@ TARGETS: dict[str, Target] = {
             "suspend": Measure(_suspend, _end_suspension),
         },
     ),
+    "school": Target(_read_school, {"school_page": Measure(_remove_school_page, _restore_school_page)}),
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
     "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),

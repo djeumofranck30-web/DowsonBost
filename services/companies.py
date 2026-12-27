@@ -307,14 +307,17 @@ def _clean_details(details: dict[str, Any]) -> dict[str, str]:
         raise CompanyError("company.error.sector")
     if clean["size"] not in COMPANY_SIZES:
         raise CompanyError("company.error.size")
-    website = clean["website"]
+    clean["website"] = clean_website(clean["website"])
+    return clean
+
+
+def clean_website(website: str) -> str:
+    """Shown as a link to everybody: nothing but a web address."""
     if website and "://" not in website:
         website = f"https://{website}"
-    # Shown as a link to candidates: nothing but a web address.
     if website and not re.fullmatch(r"https?://[^\s/]+\.[^\s]+", website, re.IGNORECASE):
         raise CompanyError("company.error.website")
-    clean["website"] = website
-    return clean
+    return website
 
 
 def _clean_contact(full_name: str, phone: str) -> tuple[str, str]:

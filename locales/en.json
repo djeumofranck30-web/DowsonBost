@@ -1208,5 +1208,14 @@
   "school.week.offers": "New jobs in your region: {count}.",
   "school.week.joined": "New students registered: {count}.",
   "school.week.found": "Students who found a contract: {count}.",
-  "school.week.button": "See the jobs and send them"
+  "school.week.button": "See the jobs and send them",
+  "company.week.results": "Your results of the last 7 days:",
+  "company.week.got_applications": "Applications received: {count}",
+  "company.week.got_followers": "New followers: {count}",
+  "company.week.got_schools": "Schools that shared your jobs: {count}",
+  "company.week.nothing": "Nothing else awaits {company} this week.",
+  "report.kind.school": "the page of the school {title}",
+  "report.measure.school_page": "page of the school removed from the site",
+  "school.error.page_empty": "Write the presentation of the school before showing its page.",
+  "school.error.page_not_found": "This page does not exist or is not online."
 }

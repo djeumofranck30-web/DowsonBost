@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, recommendations, school_shares, school_week, schools, student_offers
+from services import companies, recommendations, school_pages, school_shares, school_week, schools, student_offers
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -51,6 +51,14 @@ class JoinBody(InvitationCode):
 class StudentBody(BaseModel):
     show_name: bool | None = None
     found: bool | None = None
+
+
+class SchoolPageBody(BaseModel):
+    description: str = Field(default="", max_length=school_pages.MAX_TEXT)
+    trainings: str = Field(default="", max_length=school_pages.MAX_TEXT)
+    website: str = Field(default="", max_length=school_pages.MAX_WEBSITE)
+    # Shown to everybody.
+    online: bool = False
 
 
 class ShareBody(BaseModel):
@@ -126,6 +134,22 @@ def put_school(
     if school["status"] == companies.STATUS_PENDING != before:
         _tell_admins(background, school["name"])
     return {"status": school["status"]}
+
+
+@router.get("/school/page")
+def read_own_page(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return school_pages.own_page(int(user["id"]))
+
+
+@router.put("/school/page")
+def put_page(body: SchoolPageBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return school_pages.save_page(int(user["id"]), **body.model_dump())
+
+
+@router.get("/schools/{school_id}")
+def read_school_page(school_id: int) -> dict[str, Any]:
+    """Public page, without sign-in."""
+    return school_pages.public_page(school_id)
 
 
 @router.post("/school/link")

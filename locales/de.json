@@ -828,5 +828,14 @@
   "school.week.offers": "Neue Stellen in Ihrer Region: {count}.",
   "school.week.joined": "Neu angemeldete Schüler: {count}.",
   "school.week.found": "Schüler, die einen Vertrag gefunden haben: {count}.",
-  "school.week.button": "Stellen ansehen und verschicken"
+  "school.week.button": "Stellen ansehen und verschicken",
+  "company.week.results": "Ihre Ergebnisse der letzten 7 Tage:",
+  "company.week.got_applications": "Erhaltene Bewerbungen: {count}",
+  "company.week.got_followers": "Neue Follower: {count}",
+  "company.week.got_schools": "Schulen, die Ihre Stellen geteilt haben: {count}",
+  "company.week.nothing": "Sonst wartet diese Woche nichts auf {company}.",
+  "report.kind.school": "die Seite der Schule {title}",
+  "report.measure.school_page": "Seite der Schule von der Website entfernt",
+  "school.error.page_empty": "Schreiben Sie die Vorstellung der Schule, bevor Sie ihre Seite zeigen.",
+  "school.error.page_not_found": "Diese Seite existiert nicht oder ist nicht online."
 }
