@@ -32,7 +32,7 @@ export function AllOffersPage() {
         detailed
         advice={t("Essayez un mot plus court, une autre ville ou un autre contrat.")}
         note={({ elsewhere = 0 }, search) => {
-          if (elsewhere) return <p className="muted small">{t("Dont {count} sur les sites carrières : vous postulez sur leur site, et vous les suivez ici.", { count: elsewhere })}</p>;
+          if (elsewhere) return <p className="muted small">{t("Dont {count} sur les sites carrières : postulez d'ici ou sur leur site, puis suivez-les dans « Candidatures ».", { count: elsewhere })}</p>;
           if (search.get("title") || search.get("company")) return null;
           return <p className="muted small">{t("Indiquez un métier ou une entreprise pour chercher aussi sur les sites carrières.")}</p>;
         }}

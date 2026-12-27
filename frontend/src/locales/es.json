@@ -1463,7 +1463,7 @@
   "Retirer le filtre {name}": "Quitar el filtro {name}",
   "Chercher avec mon CV": "Buscar con mi CV",
   "Écrivez un métier : vous voyez d'abord les offres déposées sur DowsonBost par des entreprises vérifiées, puis celles des sites carrières.": "Escriba una profesión: verá primero las ofertas publicadas en DowsonBost por empresas verificadas y luego las de los portales de empleo.",
-  "Dont {count} sur les sites carrières : vous postulez sur leur site, et vous les suivez ici.": "De ellas, {count} en portales de empleo: se presenta en su sitio y las sigue aquí.",
+  "Dont {count} sur les sites carrières : postulez d'ici ou sur leur site, puis suivez-les dans « Candidatures ».": "De ellas, {count} en portales de empleo: preséntese desde aquí o en su sitio y sígalas en «Candidaturas».",
   "Indiquez un métier ou une entreprise pour chercher aussi sur les sites carrières.": "Indique una profesión o una empresa para buscar también en los portales de empleo.",
   "Chercher dans mes candidatures": "Buscar en mis candidaturas",
   "Métier, entreprise, ville ou note": "Profesión, empresa, ciudad o nota",
@@ -1481,5 +1481,6 @@
   "Transport et logistique": "Transporte y logística",
   "Santé et social": "Sanidad y servicios sociales",
   "Contrat, date et classement": "Contrato, fecha y orden",
-  "Postuler automatiquement": "Solicitar automáticamente"
+  "Postuler automatiquement": "Solicitar automáticamente",
+  "DowsonBost lit l'offre, puis écrit votre lettre et votre CV adapté. Cela peut prendre une minute.": "DowsonBost lee la oferta y luego redacta su carta y su CV adaptado. Puede tardar un minuto."
 }
