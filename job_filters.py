@@ -172,7 +172,7 @@ CONTRACT_ALIASES: dict[str, tuple[str, ...]] = {
         "professionnalisation",
         "work-study",
         "work study",
-        "cfa",
+        # Not « cfa »: in the building trade, « CFO / CFA » are electrical currents.
     ),
     "Stage": (
         "stage",

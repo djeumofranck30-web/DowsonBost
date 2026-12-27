@@ -1268,11 +1268,9 @@
   "postulé avec le CV d'origine": "mit dem ursprünglichen Lebenslauf beworben",
   "Nous vérifions que l'offre est toujours en ligne…": "Wir prüfen, ob die Stelle noch online ist…",
   "Vérifié à l'instant : l'offre est toujours en ligne.": "Gerade geprüft: Die Stelle ist noch online.",
-  "Cette offre n'est plus en ligne.": "Diese Stelle ist nicht mehr online.",
   "Le poste est sans doute pourvu, ou l'annonce a été retirée.": "Die Stelle ist wahrscheinlich besetzt oder die Anzeige wurde entfernt.",
   "Retirer de ma liste": "Von meiner Liste entfernen",
   "Continuer quand même": "Trotzdem fortfahren",
-  "Plus en ligne": "Nicht mehr online",
   "Aussi sur :": "Auch auf:",
   "Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.": "Optional. Ohne Datum wird die Stelle nach 60 Tagen geschlossen: Wir informieren Sie eine Woche vorher.",
   "Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?": "Diese Stelle hat keine Bewerbungsfrist. Sie wird am {date} geschlossen. Suchen Sie noch?",
@@ -1310,5 +1308,10 @@
   "Nous faisons notre possible pour que le service fonctionne, sans pouvoir garantir qu'il soit toujours disponible ni sans erreur. Rien dans ces conditions ne limite les droits que la loi vous donne.": "Wir tun unser Möglichstes, damit der Dienst funktioniert, können aber nicht garantieren, dass er immer verfügbar oder fehlerfrei ist. Nichts in diesen Bedingungen schränkt Ihre gesetzlichen Rechte ein.",
   "Changements et loi applicable": "Änderungen und anwendbares Recht",
   "Nous vous prévenons par e-mail ou dans l'application avant un changement important de ces conditions. Le droit français s'applique, sans retirer aux consommateurs la protection de la loi de leur pays.": "Vor einer wichtigen Änderung dieser Bedingungen informieren wir Sie per E-Mail oder in der App. Es gilt französisches Recht, ohne Verbrauchern den Schutz des Rechts ihres Landes zu nehmen.",
-  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "Eine Frage oder eine Unstimmigkeit? Schreiben Sie uns zuerst: {contact}."
+  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "Eine Frage oder eine Unstimmigkeit? Schreiben Sie uns zuerst: {contact}.",
+  "Spécial alternance": "Duale Ausbildung in Frankreich",
+  "Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.": "Duale Ausbildungsstellen in Frankreich an einem Ort: zuerst die auf DowsonBost veröffentlichten, dann die von den Karriereseiten der Unternehmen. Für Bewerber kostenlos.",
+  "Voir sur le site d'origine": "Auf der Originalseite ansehen",
+  "Voir sur le site d'origine : {title} (nouvel onglet)": "Auf der Originalseite ansehen: {title} (neuer Tab)",
+  "Essayez un autre métier, ou une région au lieu d'une ville.": "Versuchen Sie einen anderen Beruf oder eine Region statt einer Stadt."
 }

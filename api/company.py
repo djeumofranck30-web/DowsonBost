@@ -17,6 +17,7 @@ from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from database import connect
 from persistence import get_notification_settings
 from services import (
+    apprenticeships,
     application_notes,
     companies,
     company_chat,
@@ -654,6 +655,14 @@ def browse_offers(
 ) -> dict[str, Any]:
     """Every open offer, with the score of the candidate."""
     return offer_browse.browse(filters, user)
+
+
+@router.get("/apprenticeships")
+def browse_apprenticeships(
+    filters: apprenticeships.Filters = Depends(), user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    """Work-study offers of the companies and of the career sites. Free for every candidate."""
+    return apprenticeships.browse(filters, user)
 
 
 @router.get("/me/saved-offers")

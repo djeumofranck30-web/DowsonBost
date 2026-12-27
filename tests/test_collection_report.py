@@ -97,7 +97,7 @@ def test_france_travail_stopped_is_told_once_a_day_after_an_hour(boards, monkeyp
     monkeypatch.setattr(offer_collection, "collect_offers", lambda *_a: ([board_offer("ft")], True))
     run_due_offer_collection()
     source = collection_report()["france_travail"]
-    assert (source["offers"], source["searches"], source["error"], source["failing_since"]) == (1, 1, "", "")
+    assert (source["offers"], source["searches"], source["error"], source["failing_since"]) == (1, 2, "", "")
 
 
 def test_a_missing_site_is_told_once_a_day(sqlite_db) -> None:

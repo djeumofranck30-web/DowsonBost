@@ -285,6 +285,16 @@ export interface OfferPageOf {
   page_size: number;
 }
 
+/** An offer of a career site: it is read, and applied to, on that site. */
+export interface ElsewhereOffer {
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  source: string;
+  published_at: string;
+}
+
 /** An offer as the candidate sees it. */
 export interface MatchingOffer extends PublicOffer {
   company: CompanyCard;

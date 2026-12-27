@@ -23,6 +23,7 @@ const PAGES: Record<Side, Partial<Record<Intent, Page>>> = {
     home: ["/", msg("Accueil")],
     analysis: ["/analyse", msg("Analyse de CV")],
     offers: ["/offres", msg("Offres des entreprises")],
+    apprenticeships: ["/alternance", msg("Alternance")],
     applications: ["/candidatures", msg("Candidatures")],
     alerts: ["/alertes", msg("Alertes")],
     messages: ["/messages", msg("Messages")],

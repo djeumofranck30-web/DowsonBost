@@ -1268,11 +1268,9 @@
   "postulé avec le CV d'origine": "candidatura con il CV originale",
   "Nous vérifions que l'offre est toujours en ligne…": "Verifichiamo che l'offerta sia ancora online…",
   "Vérifié à l'instant : l'offre est toujours en ligne.": "Appena verificato: l'offerta è ancora online.",
-  "Cette offre n'est plus en ligne.": "Questa offerta non è più online.",
   "Le poste est sans doute pourvu, ou l'annonce a été retirée.": "Il posto è probabilmente già coperto, oppure l'annuncio è stato ritirato.",
   "Retirer de ma liste": "Togli dalla mia lista",
   "Continuer quand même": "Continua comunque",
-  "Plus en ligne": "Non più online",
   "Aussi sur :": "Anche su:",
   "Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.": "Facoltativo. Senza data, l'offerta si chiude dopo 60 giorni: la avvisiamo una settimana prima.",
   "Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?": "Questa offerta non ha una data di scadenza. Si chiuderà il {date}. Sta ancora cercando?",
@@ -1310,5 +1308,10 @@
   "Nous faisons notre possible pour que le service fonctionne, sans pouvoir garantir qu'il soit toujours disponible ni sans erreur. Rien dans ces conditions ne limite les droits que la loi vous donne.": "Facciamo il possibile perché il servizio funzioni, senza poter garantire che sia sempre disponibile né privo di errori. Nulla in queste condizioni limita i diritti che la legge ti dà.",
   "Changements et loi applicable": "Modifiche e legge applicabile",
   "Nous vous prévenons par e-mail ou dans l'application avant un changement important de ces conditions. Le droit français s'applique, sans retirer aux consommateurs la protection de la loi de leur pays.": "Ti avvisiamo via e-mail o nell'applicazione prima di una modifica importante di queste condizioni. Si applica il diritto francese, senza togliere ai consumatori la protezione della legge del loro paese.",
-  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "Una domanda o un disaccordo? Scrivici prima: {contact}."
+  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "Una domanda o un disaccordo? Scrivici prima: {contact}.",
+  "Spécial alternance": "Apprendistato in Francia",
+  "Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.": "Le offerte di apprendistato in Francia, riunite in un unico posto: quelle pubblicate su DowsonBost, poi quelle dei siti carriere delle aziende. È gratuito per i candidati.",
+  "Voir sur le site d'origine": "Vedi sul sito di origine",
+  "Voir sur le site d'origine : {title} (nouvel onglet)": "Vedi sul sito di origine: {title} (nuova scheda)",
+  "Essayez un autre métier, ou une région au lieu d'une ville.": "Provi un altro mestiere, o una regione invece di una città."
 }

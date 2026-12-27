@@ -468,6 +468,39 @@ def stored_search(
     return [_job(row) for row in rows]
 
 
+# Large on purpose: job_filters.infer_job_contract has the last word.
+_WORK_STUDY_WORDS = ("altern", "apprent", "professionnalisation", "work study")
+
+
+def work_study_offers() -> list[dict[str, Any]]:
+    """Offers in France of every fresh source that seem to be work-study, without their text."""
+    if not store_enabled():
+        return []
+    named = " OR ".join("o.title_words LIKE ? OR LOWER(o.contract_type) LIKE ?" for _ in _WORK_STUDY_WORDS)
+    try:
+        with connect() as conn:
+            rows = conn.execute(
+                adapt_sql(
+                    f"""
+                    SELECT {_LIST_COLUMNS} FROM job_offers o
+                    WHERE o.country = 'FR' AND ({named}) AND EXISTS (
+                        SELECT 1 FROM offer_links l
+                        JOIN offer_sources s ON s.source_key = l.source_key
+                        WHERE l.offer_key = o.offer_key AND s.collected_at >= ?
+                    )
+                    """
+                ),
+                (
+                    *(f"%{word}%" for word in _WORK_STUDY_WORDS for _ in range(2)),
+                    _ago(hours=OFFER_STORE_FRESH_HOURS),
+                ),
+            ).fetchall()
+    except Exception:  # noqa: BLE001
+        logger.warning("Stored work-study offers not read", exc_info=True)
+        return []
+    return [_job(row) for row in rows]
+
+
 def find_offers(
     words: list[tuple[str, ...]], country_codes: list[str], areas: list[str]
 ) -> list[dict[str, Any]]:

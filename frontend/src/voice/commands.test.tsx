@@ -152,6 +152,7 @@ it.each(LANGUAGES.map(({ value }) => value))("understands its own examples in %s
 
 it.each([
   ["fr", "candidate", "Où sont les candidatures envoyées ?", "/candidatures"],
+  ["fr", "candidate", "montre les offres en alternance", "/alternance"],
   ["fr", "candidate", "supprime mon compte", "refused"],
   ["fr", "candidate", "retour à l'accueil", "/"],
   ["fr", "candidate", "retour", "back"],

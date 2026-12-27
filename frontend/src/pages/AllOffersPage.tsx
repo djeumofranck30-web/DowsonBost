@@ -30,7 +30,7 @@ export function OffersSwitch() {
   );
 }
 
-function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
+export function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
   const { company } = offer;
   return (
     <article className="job">

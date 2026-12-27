@@ -1268,11 +1268,9 @@
   "postulé avec le CV d'origine": "applied with the original CV",
   "Nous vérifions que l'offre est toujours en ligne…": "Checking that the job is still online…",
   "Vérifié à l'instant : l'offre est toujours en ligne.": "Just checked: the job is still online.",
-  "Cette offre n'est plus en ligne.": "This job is no longer online.",
   "Le poste est sans doute pourvu, ou l'annonce a été retirée.": "The position has probably been filled, or the ad was removed.",
   "Retirer de ma liste": "Remove from my list",
   "Continuer quand même": "Continue anyway",
-  "Plus en ligne": "No longer online",
   "Aussi sur :": "Also on:",
   "Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.": "Optional. Without a date, the job closes after 60 days: we let you know a week before.",
   "Cette offre n'a pas de date limite. Elle se fermera le {date}. Recrutez-vous toujours ?": "This job has no closing date. It will close on {date}. Are you still hiring?",
@@ -1310,5 +1308,10 @@
   "Nous faisons notre possible pour que le service fonctionne, sans pouvoir garantir qu'il soit toujours disponible ni sans erreur. Rien dans ces conditions ne limite les droits que la loi vous donne.": "We do our best to keep the service running, but cannot guarantee that it is always available or free of errors. Nothing in these terms limits the rights the law gives you.",
   "Changements et loi applicable": "Changes and applicable law",
   "Nous vous prévenons par e-mail ou dans l'application avant un changement important de ces conditions. Le droit français s'applique, sans retirer aux consommateurs la protection de la loi de leur pays.": "We tell you by e-mail or in the app before an important change to these terms. French law applies, without removing the protection consumers have under the law of their country.",
-  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "A question or a disagreement? Write to us first: {contact}."
+  "Une question ou un désaccord ? Écrivez-nous d'abord : {contact}.": "A question or a disagreement? Write to us first: {contact}.",
+  "Spécial alternance": "Work-study jobs in France",
+  "Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.": "Work-study jobs in France, all in one place: those posted on DowsonBost, then those from company career sites. It is free for candidates.",
+  "Voir sur le site d'origine": "View on the original site",
+  "Voir sur le site d'origine : {title} (nouvel onglet)": "View on the original site: {title} (new tab)",
+  "Essayez un autre métier, ou une région au lieu d'une ville.": "Try another job, or a region instead of a city."
 }

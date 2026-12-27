@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { icon: "home", to: "/", label: msg("Accueil"), end: true },
   { icon: "scan", to: "/analyse", label: msg("Analyse de CV") },
   { icon: "briefcase", to: "/offres", label: msg("Offres des entreprises") },
+  { icon: "graduate", to: "/alternance", label: msg("Alternance") },
   { icon: "send", to: "/candidatures", label: msg("Candidatures") },
   { icon: "bell", to: "/alertes", label: msg("Alertes") },
   { icon: "chat", to: "/messages", label: msg("Messages") },
