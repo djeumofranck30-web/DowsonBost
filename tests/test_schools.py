@@ -287,7 +287,8 @@ def test_a_reported_school_page_is_emptied_then_restored(client, admin, monkeypa
     school("PUT", "/school/page", {"description": "Un CFA.", "online": True})
     send(client, number, kind="school")
     path = f"/api/admin/reports/{admin('GET', '/api/admin/reports')['reports'][0]['id']}"
-    admin("POST", f"{path}/decision", {"outcome": "removed", "measure": "school_page", **REASONING})
+    decided = admin("POST", f"{path}/decision", {"outcome": "removed", "measure": "school_page", **REASONING})
+    assert decided["schools"][0]["page_shown"] == 0
     assert client.get(f"/schools/{number}").status_code == 404
     admin("POST", f"{path}/restore")
     assert client.get(f"/schools/{number}").json()["school"]["description"] == "Un CFA."
@@ -342,6 +343,9 @@ def test_a_news_of_a_school_can_be_reported(client, admin, monkeypatch):  # noqa
     page = f"/schools/{number}"
     send(client, client.get(page).json()["school"]["posts"][0]["id"], kind="post")
     row = admin("GET", "/api/admin/reports")["reports"][0]
+    listed = admin("GET", "/api/admin/overview")["schools"][0]
+    assert (listed["page_shown"], listed["posts"]) == (1, 1)
+    assert admin("GET", f"/api/admin/companies/{number}/posts")["posts"][0]["title"] == "Porte ouverte"
     admin("POST", f"/api/admin/reports/{row['id']}/decision", {"outcome": "removed", "measure": "post", **REASONING})
     assert client.get(page).json()["school"]["posts"] == []
     assert school("GET", "/school/page")["school"]["posts"][0]["removed"] is True
@@ -373,3 +377,19 @@ def test_a_candidate_follows_a_school(client, admin, candidate, approved):  # no
     assert candidate("GET", "/me/followed-companies")["companies"][0]["online"] is False
     candidate("DELETE", f"/me/followed-companies/{number}")
     assert candidate("GET", "/me/followed-companies")["companies"] == []
+
+
+def test_the_administrator_can_choose_every_measure():
+    """The page of the administrator names its own measures: none may be missing there."""
+    import re
+    from pathlib import Path
+
+    from services.reports import TARGETS
+
+    page = Path("admin/static/index.html").read_text(encoding="utf-8")
+    kinds = page.split("const REPORT_KINDS = {")[1].split("};")[0]
+    measures = page.split("const REPORT_MEASURES = {")[1].split("\n    };")[0]
+    for kind, target in TARGETS.items():
+        assert f" {kind}: " in kinds
+        listed = re.search(rf"^      {kind}: (.*?)(?=^      \w+: |\Z)", measures, re.S | re.M)
+        assert listed and set(target.measures) == set(re.findall(r'\["(\w+)"', listed[1])), kind

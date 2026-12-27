@@ -69,6 +69,12 @@
     td .danger { background: none; color: var(--danger); min-height: 0; padding: .4rem .6rem; font-size: .85rem; }
     .ghost:hover, .primary:hover, .danger:hover { filter: brightness(1.08); box-shadow: 0 1px 2px rgba(17,24,39,.06); }
     .ghost:active, .primary:active, .danger:active { transform: scale(.98); }
+    #todo { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; }
+    #todo button { font: inherit; text-align: left; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: .8rem 1rem; cursor: pointer; }
+    #todo button:hover { border-color: var(--violet); }
+    #todo button.urgent { background: var(--sun); border-color: var(--sun); }
+    #todo strong { display: block; font-size: 1.5rem; line-height: 1.2; }
+    #todo small { display: block; font-size: .8rem; }
     .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.2rem 0; }
     .kpi {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -337,6 +343,10 @@
     </div>
 
     <section id="tab-overview">
+      <article class="card" style="margin-top:1.2rem">
+        <div class="board-head"><h2>À faire</h2></div>
+        <div id="todo"></div>
+      </article>
       <div class="kpis">
         <article class="kpi" id="kpi-alerts-card"><div class="label">Pannes à traiter</div><div class="value" id="kpi-alerts">0</div><div class="hint" id="kpi-queue-hint"></div></article>
         <article class="kpi"><div class="label">Candidats</div><div class="value" id="kpi-users">0</div><div class="hint" id="kpi-active"></div></article>
@@ -438,13 +448,24 @@
       <article class="card" style="margin-top:1.2rem">
         <h2>Entreprises</h2>
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une entreprise validée peut montrer ses offres, chercher des candidats et leur écrire. Vérifiez son immatriculation avant de valider.</p>
+        <div class="toolbar">
+          <input id="companies-search" type="search" aria-label="Rechercher une entreprise" placeholder="Rechercher un nom, une ville, un e-mail, un numéro…" />
+          <select id="companies-filter" aria-label="Statut à afficher">
+            <option value="">Tous les statuts</option>
+            <option value="pending">À valider</option>
+            <option value="approved">Validées</option>
+            <option value="refused">Refusées ou suspendues</option>
+          </select>
+          <span id="companies-range" class="muted" aria-live="polite"></span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Entreprise</th><th>Contact</th><th>Activité</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody id="companies-body"></tbody>
           </table>
         </div>
-        <div id="companies-empty" class="empty hidden">Aucune entreprise inscrite.</div>
+        <div id="companies-empty" class="empty hidden"></div>
+        <button type="button" class="ghost hidden" id="companies-more" style="margin-top:1rem">Afficher la suite</button>
       </article>
     </section>
 
@@ -452,13 +473,24 @@
       <article class="card" style="margin-top:1.2rem">
         <h2>Écoles et CFA</h2>
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une école validée reçoit un lien pour inviter ses élèves. Vérifiez son SIRET avant de valider : des élèves peuvent lui montrer leur nom.</p>
+        <div class="toolbar">
+          <input id="schools-search" type="search" aria-label="Rechercher une école" placeholder="Rechercher un nom, une ville, un e-mail, un SIRET…" />
+          <select id="schools-filter" aria-label="Statut à afficher">
+            <option value="">Tous les statuts</option>
+            <option value="pending">À valider</option>
+            <option value="approved">Validées</option>
+            <option value="refused">Refusées ou suspendues</option>
+          </select>
+          <span id="schools-range" class="muted" aria-live="polite"></span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>École</th><th>Contact</th><th>Élèves</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody id="schools-body"></tbody>
           </table>
         </div>
-        <div id="schools-empty" class="empty hidden">Aucune école inscrite.</div>
+        <div id="schools-empty" class="empty hidden"></div>
+        <button type="button" class="ghost hidden" id="schools-more" style="margin-top:1rem">Afficher la suite</button>
       </article>
     </section>
 
@@ -724,6 +756,72 @@
       });
     }
 
+    /* What waits for the administrator, each with the tab where it is dealt with. */
+    function renderTodo() {
+      const data = state.data || {};
+      const pending = (list) => (list || []).filter((one) => one.status === "pending");
+      const since = (list) => {
+        const oldest = list.map((one) => Date.parse(one.created_at)).filter(Number.isFinite);
+        const days = oldest.length ? Math.floor((Date.now() - Math.min(...oldest)) / 86400000) : 0;
+        return days > 0 ? `la plus ancienne depuis ${fmt.format(days)} jour${days > 1 ? "s" : ""}` : "";
+      };
+      const companies = pending(data.companies), schools = pending(data.schools);
+      const reports = (data.reports || []).filter((row) => row.status === "open");
+      const urgent = reports.filter((row) => row.urgent).length;
+      const unread = Number((data.support && data.support.unread) || 0);
+      const plural = (count, one, many) => (count > 1 ? many : one);
+      const todo = [
+        ["reports", reports.length, plural(reports.length, "signalement à traiter", "signalements à traiter"), urgent ? `dont ${fmt.format(urgent)} urgent${urgent > 1 ? "s" : ""}` : "", urgent > 0],
+        ["companies", companies.length, plural(companies.length, "entreprise à valider", "entreprises à valider"), since(companies)],
+        ["schools", schools.length, plural(schools.length, "école à valider", "écoles à valider"), since(schools)],
+        ["support", unread, plural(unread, "message non lu", "messages non lus"), ""],
+      ].filter(([, count]) => count > 0);
+      const box = $("todo");
+      box.innerHTML = todo.length ? "" : '<p class="muted" style="margin:0">Rien ne vous attend. Tout est à jour.</p>';
+      todo.forEach(([tab, count, label, hint, isUrgent]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (isUrgent) btn.className = "urgent";
+        btn.innerHTML = `<strong>${fmt.format(count)}</strong>${escapeHtml(label)}${hint ? `<small>${escapeHtml(hint)}</small>` : ""}`;
+        btn.addEventListener("click", () => {
+          if (LISTS[tab]) {
+            $(tab + "-search").value = "";
+            $(tab + "-filter").value = "pending";
+            LISTS[tab]();
+          }
+          setTab(tab);
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    const LIST_STEP = 25;
+    const listShown = { companies: LIST_STEP, schools: LIST_STEP };
+    const LISTS = { companies: () => renderCompanies(), schools: () => renderSchools() };
+    const fold = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+    /* The rows of a list that match its search and its filter, the first ones only. */
+    function filtered(name, rows, empty) {
+      const words = fold($(name + "-search").value).split(/\s+/).filter(Boolean);
+      const status = $(name + "-filter").value;
+      const found = rows.filter((row) => {
+        const text = fold([row.name, row.city, row.postal_code, row.country, row.contact_name, row.email, row.phone, row.registration_number, row.vat_number].join(" "));
+        return (!status || row.status === status) && words.every((word) => text.includes(word));
+      });
+      const shown = found.slice(0, listShown[name]);
+      $(name + "-range").textContent = found.length ? `${fmt.format(shown.length)} sur ${fmt.format(found.length)}` : "";
+      $(name + "-empty").textContent = rows.length ? "Aucun résultat. Changez la recherche ou le statut." : empty;
+      show($(name + "-empty"), found.length === 0);
+      show($(name + "-more"), found.length > shown.length);
+      return shown;
+    }
+    Object.keys(LISTS).forEach((name) => {
+      const restart = () => { listShown[name] = LIST_STEP; LISTS[name](); };
+      $(name + "-search").addEventListener("input", restart);
+      $(name + "-filter").addEventListener("change", restart);
+      $(name + "-more").addEventListener("click", () => { listShown[name] += LIST_STEP; LISTS[name](); });
+    });
+
     const COMPANY_STATUS = { pending: "À valider", approved: "Validée", refused: "Refusée" };
 
     function recommendedBy(organisation) {
@@ -735,10 +833,10 @@
       const companies = (state.data && state.data.companies) || [];
       const waiting = companies.filter((c) => c.status === "pending").length;
       $("tab-companies-btn").textContent = waiting ? "Entreprises (" + waiting + ")" : "Entreprises";
-      show($("companies-empty"), companies.length === 0);
+      renderTodo();
       const body = $("companies-body");
       body.innerHTML = "";
-      companies.forEach((c) => {
+      filtered("companies", companies, "Aucune entreprise inscrite.").forEach((c) => {
         const tr = document.createElement("tr");
         const french = c.country === "France";
         const number = escapeHtml(c.registration_number);
@@ -807,10 +905,10 @@
       const schools = (state.data && state.data.schools) || [];
       const waiting = schools.filter((s) => s.status === "pending").length;
       $("tab-schools-btn").textContent = waiting ? "Écoles (" + waiting + ")" : "Écoles";
-      show($("schools-empty"), schools.length === 0);
+      renderTodo();
       const body = $("schools-body");
       body.innerHTML = "";
-      schools.forEach((s) => {
+      filtered("schools", schools, "Aucune école inscrite.").forEach((s) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(s.name)}</strong>
@@ -822,7 +920,13 @@
           <td>${fmt.format(s.students || 0)}</td>
           <td><span class="pill ${s.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[s.status] || s.status)}</span></td>
           <td style="white-space:nowrap"></td>`;
-        const actions = [["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]];
+        const postsRow = document.createElement("tr");
+        postsRow.className = "hidden";
+        postsRow.innerHTML = '<td colspan="5" class="company-posts"></td>';
+        const actions = [];
+        if (s.page_shown) actions.push(["ghost", "Voir la page", () => { window.open("/ecoles/" + Number(s.user_id), "_blank", "noopener"); }]);
+        if (s.posts) actions.push(["ghost", "Articles (" + Number(s.posts) + ")", () => showCompanyPosts(s, postsRow.firstElementChild, SCHOOL_HINT)]);
+        actions.push(["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]);
         if (s.status !== "approved") actions.push(["primary", "Valider", () => setSchoolStatus(s, "approved")]);
         if (s.status !== "refused") actions.push(["ghost", s.status === "approved" ? "Suspendre" : "Refuser", () => setSchoolStatus(s, "refused")]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
@@ -836,7 +940,7 @@
           btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
           tr.lastElementChild.appendChild(btn);
         });
-        body.append(tr);
+        body.append(tr, postsRow);
       });
     }
 
@@ -1174,6 +1278,7 @@
       const btn = $("tab-support-btn");
       if (!btn) return;
       const unread = Number((state.data && state.data.support && state.data.support.unread) || 0);
+      renderTodo();
       btn.textContent = unread > 0 ? ("Support (" + unread + ")") : "Support";
     }
 
@@ -1445,7 +1550,7 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
       offer: [["offer", "Retirer l’offre"]],
@@ -1454,6 +1559,7 @@
         ["images", "Retirer le logo, la bannière et les photos", true],
         ["suspend", "Suspendre l’entreprise : sa page et ses offres ne sont plus en ligne"],
       ],
+      school: [["school_page", "Retirer la page de l’école : sa présentation, ses formations et son site"]],
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
       image: [["image", "Retirer l’image", true]],
@@ -1468,8 +1574,10 @@
     function showDecisions(answer) {
       state.data.reports = answer.reports;
       state.data.companies = answer.companies;
+      state.data.schools = answer.schools;
       renderReports();
       renderCompanies();
+      renderSchools();
     }
 
     function reportCard(row) {
@@ -1588,6 +1696,7 @@
       method: "POST",
       body: JSON.stringify({ ...body, kind, target_id: String(targetId) }),
     });
+    const SCHOOL_HINT = "L’école recevra ce texte par e-mail et dans sa page Administrateur.";
     const COMPANY_HINT = "L’entreprise recevra ce texte par e-mail et dans sa page Support.";
 
     function suspendCompany(company) {
@@ -1633,7 +1742,7 @@
     const POST_KINDS = { news: "Actualité", testimonial: "Témoignage", job_sheet: "Fiche métier" };
 
     /* News, testimonials and job sheets of a company, in the row under it. */
-    async function showCompanyPosts(company, target) {
+    async function showCompanyPosts(company, target, hint = COMPANY_HINT) {
       const { posts } = await api("/api/admin/companies/" + Number(company.user_id) + "/posts");
       target.innerHTML = "";
       show(target.parentElement, true);
@@ -1649,7 +1758,7 @@
           btn.setAttribute("aria-label", "Retirer : " + post.title);
           btn.addEventListener("click", () => openDecision({
             title: "Retirer ce contenu ?", text: company.name + " (" + post.title + ")", kind: "post",
-            submit: restrict("post", post.id), hint: COMPANY_HINT,
+            submit: restrict("post", post.id), hint,
           }));
           item.appendChild(btn);
         }
