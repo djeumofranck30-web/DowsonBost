@@ -235,7 +235,7 @@ def admin_reports(user: dict[str, Any] = Depends(current_admin)) -> dict[str, An
 
 
 def _after_decision() -> dict[str, Any]:
-    return {"reports": reports.list_reports(), "companies": list_companies()}
+    return {"reports": reports.list_reports(), "companies": list_companies(), "schools": list_schools()}
 
 
 @router.post("/reports/{report_id}/decision")
@@ -268,7 +268,7 @@ def admin_restrict_content(
 
 @router.get("/companies/{company_id}/posts")
 def admin_company_posts(company_id: int, user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    """News, testimonials and job sheets of a company, taken down or not."""
+    """News, testimonials and job sheets of a company, or news of a school, taken down or not."""
     return {"posts": list_posts(int(company_id), removed=True)}
 
 
