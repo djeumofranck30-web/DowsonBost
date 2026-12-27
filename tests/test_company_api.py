@@ -271,7 +271,7 @@ def test_support_chat_with_the_administrator(admin, company):
     company("POST", "/api/support/messages", {"body": "Bonjour, mon compte ?"})
     [row] = admin("GET", "/api/admin/support/conversations")["conversations"]
     assert row["full_name"] == "Acme (Rita Holm)" and row["unread"] == 1
-    assert admin("GET", "/api/admin/users") == []
+    assert admin("GET", "/api/admin/users")["users"] == []
     admin("GET", "/api/admin/statistics")
 
 

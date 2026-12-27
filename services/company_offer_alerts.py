@@ -74,7 +74,7 @@ def _subscribers() -> list[tuple[dict[str, Any], bool, set[int]]]:
             f"""
             SELECT {columns}, COALESCE(s.company_offers_enabled, 0) AS wants_matches FROM users u
             LEFT JOIN user_notification_settings s ON s.user_id = u.id
-            WHERE u.account_type = 'candidate' AND u.email_verified = 1
+            WHERE u.account_type = 'candidate' AND u.email_verified = 1 AND u.blocked_at = ''
                 AND (s.company_offers_enabled = 1 OR EXISTS (SELECT 1 FROM company_follows f WHERE f.user_id = u.id))
             ORDER BY u.id
             """

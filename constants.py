@@ -62,6 +62,9 @@ ANALYSIS_RETENTION_MONTHS = 3
 COMPANY_RETENTION_MONTHS = 24
 # Reports about a content, after the decision: time to complain or to go to court.
 REPORT_RETENTION_MONTHS = 12
+# Administration: candidates on one page, and accounts listed at once in the support chat.
+CANDIDATES_PER_PAGE = 50
+SUPPORT_INBOX_SIZE = 100
 # New-offer alert: recent offers only, and a cap on what one run can cost.
 OFFER_WATCH_MAX_AGE_DAYS = 3
 OFFER_WATCH_MAX_NEW_OFFERS = 30

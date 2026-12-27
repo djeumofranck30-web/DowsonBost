@@ -57,6 +57,7 @@ export function TermsPage() {
 
         <h2>{t("Suspension d'un compte")}</h2>
         <p>{t("Si ces conditions ne sont pas respectées, nous pouvons retirer un contenu ou suspendre un compte. Nous donnons nos raisons, et vous pouvez les contester depuis la page Support.")}</p>
+        {data?.contact_email && <p>{rich("Si vous ne pouvez plus vous connecter, écrivez à {contact}.", { contact })}</p>}
 
         <h2>{t("Vos contenus")}</h2>
         <p>{t("Votre CV, vos textes et vos images restent à vous. Vous nous autorisez à les utiliser seulement pour faire fonctionner le service.")}</p>

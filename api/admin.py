@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_admin
@@ -13,7 +13,7 @@ from api.throttle import LoginAttempt
 from auth import authenticate_admin, get_user_by_id, require_code
 from services.admin import (
     admin_delete_user,
-    list_registered_users,
+    list_candidates,
     platform_overview,
     platform_statistics,
     public_user_record,
@@ -34,6 +34,7 @@ from services.two_factor import admin_account, disable, user_account
 from services.support import (
     admin_support_conversations,
     admin_support_thread,
+    admin_support_unread,
     get_support_conversation,
     mark_admin_support_read,
     public_support_message,
@@ -139,8 +140,24 @@ def admin_alerts_read(
 
 
 @router.get("/users")
-def admin_users(user: dict[str, Any] = Depends(current_admin)) -> list[dict[str, Any]]:
-    return [public_user_record(item) for item in list_registered_users()]
+def admin_users(
+    q: str = Query(default="", max_length=200),
+    blocked: bool = False,
+    page: int = Query(default=1, ge=1, le=1_000_000),
+    user: dict[str, Any] = Depends(current_admin),
+) -> dict[str, Any]:
+    return list_candidates(q, blocked_only=blocked, page=page)
+
+
+@router.post("/users/{user_id}/unblock")
+def admin_unblock_user(
+    user_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    """Blocking goes through ``/restrictions``, with the reasons told to the candidate."""
+    decision = reports.unblock(user_id)
+    if decision:
+        background.add_task(reports.tell_decision, decision)
+    return _after_decision()
 
 
 @router.delete("/users/{user_id}")
@@ -218,7 +235,7 @@ def admin_restore_content(
 def admin_restrict_content(
     body: Restriction, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, Any]:
-    """Suspended company, unsuitable picture or post, without any report: the company is told why."""
+    """Suspended company, blocked candidate, unsuitable picture or post, without any report: they are told why."""
     background.add_task(reports.tell_decision, [reports.restrict(body.model_dump())])
     return _after_decision()
 
@@ -244,8 +261,10 @@ def admin_reset_company_two_factor(
 
 
 @router.get("/support/conversations")
-def admin_support_inbox(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    return {"conversations": admin_support_conversations()}
+def admin_support_inbox(
+    q: str = Query(default="", max_length=200), user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    return {"conversations": admin_support_conversations(q), "unread": admin_support_unread()}
 
 
 @router.get("/support/conversations/{user_id}")

@@ -158,10 +158,10 @@ def admin_support_unread() -> int:
     return count_admin_unread_support()
 
 
-def admin_support_conversations() -> list[dict[str, Any]]:
-    """Inbox rows: real conversations plus candidates who do not have one yet."""
+def admin_support_conversations(query: str = "") -> list[dict[str, Any]]:
+    """Inbox rows: real conversations, then accounts without one. The search reads every account."""
     names = company_names()
-    rows = list_support_conversations()
+    rows = list_support_conversations(query)
     for row in rows:
         if row["user_id"] in names:
             row["full_name"] = f"{names[row['user_id']]} ({row['full_name']})"

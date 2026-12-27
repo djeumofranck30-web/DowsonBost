@@ -11,8 +11,8 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from constants import OFFER_WATCH_INTERVAL_HOURS
-from database import adapt_sql, connect, database_backend, existing_columns, lock_schema_changes
+from constants import OFFER_WATCH_INTERVAL_HOURS, SUPPORT_INBOX_SIZE
+from database import adapt_sql, connect, database_backend, existing_columns, like_words, lock_schema_changes
 from same_offer import offer_identities, offer_links
 
 APPLICATION_STATUSES = (
@@ -2064,6 +2064,7 @@ def get_users_due_for_followup_email() -> list[int]:
                 """
                 SELECT s.user_id FROM user_notification_settings s
                 WHERE s.followup_emails_enabled = 1
+                  AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = s.user_id AND u.blocked_at <> '')
                   AND NOT EXISTS (
                     SELECT 1 FROM analysis_results ar
                     WHERE ar.user_id = s.user_id AND ar.followup_sent_at > ?
@@ -2734,7 +2735,7 @@ def get_users_due_for_auto_search() -> list[dict[str, Any]]:
                        uns.auto_search_provider, uns.auto_search_depth, u.email, u.full_name
                 FROM user_notification_settings uns
                 JOIN users u ON u.id = uns.user_id
-                WHERE uns.auto_search_enabled = 1
+                WHERE uns.auto_search_enabled = 1 AND u.blocked_at = ''
                   AND (uns.next_auto_search_at IS NULL OR uns.next_auto_search_at <= ?)
                 """
             ),
@@ -2754,6 +2755,7 @@ def get_users_due_for_offer_watch() -> list[dict[str, Any]]:
                 FROM user_notification_settings
                 WHERE watch_enabled = 1
                   AND (next_watch_at IS NULL OR next_watch_at <= ?)
+                  AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = user_notification_settings.user_id AND u.blocked_at <> '')
                 ORDER BY user_id
                 """
             ),
@@ -2916,6 +2918,7 @@ def get_users_due_for_analysis_digest() -> list[dict[str, Any]]:
                 SELECT user_id, alert_frequency, last_alert_sent_at
                 FROM user_notification_settings
                 WHERE email_alerts_enabled = 1 AND alert_frequency IN ('daily', 'weekly')
+                  AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = user_notification_settings.user_id AND u.blocked_at <> '')
                 ORDER BY user_id
                 """
             )
@@ -3304,13 +3307,23 @@ def list_user_support_conversations(user_id: int) -> list[dict[str, Any]]:
     return [_support_conversation_from_row(row) for row in rows]
 
 
-def list_support_conversations() -> list[dict[str, Any]]:
-    """Admin inbox: every conversation, plus candidates who still have none."""
+def list_support_conversations(query: str = "", *, limit: int = SUPPORT_INBOX_SIZE) -> list[dict[str, Any]]:
+    """Admin inbox: conversations first, then the accounts that have none, among those that match ``query``."""
     init_persistence_tables()
+    words = like_words(query)
+    matches = """
+        (LOWER(full_name || ' ' || email) LIKE ? ESCAPE '!' OR user_id IN (
+            SELECT user_id FROM companies WHERE LOWER(name) LIKE ? ESCAPE '!'
+            UNION
+            SELECT m.user_id FROM company_members m JOIN companies c ON c.user_id = m.company_id
+            WHERE LOWER(c.name) LIKE ? ESCAPE '!'
+        ))
+    """
+    wanted = "WHERE " + " AND ".join([matches] * len(words)) if words else ""
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT * FROM (
                 SELECT c.id, c.user_id, c.created_at, c.created_by,
                        u.full_name, u.email,
@@ -3342,9 +3355,12 @@ def list_support_conversations() -> list[dict[str, Any]]:
                     SELECT 1 FROM support_conversations c WHERE c.user_id = u.id
                 )
                 ) inbox
-                ORDER BY unread DESC, COALESCE(last_at, created_at) DESC, full_name ASC
+                {wanted}
+                ORDER BY unread DESC, COALESCE(last_at, created_at) DESC, full_name ASC, user_id
+                LIMIT ?
                 """
-            )
+            ),
+            (*(word for word in words for _ in range(3)), int(limit)),
         ).fetchall()
     return [_support_conversation_from_row(row) for row in rows]
 
