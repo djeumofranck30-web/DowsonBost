@@ -99,10 +99,10 @@ function WeekCard() {
           <li>
             <Icon name="briefcase" />
             <div>
-              <strong>{t("Nouvelles offres d'alternance : {count}", { count: offers })}</strong>
+              <strong>{t("Nouvelles offres pour vos élèves : {count}", { count: offers })}</strong>
               {region ? <span className="muted small">{region}</span> : null}
             </div>
-            <Link className="btn btn-primary btn-small" to={offers ? `/alternance?${search}` : "/alternance"}>
+            <Link className="btn btn-primary btn-small" to={offers ? `/offres?${search}` : "/offres"}>
               {offers ? t("Envoyer à mes élèves") : t("Voir toutes les offres")}
             </Link>
           </li>
@@ -115,7 +115,7 @@ function WeekCard() {
           {found ? (
             <li>
               <Icon name="graduate" />
-              <strong>{t("Élèves qui ont trouvé une alternance : {count}", { count: found })}</strong>
+              <strong>{t("Élèves qui ont trouvé un contrat : {count}", { count: found })}</strong>
             </li>
           ) : null}
         </ul>
@@ -165,13 +165,13 @@ export function SchoolHomePage() {
   const rate = data.students ? Math.round((data.found / data.students) * 100) : 0;
   return (
     <div className="page">
-      <Hero title={data.school.name} text={t("Suivez vos élèves jusqu'à leur alternance.")} />
+      <Hero title={data.school.name} text={t("Stage, alternance ou emploi : suivez vos élèves jusqu'à leur contrat.")} />
       <SchoolNotice status={data.school.status} />
       {data.students > 0 ? (
         <Stats
           items={[
             { icon: "user", value: data.students, label: t("élèves inscrits") },
-            { icon: "graduate", value: data.found, label: t("ont trouvé une alternance") },
+            { icon: "graduate", value: data.found, label: t("ont trouvé un contrat") },
             { icon: "search", value: data.students - data.found, label: t("cherchent encore") },
             { icon: "trend", value: rate, label: t("de vos élèves ont trouvé"), format: (n) => `${n} %` },
           ]}

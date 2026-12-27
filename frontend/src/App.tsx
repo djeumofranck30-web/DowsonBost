@@ -103,7 +103,7 @@ const COMPANY_ROUTES = (
 const SCHOOL_ROUTES = (
   <>
     <Route index element={<SchoolHomePage />} />
-    <Route path="alternance" element={<SchoolOffersPage />} />
+    <Route path="offres" element={<SchoolOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="recommander" element={<RecommendPage />} />

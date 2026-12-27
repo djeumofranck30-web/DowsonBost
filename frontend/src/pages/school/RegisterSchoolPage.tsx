@@ -41,7 +41,7 @@ export function RegisterSchoolPage() {
   return (
     <AuthLayout
       title={t("Créer un espace école ou CFA")}
-      subtitle={t("Invitez vos élèves avec un lien et suivez combien ont trouvé une alternance.")}
+      subtitle={t("Invitez vos élèves avec un lien et suivez combien ont trouvé un contrat.")}
     >
       <RecommendedBy code={recommended_by} />
       <form onSubmit={submit} className="stack">

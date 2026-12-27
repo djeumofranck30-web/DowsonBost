@@ -49,8 +49,8 @@ def in_domain(title: str, domain: str) -> bool:
     return not domain or bool(_DOMAINS[domain].search(normalize_text(title)))
 
 
-def browse(filters: Filters, user: dict[str, Any] | None) -> dict[str, Any]:
-    """One page, the offers of DowsonBost first. ``user``: the candidate, None for a school."""
+def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
+    """One page, the offers of DowsonBost first."""
     ours = [
         offer
         for offer in open_offers()

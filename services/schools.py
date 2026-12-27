@@ -1,7 +1,7 @@
 """Schools and work-study training centres (CFA), in France: they invite their students with one link.
 
 A school signs in with its own account (``users.account_type = 'school'``) and the administrator approves it.
-A student joins from the link, after reading what the school will see: how many students found a work-study
+A student joins from the link, after reading what the school will see: how many students found a
 contract and, only for those who tick the box, their name. Never the CV, the offers nor the applications.
 """
 
@@ -17,6 +17,7 @@ from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
 from database import adapt_sql, connect, is_unique_violation
 from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
+from job_filters import CONTRACT_TYPES, wanted_contracts
 from services import companies
 from services.companies import (
     STATUS_APPROVED,
@@ -32,7 +33,6 @@ from services.companies import (
 _TEXT_FIELDS = {"name": 160, "registration_number": 40, "postal_code": 16, "city": 100, "contact_role": 100}
 # Changing one of these after approval sends the account back to the administrator.
 _CHECKED_FIELDS = ("name", "registration_number")
-CONTRACT = "Alternance"
 WEEK_DAYS = 7
 
 # How we know that a student found a contract.
@@ -222,7 +222,7 @@ def region_of(postal_code: str) -> str:
 
 def school_week(school_id: int) -> dict[str, Any]:
     """What changed in seven days: numbers only, about the students as about the offers around."""
-    from services import apprenticeships  # reads the offers, which know the students
+    from services import student_offers  # reads the offers, which know the students
 
     school = _known_school(school_id)
     region = region_of(school["postal_code"])
@@ -240,8 +240,8 @@ def school_week(school_id: int) -> dict[str, Any]:
             ),
             (since, since, int(school_id)),
         ).fetchone()
-    filters = apprenticeships.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1)
-    offers = apprenticeships.browse(filters, None)["total"]
+    filters = student_offers.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1, contract=[])
+    offers = student_offers.browse(filters)["total"]
     return {"region": region, "joined": int(row["joined"]), "found": int(row["found"]), "offers": offers}
 
 
@@ -348,8 +348,10 @@ def school_of_student(user_id: int) -> dict[str, Any] | None:
     }
 
 
-def join(user_id: int, code: str, show_name: bool) -> None:
-    """Joining another school leaves the previous one."""
+def join(user_id: int, code: str, show_name: bool, contracts: list[str]) -> None:
+    """Joining another school leaves the previous one. ``contracts``: what the student looks for."""
+    if any(name not in CONTRACT_TYPES for name in contracts):
+        raise CompanyError("auth.validation.contract")
     with connect() as conn:
         school = _by_code(conn, code)
         conn.execute(
@@ -363,10 +365,14 @@ def join(user_id: int, code: str, show_name: bool) -> None:
             (int(user_id), int(school["user_id"]), int(show_name), now_iso()),
         )
         # A new account searches permanent contracts by default. A search already chosen is left alone.
-        conn.execute(
-            adapt_sql("UPDATE users SET contract_type = ? WHERE id = ? AND target_job_title = ''"),
-            (CONTRACT, int(user_id)),
-        )
+        if contracts:
+            wanted = wanted_contracts({"contract_types": contracts})
+            conn.execute(
+                adapt_sql(
+                    "UPDATE users SET contract_type = ?, other_contracts = ? WHERE id = ? AND target_job_title = ''"
+                ),
+                (wanted[0], json.dumps(wanted[1:], ensure_ascii=False), int(user_id)),
+            )
         follow_hires(conn, user_id)
 
 
@@ -395,16 +401,12 @@ def follow_hires(conn: Any, user_id: int) -> None:
     ).fetchone()
     if not student or student["found_by"] == BY_STUDENT:
         return
-    offers = conn.execute(
-        adapt_sql(
-            """
-            SELECT o.offer_json FROM company_applications a JOIN company_offers o ON o.id = a.offer_id
-            WHERE a.user_id = ? AND a.status = 'hired'
-            """
-        ),
-        (int(user_id),),
-    ).fetchall()
-    hired = any(json.loads(row["offer_json"]).get("contract_type") == CONTRACT for row in offers)
+    hired = bool(
+        conn.execute(
+            adapt_sql("SELECT 1 FROM company_applications WHERE user_id = ? AND status = 'hired' LIMIT 1"),
+            (int(user_id),),
+        ).fetchone()
+    )
     if hired != bool(student["found_at"]):
         conn.execute(
             adapt_sql("UPDATE school_students SET found_at = ?, found_by = ? WHERE user_id = ?"),

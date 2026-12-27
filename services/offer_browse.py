@@ -122,21 +122,30 @@ def _word_groups(text: str) -> list[tuple[str, ...]]:
     return groups
 
 
-def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
-    """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
+def titled_offers(title: str, countries: list[str], company: str = "") -> list[dict[str, Any]]:
+    """Offers of the career sites named so, in these countries, or in all without any."""
     from job_providers import board_offer_in_countries, known_country_codes
 
-    company = normalize_text(filters.company).strip()
-    if not (filters.title.strip() or company) or filters.work_mode:
+    if not (title.strip() or company):
         return []
     # Any letter where an accent may be: « colisee » finds « Colisée ».
-    jobs = offers_named(_word_groups(filters.title), re.sub("[aceinouy%]", "_", company))
+    jobs = offers_named(_word_groups(title), re.sub("[aceinouy%]", "_", company))
     jobs = [job for job in jobs if company in normalize_text(str(job["company"]))]
-    # A place says where to look, abroad too. Without one, the countries of the profile.
-    codes = [] if filters.place.strip() else known_country_codes(profile_countries(user))
+    codes = known_country_codes(countries)
     if codes:
         wanted = frozenset(code.upper() for code in codes)
         jobs = [job for job in jobs if board_offer_in_countries(job, wanted)]
+    return jobs
+
+
+def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
+    """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
+    company = normalize_text(filters.company).strip()
+    if filters.work_mode:
+        return []
+    # A place says where to look, abroad too. Without one, the countries of the profile.
+    countries = [] if filters.place.strip() else profile_countries(user)
+    jobs = titled_offers(filters.title, countries, company)
     return collected_views(
         jobs, title=filters.title, place=filters.place, days=filters.days, contracts=filters.contract
     )

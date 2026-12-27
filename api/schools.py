@@ -9,7 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import apprenticeships, companies, recommendations, schools
+from services import companies, recommendations, schools, student_offers
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -44,6 +44,8 @@ class JoinBody(InvitationCode):
     # The student read what the school will see.
     agreed: bool
     show_name: bool = False
+    # What the student looks for. Left out: their search stays as it is.
+    contracts: list[str] = Field(default_factory=list, max_length=10)
 
 
 class StudentBody(BaseModel):
@@ -80,12 +82,12 @@ def read_school_week(user: dict[str, Any] = Depends(current_school)) -> dict[str
     return schools.school_week(int(user["id"]))
 
 
-@router.get("/school/apprenticeships")
-def browse_apprenticeships(
-    filters: apprenticeships.Filters = Depends(), user: dict[str, Any] = Depends(current_school)
+@router.get("/school/offers")
+def browse_offers(
+    filters: student_offers.Filters = Depends(), user: dict[str, Any] = Depends(current_school)
 ) -> dict[str, Any]:
-    """The same offers as the candidates, to send to the students."""
-    return apprenticeships.browse(filters, None)
+    """Offers of every contract, to send to the students."""
+    return student_offers.browse(filters)
 
 
 @router.put("/school")
@@ -125,7 +127,7 @@ def read_my_school(user: dict[str, Any] = Depends(current_candidate)) -> dict[st
 def join_school(body: JoinBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     if not body.agreed:
         raise companies.CompanyError("school.error.agreement")
-    schools.join(int(user["id"]), body.code, body.show_name)
+    schools.join(int(user["id"]), body.code, body.show_name, body.contracts)
     return _mine(user)
 
 

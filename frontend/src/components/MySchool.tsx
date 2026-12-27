@@ -10,7 +10,7 @@ import { Alert, Button, Card, Checkbox } from "./ui";
 export function WhatSchoolSees({ school }: { school: string }) {
   return (
     <ul className="plain-list">
-      <li>{t("{school} voit combien d'élèves ont trouvé une alternance. Vous êtes compté dans ce nombre.", { school })}</li>
+      <li>{t("{school} voit combien d'élèves ont trouvé un contrat. Vous êtes compté dans ce nombre.", { school })}</li>
       <li>{t("Votre nom reste caché, sauf si vous choisissez de le montrer.")}</li>
       <li>{t("L'école ne voit jamais votre CV, vos candidatures, vos messages ni le nom de l'entreprise.")}</li>
     </ul>
@@ -45,7 +45,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
             busy={change.isPending && change.variables.found !== undefined}
             onClick={() => change.mutate({ found: !school.found })}
           >
-            {school.found ? t("Je cherche encore") : t("J'ai trouvé mon alternance")}
+            {school.found ? t("Je cherche encore") : t("J'ai trouvé un contrat")}
           </Button>
         </div>
         <Checkbox

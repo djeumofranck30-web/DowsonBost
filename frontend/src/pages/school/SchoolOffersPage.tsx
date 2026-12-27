@@ -18,7 +18,7 @@ function SendOffer({ title, company, url }: { title: string; company: string; ur
     return () => clearTimeout(timer);
   }, [copied]);
   async function send() {
-    const text = t("Offre d'alternance : {title}, chez {company}", { title, company });
+    const text = t("Offre à voir : {title}, chez {company}", { title, company });
     try {
       if (typeof navigator.share === "function") await navigator.share({ title, text, url });
       else {
@@ -46,7 +46,7 @@ function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
         <div className="job-main">
           <h3>{offer.title}</h3>
           <p className="muted">
-            {company.name} · {elsewhere ? offer.location : placeLine(offer)}
+            {company.name} · {elsewhere ? [offer.location, offer.contract_type ? t(offer.contract_type) : ""].filter(Boolean).join(" · ") : placeLine(offer)}
           </p>
           {offer.published_at ? <p className="muted small">{t("publiée le {date}", { date: formatDate(offer.published_at, false) })}</p> : null}
         </div>
@@ -73,19 +73,23 @@ function SchoolOffer({ offer }: { offer: BrowsedOffer | ElsewhereOffer }) {
   );
 }
 
-/** Work-study offers, for a school to send to its students. */
+/** Offers of every contract, for a school to send to its students. */
 export function SchoolOffersPage() {
   const region = useSchoolWeek().data?.region;
   return (
     <div className="page">
-      <h1>{t("Offres d'alternance")}</h1>
-      <p className="muted">{t("Choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.")}</p>
+      <h1>{t("Offres pour vos élèves")}</h1>
+      <p className="muted">{t("Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.")}</p>
       <OfferSearch
-        endpoint="/school/apprenticeships"
+        endpoint="/school/offers"
         texts={["title", "place"]}
+        contracts
         domains={DOMAINS}
         advice={t("Essayez un autre métier, ou une région au lieu d'une ville.")}
         near={region}
+        note={(_, search) =>
+          search.get("title") || (search.has("contract") && search.getAll("contract").every((contract) => ["Alternance", "Stage"].includes(contract))) ? null : <p className="muted small">{t("Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.")}</p>
+        }
         card={(offer) => <SchoolOffer key={"url" in offer ? offer.url : offer.id} offer={offer} />}
       />
     </div>
