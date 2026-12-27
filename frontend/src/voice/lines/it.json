@@ -1322,6 +1322,95 @@
   ],
   "end": 3.67
  },
+ "Cette page réunit les offres en alternance en France. C'est gratuit pour les candidats.": {
+  "file": "1d13b2450af5",
+  "text": "Questa pagina riunisce le offerte di apprendistato in Francia. È gratis per i candidati.",
+  "at": [
+   0.085,
+   0.41,
+   0.81,
+   1.285,
+   1.385,
+   1.835,
+   1.91,
+   2.585,
+   2.71,
+   3.56,
+   3.66,
+   4.135,
+   4.285,
+   4.36
+  ],
+  "end": 5.19
+ },
+ "Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.": {
+  "file": "5e3df6beaa31",
+  "text": "Questa scheda la collega alla sua scuola. Quando ha firmato il contratto, lo dica qui.",
+  "at": [
+   0.085,
+   0.385,
+   0.685,
+   0.81,
+   1.21,
+   1.41,
+   1.61,
+   2.385,
+   2.635,
+   2.71,
+   3.135,
+   3.26,
+   3.885,
+   4.035,
+   4.36
+  ],
+  "end": 4.75
+ },
+ "Cherchez par métier, et par ville ou région. La liste se met à jour toute seule.": {
+  "file": "8d4c1d956318",
+  "text": "Cerchi per mestiere, e per città o regione. L'elenco si aggiorna da solo.",
+  "at": [
+   0.11,
+   0.46,
+   0.61,
+   1.185,
+   1.26,
+   1.46,
+   1.81,
+   1.91,
+   2.66,
+   3.135,
+   3.235,
+   3.635,
+   3.81
+  ],
+  "end": 4.29
+ },
+ "Les offres déposées sur DowsonBost arrivent en premier. Les autres s'ouvrent sur le site de l'entreprise, où vous postulez directement.": {
+  "file": "a51062aeaa29",
+  "text": "Le offerte pubblicate su DowsonBost arrivano per prime. Le altre si aprono sul sito dell'azienda, dove si candida direttamente.",
+  "at": [
+   0.105,
+   0.205,
+   0.68,
+   1.355,
+   1.505,
+   2.28,
+   2.73,
+   2.93,
+   3.73,
+   3.855,
+   4.205,
+   4.305,
+   4.705,
+   4.905,
+   5.18,
+   5.93,
+   6.205,
+   6.355,
+   6.805
+  ],
+  "end": 7.72
+ },
  "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.": {
   "file": "1ac5ececc127",
   "text": "Carica il tuo CV: compila il profilo al posto tuo. Poi controlla ogni sezione.",

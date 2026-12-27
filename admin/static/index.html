@@ -281,7 +281,7 @@
   </style>
 </head>
 <body>
-  <div id="login-view" class="login-wrap hidden">
+  <main id="login-view" class="login-wrap hidden">
     <form class="login" id="login-form">
       <div class="brand" style="margin-bottom:1rem">
         <div class="logo">DB</div>
@@ -303,7 +303,7 @@
       </div>
       <button class="primary" type="submit">Accéder au dashboard</button>
     </form>
-  </div>
+  </main>
 
   <div id="app-view" class="shell hidden">
     <header class="top">
@@ -315,7 +315,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <nav class="tabs">
+        <nav class="tabs" aria-label="Rubriques">
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
           <button type="button" data-tab="schools" id="tab-schools-btn">Écoles</button>
@@ -328,6 +328,8 @@
         <button type="button" class="ghost" id="logout-btn">Se déconnecter</button>
       </div>
     </header>
+
+    <main>
 
     <div id="two-factor-reminder" class="card hidden" style="margin-top:1rem;display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap">
       <span><strong>Votre espace n’est protégé que par un mot de passe.</strong> Ajoutez un code sur votre téléphone à chaque connexion.</span>
@@ -381,7 +383,7 @@
                 <th>Dernière connexion</th>
                 <th>Analyses</th>
                 <th>Tokens</th>
-                <th></th>
+                <th><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="users-body"></tbody>
@@ -438,7 +440,7 @@
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une entreprise validée peut montrer ses offres, chercher des candidats et leur écrire. Vérifiez son immatriculation avant de valider.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Entreprise</th><th>Contact</th><th>Activité</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Entreprise</th><th>Contact</th><th>Activité</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody id="companies-body"></tbody>
           </table>
         </div>
@@ -452,7 +454,7 @@
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une école validée reçoit un lien pour inviter ses élèves. Vérifiez son SIRET avant de valider : des élèves peuvent lui montrer leur nom.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>École</th><th>Contact</th><th>Élèves</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>École</th><th>Contact</th><th>Élèves</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody id="schools-body"></tbody>
           </table>
         </div>
@@ -521,6 +523,7 @@
         </div>
       </article>
     </section>
+    </main>
   </div>
 
   <div id="modal" class="modal-bg hidden">

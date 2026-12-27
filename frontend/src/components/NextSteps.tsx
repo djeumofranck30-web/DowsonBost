@@ -42,13 +42,13 @@ export function NextSteps({ best, onPrepare }: { best?: DashboardResult; onPrepa
             <Checkbox
               label={t("Dès qu'une nouvelle offre atteint {score} sur 100", { score: alerts.watch_min_score })}
               checked={alerts.watch_enabled}
-              disabled={save.isPending}
+              busy={save.isPending}
               onChange={(e) => save.mutate({ watch_enabled: e.target.checked })}
             />
             <Checkbox
               label={t("Un résumé le lundi matin, seulement s'il y a du nouveau")}
               checked={alerts.week_summary_enabled}
-              disabled={save.isPending}
+              busy={save.isPending}
               onChange={(e) => save.mutate({ week_summary_enabled: e.target.checked })}
             />
           </fieldset>

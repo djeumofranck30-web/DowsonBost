@@ -82,12 +82,12 @@ export function ApprenticeshipsPage() {
 
   return (
     <div className="page">
-      <h1>{t("Spécial alternance")}</h1>
+      <h1 data-voice="title">{t("Spécial alternance")}</h1>
       <p className="muted">
         {t("Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.")}
       </p>
       <MySchoolCard />
-      <Card>
+      <Card voice="filters">
         <form role="search" className="grid-3" onSubmit={(event) => event.preventDefault()}>
           <Field label={t("Métier")}>
             <TextInput type="search" maxLength={160} placeholder={t("ex. Vendeur")} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -121,7 +121,8 @@ export function ApprenticeshipsPage() {
           {asked ? <p className="muted">{t("Essayez un autre métier, ou une région au lieu d'une ville.")}</p> : null}
         </Empty>
       ) : null}
-      <div className="jobs">
+      {offers.length ? <h2 className="sr-only">{t("Offres")}</h2> : null}
+      <div className="jobs" data-voice={offers.length ? "offers" : undefined}>
         {offers.map((offer) => ("url" in offer ? <ElsewhereCard key={offer.url} offer={offer} /> : <BrowsedCard key={offer.id} offer={offer} />))}
       </div>
       {hasNextPage ? (

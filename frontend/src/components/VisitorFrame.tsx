@@ -19,7 +19,7 @@ export function VisitorFrame({ children }: { children: ReactNode }) {
           {t("Se connecter")}
         </Link>
       </header>
-      <main className="welcome-wrap">
+      <main className="welcome-wrap" id="main" tabIndex={-1}>
         {children}
       </main>
       <footer className="welcome-wrap welcome-foot">

@@ -1380,6 +1380,94 @@
   ],
   "end": 3.42
  },
+ "Cette page réunit les offres en alternance en France. C'est gratuit pour les candidats.": {
+  "file": "fd93de46ff0c",
+  "text": "Esta página reúne as vagas de aprendizagem na França. É grátis para os candidatos.",
+  "at": [
+   0.085,
+   0.385,
+   0.86,
+   1.235,
+   1.385,
+   1.71,
+   1.785,
+   2.485,
+   2.635,
+   3.435,
+   3.535,
+   3.96,
+   4.11,
+   4.185
+  ],
+  "end": 5.08
+ },
+ "Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.": {
+  "file": "4051f8d780c7",
+  "text": "Este cartão liga você à sua escola. Quando tiver assinado o contrato, avise aqui.",
+  "at": [
+   0.085,
+   0.36,
+   0.76,
+   1.035,
+   1.285,
+   1.385,
+   1.51,
+   2.385,
+   2.635,
+   2.935,
+   2.935,
+   3.435,
+   4.035,
+   4.385
+  ],
+  "end": 4.84
+ },
+ "Cherchez par métier, et par ville ou région. La liste se met à jour toute seule.": {
+  "file": "e519c2bca939",
+  "text": "Busque por profissão, e por cidade ou região. A lista se atualiza sozinha.",
+  "at": [
+   0.075,
+   0.425,
+   0.6,
+   1.225,
+   1.3,
+   1.475,
+   1.925,
+   2.05,
+   2.875,
+   2.975,
+   3.3,
+   3.375,
+   3.95
+  ],
+  "end": 4.58
+ },
+ "Les offres déposées sur DowsonBost arrivent en premier. Les autres s'ouvrent sur le site de l'entreprise, où vous postulez directement.": {
+  "file": "adcd9399fdd9",
+  "text": "As vagas publicadas no DowsonBost aparecem primeiro. As outras abrem no site da empresa, onde você se candidata diretamente.",
+  "at": [
+   0.11,
+   0.285,
+   0.66,
+   1.31,
+   1.41,
+   2.235,
+   2.785,
+   3.835,
+   3.985,
+   4.41,
+   4.685,
+   4.835,
+   5.135,
+   5.21,
+   5.91,
+   6.185,
+   6.51,
+   6.635,
+   7.21
+  ],
+  "end": 8.04
+ },
  "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.": {
   "file": "e80d560b0dce",
   "text": "Importe o seu currículo: ele preenche o perfil por você. Depois, verifique cada seção.",

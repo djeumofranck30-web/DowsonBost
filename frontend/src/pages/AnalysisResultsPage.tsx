@@ -174,16 +174,19 @@ export function AnalysisResultsPage() {
           onReset={resetFilters}
         />
       ) : (
-        <div className="jobs" ref={list} data-voice="offers">
-          {visible.slice(0, shown).map((r) => (
-            <JobCard key={r.result_id} result={r} prepare={r.result_id === prepared.id ? prepared.clicks : undefined} />
-          ))}
-          {visible.length > shown ? (
-            <Button type="button" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-              {t("Afficher plus d'offres ({count} restantes)", { count: visible.length - shown })}
-            </Button>
-          ) : null}
-        </div>
+        <>
+          <h2 className="sr-only">{t("Offres")}</h2>
+          <div className="jobs" ref={list} data-voice="offers">
+            {visible.slice(0, shown).map((r) => (
+              <JobCard key={r.result_id} result={r} prepare={r.result_id === prepared.id ? prepared.clicks : undefined} />
+            ))}
+            {visible.length > shown ? (
+              <Button type="button" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+                {t("Afficher plus d'offres ({count} restantes)", { count: visible.length - shown })}
+              </Button>
+            ) : null}
+          </div>
+        </>
       )}
       {setAside > 0 ? (
         <button type="button" className="link-button" onClick={() => setWithSetAside((v) => !v)}>

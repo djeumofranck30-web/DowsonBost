@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { get, patch, post } from "../api/client";
 import type { DashboardResult, FullResult } from "../api/types";
 import { useSwipe } from "../lib/swipe";
@@ -142,6 +142,7 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
   const canDismiss = ["new", "saved"].includes(result.application_status);
   const save = useStatusChange([["analysis-results", result.analysis_id]]);
   const card = useRef<HTMLElement>(null);
+  const title = useId();
   const swipe = useSwipe({
     onLeft: canDismiss ? () => dismiss.mutate(true, { onError: () => swipe.reset(card.current) }) : undefined,
     onRight:
@@ -158,7 +159,7 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
     return (
       <article className="job job-dismissed" data-key={result.result_id}>
         <span className="muted">{t("« {title} » ne vous sera plus proposée.", { title: job.title || t("Offre") })}</span>
-        <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
+        <button type="button" className="link-button" autoFocus disabled={dismiss.isPending} onClick={() => dismiss.mutate(false)}>
           {t("Annuler")}
         </button>
       </article>
@@ -172,11 +173,11 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
       <span className="swipe-hint swipe-away" aria-hidden="true">
         {t("Pas intéressé")}
       </span>
-      <article className="job" ref={card} {...swipe.handlers}>
+      <article className="job" aria-labelledby={title} ref={card} {...swipe.handlers}>
         <div className="job-head">
           <ScoreBadge score={result.score} pending={result.match.score_pending} />
           <div className="job-main">
-            <h3>{job.title || t("Offre sans titre")}</h3>
+            <h3 id={title}>{job.title || t("Offre sans titre")}</h3>
             <p className="muted">
               {[job.company, job.location].filter(Boolean).join(" · ")}
               {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
@@ -205,21 +206,21 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
           </div>
         </div>
         <div className="row links">
-          <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <button type="button" className="link-button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-describedby={title}>
             {open ? t("Masquer l'analyse") : t("Voir l'analyse")}
           </button>
           {link ? (
-            <a href={link} target="_blank" rel="noopener noreferrer">
+            <a href={link} target="_blank" rel="noopener noreferrer" aria-describedby={title}>
               {t("Voir l'offre")}
             </a>
           ) : null}
           {link && canDismiss ? (
-            <button type="button" className="btn btn-secondary btn-small" aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
+            <button type="button" className="btn btn-secondary btn-small" aria-describedby={title} aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
               {t("Postuler moi-même")}
             </button>
           ) : null}
           {canDismiss ? (
-            <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
+            <button type="button" className="link-button" aria-describedby={title} disabled={dismiss.isPending} onClick={() => dismiss.mutate(true)}>
               {t("Pas intéressé")}
             </button>
           ) : null}
@@ -228,6 +229,7 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
               resultId={result.result_id}
               status={result.application_status}
               notes={result.notes}
+              describedBy={title}
               invalidate={[["analysis-results", result.analysis_id]]}
             />
           </div>

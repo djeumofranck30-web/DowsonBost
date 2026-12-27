@@ -68,16 +68,7 @@ export function CompanyPage() {
     queryFn: () => get<CompanyPageData>(owner ? "/company/page" : `/companies/${id}`),
   });
   usePageView(id, Boolean(data?.online));
-  const name = data?.company.name;
   useEffect(() => void window.scrollTo?.(0, 0), [id]);
-  useEffect(() => {
-    if (!name) return;
-    const before = document.title;
-    document.title = `${name} · DowsonBost`;
-    return () => {
-      document.title = before;
-    };
-  }, [name]);
 
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   if (!data) return <Loading />;

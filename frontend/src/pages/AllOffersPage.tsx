@@ -172,6 +172,7 @@ export function AllOffersPage() {
           {asked ? <p className="muted">{t("Essayez un mot plus court, une autre ville ou un autre contrat.")}</p> : null}
         </Empty>
       ) : null}
+      {offers.length ? <h2 className="sr-only">{t("Offres")}</h2> : null}
       <div className="jobs" data-voice={offers.length ? "offers" : undefined}>
         {offers.map((offer) => (
           <BrowsedCard key={offer.id} offer={offer} />

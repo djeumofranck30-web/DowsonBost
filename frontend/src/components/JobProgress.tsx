@@ -30,7 +30,7 @@ export function JobProgress({ job, scene = false }: { job: AnalysisJob; scene?: 
           </div>
         )}
         <div className="working-main">
-          <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="progress" role="progressbar" aria-label={t("Analyse en cours")} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
             <div className="progress-bar" style={{ width: `${percent}%` }} />
           </div>
           <p>

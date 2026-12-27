@@ -1358,6 +1358,95 @@
   ],
   "end": 3.14
  },
+ "Cette page réunit les offres en alternance en France. C'est gratuit pour les candidats.": {
+  "file": "283c41a75490",
+  "text": "This page brings together the apprenticeship offers in France. It is free for candidates.",
+  "at": [
+   0.11,
+   0.36,
+   0.76,
+   1.085,
+   1.435,
+   1.56,
+   2.21,
+   2.635,
+   2.785,
+   3.61,
+   3.76,
+   3.935,
+   4.21,
+   4.335
+  ],
+  "end": 5.09
+ },
+ "Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.": {
+  "file": "b2b429b540ec",
+  "text": "This card links you to your school. Once you have signed your contract, say so here.",
+  "at": [
+   0.11,
+   0.31,
+   0.61,
+   0.835,
+   0.935,
+   1.01,
+   1.135,
+   1.91,
+   2.135,
+   2.21,
+   2.335,
+   2.56,
+   2.685,
+   3.385,
+   3.585,
+   3.81
+  ],
+  "end": 4.2
+ },
+ "Cherchez par métier, et par ville ou région. La liste se met à jour toute seule.": {
+  "file": "b1311d462d83",
+  "text": "Search by job, and by town or region. The list updates by itself.",
+  "at": [
+   0.145,
+   0.445,
+   0.645,
+   1.045,
+   1.145,
+   1.32,
+   1.695,
+   1.82,
+   2.595,
+   2.72,
+   3.045,
+   3.52,
+   3.695
+  ],
+  "end": 4.3
+ },
+ "Les offres déposées sur DowsonBost arrivent en premier. Les autres s'ouvrent sur le site de l'entreprise, où vous postulez directement.": {
+  "file": "9c8940680155",
+  "text": "The offers posted on DowsonBost come first. The others open on the company's website, where you apply directly.",
+  "at": [
+   0.075,
+   0.25,
+   0.675,
+   1.05,
+   1.225,
+   2.125,
+   2.4,
+   3.3,
+   3.45,
+   3.825,
+   4.15,
+   4.25,
+   4.35,
+   4.85,
+   5.575,
+   5.725,
+   5.875,
+   6.2
+  ],
+  "end": 6.86
+ },
  "Importez votre CV : il remplit votre profil à votre place. Vérifiez ensuite chaque rubrique.": {
   "file": "f9ec7d6788ea",
   "text": "Upload your CV: it fills in your profile for you. Then check each section.",

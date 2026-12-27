@@ -14,7 +14,7 @@ export function ScoreBadge({ score, pending = false }: { score: number; pending?
     );
   }
   return (
-    <span className={`score score-${scoreTone(score)}`}>
+    <span className={`score score-${scoreTone(score)}`} role="img" aria-label={t("Score : {score} sur 100", { score })}>
       <Ring value={score} />
       <span>{shown}</span>
     </span>

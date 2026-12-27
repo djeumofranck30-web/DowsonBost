@@ -55,7 +55,8 @@ export function useTour(userId: number | undefined, fresh: boolean) {
 }
 
 const GAP = 16;
-export const PHONE = 760; // same limit as in styles.css
+/** Same limit as in styles.css. */
+export const isPhone = () => (typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 47.5em)").matches : window.innerWidth <= 760);
 
 interface Places {
   spot?: { left: number; top: number; width: number; height: number };
@@ -102,7 +103,7 @@ export function Tour({ company, onMenu, onClose }: TourProps) {
       const { left, top, right, width, height } = target.getBoundingClientRect();
       const cardHeight = card.current?.offsetHeight ?? 0;
       const lowest = window.innerHeight - cardHeight - GAP;
-      const phone = window.innerWidth <= PHONE;
+      const phone = isPhone();
       setPlaces({
         spot: { left, top, width, height },
         card: phone

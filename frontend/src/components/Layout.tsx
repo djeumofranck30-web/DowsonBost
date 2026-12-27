@@ -139,13 +139,14 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
           type="button"
           className="nav-link menu-toggle"
           aria-expanded={menuOpen}
+          aria-controls="menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           <Icon name={menuOpen ? "close" : "menu"} />
           {menuOpen ? t("Fermer") : t("Menu")}
           {!menuOpen && total > 0 ? <span className="badge">{total}</span> : null}
         </button>
-        <nav ref={marker.nav}>
+        <nav ref={marker.nav} id="menu" aria-label={t("Menu")}>
           <span className="nav-marker" style={{ transform: `translateY(${marker.place.top}px)`, height: marker.place.height }} />
           {nav.map((item, index) => (
             <Link
@@ -175,7 +176,7 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
           {t("Se déconnecter")}
         </button>
       </aside>
-      <main className="content">
+      <main className="content" id="main" tabIndex={-1}>
         <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
           <Outlet />
         </div>

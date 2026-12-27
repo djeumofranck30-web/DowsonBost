@@ -98,7 +98,7 @@ export function MyWeek() {
           <Checkbox
             label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
             checked={data.summary}
-            disabled={save.isPending}
+            busy={save.isPending}
             onChange={(e) => save.mutate({ summary: e.target.checked })}
           />
         ) : null}
