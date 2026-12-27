@@ -917,3 +917,12 @@ nav.switch { align-self: flex-start; }
 .team { margin: 0; padding: 0; list-style: none; }
 .team .app-main h3 { overflow-wrap: anywhere; }
 .team-link { overflow-wrap: anywhere; user-select: all; }
+
+/* Schools and their students */
+.students .app-row { flex-direction: row; align-items: center; }
+.students h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.students .tag { flex: none; }
+.invite-link { display: flex; gap: .75rem; }
+.invite-link .input { flex: 1; min-width: 0; }
+@media (max-width: 560px) { .invite-link { flex-direction: column; } }
+.plain-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }

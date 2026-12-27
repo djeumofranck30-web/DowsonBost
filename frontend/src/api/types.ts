@@ -45,6 +45,7 @@ export interface PrivacyFacts {
   analysis_retention_months: number;
   company_retention_months: number;
   report_retention_months: number;
+  school_retention_months: number;
   ai_cache_days: number;
   backup_days: number;
 }
@@ -87,7 +88,7 @@ export interface User {
   /** Detailed profile of a candidate. */
   background?: Background;
   is_admin?: boolean | number;
-  account_type?: "candidate" | "company" | string;
+  account_type?: "candidate" | "company" | "school" | string;
   /** For a recruiter: the account that created the company, their own when they did. */
   company_id?: number;
   visible_to_companies?: boolean;

@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import type { BrowsedOffer, ElsewhereOffer } from "../api/company";
 import { get } from "../api/client";
 import { Empty } from "../components/Empty";
+import { MySchoolCard } from "../components/MySchool";
 import { CompanyLogo } from "../components/OfferImage";
 import { Alert, Button, Card, Field, Loading, TextInput } from "../components/ui";
 import { t } from "../i18n";
@@ -85,6 +86,7 @@ export function ApprenticeshipsPage() {
       <p className="muted">
         {t("Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.")}
       </p>
+      <MySchoolCard />
       <Card>
         <form role="search" className="grid-3" onSubmit={(event) => event.preventDefault()}>
           <Field label={t("Métier")}>

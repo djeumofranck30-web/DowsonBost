@@ -1165,5 +1165,18 @@
   "company.mail.support_subject": "Message au support : {sender}",
   "company.mail.support_text": "{sender} attend votre réponse dans l'onglet Support.",
   "push.test_title": "Les notifications fonctionnent",
-  "push.test_text": "Vous serez prévenu ici, même quand DowsonBost est fermé."
+  "push.test_text": "Vous serez prévenu ici, même quand DowsonBost est fermé.",
+  "school.error.schools_only": "Cette page est réservée aux écoles.",
+  "school.error.not_found": "École introuvable.",
+  "school.error.name": "Indiquez le nom de l'école ou du CFA.",
+  "school.error.place": "Indiquez le code postal et la ville.",
+  "school.error.not_approved": "L'administrateur doit d'abord valider votre école.",
+  "school.error.invitation": "Ce lien n'est plus valable. Demandez le nouveau lien à votre école.",
+  "school.error.agreement": "Donnez votre accord pour rejoindre l'école.",
+  "company.mail.school_approved_subject": "Votre espace école est ouvert",
+  "company.mail.school_approved_text": "Le compte de {company} est validé. Votre lien d'invitation vous attend : envoyez-le à vos élèves.",
+  "company.mail.school_refused_subject": "Votre compte école n'est pas validé",
+  "company.mail.school_refused_text": "Le compte de {company} n'a pas été validé. Corrigez les informations de l'école ou écrivez à l'administrateur depuis votre espace.",
+  "company.mail.school_to_approve_subject": "École à valider : {company}",
+  "company.mail.school_to_approve_text": "{company} attend votre validation dans l'onglet Écoles."
 }

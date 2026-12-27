@@ -318,6 +318,7 @@
         <nav class="tabs">
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
+          <button type="button" data-tab="schools" id="tab-schools-btn">Écoles</button>
           <button type="button" data-tab="reports" id="tab-reports-btn">Signalements</button>
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
@@ -442,6 +443,20 @@
           </table>
         </div>
         <div id="companies-empty" class="empty hidden">Aucune entreprise inscrite.</div>
+      </article>
+    </section>
+
+    <section id="tab-schools" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Écoles et CFA</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une école validée reçoit un lien pour inviter ses élèves. Vérifiez son SIRET avant de valider : des élèves peuvent lui montrer leur nom.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>École</th><th>Contact</th><th>Élèves</th><th>Statut</th><th></th></tr></thead>
+            <tbody id="schools-body"></tbody>
+          </table>
+        </div>
+        <div id="schools-empty" class="empty hidden">Aucune école inscrite.</div>
       </article>
     </section>
 
@@ -779,11 +794,55 @@
       });
     }
 
-    async function checkRegistry(company, target) {
+    function renderSchools() {
+      const schools = (state.data && state.data.schools) || [];
+      const waiting = schools.filter((s) => s.status === "pending").length;
+      $("tab-schools-btn").textContent = waiting ? "Écoles (" + waiting + ")" : "Écoles";
+      show($("schools-empty"), schools.length === 0);
+      const body = $("schools-body");
+      body.innerHTML = "";
+      schools.forEach((s) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(s.name)}</strong>
+            <small style="display:block"><a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${encodeURIComponent(s.registration_number)}" target="_blank" rel="noopener noreferrer">SIRET ${escapeHtml(s.registration_number)}</a></small>
+            <small class="registry" style="display:block"></small>
+            <small style="display:block;color:var(--muted)">${escapeHtml([s.postal_code, s.city].filter(Boolean).join(" "))}</small></td>
+          <td>${escapeHtml(s.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([s.contact_role, s.email, s.phone].filter(Boolean).join(" · "))}</small></td>
+          <td>${fmt.format(s.students || 0)}</td>
+          <td><span class="pill ${s.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[s.status] || s.status)}</span></td>
+          <td style="white-space:nowrap"></td>`;
+        const actions = [["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]];
+        if (s.status !== "approved") actions.push(["primary", "Valider", () => setSchoolStatus(s, "approved")]);
+        if (s.status !== "refused") actions.push(["ghost", s.status === "approved" ? "Suspendre" : "Refuser", () => setSchoolStatus(s, "refused")]);
+        actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
+        actions.push(["danger", "Supprimer", () => openDelete({ id: s.user_id, full_name: s.name, email: s.email })]);
+        if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.style.margin = "0 .3rem .3rem 0";
+          btn.textContent = label;
+          btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+          tr.lastElementChild.appendChild(btn);
+        });
+        body.append(tr);
+      });
+    }
+
+    async function setSchoolStatus(school, status) {
+      state.data.schools = (await api("/api/admin/schools/" + Number(school.user_id) + "/status", {
+        method: "POST",
+        body: JSON.stringify({ status }),
+      })).schools;
+      renderSchools();
+    }
+
+    async function checkRegistry(company, target, kind = "companies") {
       target.textContent = "Vérification…";
       let found = { state: "unavailable" };
       try {
-        found = await api("/api/admin/companies/" + Number(company.user_id) + "/registry");
+        found = await api("/api/admin/" + kind + "/" + Number(company.user_id) + "/registry");
       } catch (_err) { /* shown as unavailable */ }
       const official = [found.name, found.address].filter(Boolean).join(", ");
       const french = company.country === "France";
@@ -1077,6 +1136,7 @@
       renderAlerts(data);
       renderUsers();
       renderCompanies();
+      renderSchools();
       renderReports();
       renderSupportBadge();
       renderSupportInbox();
@@ -1089,6 +1149,7 @@
       });
       show($("tab-overview"), name === "overview");
       show($("tab-companies"), name === "companies");
+      show($("tab-schools"), name === "schools");
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");

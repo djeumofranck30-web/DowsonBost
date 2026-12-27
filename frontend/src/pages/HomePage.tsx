@@ -188,6 +188,7 @@ export function HomePage() {
       <footer className="welcome-wrap welcome-foot">
         <Logo />
         <ThemeButton />
+        <Link to="/inscription-ecole">{t("École ou CFA")}</Link>
         <Link to="/confidentialite">{t("Vos données")}</Link>
         <Link to="/conditions">{t("Conditions d'utilisation")}</Link>
         <Link to="/regles">{t("Règles de publication")}</Link>

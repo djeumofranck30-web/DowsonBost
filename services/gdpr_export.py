@@ -23,9 +23,12 @@ from services.cv_files import current_cv_file
 from services.offer_browse import saved_offers
 from services.push import devices_of
 from services.reports import reports_of
+from services.schools import get_school, school_of_student
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
+    if side == "school":  # it writes to nobody but the administrator
+        return {}
     data: dict[str, Any] = {
         "company_conversations": [
             {**conversation, "messages": read_messages(side, user_id, conversation["id"], mark=False)}
@@ -151,6 +154,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "reports": reports_of(user_id),
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
+        "school": get_school(user_id) if user.get("account_type") == "school" else school_of_student(user_id),
         **(
             data_of_member(user_id, company_id)
             if (company_id := int(user.get("company_id") or user_id)) != user_id

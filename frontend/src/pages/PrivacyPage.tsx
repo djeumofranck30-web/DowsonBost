@@ -55,6 +55,8 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous signalez un contenu : votre nom, votre e-mail et votre explication. L'auteur du contenu ne les reçoit pas.")}</li>
         <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter, ses images et ses offres. Sa page publique montre à tous son nom, son logo, ses images, son secteur, sa taille, sa ville, son site, sa présentation, sa vidéo, sa culture, ses engagements, ses actualités, ses fiches métiers, les témoignages de ses salariés et ses offres en cours.")}</li>
         <li>{t("Si une entreprise vous invite comme recruteur : votre e-mail, jusqu'à votre inscription ou un mois après la fin de l'invitation. Vos collègues voient ensuite votre nom, votre e-mail, vos notes et vos messages aux candidats.")}</li>
+        <li>{t("Si vous rejoignez votre école ou votre CFA : son nom, la date de votre accord, si vous montrez votre nom et si vous avez trouvé une alternance.")}</li>
+        <li>{t("Pour un compte école : l'école, son SIRET, sa ville et la personne à contacter.")}</li>
         <li>{t("Les entreprises que vous suivez, pour vous écrire quand elles publient une offre. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
         <li>{t("Si vous activez les notifications : l'adresse que votre navigateur nous donne pour cet appareil et vos choix. Les désactiver ou vous déconnecter les coupe.")}</li>
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
@@ -81,6 +83,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, niveau, compétences, langues, disponibilité et les rubriques que vous choisissez de montrer) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
         <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.")}</li>
         <li>{t("L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.")}</li>
+        <li>{t("Si vous rejoignez votre école avec son lien, elle voit combien de ses élèves ont trouvé une alternance, et votre nom seulement si vous choisissez de le montrer. Vous pouvez retirer cet accord à tout moment.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}
@@ -114,6 +117,11 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>
           {t("Signalements : {months} mois après notre décision, avec une copie du contenu signalé.", {
             months: facts.report_retention_months,
+          })}
+        </li>
+        <li>
+          {t("Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.", {
+            months: facts.school_retention_months,
           })}
         </li>
         <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>

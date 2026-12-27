@@ -1,0 +1,64 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../auth/AuthContext";
+import { get } from "./client";
+
+export interface SchoolDetails {
+  contact_name: string;
+  contact_role: string;
+  phone: string;
+  name: string;
+  registration_number: string;
+  postal_code: string;
+  city: string;
+}
+
+export interface SchoolHome {
+  school: SchoolDetails & { user_id: number; status: string };
+  /** End of the invitation link; empty until the school is approved. */
+  code: string;
+  students: number;
+  found: number;
+  /** Only the students who chose to show their name. */
+  named: Array<{ id: number; name: string; found: boolean }>;
+  support_unread: number;
+}
+
+/** What a student agreed to share with their school. */
+export interface MySchool {
+  name: string;
+  city: string;
+  show_name: boolean;
+  found: boolean;
+  /** "hire" when a company of DowsonBost hired the student, "student" when they said so. */
+  found_by: "" | "hire" | "student";
+  joined_at: string;
+}
+
+export const EMPTY_SCHOOL: SchoolDetails = {
+  contact_name: "",
+  contact_role: "",
+  phone: "",
+  name: "",
+  registration_number: "",
+  postal_code: "",
+  city: "",
+};
+
+/** After "#": browsers do not send this part to the servers. */
+export const invitationPath = (code: string) => `/ecole#${code}`;
+
+export const useSchoolHome = () =>
+  useQuery({ queryKey: ["school", "home"], queryFn: () => get<SchoolHome>("/school"), refetchInterval: 60_000 });
+
+const MINE = ["my-school"];
+
+export function useMySchool() {
+  const candidate = useAuth().user?.account_type === "candidate";
+  return useQuery({ queryKey: MINE, queryFn: () => get<{ school: MySchool | null }>("/me/school"), enabled: candidate });
+}
+
+/** Keeps the answer of the server after each change. */
+export function useStoreMySchool() {
+  const queryClient = useQueryClient();
+  return (answer: { school: MySchool | null }) => queryClient.setQueryData(MINE, answer);
+}

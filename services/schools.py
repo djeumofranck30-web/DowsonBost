@@ -1,0 +1,371 @@
+"""Schools and work-study training centres (CFA), in France: they invite their students with one link.
+
+A school signs in with its own account (``users.account_type = 'school'``) and the administrator approves it.
+A student joins from the link, after reading what the school will see: how many students found a work-study
+contract and, only for those who tick the box, their name. Never the CV, the offers nor the applications.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import secrets
+from typing import Any
+
+from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
+from database import adapt_sql, connect, is_unique_violation
+from i18n import normalize_locale, t
+from services import companies
+from services.companies import (
+    STATUS_APPROVED,
+    STATUS_PENDING,
+    STATUS_REFUSED,
+    STATUSES,
+    CompanyError,
+    now_iso,
+    valid_siret,
+)
+
+# Column -> longest text accepted.
+_TEXT_FIELDS = {"name": 160, "registration_number": 40, "postal_code": 16, "city": 100, "contact_role": 100}
+# Changing one of these after approval sends the account back to the administrator.
+_CHECKED_FIELDS = ("name", "registration_number")
+CONTRACT = "Alternance"
+
+# How we know that a student found a contract.
+BY_STUDENT = "student"
+BY_HIRE = "hire"
+
+
+def ensure_school_tables(conn: Any) -> None:
+    texts = ",\n".join(f"{name} TEXT NOT NULL DEFAULT ''" for name in _TEXT_FIELDS)
+    for sql in (
+        f"""
+        CREATE TABLE IF NOT EXISTS schools (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            {texts},
+            status TEXT NOT NULL DEFAULT '{STATUS_PENDING}',
+            invite_code TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """,
+        # A student belongs to one school at a time. The row is the proof of their agreement.
+        """
+        CREATE TABLE IF NOT EXISTS school_students (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            school_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            show_name INTEGER NOT NULL DEFAULT 0,
+            found_at TEXT NOT NULL DEFAULT '',
+            found_by TEXT NOT NULL DEFAULT '',
+            joined_at TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS school_students_school_idx ON school_students (school_id)",
+    ):
+        conn.execute(sql)
+
+
+# --- The school -----------------------------------------------------------
+
+
+def _clean_details(details: dict[str, Any]) -> dict[str, str]:
+    clean = {
+        name: " ".join(str(details.get(name) or "").replace("\x00", "").split())[:limit]
+        for name, limit in _TEXT_FIELDS.items()
+    }
+    if len(clean["name"]) < 2:
+        raise CompanyError("school.error.name")
+    clean["registration_number"] = re.sub(r"\D", "", clean["registration_number"])
+    if not valid_siret(clean["registration_number"]):
+        raise CompanyError("company.error.siret")
+    if not (clean["postal_code"] and clean["city"]):
+        raise CompanyError("school.error.place")
+    return clean
+
+
+def register_school(
+    *, email: str, password: str, contact_name: str, phone: str, details: dict[str, Any], preferred_language: str = "fr"
+) -> str:
+    """Create the account, to be approved by the administrator. Returns the message to show."""
+    from email_service import email_configured
+    from persistence import release_user_identity
+    from services.admin_events import record_admin_event
+
+    email, password = email.strip().lower(), password.strip()
+    if not EMAIL_PATTERN.match(email):
+        raise CompanyError("auth.email.invalid")
+    valid, problem = _validate_password(password)
+    if not valid:
+        raise CompanyError(problem)
+    contact_name, phone = companies._clean_contact(contact_name, phone)
+    clean = _clean_details(details)
+    language = normalize_locale(preferred_language)
+    confirm_needed = email_configured()
+    init_db()
+    now = now_iso()
+    try:
+        with connect() as conn:
+            pending = conn.execute(
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0 AND blocked_at = ''"),
+                (email,),
+            ).fetchone()
+            if pending:  # never confirmed: same rule as for the other accounts
+                release_user_identity(conn, int(pending["id"]), email)
+            conn.execute(
+                adapt_sql(
+                    """
+                    INSERT INTO users (
+                        full_name, email, password_hash, created_at, country, preferred_language,
+                        phone, email_verified, account_type
+                    ) VALUES (?, ?, ?, ?, 'France', ?, ?, ?, 'school')
+                    """
+                ),
+                (contact_name, email, _hash_password(password), now, language, phone, 0 if confirm_needed else 1),
+            )
+            user_id = int(conn.execute(adapt_sql("SELECT id FROM users WHERE email = ?"), (email,)).fetchone()["id"])
+            marks = ", ".join("?" for _ in clean)
+            conn.execute(
+                adapt_sql(
+                    f"INSERT INTO schools (user_id, {', '.join(clean)}, status, invite_code, created_at, updated_at)"
+                    f" VALUES (?, {marks}, ?, ?, ?, ?)"
+                ),
+                (user_id, *clean.values(), STATUS_PENDING, _new_code(), now, now),
+            )
+    except Exception as exc:  # noqa: BLE001
+        if is_unique_violation(exc):
+            raise CompanyError("auth.register.email_exists") from exc
+        raise
+    record_admin_event(
+        "school.register",
+        message=f"{clean['name']} attend votre validation.",
+        user_id=user_id,
+        user_email=email,
+        user_name=contact_name,
+        source="school",
+        dedupe=False,
+    )
+    return t("auth.register.confirm_needed" if confirm_needed else "auth.register.success", locale=language)
+
+
+def _new_code() -> str:
+    return secrets.token_urlsafe(12)
+
+
+def get_school(school_id: int) -> dict[str, Any] | None:
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                """
+                SELECT s.*, u.full_name AS contact_name, u.phone, u.email
+                FROM schools s JOIN users u ON u.id = s.user_id WHERE s.user_id = ?
+                """
+            ),
+            (int(school_id),),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def _known_school(school_id: int) -> dict[str, Any]:
+    school = get_school(school_id)
+    if not school:
+        raise CompanyError("school.error.not_found", status=404)
+    return school
+
+
+def school_home(school_id: int) -> dict[str, Any]:
+    """Nothing about the students, nor the link, while the administrator has not approved the school."""
+    school = _known_school(school_id)
+    code = school.pop("invite_code")
+    if school["status"] != STATUS_APPROVED:
+        return {"school": school, "code": "", "students": 0, "found": 0, "named": []}
+    with connect() as conn:
+        totals = conn.execute(
+            adapt_sql(
+                """
+                SELECT COUNT(*) AS students, COALESCE(SUM(CASE WHEN found_at <> '' THEN 1 ELSE 0 END), 0) AS found
+                FROM school_students WHERE school_id = ?
+                """
+            ),
+            (int(school_id),),
+        ).fetchone()
+        # Those who still search come first: they are the ones to help.
+        named = conn.execute(
+            adapt_sql(
+                """
+                SELECT u.id, u.full_name, s.found_at FROM school_students s JOIN users u ON u.id = s.user_id
+                WHERE s.school_id = ? AND s.show_name = 1
+                ORDER BY CASE WHEN s.found_at = '' THEN 0 ELSE 1 END, LOWER(u.full_name), u.id
+                """
+            ),
+            (int(school_id),),
+        ).fetchall()
+    return {
+        "school": school,
+        "code": code,
+        "students": int(totals["students"]),
+        "found": int(totals["found"]),
+        "named": [{"id": int(row["id"]), "name": row["full_name"], "found": bool(row["found_at"])} for row in named],
+    }
+
+
+def update_school(school_id: int, *, contact_name: str, phone: str, details: dict[str, Any]) -> dict[str, Any]:
+    current = _known_school(school_id)
+    contact_name, phone = companies._clean_contact(contact_name, phone)
+    clean = _clean_details(details)
+    status = current["status"]
+    # A refused school corrects its details here: they are looked at again.
+    if status == STATUS_REFUSED or any(clean[key] != current[key] for key in _CHECKED_FIELDS):
+        status = STATUS_PENDING
+    assignments = ", ".join(f"{name} = ?" for name in clean)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(f"UPDATE schools SET {assignments}, status = ?, updated_at = ? WHERE user_id = ?"),
+            (*clean.values(), status, now_iso(), int(school_id)),
+        )
+        conn.execute(
+            adapt_sql("UPDATE users SET full_name = ?, phone = ? WHERE id = ?"), (contact_name, phone, int(school_id))
+        )
+    return _known_school(school_id)
+
+
+def renew_code(school_id: int) -> str:
+    """The previous link stops working. The students who already joined stay."""
+    if _known_school(school_id)["status"] != STATUS_APPROVED:
+        raise CompanyError("school.error.not_approved", status=403)
+    code = _new_code()
+    with connect() as conn:
+        conn.execute(adapt_sql("UPDATE schools SET invite_code = ? WHERE user_id = ?"), (code, int(school_id)))
+    return code
+
+
+# --- The administrator ----------------------------------------------------
+
+
+def list_schools() -> list[dict[str, Any]]:
+    """Those to approve first."""
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT s.user_id, s.name, s.registration_number, s.postal_code, s.city, s.contact_role, s.status,
+                s.created_at, u.full_name AS contact_name, u.email, u.phone, u.email_verified,
+                (SELECT COUNT(*) FROM school_students m WHERE m.school_id = s.user_id) AS students
+            FROM schools s JOIN users u ON u.id = s.user_id
+            ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def set_school_status(school_id: int, status: str) -> tuple[dict[str, Any], bool]:
+    """The school, and whether its status changed."""
+    if status not in STATUSES:
+        raise CompanyError("company.error.status")
+    before = _known_school(school_id)["status"]
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE schools SET status = ?, updated_at = ? WHERE user_id = ?"),
+            (status, now_iso(), int(school_id)),
+        )
+    return _known_school(school_id), status != before
+
+
+# --- The student ----------------------------------------------------------
+
+
+def _by_code(conn: Any, code: str) -> dict[str, Any]:
+    row = conn.execute(
+        adapt_sql("SELECT user_id, name, city FROM schools WHERE invite_code = ? AND status = ?"),
+        (code, STATUS_APPROVED),
+    ).fetchone()
+    if not row:
+        raise CompanyError("school.error.invitation", status=404)
+    return dict(row)
+
+
+def read_invitation(code: str) -> dict[str, str]:
+    with connect() as conn:
+        school = _by_code(conn, code)
+    return {"name": school["name"], "city": school["city"]}
+
+
+def school_of_student(user_id: int) -> dict[str, Any] | None:
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                """
+                SELECT c.name, c.city, s.show_name, s.found_at, s.found_by, s.joined_at
+                FROM school_students s JOIN schools c ON c.user_id = s.school_id WHERE s.user_id = ?
+                """
+            ),
+            (int(user_id),),
+        ).fetchone()
+    if not row:
+        return None
+    return {
+        "name": row["name"],
+        "city": row["city"],
+        "show_name": bool(row["show_name"]),
+        "found": bool(row["found_at"]),
+        "found_by": row["found_by"],
+        "joined_at": row["joined_at"],
+    }
+
+
+def join(user_id: int, code: str, show_name: bool) -> None:
+    """Joining another school leaves the previous one."""
+    with connect() as conn:
+        school = _by_code(conn, code)
+        conn.execute(
+            adapt_sql(
+                """
+                INSERT INTO school_students (user_id, school_id, show_name, joined_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id) DO UPDATE SET school_id = excluded.school_id, show_name = excluded.show_name,
+                    joined_at = excluded.joined_at
+                """
+            ),
+            (int(user_id), int(school["user_id"]), int(show_name), now_iso()),
+        )
+        follow_hires(conn, user_id)
+
+
+def update_student(user_id: int, *, show_name: bool | None = None, found: bool | None = None) -> None:
+    with connect() as conn:
+        if show_name is not None:
+            conn.execute(
+                adapt_sql("UPDATE school_students SET show_name = ? WHERE user_id = ?"), (int(show_name), int(user_id))
+            )
+        if found is not None:
+            conn.execute(
+                adapt_sql("UPDATE school_students SET found_at = ?, found_by = ? WHERE user_id = ?"),
+                (now_iso() if found else "", BY_STUDENT if found else "", int(user_id)),
+            )
+
+
+def leave(user_id: int) -> None:
+    with connect() as conn:
+        conn.execute(adapt_sql("DELETE FROM school_students WHERE user_id = ?"), (int(user_id),))
+
+
+def follow_hires(conn: Any, user_id: int) -> None:
+    """After a company hired a student, or changed its mind. What the student said is kept."""
+    student = conn.execute(
+        adapt_sql("SELECT found_at, found_by FROM school_students WHERE user_id = ?"), (int(user_id),)
+    ).fetchone()
+    if not student or student["found_by"] == BY_STUDENT:
+        return
+    offers = conn.execute(
+        adapt_sql(
+            """
+            SELECT o.offer_json FROM company_applications a JOIN company_offers o ON o.id = a.offer_id
+            WHERE a.user_id = ? AND a.status = 'hired'
+            """
+        ),
+        (int(user_id),),
+    ).fetchall()
+    hired = any(json.loads(row["offer_json"]).get("contract_type") == CONTRACT for row in offers)
+    if hired != bool(student["found_at"]):
+        conn.execute(
+            adapt_sql("UPDATE school_students SET found_at = ?, found_by = ? WHERE user_id = ?"),
+            (now_iso() if hired else "", BY_HIRE if hired else "", int(user_id)),
+        )

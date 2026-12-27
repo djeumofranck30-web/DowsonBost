@@ -785,5 +785,18 @@
   "company.mail.support_subject": "Mensaje al soporte: {sender}",
   "company.mail.support_text": "{sender} espera tu respuesta en la pestaña Soporte.",
   "push.test_title": "Las notificaciones funcionan",
-  "push.test_text": "Recibirá los avisos aquí, incluso con DowsonBost cerrado."
+  "push.test_text": "Recibirá los avisos aquí, incluso con DowsonBost cerrado.",
+  "school.error.schools_only": "Esta página está reservada a los centros de formación.",
+  "school.error.not_found": "Centro no encontrado.",
+  "school.error.name": "Indique el nombre del centro.",
+  "school.error.place": "Indique el código postal y la ciudad.",
+  "school.error.not_approved": "El administrador debe validar primero su centro.",
+  "school.error.invitation": "Este enlace ya no es válido. Pida el nuevo a su centro.",
+  "school.error.agreement": "Dé su consentimiento para unirse al centro.",
+  "company.mail.school_approved_subject": "Su espacio de centro está abierto",
+  "company.mail.school_approved_text": "La cuenta de {company} está validada. Su enlace de invitación está listo: envíelo a sus alumnos.",
+  "company.mail.school_refused_subject": "Su cuenta de centro no está validada",
+  "company.mail.school_refused_text": "La cuenta de {company} no ha sido validada. Corrija los datos del centro o escriba al administrador desde su espacio.",
+  "company.mail.school_to_approve_subject": "Centro por validar: {company}",
+  "company.mail.school_to_approve_text": "{company} espera tu validación en la pestaña Écoles."
 }

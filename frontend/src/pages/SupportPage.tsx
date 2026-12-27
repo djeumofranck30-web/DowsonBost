@@ -10,7 +10,8 @@ import { t } from "../i18n";
 
 const POLL_MS = 15000;
 
-export function SupportPage() {
+/** `tour`: false for the accounts without a guided tour. */
+export function SupportPage({ tour = true }: { tour?: boolean }) {
   const queryClient = useQueryClient();
   const conversations = useQuery({
     queryKey: ["support", "conversations"],
@@ -68,11 +69,13 @@ export function SupportPage() {
     <div className="page">
       <h1 data-voice="title">{t("Support")}</h1>
       <p className="muted">{t("Une question, un blocage ? L'équipe vous répond ici.")}</p>
-      <div data-voice="tour">
-        <Button type="button" variant="secondary" onClick={replayTour}>
-          {t("Revoir la visite guidée")}
-        </Button>
-      </div>
+      {tour ? (
+        <div data-voice="tour">
+          <Button type="button" variant="secondary" onClick={replayTour}>
+            {t("Revoir la visite guidée")}
+          </Button>
+        </div>
+      ) : null}
       <div className="support">
         <Card
           title={t("Conversations")}

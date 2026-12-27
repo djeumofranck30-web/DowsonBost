@@ -1165,5 +1165,18 @@
   "company.mail.support_subject": "Support message: {sender}",
   "company.mail.support_text": "{sender} is waiting for your answer in the Support tab.",
   "push.test_title": "Notifications are working",
-  "push.test_text": "You will be told here, even when DowsonBost is closed."
+  "push.test_text": "You will be told here, even when DowsonBost is closed.",
+  "school.error.schools_only": "This page is for schools only.",
+  "school.error.not_found": "School not found.",
+  "school.error.name": "Enter the name of the school or training centre.",
+  "school.error.place": "Enter the postcode and the city.",
+  "school.error.not_approved": "The administrator must approve your school first.",
+  "school.error.invitation": "This link is no longer valid. Ask your school for the new one.",
+  "school.error.agreement": "Give your agreement to join the school.",
+  "company.mail.school_approved_subject": "Your school area is open",
+  "company.mail.school_approved_text": "The account of {company} is approved. Your invitation link is ready: send it to your students.",
+  "company.mail.school_refused_subject": "Your school account is not approved",
+  "company.mail.school_refused_text": "The account of {company} was not approved. Correct the school details or write to the administrator from your account.",
+  "company.mail.school_to_approve_subject": "School to approve: {company}",
+  "company.mail.school_to_approve_text": "{company} is waiting for your approval in the Schools tab."
 }

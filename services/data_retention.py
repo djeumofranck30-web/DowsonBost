@@ -11,6 +11,7 @@ from constants import (
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
     REPORT_RETENTION_MONTHS,
+    SCHOOL_RETENTION_MONTHS,
 )
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
@@ -106,6 +107,10 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
         applications, chats = _purge_company_data(
             conn, _months_before(moment, COMPANY_RETENTION_MONTHS).isoformat(),
             _months_before(moment, 1).isoformat(),
+        )
+        conn.execute(
+            adapt_sql("DELETE FROM school_students WHERE joined_at < ?"),
+            (_months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),),
         )
         reports = conn.execute(
             adapt_sql("DELETE FROM content_reports WHERE decided_at <> '' AND decided_at < ?"),

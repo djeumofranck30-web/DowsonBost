@@ -1,0 +1,125 @@
+"""REST routes of the schools (CFA), and of the students who join one."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends
+from pydantic import BaseModel, EmailStr, Field
+
+from api.deps import current_candidate, current_school
+from api.throttle import check_public_form_limit
+from services import companies, schools
+from services.support import user_support_unread
+
+router = APIRouter(tags=["schools"])
+
+
+class SchoolDetails(BaseModel):
+    contact_name: str = Field(max_length=200)
+    phone: str = Field(max_length=60)
+    contact_role: str = Field(default="", max_length=200)
+    name: str = Field(max_length=300)
+    registration_number: str = Field(max_length=60)
+    postal_code: str = Field(max_length=40)
+    city: str = Field(max_length=200)
+
+    def details(self) -> dict[str, Any]:
+        return self.model_dump(include={"name", "registration_number", "postal_code", "city", "contact_role"})
+
+
+class SchoolRegistration(SchoolDetails):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    preferred_language: str = "fr"
+
+
+class InvitationCode(BaseModel):
+    code: str = Field(min_length=1, max_length=100)
+
+
+class JoinBody(InvitationCode):
+    # The student read what the school will see.
+    agreed: bool
+    show_name: bool = False
+
+
+class StudentBody(BaseModel):
+    show_name: bool | None = None
+    found: bool | None = None
+
+
+def _tell_admins(background: BackgroundTasks, name: str) -> None:
+    background.add_task(companies.notify_admins, name, "school_to_approve")
+
+
+@router.post("/auth/register-school", dependencies=[Depends(check_public_form_limit)])
+def register_school(body: SchoolRegistration, background: BackgroundTasks) -> dict[str, str]:
+    message = schools.register_school(
+        email=str(body.email),
+        password=body.password,
+        contact_name=body.contact_name,
+        phone=body.phone,
+        details=body.details(),
+        preferred_language=body.preferred_language,
+    )
+    _tell_admins(background, " ".join(body.name.split()))
+    return {"message": message}
+
+
+@router.get("/school")
+def read_school(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return {**schools.school_home(int(user["id"])), "support_unread": user_support_unread(int(user["id"]))}
+
+
+@router.put("/school")
+def put_school(
+    body: SchoolDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
+) -> dict[str, str]:
+    before = (schools.get_school(int(user["id"])) or {}).get("status")
+    school = schools.update_school(
+        int(user["id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
+    )
+    if school["status"] == companies.STATUS_PENDING != before:
+        _tell_admins(background, school["name"])
+    return {"status": school["status"]}
+
+
+@router.post("/school/link")
+def renew_link(user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
+    return {"code": schools.renew_code(int(user["id"]))}
+
+
+@router.post("/auth/school-invitation")
+def read_invitation(body: InvitationCode) -> dict[str, str]:
+    """Open to visitors: the name of the school, before creating an account."""
+    return schools.read_invitation(body.code)
+
+
+def _mine(user: dict[str, Any]) -> dict[str, Any]:
+    return {"school": schools.school_of_student(int(user["id"]))}
+
+
+@router.get("/me/school")
+def read_my_school(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return _mine(user)
+
+
+@router.post("/me/school")
+def join_school(body: JoinBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    if not body.agreed:
+        raise companies.CompanyError("school.error.agreement")
+    schools.join(int(user["id"]), body.code, body.show_name)
+    return _mine(user)
+
+
+@router.patch("/me/school")
+def patch_my_school(body: StudentBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    schools.update_student(int(user["id"]), show_name=body.show_name, found=body.found)
+    return _mine(user)
+
+
+@router.delete("/me/school")
+def leave_school(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    schools.leave(int(user["id"]))
+    return _mine(user)
