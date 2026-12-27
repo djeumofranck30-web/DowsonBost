@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { get, put } from "../api/client";
 import type { CompanyTask, CompanyWeekData } from "../api/company";
 import { t } from "../i18n";
+import { CompanyAgenda } from "./CompanyAgenda";
 import { Icon, type IconName } from "./Icon";
 import { Alert, Card, Checkbox, Loading } from "./ui";
 
@@ -47,59 +48,64 @@ export function CompanyWeek() {
   });
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   if (!data) return <Loading rows={1} />;
-  const { tasks, results } = data;
+  const { results, agenda } = data;
+  // The agenda already says when they are.
+  const tasks = agenda.length ? data.tasks.filter((task) => task.kind !== "interviews") : data.tasks;
   const got: Array<[IconName, string]> = [
     ...(results.applications ? [["user", t("Candidatures reçues : {count}", { count: results.applications })] as [IconName, string]] : []),
     ...(results.followers ? [["bookmark", t("Nouveaux abonnés : {count}", { count: results.followers })] as [IconName, string]] : []),
     ...(results.schools ? [["graduate", t("Écoles qui ont partagé vos offres : {count}", { count: results.schools })] as [IconName, string]] : []),
   ];
   return (
-    <Card title={t("À faire cette semaine")}>
-      <div className="stack">
-        {tasks.length ? (
-          <ul className="week-tasks">
-            {tasks.map((task) => {
-              const { icon, text, to, action } = describe(task);
-              return (
-                <li key={`${task.kind} ${task.offer_id}`}>
-                  <Icon name={icon} />
-                  <div>
-                    <strong>{text}</strong>
-                    {task.title ? <span className="muted small">{task.title}</span> : null}
-                  </div>
-                  <Link className="btn btn-secondary btn-small" to={to} aria-label={task.title ? `${action} : ${task.title}` : undefined}>
-                    {action}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="muted">{t("Rien ne vous attend. Tout est à jour.")}</p>
-        )}
-        {got.length ? (
-          <div>
-            <h3>{t("Vos résultats des 7 derniers jours")}</h3>
+    <>
+      <CompanyAgenda agenda={agenda} />
+      <Card title={t("À faire cette semaine")}>
+        <div className="stack">
+          {tasks.length ? (
             <ul className="week-tasks">
-              {got.map(([icon, text]) => (
-                <li key={icon}>
-                  <Icon name={icon} />
-                  <span>{text}</span>
-                </li>
-              ))}
+              {tasks.map((task) => {
+                const { icon, text, to, action } = describe(task);
+                return (
+                  <li key={`${task.kind} ${task.offer_id}`}>
+                    <Icon name={icon} />
+                    <div>
+                      <strong>{text}</strong>
+                      {task.title ? <span className="muted small">{task.title}</span> : null}
+                    </div>
+                    <Link className="btn btn-secondary btn-small" to={to} aria-label={task.title ? `${action} : ${task.title}` : undefined}>
+                      {action}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
-          </div>
-        ) : null}
-        {data.email ? (
-          <Checkbox
-            label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
-            checked={data.summary}
-            busy={save.isPending}
-            onChange={(e) => save.mutate(e.target.checked)}
-          />
-        ) : null}
-        <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
-      </div>
-    </Card>
+          ) : (
+            <p className="muted">{t("Rien ne vous attend. Tout est à jour.")}</p>
+          )}
+          {got.length ? (
+            <div>
+              <h3>{t("Vos résultats des 7 derniers jours")}</h3>
+              <ul className="week-tasks">
+                {got.map(([icon, text]) => (
+                  <li key={icon}>
+                    <Icon name={icon} />
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {data.email ? (
+            <Checkbox
+              label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
+              checked={data.summary}
+              busy={save.isPending}
+              onChange={(e) => save.mutate(e.target.checked)}
+            />
+          ) : null}
+          <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
+        </div>
+      </Card>
+    </>
   );
 }
