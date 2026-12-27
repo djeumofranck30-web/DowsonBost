@@ -4,12 +4,24 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
 from api.throttle import check_public_form_limit
-from services import companies, recommendations, school_pages, school_shares, school_week, schools, student_offers
+from constants import COMPANY_IMAGE_MAX_UPLOAD_BYTES
+from services import (
+    companies,
+    company_images,
+    company_showcase,
+    directory,
+    recommendations,
+    school_pages,
+    school_shares,
+    school_week,
+    schools,
+    student_offers,
+)
 from services.support import user_support_unread
 
 router = APIRouter(tags=["schools"])
@@ -59,6 +71,15 @@ class SchoolPageBody(BaseModel):
     website: str = Field(default="", max_length=school_pages.MAX_WEBSITE)
     # Shown to everybody.
     online: bool = False
+
+
+class SchoolPostBody(BaseModel):
+    title: str = Field(max_length=300)
+    body: str = Field(max_length=8000)
+    image: str = Field(default="", max_length=64)
+
+    def news(self) -> dict[str, Any]:
+        return {**self.model_dump(), "kind": company_showcase.NEWS}
 
 
 class ShareBody(BaseModel):
@@ -144,6 +165,43 @@ def read_own_page(user: dict[str, Any] = Depends(current_school)) -> dict[str, A
 @router.put("/school/page")
 def put_page(body: SchoolPageBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
     return school_pages.save_page(int(user["id"]), **body.model_dump())
+
+
+@router.post("/school/post-images")
+def post_image(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
+    data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
+    return {"image": company_images.upload_offer_image(int(user["id"]), data)}
+
+
+@router.post("/school/posts")
+def add_post(body: SchoolPostBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    company_showcase.save_post(int(user["id"]), body.news())
+    return {"ok": True}
+
+
+@router.put("/school/posts/{post_id}")
+def change_post(
+    post_id: int, body: SchoolPostBody, user: dict[str, Any] = Depends(current_school)
+) -> dict[str, bool]:
+    company_showcase.save_post(int(user["id"]), body.news(), post_id)
+    return {"ok": True}
+
+
+@router.delete("/school/posts/{post_id}")
+def remove_post(post_id: int, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    company_showcase.delete_post(int(user["id"]), post_id)
+    return {"ok": True}
+
+
+@router.get("/me/directory")
+def search_directory(
+    q: str = Query(default="", max_length=100),
+    kind: str = Query(default="", max_length=20),
+    page: int = Query(default=1, ge=1, le=1000),
+    _user: dict[str, Any] = Depends(current_candidate),
+) -> dict[str, Any]:
+    """Companies and schools that have a page."""
+    return directory.search(q, kind, page)
 
 
 @router.get("/schools/{school_id}")

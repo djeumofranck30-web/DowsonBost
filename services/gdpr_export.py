@@ -30,7 +30,7 @@ from services.schools import get_school, school_of_student
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
     if side == "school":  # it writes to nobody but the administrator
-        return {}
+        return {"school_posts": list_posts(user_id, removed=True)}
     data: dict[str, Any] = {
         "company_conversations": [
             {**conversation, "messages": read_messages(side, user_id, conversation["id"], mark=False)}

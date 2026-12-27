@@ -30,7 +30,7 @@ from services.companies import (
     now_iso,
     set_company_status,
 )
-from services.company_showcase import PAGE_TEXTS, set_post_removed
+from services.company_showcase import PAGE_TEXTS, PUBLISHERS, SCHOOL, set_post_removed
 
 logger = get_logger(__name__)
 
@@ -256,8 +256,8 @@ def _restore_school_page(target_id: str, before: str) -> None:
 def _read_post(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
     row = _one(
         f"""
-        SELECT p.*, c.name FROM company_posts p JOIN companies c ON c.user_id = p.user_id
-        WHERE p.id = ? AND p.removed = 0 AND c.status = '{STATUS_APPROVED}'
+        SELECT p.*, c.name, c.publisher FROM company_posts p JOIN {PUBLISHERS} c ON c.user_id = p.user_id
+        WHERE p.id = ? AND p.removed = 0
         """,
         _number(target_id),
     )
@@ -266,7 +266,7 @@ def _read_post(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
     return {
         "author_id": row["user_id"], "author_name": row["name"], "title": row["title"],
         "excerpt": "\n\n".join(text for text in (row["detail"], row["body"]) if text),
-        "path": f"/entreprises/{row['user_id']}",
+        "path": f"/{'ecoles' if row['publisher'] == SCHOOL else 'entreprises'}/{row['user_id']}",
     }
 
 

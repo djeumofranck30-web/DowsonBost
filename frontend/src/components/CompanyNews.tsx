@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { get, post } from "../api/client";
 import { companyPath, usePostView, type CompanyNewsItem } from "../api/company";
+import { schoolPath } from "../api/school";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { useSeen } from "../lib/useSeen";
@@ -26,7 +27,7 @@ function NewsRow({ item }: { item: CompanyNewsItem }) {
       <div>
         <p className="news-company">
           <CompanyLogo company={company} size={32} />
-          <Link to={companyPath(company)} onClick={() => void post(`/company-posts/${item.id}/click`).catch(() => {})}>
+          <Link to={(company.kind === "school" ? schoolPath : companyPath)(company)} onClick={() => void post(`/company-posts/${item.id}/click`).catch(() => {})}>
             {company.name}
           </Link>
           <span className="muted small">{formatDate(item.created_at, false)}</span>
@@ -49,7 +50,7 @@ export function CompanyNews() {
   const { data } = useQuery({ queryKey: ["company-news"], queryFn: () => get<{ news: CompanyNewsItem[] }>("/me/company-news") });
   if (!data?.news.length) return null;
   return (
-    <Card title={t("Actualités des entreprises")}>
+    <Card title={t("Actualités des entreprises et des écoles")}>
       <div className="stack">
         {data.news.map((item) => (
           <NewsRow key={item.id} item={item} />

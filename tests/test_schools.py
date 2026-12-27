@@ -267,7 +267,7 @@ def test_a_school_shows_its_page_when_it_wants(client, admin):  # noqa: F811
     assert (saved["online"], saved["wanted"], seen()) == (False, True, 404)  # not approved yet
     admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
     shown = client.get(f"/schools/{number}").json()["school"]
-    assert set(shown) == {"id", "name", "city", "region", "website", "description", "trainings"}
+    assert set(shown) == {"id", "name", "city", "region", "website", "description", "trainings", "posts"}
     assert shown["website"] == "https://cfa.fr"
     assert "/ecoles/" not in client.get("/sitemap.xml").text
     school("PUT", "/school/page", {**body, "online": False})
@@ -291,3 +291,57 @@ def test_a_reported_school_page_is_emptied_then_restored(client, admin, monkeypa
     assert client.get(f"/schools/{number}").status_code == 404
     admin("POST", f"{path}/restore")
     assert client.get(f"/schools/{number}").json()["school"]["description"] == "Un CFA."
+
+
+def test_candidates_find_companies_and_schools(client, admin, candidate, approved):  # noqa: F811
+    client.post("/auth/register-school", json=SCHOOL)
+    school = Session(client, SCHOOL["email"])
+    number = school.user["id"]
+    admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
+
+    def found(query: str = "") -> list[str]:
+        return [one["kind"] for one in candidate("GET", f"/me/directory{query}")["results"]]
+
+    assert found() == ["company"]  # the school has not shown its page
+    page = {"description": "Un CFA.", "trainings": "CAP Pâtisserie", "online": True}
+    school("PUT", "/school/page", page)
+    assert sorted(found()) == ["company", "school"]
+    assert (found("?kind=school"), found("?q=patisserie LYON"), found("?q=acme"), found("?page=2")) == (
+        ["school"], ["school"], ["company"], [],
+    )
+    school("GET", "/me/directory", code=403)
+
+    news = {"title": "Porte ouverte", "body": "Samedi, de 9 h à 17 h."}
+    school("POST", "/school/posts", news)
+    shown = candidate("GET", "/me/company-news")["news"][0]
+    assert (shown["title"], shown["company"]["kind"], shown["company"]["id"]) == ("Porte ouverte", "school", number)
+    assert client.post(f"/company-posts/{shown['id']}/view").status_code == 200
+    own = school("GET", "/school/page")["school"]["posts"][0]
+    assert (own["kind"], own["views"]) == ("news", 1)
+    assert "views" not in client.get(f"/schools/{number}").json()["school"]["posts"][0]
+    approved("DELETE", f"/company/posts/{own['id']}", code=404)  # of somebody else
+
+    school("PUT", f"/school/posts/{own['id']}", {**news, "title": "Portes ouvertes"})
+    school("PUT", "/school/page", {**page, "online": False})  # its news go away with its page
+    assert candidate("GET", "/me/company-news")["news"] == [] and found() == ["company"]
+    school("DELETE", f"/school/posts/{own['id']}")
+    assert school("GET", "/school/page")["school"]["posts"] == []
+
+
+def test_a_news_of_a_school_can_be_reported(client, admin, monkeypatch):  # noqa: F811
+    from services import reports
+    from tests.test_reports import REASONING, send
+
+    monkeypatch.setattr(reports, "_mail", lambda *_: None)
+    client.post("/auth/register-school", json=SCHOOL)
+    school = Session(client, SCHOOL["email"])
+    number = school.user["id"]
+    admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
+    school("PUT", "/school/page", {"description": "Un CFA.", "online": True})
+    school("POST", "/school/posts", {"title": "Porte ouverte", "body": "Samedi."})
+    page = f"/schools/{number}"
+    send(client, client.get(page).json()["school"]["posts"][0]["id"], kind="post")
+    row = admin("GET", "/api/admin/reports")["reports"][0]
+    admin("POST", f"/api/admin/reports/{row['id']}/decision", {"outcome": "removed", "measure": "post", **REASONING})
+    assert client.get(page).json()["school"]["posts"] == []
+    assert school("GET", "/school/page")["school"]["posts"][0]["removed"] is True

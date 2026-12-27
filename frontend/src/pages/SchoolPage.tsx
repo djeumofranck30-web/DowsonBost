@@ -5,6 +5,7 @@ import { get } from "../api/client";
 import { schoolPath, type SchoolPageData } from "../api/school";
 import { useAuth } from "../auth/AuthContext";
 import { ShareButton } from "../components/CompanyPublic";
+import { News } from "../components/CompanyShowcase";
 import { DefaultPicture } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
 import { Alert, Card, Loading } from "../components/ui";
@@ -71,6 +72,7 @@ export function SchoolPage() {
           <p className="pre company-about">{school.trainings}</p>
         </Card>
       ) : null}
+      <News posts={school.posts ?? []} canReport={!owner} />
       {user ? null : (
         <Card title={t("Vous recrutez ?")}>
           <div className="stack">

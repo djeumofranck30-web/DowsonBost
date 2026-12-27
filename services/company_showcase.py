@@ -3,6 +3,8 @@
 The page can show a video, the culture and the commitments (columns of ``companies``), and
 three kinds of posts (rows of ``company_posts``): news, testimonials and job sheets.
 An empty part is left out of the page.
+
+A school that shows its page (``services.school_pages``) can write news too, in the same table.
 """
 
 from __future__ import annotations
@@ -18,6 +20,14 @@ from services.company_images import check_owner, delete_if_unused
 
 NEWS, TESTIMONIAL, JOB_SHEET = "news", "testimonial", "job_sheet"
 POST_KINDS = (NEWS, TESTIMONIAL, JOB_SHEET)
+COMPANY, SCHOOL = "company", "school"
+# Who has a page online, and so whose posts can be read.
+PUBLISHERS = f"""(
+    SELECT user_id, name, logo, '{COMPANY}' AS publisher FROM companies WHERE status = '{STATUS_APPROVED}'
+    UNION ALL
+    SELECT user_id, name, '' AS logo, '{SCHOOL}' AS publisher FROM schools
+    WHERE status = '{STATUS_APPROVED}' AND page_online = 1 AND description <> ''
+)"""
 # Told to the company only. ``clicks``: from the home page of a candidate to the page of the company.
 POST_FIGURES = ("views", "clicks")
 
@@ -245,7 +255,7 @@ def add_to_post(post_id: int, figure: str) -> None:
             adapt_sql(
                 f"""
                 UPDATE company_posts SET {figure} = {figure} + 1 WHERE id = ? AND removed = 0
-                    AND user_id IN (SELECT user_id FROM companies WHERE status = '{STATUS_APPROVED}')
+                    AND user_id IN (SELECT user_id FROM {PUBLISHERS} online)
                 """
             ),
             (int(post_id),),
@@ -331,18 +341,18 @@ def count_followers(company_id: int) -> int:
 
 
 def latest_news(user_id: int) -> list[dict[str, Any]]:
-    """For the home page of a candidate: recent news of the companies online, those they follow first."""
+    """For the home page of a candidate: recent news of the companies and schools online, those they follow first."""
     since = (datetime.now(timezone.utc) - timedelta(days=_NEWS_DAYS)).replace(microsecond=0).isoformat()
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 f"""
                 SELECT * FROM (
-                    SELECT p.*, c.name, c.logo, CASE WHEN f.user_id IS NULL THEN 0 ELSE 1 END AS followed,
+                    SELECT p.*, c.name, c.logo, c.publisher, CASE WHEN f.user_id IS NULL THEN 0 ELSE 1 END AS followed,
                         ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.id DESC) AS place
-                    FROM company_posts p JOIN companies c ON c.user_id = p.user_id
+                    FROM company_posts p JOIN {PUBLISHERS} c ON c.user_id = p.user_id
                     LEFT JOIN company_follows f ON f.company_id = p.user_id AND f.user_id = ?
-                    WHERE p.kind = '{NEWS}' AND p.removed = 0 AND c.status = '{STATUS_APPROVED}' AND p.created_at >= ?
+                    WHERE p.kind = '{NEWS}' AND p.removed = 0 AND p.created_at >= ?
                 ) news
                 WHERE place <= {_NEWS_BY_COMPANY} ORDER BY followed DESC, id DESC LIMIT {_NEWS_SHOWN}
                 """
@@ -352,7 +362,7 @@ def latest_news(user_id: int) -> list[dict[str, Any]]:
     return [
         {
             **_post_from_row(row),
-            "company": {"id": int(row["user_id"]), "name": row["name"], "logo": row["logo"]},
+            "company": {"id": int(row["user_id"]), "name": row["name"], "logo": row["logo"], "kind": row["publisher"]},
             "followed": bool(row["followed"]),
         }
         for row in rows

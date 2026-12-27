@@ -6,6 +6,7 @@ from typing import Any
 
 from database import adapt_sql, connect
 from services.companies import STATUS_APPROVED, CompanyError, clean_website, now_iso
+from services.company_showcase import list_posts
 from services.schools import _known_school, get_school, region_of
 
 PAGE_TEXTS = ("description", "trainings")
@@ -49,11 +50,15 @@ def is_online(school: dict[str, Any]) -> bool:
 def own_page(school_id: int) -> dict[str, Any]:
     """For the school, before it is online too."""
     school = _known_school(school_id)
-    return {"school": _view(school), "online": is_online(school), "wanted": bool(school["page_online"])}
+    return {
+        "school": {**_view(school), "posts": list_posts(int(school_id), removed=True)},
+        "online": is_online(school),
+        "wanted": bool(school["page_online"]),
+    }
 
 
 def public_page(school_id: int) -> dict[str, Any]:
     school = get_school(school_id)
     if not school or not is_online(school):
         raise CompanyError("school.error.page_not_found", status=404)
-    return {"school": _view(school), "online": True}
+    return {"school": {**_view(school), "posts": list_posts(int(school_id))}, "online": True}

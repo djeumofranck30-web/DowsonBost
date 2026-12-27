@@ -28,6 +28,7 @@ import { RecommendationPage } from "./pages/RecommendationPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SupportPage } from "./pages/SupportPage";
 import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
+import { DirectoryPage } from "./pages/DirectoryPage";
 import { PublicSchoolPage, SchoolPage } from "./pages/SchoolPage";
 import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
 import { CompanyHomePage } from "./pages/company/CompanyHomePage";
@@ -73,6 +74,7 @@ const CANDIDATE_ROUTES = (
     <Route path="candidatures" element={<ApplicationsPage />} />
     <Route path="offres" element={<MatchingOffersPage />} />
     <Route path="offres/:id" element={<MatchingOfferPage />} />
+    <Route path="entreprises" element={<DirectoryPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="ecoles/:id" element={<SchoolPage />} />
     <Route path="emplois" element={<AllOffersPage />} />

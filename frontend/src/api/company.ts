@@ -446,7 +446,7 @@ export interface FollowedCompany {
 
 /** A piece of news on the home page of the candidates. */
 export interface CompanyNewsItem extends CompanyPost {
-  company: { id: number; name: string; logo: string };
+  company: { id: number; name: string; logo: string; kind?: "company" | "school" };
   followed: boolean;
 }
 
