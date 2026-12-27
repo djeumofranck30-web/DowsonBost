@@ -84,7 +84,7 @@ def quick_analysis(
         known_country_codes,
         title_word_groups,
     )
-    from persistence import HANDLED_STATUSES, SeenOffers
+    from persistence import HANDLED_STATUSES, SeenOffers, offers_set_aside
     from services.offer_store import find_offers
     from services.pipeline import add_profile_skills, rank_jobs_for_cv, stored_criteria
     from world_geo import profile_countries
@@ -111,6 +111,7 @@ def quick_analysis(
         target_job_title=title,
         cv_profile=criteria,
         user_profile=profile,
+        set_aside=offers_set_aside(int(user_id)) if user_id else None,
     )
     # As in the analysis itself, no company fills the list.
     per_company: Counter[str] = Counter()

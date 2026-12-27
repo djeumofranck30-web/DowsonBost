@@ -48,7 +48,7 @@ from constants import (
     RECRUITER_EMAILS_EXTRA_WAIT_SEC,
     TOP_MATCHING_JOBS,
 )
-from persistence import HANDLED_STATUSES, SeenOffers
+from persistence import HANDLED_STATUSES, SeenOffers, offers_set_aside
 from services.ai_cache import ai_cache_key, load_ai_answers, save_ai_answers
 from services.hunter import hunter_configured
 from services.job_titles import compare_jobs, offer_languages
@@ -120,8 +120,13 @@ def rank_jobs_for_cv(
     target_job_title: str = "",
     cv_profile: dict[str, Any] | None = None,
     user_profile: dict[str, Any] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """Pre-rank jobs by keyword and title overlap before deep AI matching."""
+    """Pre-rank jobs by keyword and title overlap before deep AI matching.
+
+    ``set_aside`` tells the offers that the candidate has already seen: they only take
+    the places left by the new ones. A new offer for another job does not go before them.
+    """
     cv_lower = cv_text.lower()
     keyword_set = {kw.lower() for kw in keywords if kw and len(kw) > 1}
     if cv_profile:
@@ -169,9 +174,11 @@ def rank_jobs_for_cv(
             + sector_bonus
         )
 
-    def rank(job: dict[str, Any]) -> tuple[int, int]:
+    def rank(job: dict[str, Any]) -> tuple[bool, int, int]:
         # The job first: a well-known employer or the right sector never makes up for another job.
-        return job_closeness(str(job.get("title", "")), target_job_title), quick_score(job)
+        closeness = job_closeness(str(job.get("title", "")), target_job_title)
+        new = set_aside is not None and closeness > 0 and not set_aside(job)
+        return new, closeness, quick_score(job)
 
     return sorted(jobs, key=rank, reverse=True)[:top_n]
 
@@ -189,6 +196,7 @@ def build_matching_results(
     progress: ProgressReporter | None = None,
     on_candidates: Callable[[list[dict[str, Any]]], None] | None = None,
     on_scores: Callable[[list[dict[str, Any]]], None] | None = None,
+    set_aside: Callable[[dict[str, Any]], bool] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """AI-match candidates from a wide online search and keep only the requested best offers.
 
@@ -212,6 +220,7 @@ def build_matching_results(
         target_job_title=target_job_title,
         cv_profile=cv_profile,
         user_profile=user_profile,
+        set_aside=set_aside,
     )
 
     if on_candidates:
@@ -543,7 +552,9 @@ def run_cv_analysis_pipeline(
     )
 
     # cached_search_jobs reads the reporter from the job_search module.
+    set_aside = live.set_aside() if live else offers_set_aside(int(user_id)) if user_id else None
     reporter = _job_search._active_search_progress.set(progress)
+    skipped = _job_search._offers_not_counted.set(set_aside)
     try:
         with _searches:
             search_result = cached_search_jobs(
@@ -561,6 +572,7 @@ def run_cv_analysis_pipeline(
             )
     finally:
         _job_search._active_search_progress.reset(reporter)
+        _job_search._offers_not_counted.reset(skipped)
 
     _report_progress(progress, 48, t("analysis.progress.filter"))
 
@@ -757,6 +769,7 @@ def run_cv_analysis_pipeline(
             progress=progress,
             on_candidates=_on_candidates,
             on_scores=live.rate if live else None,
+            set_aside=set_aside,
         )
         results = cap_results_to_requested_best(results, top_n=top_n)
 

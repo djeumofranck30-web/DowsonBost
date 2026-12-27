@@ -7,6 +7,7 @@ import json
 import re
 import unicodedata
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -2799,6 +2800,16 @@ class SeenOffers:
 
     def add(self, job: dict[str, Any]) -> None:
         self._identities |= offer_identities(job)
+
+
+def offers_set_aside(user_id: int, *, except_analysis: int = 0) -> Callable[[dict[str, Any]], bool]:
+    """Whether an offer would be hidden in a new analysis, because an earlier one showed it.
+
+    An offer kept to apply to stays in sight: it is not one of them.
+    """
+    seen = SeenOffers(user_id, except_analysis=except_analysis)
+    to_apply = SeenOffers(user_id, ("saved",))
+    return lambda job: job in seen and job not in to_apply
 
 
 def _list_seen_offers(
