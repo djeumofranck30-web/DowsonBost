@@ -841,5 +841,11 @@
   "school.error.page_not_found": "Diese Seite existiert nicht oder ist nicht online.",
   "company.mail.refusal_reason": "Vom Administrator genannter Grund",
   "report.kind.school_account": "das Konto der Schule {title}",
-  "report.measure.suspend_school": "Schulkonto gesperrt, Seite und Einladungslink offline"
+  "report.measure.suspend_school": "Schulkonto gesperrt, Seite und Einladungslink offline",
+  "company.mail.support_reply_subject": "Das DowsonBost-Team hat Ihnen geschrieben",
+  "admin.reminder.companies_away": "Guten Tag {contact},\n\ndie Stelle von {name} ist weiterhin online, und Bewerber können sich melden. Wir haben Sie länger nicht gesehen: Brauchen Sie Hilfe?\n\nAntworten Sie uns in Ihrem DowsonBost-Bereich, wir helfen Ihnen.\n\nDas DowsonBost-Team",
+  "admin.reminder.companies_start": "Guten Tag {contact},\n\n{name} hat keine Stelle online auf DowsonBost. Eine Stelle zu veröffentlichen dauert wenige Minuten, danach zeigen wir Ihnen passende Bewerber.\n\nHindert Sie etwas? Antworten Sie uns in Ihrem DowsonBost-Bereich, wir helfen Ihnen.\n\nDas DowsonBost-Team",
+  "admin.reminder.schools_away": "Guten Tag {contact},\n\nSchüler von {name} sind auf DowsonBost angemeldet. In Ihrem Bereich sehen Sie, wie viele einen Vertrag gefunden haben, und können ihnen Stellen senden.\n\nBrauchen Sie Hilfe? Antworten Sie uns in Ihrem DowsonBost-Bereich.\n\nDas DowsonBost-Team",
+  "admin.reminder.schools_start": "Guten Tag {contact},\n\nnoch ist kein Schüler von {name} auf DowsonBost angemeldet. Kopieren Sie in Ihrem Bereich den Einladungslink und senden Sie ihn Ihren Schülern.\n\nHindert Sie etwas? Antworten Sie uns in Ihrem DowsonBost-Bereich, wir helfen Ihnen.\n\nDas DowsonBost-Team",
+  "company.mail.support_reply_text": "{message}"
 }

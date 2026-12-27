@@ -1281,7 +1281,7 @@
         ["Élèves inscrits", n.students, "dont " + fmt.format(n.students_found) + " avec un contrat"],
       ].map(([label, value, hint]) => `<article class="kpi"><div class="label">${label}</div><div class="value">${fmt.format(value)}</div><div class="hint">${hint}</div></article>`).join("");
       $("quiet-hint").textContent = stats.quiet_total > stats.quiet.length
-        ? `Les ${stats.quiet.length} plus anciennes sur ${fmt.format(stats.quiet_total)}.` : "";
+        ? `${stats.quiet.length} sur ${fmt.format(stats.quiet_total)}, d’abord celles que vous n’avez jamais relancées.` : "";
       $("quiet").innerHTML = stats.quiet.length ? "" : emptyInsight("Personne à relancer", "Les entreprises et les écoles qui ne viennent plus, ou qui n’ont pas commencé, apparaîtront ici.");
       stats.quiet.forEach((one) => {
         const school = one.kind === "schools";
@@ -1289,6 +1289,7 @@
           school ? "École" : "Entreprise",
           one.days_away ? "dernière connexion il y a " + fmt.format(one.days_away) + " jour" + (one.days_away > 1 ? "s" : "") : "connectée aujourd’hui",
           one.in_use ? "" : school ? "aucun élève inscrit" : "aucune offre en ligne",
+          one.written_at ? "votre dernier message : " + formatDate(one.written_at) : "jamais relancée",
         ].filter(Boolean).join(" · ");
         const row = document.createElement("div");
         row.className = "quiet";
@@ -1296,15 +1297,25 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "ghost";
-        btn.textContent = "Écrire";
-        btn.setAttribute("aria-label", "Écrire à " + one.name);
-        btn.addEventListener("click", () => openSupportThread(one.id, null).catch((err) => alert(err.message || String(err))));
+        btn.textContent = "Relancer";
+        btn.setAttribute("aria-label", "Relancer " + one.name);
+        btn.addEventListener("click", () => remind(one).catch((err) => alert(err.message || String(err))));
         row.appendChild(btn);
         $("quiet").appendChild(row);
       });
       renderDayBars("organisation-signups", stats.series.signups, "inscriptions");
       renderDayBars("organisation-offers", stats.series.offers, "offres");
       renderDayBars("organisation-applications", stats.series.applications, "candidatures");
+    }
+
+    /* A message is ready in the language of the account. Nothing leaves before « Envoyer ». */
+    async function remind(one) {
+      await openSupportThread(one.id, null);
+      const box = $("support-reply-body");
+      box.value = one.message;
+      box.style.minHeight = "190px";
+      box.scrollIntoView({ block: "center" });
+      box.focus();
     }
 
     async function loadOrganisations() {

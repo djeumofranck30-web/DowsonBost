@@ -41,6 +41,7 @@ KIND_LABELS: dict[str, str] = {
     "backup.failed": "Sauvegarde en échec",
     "email.failed": "E-mail non parti",
     "email.outage": "Panne des e-mails signalée",
+    "admin.week": "Résumé de la semaine",
     "apply.sent": "Candidature envoyée",
     "apply.failed": "Candidature en échec",
     "support.message": "Message support",

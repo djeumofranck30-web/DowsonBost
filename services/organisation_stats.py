@@ -7,6 +7,7 @@ from typing import Any
 
 from auth import init_db
 from database import adapt_sql, connect
+from i18n import t
 from services.admin import _day_counts, _fill_series
 from services.companies import STATUS_APPROVED
 
@@ -57,14 +58,18 @@ def _accounts() -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT 'companies' AS kind, c.user_id, c.name, u.email, u.created_at, u.last_login_at,
+                SELECT 'companies' AS kind, c.user_id, c.name, u.email, u.full_name, u.preferred_language,
+                    (SELECT MAX(w.created_at) FROM support_messages w
+                     WHERE w.user_id = u.id AND w.sender_role = 'admin') AS written_at, u.created_at, u.last_login_at,
                     (SELECT MAX(p.last_login_at) FROM company_members m JOIN users p ON p.id = m.user_id
                      WHERE m.company_id = c.user_id) AS colleague_seen,
                     (SELECT COUNT(*) FROM company_offers o WHERE o.user_id = c.user_id AND o.status = 'published'
                      AND (o.closes_on = '' OR o.closes_on >= ?)) AS in_use
                 FROM companies c JOIN users u ON u.id = c.user_id WHERE c.status = '{STATUS_APPROVED}'
                 UNION ALL
-                SELECT 'schools', s.user_id, s.name, u.email, u.created_at, u.last_login_at, NULL,
+                SELECT 'schools', s.user_id, s.name, u.email, u.full_name, u.preferred_language,
+                    (SELECT MAX(w.created_at) FROM support_messages w
+                     WHERE w.user_id = u.id AND w.sender_role = 'admin'), u.created_at, u.last_login_at, NULL,
                     (SELECT COUNT(*) FROM school_students m WHERE m.school_id = s.user_id)
                 FROM schools s JOIN users u ON u.id = s.user_id WHERE s.status = '{STATUS_APPROVED}'
                 """
@@ -74,6 +79,7 @@ def _accounts() -> list[dict[str, Any]]:
     return [
         {
             "kind": row["kind"], "id": int(row["user_id"]), "name": row["name"], "email": row["email"],
+            "contact": row["full_name"], "locale": row["preferred_language"] or "fr", "written_at": row["written_at"] or "",
             "created_at": row["created_at"], "in_use": int(row["in_use"]),
             "last_seen": max(row["last_login_at"] or "", row["colleague_seen"] or "") or row["created_at"],
         }
@@ -81,16 +87,32 @@ def _accounts() -> list[dict[str, Any]]:
     ]
 
 
+def _message(account: dict[str, Any]) -> str:
+    """What the administrator can send, in the language of the account. They change it before sending."""
+    reason = "away" if account["in_use"] else "start"
+    return t(
+        f"admin.reminder.{account['kind']}_{reason}", locale=account["locale"],
+        contact=account["contact"], name=account["name"],
+    )
+
+
 def _quiet(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Those who stopped coming, or who do nothing here yet. The longest absence first."""
+    """Those who stopped coming, or who do nothing here yet.
+
+    Those never written to first, then the longest absence.
+    """
     found = [
-        {**{key: account[key] for key in ("kind", "id", "name", "email", "in_use")},
-         "days_away": _days_since(account["last_seen"])}
+        {**{key: account[key] for key in ("kind", "id", "name", "in_use", "written_at")},
+         "days_away": _days_since(account["last_seen"]), "message": _message(account)}
         for account in accounts
         if account["created_at"][:10] <= _day(_SETTLING_DAYS)
         and (account["last_seen"][:10] < _day(PERIOD_DAYS) or not account["in_use"])
     ]
-    return sorted(found, key=lambda account: (-account["days_away"], account["name"].lower()))
+    return sorted(found, key=lambda account: (account["written_at"][:10], -account["days_away"], account["name"].lower()))
+
+
+def count_quiet() -> int:
+    return len(_quiet(_accounts()))
 
 
 def _series(table: str, column: str = "created_at", where: str = "1 = 1") -> list[dict[str, Any]]:

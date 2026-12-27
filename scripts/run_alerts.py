@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """E-mails and clean-up of the scheduler (called by scripts/run_scheduler.py).
 
-Analysis summaries, follow-up reminders, summary of Monday, new-offer alerts, offers of companies, incident
+Analysis summaries, follow-up reminders, summaries of Monday, new-offer alerts, offers of companies, incident
 e-mail to the administrators, then deletion of the analyses past the retention period.
 """
 
@@ -22,6 +22,7 @@ def main() -> int:
     from auth import init_db
     from database import configure_database
     from observability import setup_logging
+    from services.admin_week import run_due_admin_week
     from services.analysis_digest import run_due_analysis_digests
     from services.company_offer_alerts import run_due_company_offer_alerts
     from services.company_offer_closing import run_due_company_offer_closings
@@ -51,6 +52,7 @@ def main() -> int:
     print(f"Company offers without a date: {run_due_company_offer_closings()}", flush=True)
     print(f"Weeks of the companies: {run_due_company_weeks()}", flush=True)
     print(f"Weeks of the schools: {run_due_school_weeks()}", flush=True)
+    print(f"Week of the administrators: {run_due_admin_week()}", flush=True)
     print(f"Interview reminders: {run_due_interview_reminders()}", flush=True)
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)

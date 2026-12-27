@@ -841,5 +841,11 @@
   "school.error.page_not_found": "Esta página no existe o no está en línea.",
   "company.mail.refusal_reason": "Motivo indicado por el administrador",
   "report.kind.school_account": "la cuenta del centro {title}",
-  "report.measure.suspend_school": "cuenta del centro suspendida, página y enlace de invitación fuera de línea"
+  "report.measure.suspend_school": "cuenta del centro suspendida, página y enlace de invitación fuera de línea",
+  "company.mail.support_reply_subject": "El equipo de DowsonBost le ha escrito",
+  "admin.reminder.companies_away": "Hola, {contact}:\n\nLa oferta de {name} sigue en línea y los candidatos pueden responder. Hace tiempo que no le vemos: ¿necesita ayuda?\n\nRespóndanos en su espacio DowsonBost y le ayudaremos.\n\nEl equipo de DowsonBost",
+  "admin.reminder.companies_start": "Hola, {contact}:\n\n{name} no tiene ofertas en línea en DowsonBost. Publicar una oferta lleva unos minutos y después le mostramos los candidatos que encajan.\n\n¿Algo se lo impide? Respóndanos en su espacio DowsonBost y le ayudaremos.\n\nEl equipo de DowsonBost",
+  "admin.reminder.schools_away": "Hola, {contact}:\n\nHay alumnos de {name} inscritos en DowsonBost. En su espacio puede ver cuántos han encontrado un contrato y enviarles ofertas.\n\n¿Necesita ayuda? Respóndanos en su espacio DowsonBost.\n\nEl equipo de DowsonBost",
+  "admin.reminder.schools_start": "Hola, {contact}:\n\nTodavía no hay alumnos de {name} inscritos en DowsonBost. En su espacio, copie su enlace de invitación y envíelo a sus alumnos.\n\n¿Algo se lo impide? Respóndanos en su espacio DowsonBost y le ayudaremos.\n\nEl equipo de DowsonBost",
+  "company.mail.support_reply_text": "{message}"
 }
