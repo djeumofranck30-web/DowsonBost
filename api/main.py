@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from auth import (
+    AccountBlocked,
     EmailNotConfirmed,
     authenticate_user,
     delete_user_account,
@@ -94,7 +95,8 @@ app.include_router(reports_router)
 
 @app.exception_handler(CompanyError)
 @app.exception_handler(TwoFactorError)
-def refused_request(_request: Request, exc: CompanyError | TwoFactorError) -> JSONResponse:
+@app.exception_handler(AccountBlocked)
+def refused_request(_request: Request, exc: CompanyError | TwoFactorError | AccountBlocked) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 

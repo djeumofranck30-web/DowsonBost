@@ -3,6 +3,8 @@
 Regulation (EU) 2022/2065 (DSA), for every host whatever its size: anyone can report a content (article 16),
 the reporter gets a receipt then the decision, and the author gets the reasons (article 17).
 
+A candidate can also be blocked, with the same reasons: see ``CANDIDATE``.
+
 To make another kind of content reportable, add it to ``TARGETS``, then its names ``report.kind.<kind>`` and
 ``report.measure.<measure>`` in ``locales/``.
 """
@@ -15,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from auth import EMAIL_PATTERN, get_user_by_id
+from auth import EMAIL_PATTERN, get_user_by_id, set_account_blocked
 from database import adapt_sql, connect, database_backend
 from i18n import get_locale, t
 from observability import get_logger
@@ -45,6 +47,8 @@ REASONS = {
     "rules": "Contraire aux règles de publication",
 }
 URGENT_REASONS = (CHILD_ABUSE, "hate")
+# Not a content but a whole account: its author is told with the texts ``report.account.*``.
+CANDIDATE = "candidate"
 MIN_DETAILS = 10
 MAX_DETAILS = 3000
 MAX_EXCERPT = 6000
@@ -286,6 +290,29 @@ def _restore_message(target_id: str, _before: str) -> None:
         raise CompanyError("Ce message n'existe plus.", status=404)
 
 
+# --- Accounts of candidates -----------------------------------------------
+
+
+def _read_candidate(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+    user = get_user_by_id(_number(target_id))
+    if not user or user["account_type"] != "candidate":
+        return None
+    return {
+        "author_id": user["id"], "author_name": user["full_name"], "title": user["email"], "excerpt": "", "path": "",
+    }
+
+
+def _block_candidate(target_id: str) -> str:
+    if not set_account_blocked(_number(target_id), True):
+        raise CompanyError("Ce compte est déjà bloqué.", status=409)
+    return ""
+
+
+def _unblock_candidate(target_id: str, _before: str) -> None:
+    if not set_account_blocked(_number(target_id), False):
+        raise CompanyError("Ce compte n'est pas bloqué.", status=409)
+
+
 TARGETS: dict[str, Target] = {
     "offer": Target(_read_offer, {"offer": Measure(_remove_offer, _restore_offer)}),
     "company": Target(
@@ -299,6 +326,7 @@ TARGETS: dict[str, Target] = {
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
     "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),
+    CANDIDATE: Target(_read_candidate, {"block": Measure(_block_candidate, _unblock_candidate)}, reportable=False),
 }
 
 
@@ -577,6 +605,19 @@ def restore(report_id: int) -> list[dict[str, Any]]:
     return reports
 
 
+def unblock(user_id: int) -> list[dict[str, Any]]:
+    """Open the account of a candidate again. Returns the decision that had it blocked."""
+    row = _one(
+        "SELECT id FROM content_reports WHERE kind = ? AND target_id = ? AND status = ? ORDER BY id DESC LIMIT 1",
+        CANDIDATE, str(int(user_id)), REMOVED,
+    )
+    if row:
+        return restore(row["id"])
+    # Old decisions are deleted after a while (``services.data_retention``), the account stays blocked.
+    _unblock_candidate(str(int(user_id)), "")
+    return []
+
+
 # --- Texts and e-mails ----------------------------------------------------
 
 
@@ -584,8 +625,27 @@ def _what(row: dict[str, Any], locale: str) -> str:
     return t(f"report.kind.{row['kind']}", locale=locale, title=row["title"])
 
 
+def _account_statement(row: dict[str, Any], locale: str) -> list[str]:
+    """Same as ``_statement`` for a blocked candidate, who cannot open the support chat any more."""
+    from config import get_secret
+
+    if row["status"] == RESTORED:
+        return [t("report.account.unblocked", locale=locale)]
+    contact = get_secret("PRIVACY_CONTACT_EMAIL")
+    return [
+        t("report.account.blocked", locale=locale),
+        t(f"report.account.ground_{row['ground']}", locale=locale, basis=row["basis"]),
+        t("report.statement.explanation", locale=locale, explanation=row["explanation"]),
+        t("report.account.human", locale=locale),
+        *([t("report.account.appeal", locale=locale, contact=contact)] if contact else []),
+        t("report.account.court", locale=locale),
+    ]
+
+
 def _statement(row: dict[str, Any], locale: str) -> list[str]:
     """What article 17 asks to tell the author, in short sentences."""
+    if row["kind"] == CANDIDATE:
+        return _account_statement(row, locale)
     what = _what(row, locale)
     if row["status"] == RESTORED:
         return [t("report.statement.restored", locale=locale, what=what)]
@@ -655,9 +715,13 @@ def tell_decision(reports: list[dict[str, Any]]) -> None:
     author = get_user_by_id(int(first["author_id"])) if first["author_id"] else None
     if author and first["status"] in (REMOVED, RESTORED):
         locale = str(author.get("preferred_language") or "fr")
-        subject = t("report.statement.subject", locale=locale)
-        _mail(str(author["email"]), str(author["full_name"]), locale, subject, _statement(first, locale), "/support")
+        subject, path = t("report.statement.subject", locale=locale), "/support"
+        if first["kind"] == CANDIDATE:
+            subject, path = t("report.account.subject", locale=locale), "/" if first["status"] == RESTORED else ""
+        _mail(str(author["email"]), str(author["full_name"]), locale, subject, _statement(first, locale), path)
     for row in reports:
+        if not row["reporter_email"]:
+            continue
         locale, status = row["locale"], row["status"]
         values = {"what": _what(row, locale), "explanation": row["explanation"]}
         if status == REMOVED:

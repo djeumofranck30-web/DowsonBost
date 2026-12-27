@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import select
 import sqlite3
 import threading
@@ -459,6 +460,12 @@ def adapt_sql(sql: str) -> str:
     if database_backend() == "postgres":
         return sql.replace("?", "%s")
     return sql
+
+
+def like_words(query: str) -> list[str]:
+    """One pattern per word of a search, for ``LOWER(...) LIKE ? ESCAPE '!'``."""
+    words = query.replace("\x00", "").lower().split()[:8]
+    return ["%" + re.sub(r"([!%_])", r"!\1", word) + "%" for word in words]
 
 
 def is_unique_violation(exc: BaseException) -> bool:

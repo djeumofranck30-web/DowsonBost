@@ -13,7 +13,7 @@ from typing import Any, Iterator
 
 import bcrypt
 
-from config import get_jwt_secret
+from config import get_jwt_secret, get_secret
 from constants import (
     EMAIL_CONFIRM_CODE_TTL_SECONDS,
     PASSWORD_RESET_CODE_ALPHABET,
@@ -127,6 +127,8 @@ _USER_COLUMNS = [
     # Look of the CVs and letters (``cv_layout.chosen_template``), "" for the usual one.
     ("cv_template", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("cv_color", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # When the administrator blocked the account, "" otherwise (``services.reports``).
+    ("blocked_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -136,6 +138,17 @@ SEARCH_STATUSES = ("available", "open", "closed")
 
 class EmailNotConfirmed(Exception):
     """Right password, but the address was never proven. The message is for the candidate."""
+
+
+class AccountBlocked(Exception):
+    """The person has proven who they are, but the administrator blocked the account."""
+
+    # Not 403: the login page would ask for the code sent by e-mail.
+    status = 401
+
+    def __init__(self) -> None:
+        contact = get_secret("PRIVACY_CONTACT_EMAIL")
+        super().__init__(t("auth.blocked_contact", contact=contact) if contact else t("auth.blocked"))
 
 
 def preserve_person_name(value: str) -> str:
@@ -883,7 +896,7 @@ _USER_SELECT_SQL = """
 
 # How the person signs in: for one account at a time, not for lists of candidates.
 _ACCOUNT_SELECT_SQL = f"""
-    {_USER_SELECT_SQL}, password_hash,
+    {_USER_SELECT_SQL}, password_hash, blocked_at,
     CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
     CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
     (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor,
@@ -1030,6 +1043,7 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "has_password": _row_flag(row, "has_password"),
         "google_linked": _row_flag(row, "google_linked"),
         "two_factor": _row_flag(row, "two_factor"),
+        "blocked_at": _row_text(row, "blocked_at"),
     }
     user["background"] = load_background(_row_text(row, "background_json"), user)
     if _row_has(row, "password_hash"):
@@ -1274,7 +1288,7 @@ def register_user(
     try:
         with _connect() as conn:
             pending = conn.execute(
-                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0"),
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0 AND blocked_at = ''"),
                 (email,),
             ).fetchone()
             if pending:
@@ -1377,6 +1391,7 @@ def authenticate_user(
 
     A new account must also give the ``code`` e-mailed to it, otherwise
     ``EmailNotConfirmed`` is raised (and the code sent when it is missing).
+    A blocked account raises ``AccountBlocked``, only once the password is right.
     With two-factor authentication, ``TwoFactorError`` is raised unless ``otp`` is right.
     """
     email = email.strip().lower()
@@ -1405,6 +1420,8 @@ def authenticate_user(
         _login_failed(email, "Mot de passe incorrect")
         return False, t("auth.login.invalid" if row["password_hash"] else "auth.google.no_password"), None
 
+    if row["blocked_at"]:
+        raise AccountBlocked
     if not int(row["email_verified"]):
         with _connect() as conn:
             problem = _confirm_email(conn, row, code, str(row["preferred_language"] or "fr"))
@@ -1420,6 +1437,8 @@ def open_session(user_id: int) -> dict:
     user = get_user_by_id(user_id)
     if not user:
         raise LookupError(f"user {user_id} not found")
+    if user["blocked_at"]:
+        raise AccountBlocked
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     with _connect() as conn:
         conn.execute(
@@ -1440,6 +1459,25 @@ def open_session(user_id: int) -> dict:
     except Exception:  # noqa: BLE001
         pass
     return user
+
+
+def set_account_blocked(user_id: int, blocked: bool) -> bool:
+    """Open or close an account without deleting anything. False when nothing changed.
+
+    A blocked candidate cannot sign in, gets no search or alert, and is not shown to companies.
+    """
+    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat() if blocked else ""
+    init_db()
+    with _connect() as conn:
+        changed = conn.execute(
+            adapt_sql(f"UPDATE users SET blocked_at = ? WHERE id = ? AND blocked_at {'=' if blocked else '<>'} ''"),
+            (now, int(user_id)),
+        ).rowcount
+        if changed and blocked:
+            conn.execute(
+                adapt_sql("DELETE FROM analysis_jobs WHERE user_id = ? AND status = 'queued'"), (int(user_id),)
+            )
+    return bool(changed)
 
 
 def find_google_account(google_sub: str, email: str) -> dict | None:

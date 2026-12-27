@@ -83,7 +83,7 @@ def test_admin_overview_and_delete(sqlite_db, monkeypatch):
     deleted = client.delete(f"/api/admin/users/{member['id']}", headers=headers)
     assert deleted.status_code == 200, deleted.text
     remaining = client.get("/api/admin/users", headers=headers).json()
-    assert remaining == []
+    assert (remaining["users"], remaining["total"]) == ([], 0)
 
 
 def test_marking_alerts_as_read_lowers_the_counter(sqlite_db):

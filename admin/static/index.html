@@ -175,6 +175,13 @@
       flex: 1; min-width: 220px; border: 1.5px solid var(--line); border-radius: 12px;
       padding: .7rem .9rem; outline: none;
     }
+    .toolbar select { border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; background: #fff; font-size: .9rem; }
+    .pill.blocked { background: #ffe3e7; color: #a01b30; }
+    td .row-action { border: 0; background: none; color: var(--violet); font-weight: 700; font-size: .85rem; padding: .4rem .6rem; cursor: pointer; }
+    .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: 1rem; }
+    .pager p { margin: 0; }
+    .pager div { display: flex; gap: .5rem; }
+    .pager button:disabled { opacity: .4; cursor: default; }
     .toolbar input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(43,63,242,.14); }
     .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
     .login {
@@ -357,7 +364,11 @@
       <article class="card">
         <div class="board-head"><h2>Candidats</h2></div>
         <div class="toolbar">
-          <input id="user-search" placeholder="Rechercher un nom, un e-mail, un métier…" />
+          <input id="user-search" type="search" aria-label="Rechercher un candidat" placeholder="Rechercher un nom, un e-mail, un métier…" />
+          <select id="user-filter" aria-label="Comptes à afficher">
+            <option value="">Tous les comptes</option>
+            <option value="1" id="user-filter-blocked">Comptes bloqués</option>
+          </select>
           <button type="button" class="ghost" id="refresh-btn">Actualiser</button>
         </div>
         <div class="table-wrap">
@@ -376,6 +387,13 @@
           </table>
         </div>
         <div id="users-empty" class="empty hidden">Aucun candidat.</div>
+        <nav class="pager" aria-label="Pages de candidats">
+          <p id="users-range" class="muted" aria-live="polite"></p>
+          <div id="users-pages">
+            <button type="button" class="ghost" id="users-previous">Précédents</button>
+            <button type="button" class="ghost" id="users-next">Suivants</button>
+          </div>
+        </nav>
       </article>
       <details id="stats" class="card">
         <summary>Statistiques</summary>
@@ -509,7 +527,7 @@
       <div id="decision-ground">
         <label for="decision-ground-select">Pourquoi ?</label>
         <select id="decision-ground-select">
-          <option value="rules">Contraire à nos règles de publication</option>
+          <option value="rules">Contraire à nos règles</option>
           <option value="law">Contraire à la loi</option>
         </select>
         <label for="decision-basis" id="decision-basis-label"></label>
@@ -541,6 +559,8 @@
     const state = {
       data: null,
       stats: null,
+      candidates: null,
+      usersPage: 1,
       token: localStorage.getItem("dowsonbost_admin_token") || "",
       deleteId: null,
       supportUserId: null,
@@ -611,19 +631,42 @@
         .map((item) => item.provider + " : " + fmt.format(item.tokens || 0)).join(" · ");
     }
 
-    function userRows(users, query) {
-      const q = (query || "").trim().toLowerCase();
-      return (users || []).filter((u) => {
-        if (!q) return true;
-        return [u.full_name, u.email, u.target_job_title, u.phone, (u.countries || []).join(" ")]
-          .join(" ").toLowerCase().includes(q);
-      });
+    /* Waits until the typing stops. */
+    function later(run) {
+      let timer = 0;
+      return () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => Promise.resolve(run()).catch((err) => alert(err.message || String(err))), 250);
+      };
+    }
+
+    /* The server searches among every account and answers one page. */
+    let usersAsked = 0;
+    async function loadUsers(page) {
+      if (!state.token) return;
+      const asked = ++usersAsked;
+      const params = new URLSearchParams({ q: $("user-search").value.trim(), page: page || state.usersPage });
+      if ($("user-filter").value) params.set("blocked", "true");
+      const found = await api("/api/admin/users?" + params);
+      if (asked !== usersAsked) return; // a newer search took over
+      const same = JSON.stringify(found) === JSON.stringify(state.candidates);
+      state.candidates = found;
+      state.usersPage = found.page;
+      if (!same) renderUsers();
     }
 
     function renderUsers() {
       const body = $("users-body");
-      const users = userRows((state.data && state.data.users) || [], $("user-search").value);
+      const found = state.candidates || { users: [], total: 0, page: 1, pages: 1, per_page: 1, blocked: 0 };
+      const users = found.users;
+      const first = (found.page - 1) * found.per_page;
       body.innerHTML = "";
+      $("user-filter-blocked").textContent = `Comptes bloqués (${fmt.format(found.blocked)})`;
+      $("users-range").textContent = found.total
+        ? `${fmt.format(first + 1)} à ${fmt.format(first + users.length)} sur ${fmt.format(found.total)}` : "";
+      show($("users-pages"), found.pages > 1);
+      $("users-previous").disabled = found.page <= 1;
+      $("users-next").disabled = found.page >= found.pages;
       show($("users-empty"), users.length === 0);
       const embedded = !!(state.data && state.data.embedded);
       users.forEach((u) => {
@@ -636,16 +679,23 @@
               <div>
                 <strong>${escapeHtml(u.full_name || "Sans nom")}</strong>
                 ${u.is_admin ? '<span class="pill admin">Admin</span>' : ""}
+                ${u.blocked_at ? `<span class="pill blocked" title="Depuis le ${escapeHtml(formatDate(u.blocked_at))}">Bloqué</span>` : ""}
                 <small>${escapeHtml(u.email)}</small>
               </div>
             </div>
           </td>
           <td>${escapeHtml(u.target_job_title || "—")}<small style="display:block;color:var(--muted)">${escapeHtml(loc)}</small></td>
-          <td>${escapeHtml(formatDate(u.last_login_at))}<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div><small class="muted">Inscription : ${escapeHtml(formatDate(u.created_at))}</small></td>
+          <td>${escapeHtml(formatDate(u.last_login_at))}${u.blocked_at ? "" : `<div><span class="pill ${u.is_active ? "on" : "off"}">${u.is_active ? "Actif" : "Inactif"}</span></div>`}<small class="muted" style="display:block">Inscription : ${escapeHtml(formatDate(u.created_at))}</small></td>
           <td>${fmt.format(u.analyses_count || 0)}</td>
           <td><strong>${fmt.format(u.tokens_consumed || 0)}</strong></td>
-          <td></td>`;
+          <td style="white-space:nowrap"></td>`;
         if (!embedded) {
+          const block = document.createElement("button");
+          block.type = "button";
+          block.className = "row-action";
+          block.textContent = u.blocked_at ? "Débloquer" : "Bloquer";
+          block.addEventListener("click", () => (u.blocked_at ? unblockUser(u) : blockUser(u)));
+          tr.lastElementChild.appendChild(block);
           const btn = document.createElement("button");
           btn.className = "danger";
           btn.textContent = "Supprimer";
@@ -1043,7 +1093,10 @@
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
       if (name === "collection") loadCollection();
-      if (name === "support") renderSupportInbox();
+      if (name === "support") {
+        renderSupportInbox();
+        if ($("support-user-search").value.trim()) loadSupportInbox().catch(() => { /* keep current inbox */ });
+      }
     }
 
     function renderSupportBadge() {
@@ -1057,7 +1110,7 @@
       const list = $("support-list");
       if (!list) return;
       const conversations = (state.data && state.data.support && state.data.support.conversations) || [];
-      let rows = conversations.map((c) => ({
+      const rows = conversations.map((c) => ({
         id: c.id == null ? null : Number(c.id),
         user_id: Number(c.user_id),
         full_name: c.full_name || "",
@@ -1067,23 +1120,6 @@
         unread: Number(c.unread || 0),
         has_messages: !!c.has_messages || !!c.last_body,
       }));
-      if (!rows.length) {
-        const users = (state.data && state.data.users) || [];
-        rows = users.map((u) => ({
-          id: null,
-          user_id: Number(u.id),
-          full_name: u.full_name || "",
-          email: u.email || "",
-          last_body: "",
-          last_at: "",
-          unread: 0,
-          has_messages: false,
-        }));
-      }
-      const query = (($("support-user-search") && $("support-user-search").value) || "").trim().toLowerCase();
-      if (query) {
-        rows = rows.filter((c) => ((c.full_name || "") + " " + (c.email || "")).toLowerCase().includes(query));
-      }
       rows.sort((a, b) => (Number(b.unread) - Number(a.unread)) || String(b.last_at).localeCompare(String(a.last_at)));
       if (!rows.length) {
         list.innerHTML = '<p class="empty" style="padding:1rem">Aucun candidat.</p>';
@@ -1101,13 +1137,25 @@
           + '<div class="meta">' + escapeHtml(c.email || "") + badge + '</div>'
           + '<div class="meta">' + escapeHtml(preview) + '</div>'
           + '</button>';
-      }).join("");
+      }).join("") + (rows.length >= 100 ? '<p class="empty" style="padding:1rem">Pour voir les autres comptes, cherchez un nom ou un e-mail.</p>' : "");
       list.querySelectorAll(".support-inbox-item").forEach((btn) => {
         btn.addEventListener("click", () => openSupportThread(
           Number(btn.dataset.userId),
           btn.dataset.conversationId ? Number(btn.dataset.conversationId) : null
         ));
       });
+    }
+
+    /* The accounts that match the search, asked to the server. */
+    let inboxAsked = 0;
+    async function loadSupportInbox() {
+      if (!state.token || !state.data) return;
+      const asked = ++inboxAsked;
+      const inbox = await api("/api/admin/support/conversations?" + new URLSearchParams({ q: $("support-user-search").value.trim() }));
+      if (asked !== inboxAsked) return;
+      state.data.support = inbox;
+      renderSupportBadge();
+      renderSupportInbox();
     }
 
     async function openSupportThread(userId, conversationId) {
@@ -1147,16 +1195,8 @@
         + '<textarea id="support-reply-body" required maxlength="4000" placeholder="Répondre uniquement à ce compte…"></textarea>'
         + '<button class="primary" type="submit">Envoyer la réponse</button></form>';
       $("support-reply-form").addEventListener("submit", (event) => sendSupportReply(event, userId, conversationId || state.supportConversationId));
-      try {
-        const inbox = await api("/api/admin/support/conversations");
-        if (state.data) {
-          state.data.support = state.data.support || {};
-          state.data.support.conversations = inbox.conversations || [];
-          state.data.support.unread = (inbox.conversations || []).reduce((n, c) => n + Number(c.unread || 0), 0);
-        }
-      } catch (err) { /* keep current inbox */ }
-      renderSupportBadge();
       renderSupportInbox();
+      try { await loadSupportInbox(); } catch (err) { /* keep current inbox */ }
     }
 
     async function createNewSupportConversation() {
@@ -1230,7 +1270,7 @@
     async function loadFromApi() {
       const data = await api("/api/admin/overview");
       renderApp(data);
-      await Promise.all([loadStats(), loadTwoFactor()]);
+      await Promise.all([loadUsers(), loadStats(), loadTwoFactor(), $("support-user-search").value.trim() ? loadSupportInbox() : null]);
     }
 
     function saveToken(token) {
@@ -1334,7 +1374,7 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", post: "Contenu de page", image: "Image" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
       offer: [["offer", "Retirer l’offre"]],
@@ -1346,10 +1386,12 @@
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
       image: [["image", "Retirer l’image", true]],
+      candidate: [["block", "Bloquer le compte : le candidat ne peut plus se connecter"]],
     };
     const REPORT_STATUS = {
       open: "À traiter", removed: "Retiré", kept: "Laissé en ligne", gone: "Déjà supprimé", restored: "Remis en ligne",
     };
+    const CANDIDATE_STATUS = { removed: "Bloqué", restored: "Débloqué" };
     const measureName = (row) => ((REPORT_MEASURES[row.kind] || []).find(([name]) => name === row.measure) || [])[1] || "";
 
     function showDecisions(answer) {
@@ -1369,7 +1411,7 @@
       const link = open && row.path ? ` · <a href="${escapeHtml(row.path)}" target="_blank" rel="noopener noreferrer">Voir la page</a>` : "";
       card.innerHTML = `
         <strong>${escapeHtml([REPORT_KINDS[row.kind], title].filter(Boolean).join(" : ") || "Contenu supprimé")}</strong>
-        <span class="pill ${open ? "off" : "on"}">${escapeHtml(open && row.urgent ? "Urgent" : REPORT_STATUS[row.status])}</span>
+        <span class="pill ${open ? "off" : "on"}">${escapeHtml(open && row.urgent ? "Urgent" : (row.kind === "candidate" && CANDIDATE_STATUS[row.status]) || REPORT_STATUS[row.status])}</span>
         <div class="meta">${escapeHtml(["N° " + row.reference, row.author_name && "Auteur : " + row.author_name, who, formatDate(row.created_at)].filter(Boolean).join(" · "))}${link}</div>
         ${row.reason_label ? `<p style="margin:.7rem 0 0"><strong>${escapeHtml(row.reason_label)}.</strong> ${escapeHtml(row.details)}</p>` : ""}
         ${row.excerpt ? `<div class="report-text" tabindex="0" aria-label="Contenu">${escapeHtml(row.excerpt)}</div>` : ""}
@@ -1399,7 +1441,8 @@
           if (confirm("Ce contenu n’est plus en ligne ? La personne qui a signalé sera prévenue et le signalement sera clos.")) showDecisions(await post("/decision", { outcome: "gone" }));
         });
       } else if (row.can_restore) {
-        add("ghost", "Remettre en ligne", async () => {
+        if (row.kind === "candidate") add("ghost", "Débloquer", () => unblockUser({ id: row.author_id, full_name: row.author_name }));
+        else add("ghost", "Remettre en ligne", async () => {
           if (confirm("Remettre ce contenu en ligne ? L’auteur et la personne qui a signalé seront prévenus.")) showDecisions(await post("/restore", {}));
         });
       }
@@ -1418,7 +1461,7 @@
     }
 
     /* `kind` : le contenu est retiré, avec la mesure et la règle. Sans `kind`, seule l'explication est demandée. */
-    function openDecision({ title, text = "", kind, only, submit, hint }) {
+    function openDecision({ title, text = "", kind, only, submit, hint, action = "Retirer et prévenir" }) {
       const measures = (REPORT_MEASURES[kind] || []).filter(([name]) => !only || name === only);
       $("decision-title").textContent = title;
       $("decision-text").textContent = text;
@@ -1430,7 +1473,8 @@
       $("decision-basis").value = "";
       $("decision-explanation").value = "";
       $("decision-hint").textContent = hint;
-      $("decision-submit").textContent = kind ? "Retirer et prévenir" : "Laisser en ligne et répondre";
+      $("decision-submit").textContent = kind ? action : "Laisser en ligne et répondre";
+      state.decisionKind = kind;
       show($("decision-error"), false);
       nameBasis();
       $("decision-form").onsubmit = async (event) => {
@@ -1459,7 +1503,9 @@
     function nameBasis() {
       const law = $("decision-ground-select").value === "law";
       $("decision-basis-label").textContent = law ? "Quelle loi ?" : "Quelle règle ?";
-      $("decision-basis").placeholder = law ? "Exemple : article 225-1 du code pénal (discrimination)" : "Exemple : pas de paiement demandé au candidat";
+      if (state.decisionKind === "candidate") $("decision-basis").placeholder = law
+        ? "Exemple : article 226-4-1 du code pénal (usurpation d’identité)" : "Exemple : informations exactes sur soi";
+      else $("decision-basis").placeholder = law ? "Exemple : article 225-1 du code pénal (discrimination)" : "Exemple : pas de paiement demandé au candidat";
     }
     $("decision-ground-select").addEventListener("change", nameBasis);
     $("decision-cancel").addEventListener("click", () => show($("decision-modal"), false));
@@ -1478,6 +1524,32 @@
         title: "Suspendre " + company.name + " ?", kind: "company", only: "suspend",
         submit: restrict("company", company.user_id), hint: COMPANY_HINT,
       });
+    }
+
+    function blockUser(user) {
+      openDecision({
+        title: "Bloquer " + (user.full_name || user.email) + " ?",
+        text: "Rien n’est supprimé : le CV et les candidatures sont gardés. Vous pourrez débloquer le compte.",
+        kind: "candidate", action: "Bloquer et prévenir",
+        submit: async (body) => {
+          const answer = await restrict("candidate", user.id)(body);
+          await loadUsers();
+          return answer;
+        },
+        hint: state.data.email_ready
+          ? "Le candidat recevra ce texte par e-mail."
+          : "Attention : l’envoi d’e-mails n’est pas réglé sur ce serveur. Le candidat ne recevra pas ce texte.",
+      });
+    }
+
+    async function unblockUser(user) {
+      if (!confirm("Débloquer le compte de " + (user.full_name || user.email) + " ? Le candidat pourra de nouveau se connecter.")) return;
+      try {
+        showDecisions(await api("/api/admin/users/" + Number(user.id) + "/unblock", { method: "POST" }));
+        await loadUsers();
+      } catch (err) {
+        alert(err.message || String(err));
+      }
     }
 
     function removeCompanyImage(company, image, label) {
@@ -1535,6 +1607,7 @@
         const text = JSON.stringify(data);
         if (text !== lastOverview) renderApp(data);
         lastOverview = text;
+        await loadUsers();
       } catch (_err) { /* next try in a minute */ }
     }
     setInterval(refreshOverview, REFRESH_MS);
@@ -1585,10 +1658,11 @@
     });
     $("stats").addEventListener("toggle", loadStats);
     $("activity-search").addEventListener("input", renderActivity);
-    $("user-search").addEventListener("input", renderUsers);
-    if ($("support-user-search")) {
-      $("support-user-search").addEventListener("input", renderSupportInbox);
-    }
+    $("user-search").addEventListener("input", later(() => loadUsers(1)));
+    $("user-filter").addEventListener("change", later(() => loadUsers(1)));
+    $("users-previous").addEventListener("click", later(() => loadUsers(state.usersPage - 1)));
+    $("users-next").addEventListener("click", later(() => loadUsers(state.usersPage + 1)));
+    $("support-user-search").addEventListener("input", later(loadSupportInbox));
     if ($("support-new-btn")) {
       $("support-new-btn").addEventListener("click", () => {
         createNewSupportConversation().catch((err) => alert(err.message || String(err)));

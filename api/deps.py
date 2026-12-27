@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from auth import get_user_by_id
+from auth import AccountBlocked, get_user_by_id
 from i18n import t
 from api.security import decode_access_token
 from services.two_factor import admin_account, is_enabled
@@ -34,6 +34,8 @@ def current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if payload.get("pwd") != user["password_mark"]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t("auth.session.password_changed"))
+    if user["blocked_at"]:
+        raise AccountBlocked
     _require_second_factor(payload, user["two_factor"])
     return user
 

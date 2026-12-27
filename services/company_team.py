@@ -218,7 +218,7 @@ def join(token: str, full_name: str, password: str, preferred_language: str) -> 
             ).rowcount:
                 raise CompanyError("company.error.team_invitation", status=404)
             pending = conn.execute(
-                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0"), (email,)
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0 AND blocked_at = ''"), (email,)
             ).fetchone()
             if pending:  # never confirmed: same rule as for the other accounts
                 from persistence import release_user_identity

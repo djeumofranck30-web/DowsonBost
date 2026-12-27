@@ -16,7 +16,9 @@ from auth import (
     user_is_admin,
 )
 from config import get_admin_accounts
-from database import adapt_sql, connect
+from constants import CANDIDATES_PER_PAGE
+from database import adapt_sql, connect, like_words
+from email_service import email_configured
 from job_filters import wanted_contracts
 from persistence import _sql_json_text, init_persistence_tables
 from services.admin_events import admin_activity_payload, list_admin_events
@@ -87,51 +89,97 @@ def count_admins() -> int:
     return len(get_admin_accounts())
 
 
-def list_registered_users() -> list[dict[str, Any]]:
-    """Every registered candidate with analysis and token totals."""
+def list_candidates(query: str = "", *, blocked_only: bool = False, page: int = 1) -> dict[str, Any]:
+    """One page of candidates, the latest first. The search reads every account, not only the page."""
     init_db()
     ensure_llm_usage_table()
-    user_cols = ", ".join(
-        f"u.{part.strip()}"
-        for part in _USER_SELECT_SQL.replace("\n", " ").split(",")
-        if part.strip()
-    )
+    conditions, values = ["u.account_type = 'candidate'"], []
+    for word in like_words(query):
+        conditions.append(
+            "LOWER(u.full_name || ' ' || u.email || ' ' || u.target_job_title || ' ' || u.phone || ' ' || u.country"
+            " || ' ' || u.selected_countries) LIKE ? ESCAPE '!'"
+        )
+        values.append(word)
+    if blocked_only:
+        conditions.append("u.blocked_at <> ''")
+    where = " AND ".join(conditions)
+    columns = ", ".join(f"u.{name.strip()}" for name in _USER_SELECT_SQL.split(","))
     with connect() as conn:
+        counts = conn.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE account_type = 'candidate' AND blocked_at <> ''"
+        ).fetchone()
+        found = conn.execute(adapt_sql(f"SELECT COUNT(*) AS n FROM users u WHERE {where}"), tuple(values)).fetchone()
+        total = _scalar(found, "n")
+        pages = max(1, -(-total // CANDIDATES_PER_PAGE))
+        page = min(max(1, page), pages)
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT {user_cols},
-                    COALESCE(tok.tokens_consumed, 0) AS tokens_consumed,
-                    COALESCE(an.analyses_count, 0) AS analyses_count
+                SELECT {columns}, u.blocked_at,
+                    (SELECT COALESCE(SUM(l.total_tokens), 0) FROM llm_usage l WHERE l.user_id = u.id) AS tokens_consumed,
+                    (SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id) AS analyses_count
                 FROM users u
-                LEFT JOIN (
-                    SELECT user_id, SUM(total_tokens) AS tokens_consumed
-                    FROM llm_usage
-                    GROUP BY user_id
-                ) tok ON tok.user_id = u.id
-                LEFT JOIN (
-                    SELECT user_id, COUNT(*) AS analyses_count
-                    FROM analyses
-                    GROUP BY user_id
-                ) an ON an.user_id = u.id
-                WHERE u.account_type = 'candidate'
-                ORDER BY u.created_at DESC
+                WHERE {where}
+                ORDER BY u.created_at DESC, u.id DESC
+                LIMIT ? OFFSET ?
                 """
-            )
+            ),
+            (*values, CANDIDATES_PER_PAGE, (page - 1) * CANDIDATES_PER_PAGE),
         ).fetchall()
+    admins = {email for email, _password in get_admin_accounts()}
     users: list[dict[str, Any]] = []
     for row in rows:
         user = _row_to_user(row, include_created=True)
-        user["is_admin"] = str(user.get("email") or "").strip().lower() in {
-            email for email, _password in get_admin_accounts()
-        }
+        user["is_admin"] = str(user.get("email") or "").strip().lower() in admins
         user["tokens_consumed"] = _scalar(row, "tokens_consumed")
         user["analyses_count"] = _scalar(row, "analyses_count")
         user["is_active"] = _is_recent(user.get("last_login_at") or "") or _is_recent(
             user.get("created_at") or ""
         )
-        users.append(user)
-    return users
+        users.append(public_user_record(user))
+    return {
+        "users": users, "total": total, "page": page, "pages": pages, "per_page": CANDIDATES_PER_PAGE,
+        "blocked": _scalar(counts, "n"),
+    }
+
+
+def _candidate_totals() -> dict[str, int]:
+    since = (datetime.now(timezone.utc) - timedelta(days=ACTIVE_USER_DAYS)).isoformat()
+    with connect() as conn:
+        users = conn.execute(
+            adapt_sql(
+                """
+                SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN last_login_at >= ? OR created_at >= ? THEN 1 ELSE 0 END) AS active
+                FROM users WHERE account_type = 'candidate'
+                """
+            ),
+            (since, since),
+        ).fetchone()
+        tokens = conn.execute(
+            """
+            SELECT COALESCE(SUM(l.total_tokens), 0) AS n
+            FROM llm_usage l JOIN users u ON u.id = l.user_id WHERE u.account_type = 'candidate'
+            """
+        ).fetchone()
+    return {"total": _scalar(users, "total"), "active": _scalar(users, "active"), "tokens": _scalar(tokens, "n")}
+
+
+def _tokens_by_user() -> list[dict[str, Any]]:
+    """The candidates who used the most tokens."""
+    ensure_llm_usage_table()
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT u.full_name, u.email, SUM(l.total_tokens) AS n
+            FROM llm_usage l JOIN users u ON u.id = l.user_id
+            WHERE u.account_type = 'candidate'
+            GROUP BY u.id, u.full_name, u.email
+            HAVING SUM(l.total_tokens) > 0
+            ORDER BY n DESC LIMIT 12
+            """
+        ).fetchall()
+    return [{"name": row["full_name"] or row["email"], "tokens": _scalar(row, "n")} for row in rows]
 
 
 def public_user_record(user: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +195,7 @@ def public_user_record(user: dict[str, Any]) -> dict[str, Any]:
         "last_login_at": user.get("last_login_at") or "",
         "is_admin": bool(user.get("is_admin")),
         "is_active": bool(user.get("is_active")),
+        "blocked_at": user.get("blocked_at") or "",
         "target_job_title": user.get("target_job_title") or "",
         "contract_type": " / ".join(wanted_contracts(user)) if user.get("contract_type") else "",
         "experience_level": user.get("experience_level") or "",
@@ -508,13 +557,11 @@ def analysis_queue_counts() -> dict[str, int]:
 
 
 def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
-    """Failures, candidates and AI tokens for the administration dashboard."""
+    """Failures, totals and AI tokens for the administration dashboard. Candidates: ``list_candidates``."""
     init_db()
     init_persistence_tables()
     ensure_llm_usage_table()
-    users = list_registered_users()
-    active_users = sum(1 for user in users if user.get("is_active"))
-    total_tokens = sum(int(user.get("tokens_consumed") or 0) for user in users)
+    candidates = _candidate_totals()
     activity = admin_activity_payload()
     queue = analysis_queue_counts()
     unread_alerts = int(activity.get("unread_alerts") or 0)
@@ -548,9 +595,9 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "kpis": {
-            "users_total": len(users),
-            "users_active": active_users,
-            "tokens_total": total_tokens,
+            "users_total": candidates["total"],
+            "users_active": candidates["active"],
+            "tokens_total": candidates["tokens"],
             "llm_calls": _scalar(call_row, "n"),
             "alerts_unread": unread_alerts,
         },
@@ -561,7 +608,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
             {"provider": str(row["provider"] or "unknown"), "tokens": _scalar(row, "n")}
             for row in provider_rows
         ],
-        "users": [public_user_record(user) for user in users],
+        "email_ready": email_configured(),
         "companies": list_companies(),
         "reports": list_reports(),
         "support": {
@@ -574,8 +621,6 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
 def platform_statistics() -> dict[str, Any]:
     """Detailed figures of the dashboard, computed only when the admin opens them."""
     init_db()
-    users = [public_user_record(user) for user in list_registered_users()]
-    top_users = sorted(users, key=lambda user: user["tokens_consumed"], reverse=True)[:12]
     return {
         "analysis": analysis_insights(),
         "queue": analysis_queue_snapshot(),
@@ -592,11 +637,7 @@ def platform_statistics() -> dict[str, Any]:
                 )
             ),
         },
-        "tokens_by_user": [
-            {"name": user["full_name"] or user["email"], "tokens": user["tokens_consumed"]}
-            for user in top_users
-            if user["tokens_consumed"]
-        ],
+        "tokens_by_user": _tokens_by_user(),
         "events": list_admin_events(limit=80),
     }
 

@@ -771,7 +771,7 @@ def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:
     """The candidate, when they agreed to be found or applied to this company."""
     user = get_user_by_id(int(candidate_id))
     if user and user["account_type"] == "candidate":
-        if user["visible_to_companies"] and user["search_status"] != "closed":
+        if user["visible_to_companies"] and user["search_status"] != "closed" and not user["blocked_at"]:
             return user
         with connect() as conn:
             if conn.execute(

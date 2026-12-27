@@ -344,7 +344,7 @@ def register_company(
     try:
         with connect() as conn:
             pending = conn.execute(
-                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0"), (email,)
+                adapt_sql("SELECT id FROM users WHERE LOWER(email) = ? AND email_verified = 0 AND blocked_at = ''"), (email,)
             ).fetchone()
             if pending:  # never confirmed: same rule as for candidates
                 from persistence import release_user_identity

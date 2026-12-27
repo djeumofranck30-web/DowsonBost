@@ -7,7 +7,7 @@ from persistence import save_analysis
 from services.admin import (
     admin_delete_user,
     dashboard_html,
-    list_registered_users,
+    list_candidates,
     platform_overview,
     platform_statistics,
 )
@@ -110,15 +110,17 @@ def test_overview_includes_users_and_tokens(sqlite_db, monkeypatch):
     overview = platform_overview()
     assert overview["kpis"]["users_total"] == 1
     assert overview["kpis"]["tokens_total"] == 150
-    jane = next(item for item in overview["users"] if item["email"] == "jane@example.com")
+    listed = list_candidates()["users"]
+    assert [row["email"] for row in listed] == ["jane@example.com"]
+    jane = listed[0]
     assert jane["tokens_consumed"] == 150
     assert overview["support"]["unread"] == 0
     assert overview["activity"]["unread_alerts"] == 0
     spaces = overview["support"]["conversations"]
     assert {item["email"] for item in spaces} == {"jane@example.com"}
     assert spaces[0]["has_messages"] is False
-    listed = list_registered_users()
-    assert {row["email"] for row in listed} == {"jane@example.com"}
+    assert overview["kpis"]["users_active"] == 1
+    assert "users" not in overview  # read page by page
     assert len(overview["series"]["tokens"]) == 30
     assert overview["series"]["tokens"][-1]["value"] == 150
     assert overview["tokens_by_provider"] == [{"provider": "groq", "tokens": 150}]
@@ -197,7 +199,7 @@ def test_admin_can_delete_member(sqlite_db, monkeypatch):
     member = _register("jane@example.com")
     ok, msg = admin_delete_user(_admin_session(), int(member["id"]))
     assert ok, msg
-    emails = {row["email"] for row in list_registered_users()}
+    emails = {row["email"] for row in list_candidates()["users"]}
     assert "jane@example.com" not in emails
 
 

@@ -107,6 +107,7 @@ def visible_candidates(company_id: int, criteria: dict[str, Any]) -> Iterator[tu
                     SELECT MAX(c.id) FROM cv_documents c WHERE c.user_id = u.id AND c.is_active = 1
                 )
                 WHERE u.visible_to_companies = 1 AND u.account_type = 'candidate' AND u.email_verified = 1
+                    AND u.blocked_at = ''
                     AND u.search_status {"= 'available'" if criteria.get("available_only") else "<> 'closed'"}
                     AND COALESCE(k.blocked, 0) = 0
                 ORDER BY u.id
