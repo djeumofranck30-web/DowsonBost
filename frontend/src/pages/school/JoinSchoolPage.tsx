@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { post } from "../../api/client";
+import { get, post } from "../../api/client";
 import { invitationPath, useMySchool, useStoreMySchool, type MySchool } from "../../api/school";
 import { useAuth } from "../../auth/AuthContext";
+import type { User } from "../../api/types";
 import { AuthLayout } from "../../components/AuthLayout";
 import { WhatSchoolSees } from "../../components/MySchool";
 import { Alert, Button, Checkbox, Loading } from "../../components/ui";
@@ -14,7 +15,7 @@ import { returnLater } from "../../lib/returnTo";
 export function JoinSchoolPage() {
   const code = useLocation().hash.slice(1);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const mine = useMySchool().data?.school;
   const store = useStoreMySchool();
   const [agreed, setAgreed] = useState(false);
@@ -26,8 +27,10 @@ export function JoinSchoolPage() {
   });
   const join = useMutation({
     mutationFn: () => post<{ school: MySchool | null }>("/me/school", { code, agreed, show_name: showName }),
-    onSuccess: (answer) => {
+    onSuccess: async (answer) => {
       store(answer);
+      // The server may have turned the search of a new account to work-study contracts.
+      await get<User>("/users/me").then(setUser).catch(() => undefined);
       navigate("/alternance", { replace: true });
     },
   });

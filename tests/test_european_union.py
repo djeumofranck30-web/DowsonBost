@@ -19,13 +19,13 @@ FOREM = {
     "lieuxtravailregion": ["Belgique", "Province de Liège", "RÉGION WALLONNE"],
     "lieuxtravailregionnuts": ["BE", "BE33", "BE3"], "metier": "Comptable interne",
     "typecontrat": "Intérimaire avec option sur durée indéterminée", "langues": ["Allemand"],
-    "url": "https://www.leforem.be/recherche-offres/offre-detail/1", "datedebutdiffusion": "2026-12-23",
+    "url": "https://www.leforem.be/recherche-offres/offre-detail/1", "datedebutdiffusion": str(date.today() - timedelta(days=2)),
 }
 SWEDISH = {
     "headline": "Redovisningsekonom", "employer": {"name": "Acme AB"},
     "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/1",
     "description": {"text": "Vi söker en ekonom."}, "duration": {"label": "Tills vidare"},
-    "employment_type": {"label": "Vanlig anställning"}, "publication_date": "2026-12-22T10:00:00",
+    "employment_type": {"label": "Vanlig anställning"}, "publication_date": f"{date.today() - timedelta(days=2)}T10:00:00",
     "workplace_address": {"municipality": "Solna", "region": "Stockholms län", "country": "Sverige"},
 }
 
