@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { companyPath, SEARCH_STATUSES, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
@@ -47,7 +47,7 @@ export function VisibilityCard() {
         <Checkbox
           label={t("J'accepte que les entreprises validées voient mon profil et m'écrivent")}
           checked={visible}
-          disabled={change.isPending}
+          busy={change.isPending}
           onChange={(e) => change.mutate(e.target.checked)}
         />
         <p className="muted small">
@@ -90,7 +90,7 @@ function OfferAlertsCard({ enabled }: { enabled: boolean }) {
         <Checkbox
           label={t("M'envoyer un e-mail quand une entreprise dépose une offre qui me correspond")}
           checked={enabled}
-          disabled={change.isPending}
+          busy={change.isPending}
           onChange={(e) => change.mutate(e.target.checked)}
         />
         <p className="muted small">{t("Un e-mail par jour au maximum, et jamais deux fois la même offre.")}</p>
@@ -103,6 +103,9 @@ function OfferAlertsCard({ enabled }: { enabled: boolean }) {
 function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; open?: boolean }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(startOpen);
+  const title = useId();
+  // Alone on its page, the offer gives it its title.
+  const [Title, Part] = startOpen ? (["h1", "h2"] as const) : (["h3", "h3"] as const);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
   const apply = useMutation({
@@ -119,28 +122,28 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const refused = offer.can_apply === false && !applied;
   const { company } = offer;
   return (
-    <article className="job" data-voice={startOpen ? "offer" : undefined}>
+    <article className="job" aria-labelledby={title} data-voice={startOpen ? "offer" : undefined}>
       <OfferBanner offer={offer} company={company} whole={open} />
       <div className="job-head">
         <ScoreBadge score={offer.match.score} />
         <div className="job-main">
-          <h3>
-            {offer.title}
+          <Title data-title={startOpen ? `${offer.title} · ${company.name}` : undefined}>
+            <span id={title}>{offer.title}</span>
             {offer.invited && !offer.application_status ? <span className="tag">{t("Vous êtes invité à postuler")}</span> : null}
-          </h3>
+          </Title>
           <p className="muted">
             <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>
         </div>
       </div>
       <div className="row links">
-        <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className="link-button" aria-describedby={title} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? t("Masquer le détail") : t("Voir le détail")}
         </button>
         {applied ? (
           <span className="tag">{t("Candidature envoyée")}</span>
         ) : refused ? null : (
-          <Button type="button" className="btn btn-primary btn-small" onClick={() => setConfirming(true)}>
+          <Button type="button" className="btn btn-primary btn-small" aria-describedby={title} onClick={() => setConfirming(true)}>
             {t("Postuler")}
           </Button>
         )}
@@ -180,19 +183,19 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       <Collapse open={open}>
         <div className="detail stack">
           <div>
-            <h3>{t("Votre correspondance")}</h3>
+            <Part>{t("Votre correspondance")}</Part>
             <MatchSummary match={offer.match} />
           </div>
           <div>
-            <h3>{t("Le poste")}</h3>
+            <Part>{t("Le poste")}</Part>
             <p className="pre">{offer.description}</p>
           </div>
           <div>
-            <h3>{t("Ce que l'entreprise demande")}</h3>
+            <Part>{t("Ce que l'entreprise demande")}</Part>
             <Requirements offer={offer} />
           </div>
           <div>
-            <h3>{company.name}</h3>
+            <Part>{company.name}</Part>
             <p className="muted small">{[t(company.sector), t("{size} salariés", { size: company.size }), company.city].join(" · ")}</p>
             {company.description ? <p className="pre">{company.description}</p> : null}
             {company.website ? (
@@ -231,6 +234,7 @@ export function MatchingOffersPage() {
         </Alert>
       ) : null}
       {data ? <CompanyApplications applications={data.applications} /> : null}
+      {data?.offers.length ? <h2 className="sr-only">{t("Offres")}</h2> : null}
       <div className="jobs" data-voice={data?.offers.length ? "offers" : undefined}>
         {data?.offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
         {data?.offers.length === 0 ? (

@@ -48,12 +48,20 @@ export function Notices({ unread, job }: { unread?: Record<string, number>; job?
 function NoticeCard({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   const close = useRef(onClose);
   close.current = onClose;
+  const [held, setHeld] = useState(false); // under the mouse or the keyboard: it stays
   useEffect(() => {
+    if (held) return;
     const timer = setTimeout(() => close.current(), VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [notice, held]);
   return (
-    <div className="notice">
+    <div
+      className="notice"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
       <Icon name={notice.icon} />
       <span>{t(notice.text)}</span>
       <Link to={notice.to} onClick={onClose}>

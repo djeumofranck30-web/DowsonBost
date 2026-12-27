@@ -30,12 +30,6 @@ export function PublicOfferPage() {
   useEffect(() => {
     if (user) forgetReturn();
   }, [user]);
-  useEffect(() => {
-    if (title) document.title = title;
-    return () => {
-      document.title = "DowsonBost";
-    };
-  }, [title]);
 
   if (error instanceof ApiError && error.status === 404) {
     return (
@@ -54,7 +48,7 @@ export function PublicOfferPage() {
       <article className="job">
         <OfferBanner offer={offer} company={company} whole />
         <div className="job-main">
-          <h1>{offer.title}</h1>
+          <h1 data-title={title}>{offer.title}</h1>
           <p className="muted">
             <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>

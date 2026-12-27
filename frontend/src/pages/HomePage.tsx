@@ -81,7 +81,7 @@ function Films() {
       <div className="welcome-wrap films" data-voice="film">
         <div className="films-head">
           <h2>{t("DowsonBost en une minute")}</h2>
-          <div className="switch">
+          <div className="switch" role="group" aria-label={t("DowsonBost en une minute")}>
             {(Object.keys(FILMS) as Array<keyof typeof FILMS>).map((key) => (
               <button key={key} type="button" aria-pressed={shown === key} onClick={() => setShown(key)}>
                 {t(FILMS[key].label)}
@@ -111,7 +111,7 @@ export function HomePage() {
           {t("Se connecter")}
         </Link>
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <Hero title={t("Le bon poste, sans éplucher cent annonces")} text={t("DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.")}>
           <div className="row" data-voice="start">
             <Link className="btn btn-primary" to="/inscription">

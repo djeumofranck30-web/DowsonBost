@@ -1,4 +1,4 @@
-import { PHONE } from "../components/Tour";
+import { isPhone } from "../components/Tour";
 import { prefersStill } from "../lib/motion";
 import type { Step } from "./guides";
 
@@ -21,7 +21,7 @@ export const isOnStage = (step: Step) => !step.target || targetOf(step) !== null
 /** Brings the element into the part of the page that nothing covers; resolves once the page has stopped moving. */
 export function reveal(element: HTMLElement, panel: HTMLElement | null): Promise<void> {
   const { top, bottom, height } = element.getBoundingClientRect();
-  const menu = window.innerWidth <= PHONE ? (document.querySelector<HTMLElement>(".sidebar")?.offsetHeight ?? 0) : 0;
+  const menu = isPhone() ? (document.querySelector<HTMLElement>(".sidebar")?.offsetHeight ?? 0) : 0;
   const ceiling = menu + GAP;
   const floor = (panel?.getBoundingClientRect().top || window.innerHeight) - GAP;
   if (top >= ceiling && bottom <= floor) return Promise.resolve();

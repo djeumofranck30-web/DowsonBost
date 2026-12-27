@@ -30,8 +30,8 @@ export function SaveOffer({ offer }: { offer: { id: number; title: string } }) {
         className={`btn btn-secondary btn-small save-offer ${saved ? "save-offer-on" : ""}`}
         aria-label={saved ? t("Ne plus garder : {title}", { title: offer.title }) : t("Enregistrer : {title}", { title: offer.title })}
         aria-pressed={saved}
-        disabled={change.isPending}
-        onClick={() => change.mutate(!saved)}
+        aria-disabled={change.isPending}
+        onClick={() => change.isPending || change.mutate(!saved)}
       >
         <Icon name="bookmark" size={18} />
         {saved ? t("Enregistrée") : t("Enregistrer")}

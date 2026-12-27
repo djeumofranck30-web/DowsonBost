@@ -27,7 +27,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
   const leave = useMutation({ mutationFn: () => del<{ school: null }>("/me/school"), onSuccess: store });
   const problem = change.error ?? leave.error;
   return (
-    <Card title={school.name}>
+    <Card title={school.name} voice="school">
       <div className="stack">
         {school.found ? (
           <Alert kind="success">
@@ -51,7 +51,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
         <Checkbox
           label={t("Montrer mon nom à mon école")}
           checked={school.show_name}
-          disabled={change.isPending}
+          busy={change.isPending}
           onChange={(event) => change.mutate({ show_name: event.target.checked })}
         />
         <details>

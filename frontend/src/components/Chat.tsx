@@ -98,6 +98,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
               <button
                 type="button"
                 className={`conv ${c.id === current.id ? "conv-on" : ""}`}
+                aria-current={c.id === current.id ? "true" : undefined}
                 onClick={() => {
                   setBody("");
                   setParams({ c: String(c.id) });
@@ -129,7 +130,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
             <Link to={`/offres/${current.offer_id}`}>{t("Offre : {title}", { title: current.offer_title })}</Link>
           </p>
         ) : null}
-        <div className="chat" aria-live="polite">
+        <div className="chat" role="log" tabIndex={0} aria-label={t("Messages")}>
           {messages.length === 0 && !thread.isLoading ? <Empty picture="messages" title={t("Écrivez votre premier message.")} /> : null}
           {messages.map((m) => (
             <div key={m.id} className={`bubble ${m.sender === side ? "bubble-me" : "bubble-them"}`}>

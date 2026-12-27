@@ -54,10 +54,17 @@ export function Button({
   variant = "primary",
   busy = false,
   children,
+  onClick,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger"; busy?: boolean }) {
   return (
-    <button className={`btn btn-${variant}`} disabled={busy || props.disabled} {...props}>
+    // Busy, it answers no more but keeps the keyboard, which a disabled button would lose.
+    <button
+      className={`btn btn-${variant}`}
+      aria-disabled={busy || undefined}
+      onClick={busy ? (event) => event.preventDefault() : onClick}
+      {...props}
+    >
       {busy ? (
         <>
           <span className="sr-only">{children}</span>
@@ -125,10 +132,11 @@ export function openCard(id: string) {
   card.querySelector("summary")?.focus({ preventScroll: true });
 }
 
-export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+/** `busy`: the last choice is being saved. The box waits, without losing the keyboard. */
+export function Checkbox({ label, busy = false, onChange, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; busy?: boolean }) {
   return (
     <label className="checkbox">
-      <input type="checkbox" {...props} />
+      <input type="checkbox" aria-disabled={busy || undefined} onChange={busy ? () => undefined : onChange} {...props} />
       <span>{label}</span>
     </label>
   );

@@ -92,6 +92,7 @@ export function SupportPage({ tour = true }: { tour?: boolean }) {
                 <button
                   type="button"
                   className={`conv ${c.id === conversationId ? "conv-on" : ""}`}
+                  aria-current={c.id === conversationId ? "true" : undefined}
                   onClick={() => setSelected(c.id)}
                 >
                   <span className="conv-title">
@@ -106,7 +107,7 @@ export function SupportPage({ tour = true }: { tour?: boolean }) {
         </Card>
 
         <Card title={t("Messages")}>
-          <div className="chat" aria-live="polite">
+          <div className="chat" role="log" tabIndex={0} aria-label={t("Messages")}>
             {thread.data?.length === 0 ? (
               <Empty picture="messages" title={t("Écrivez votre premier message.")}>
                 <p className="muted">{t("Dites-nous ce qui vous bloque, et sur quelle page.")}</p>

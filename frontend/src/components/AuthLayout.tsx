@@ -12,7 +12,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <p>{t("DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.")}</p>
         <Scene />
       </aside>
-      <div className="auth-main">
+      <main className="auth-main" id="main" tabIndex={-1}>
         <div className="auth-card">
           <div className="auth-head">
             <Logo />
@@ -23,7 +23,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           {subtitle ? <p className="muted">{subtitle}</p> : null}
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

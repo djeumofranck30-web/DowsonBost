@@ -38,6 +38,7 @@ import { JoinSchoolPage } from "./pages/school/JoinSchoolPage";
 import { RegisterSchoolPage } from "./pages/school/RegisterSchoolPage";
 import { SchoolHomePage } from "./pages/school/SchoolHomePage";
 import { SchoolProfilePage } from "./pages/school/SchoolProfilePage";
+import { focusMain, usePageChange } from "./lib/pageChange";
 import { forgetReturn, returnLater } from "./lib/returnTo";
 import { t, useLanguage } from "./i18n";
 
@@ -106,6 +107,7 @@ const SCHOOL_ROUTES = (
 export function App() {
   useLanguage(); // draws every page again when the language changes
   const { user, loading, unreachable } = useAuth();
+  const said = usePageChange();
   // The routes depend on the kind of account: wait before following a deep link.
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (unreachable && !user) return <Problem message={unreachable} />;
@@ -113,6 +115,17 @@ export function App() {
   const school = user?.account_type === "school";
   return (
     <>
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault(); // the address of the page stays as it is
+          focusMain();
+        }}
+      >
+        {t("Aller au contenu")}
+      </a>
+      <p ref={said} className="sr-only" aria-live="polite" />
       <Routes>
         {user ? null : <Route index element={<HomePage />} />}
         {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}

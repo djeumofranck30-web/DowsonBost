@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { get, patch } from "../api/client";
 import type { MyApplication } from "../api/company";
@@ -21,10 +21,17 @@ import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
 import { rich, t } from "../i18n";
 
-function NotesEditor({ entry }: { entry: ApplicationEntry }) {
+function NotesEditor({ entry, describedBy }: { entry: ApplicationEntry; describedBy: string }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState(entry.notes);
+  // The button is replaced by the field, then comes back: the keyboard follows.
+  const button = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) button.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
   const save = useMutation({
     mutationFn: () => patch(`/applications/${entry.result_id}`, { status: entry.application_status, notes }),
     onSuccess: () => {
@@ -35,7 +42,9 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
   if (!open) {
     return (
       <button
+        ref={button}
         type="button"
+        aria-describedby={describedBy}
         className="link-button pre"
         onClick={() => {
           setNotes(entry.notes); // may have changed since the page was opened
@@ -48,7 +57,7 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
   }
   return (
     <div className="stack notes-editor">
-      <TextArea rows={3} aria-label={t("Notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <TextArea rows={3} autoFocus aria-label={t("Notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <div className="row">
         <Button type="button" busy={save.isPending} onClick={() => save.mutate()}>
           {t("Enregistrer")}
@@ -62,16 +71,17 @@ function NotesEditor({ entry }: { entry: ApplicationEntry }) {
 }
 
 function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean }) {
+  const title = useId();
   const [following, setFollowing] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [applying, setApplying] = useState(false);
   const link = entry.job.apply_url || entry.job.url;
   const toSend = Boolean(link) && ["new", "saved"].includes(entry.application_status);
   return (
-    <article className="app-row" data-key={entry.result_id}>
+    <article className="app-row" aria-labelledby={title} data-key={entry.result_id}>
       <div className="app-main">
         <h3>
-          {entry.job.title || t("Offre")}
+          <span id={title}>{entry.job.title || t("Offre")}</span>
           {due ? <span className="tag tag-warn">{t("À relancer")}</span> : null}
           {entry.application_method === "auto_refused" ? <span className="tag tag-warn">{t("E-mail refusé")}</span> : null}
         </h3>
@@ -92,24 +102,24 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
         </p>
         <div className="row links">
           {due && !following ? (
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => setFollowing(true)}>
+            <button type="button" className="btn btn-secondary btn-small" aria-describedby={title} onClick={() => setFollowing(true)}>
               {t("Relancer")}
             </button>
           ) : null}
           {link ? (
-            <a href={link} target="_blank" rel="noopener noreferrer">
+            <a href={link} target="_blank" rel="noopener noreferrer" aria-describedby={title}>
               {t("Voir l'offre")}
             </a>
           ) : null}
           {toSend ? (
-            <button type="button" className="btn btn-secondary btn-small" aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
+            <button type="button" className="btn btn-secondary btn-small" aria-describedby={title} aria-expanded={applying} onClick={() => setApplying((v) => !v)}>
               {t("Postuler moi-même")}
             </button>
           ) : null}
-          <button type="button" className="link-button" aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
+          <button type="button" className="link-button" aria-describedby={title} aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
             {preparing ? t("Masquer l'entretien") : t("Préparer l'entretien")}
           </button>
-          <NotesEditor entry={entry} />
+          <NotesEditor entry={entry} describedBy={title} />
         </div>
         {due && following ? <FollowupPanel resultId={entry.result_id} onClose={() => setFollowing(false)} /> : null}
         <Collapse open={toSend && applying}>
@@ -120,7 +130,7 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
         </Collapse>
       </div>
       <div className="app-side">
-        <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} />
+        <StatusSelect resultId={entry.result_id} status={entry.application_status} notes={entry.notes} describedBy={title} />
       </div>
     </article>
   );
