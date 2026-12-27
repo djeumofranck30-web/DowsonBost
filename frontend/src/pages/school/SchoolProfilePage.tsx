@@ -54,7 +54,7 @@ export function SchoolProfilePage() {
   return (
     <div className="page">
       <h1>{t("Mon école")}</h1>
-      <SchoolNotice status={data.school.status} />
+      <SchoolNotice status={data.school.status} reason={data.school.refusal_reason} />
       <SchoolForm school={data.school} />
       <SchoolPageCard approved={data.school.status === "approved"} />
       <FoldCard title={t("Langue de l'interface")}>

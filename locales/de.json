@@ -838,5 +838,8 @@
   "report.kind.school": "die Seite der Schule {title}",
   "report.measure.school_page": "Seite der Schule von der Website entfernt",
   "school.error.page_empty": "Schreiben Sie die Vorstellung der Schule, bevor Sie ihre Seite zeigen.",
-  "school.error.page_not_found": "Diese Seite existiert nicht oder ist nicht online."
+  "school.error.page_not_found": "Diese Seite existiert nicht oder ist nicht online.",
+  "company.mail.refusal_reason": "Vom Administrator genannter Grund",
+  "report.kind.school_account": "das Konto der Schule {title}",
+  "report.measure.suspend_school": "Schulkonto gesperrt, Seite und Einladungslink offline"
 }

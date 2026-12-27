@@ -33,6 +33,7 @@ STATUS_PENDING = "pending"
 STATUS_APPROVED = "approved"
 STATUS_REFUSED = "refused"
 STATUSES = (STATUS_PENDING, STATUS_APPROVED, STATUS_REFUSED)
+MAX_REFUSAL_REASON = 2000
 
 COMPANY_SIZES = ("1-9", "10-49", "50-249", "250-999", "1000+")
 
@@ -235,6 +236,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_offers", "closing_notice_at", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "logo", "TEXT NOT NULL DEFAULT ''"),
         ("companies", "banner", "TEXT NOT NULL DEFAULT ''"),
+        # Written by the administrator, kept until the approval.
+        ("companies", "refusal_reason", "TEXT NOT NULL DEFAULT ''"),
     ):
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} {typedef}")
@@ -445,13 +448,26 @@ def update_company(user_id: int, *, contact_name: str, phone: str, details: dict
     return get_company(user_id) or {}
 
 
-def set_company_status(user_id: int, status: str) -> dict[str, Any]:
+def clean_refusal_reason(status: str, reason: str) -> str:
+    return reason.replace("\x00", "").strip()[:MAX_REFUSAL_REASON] if status == STATUS_REFUSED else ""
+
+
+def tell_refusal(user_id: int, kind: str, name: str, reason: str) -> None:
+    """``kind``: ``refused`` for a company, ``school_refused`` for a school. Run in background."""
+    def details(locale: str) -> list[Item]:
+        return [Item(t("company.mail.refusal_reason", locale=locale), reason)]
+
+    notify(user_id, kind, "/", details=details if reason else None, company=name)
+
+
+def set_company_status(user_id: int, status: str, reason: str = "") -> dict[str, Any]:
+    """``reason``: why it is refused or suspended, shown to the company."""
     if status not in STATUSES:
         raise CompanyError("company.error.status")
     with connect() as conn:
         updated = conn.execute(
-            adapt_sql("UPDATE companies SET status = ?, updated_at = ? WHERE user_id = ?"),
-            (status, now_iso(), int(user_id)),
+            adapt_sql("UPDATE companies SET status = ?, refusal_reason = ?, updated_at = ? WHERE user_id = ?"),
+            (status, clean_refusal_reason(status, reason), now_iso(), int(user_id)),
         ).rowcount
     if not updated:
         raise CompanyError("company.error.not_found", status=404)

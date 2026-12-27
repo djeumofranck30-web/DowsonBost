@@ -49,6 +49,8 @@ REASONS = {
 URGENT_REASONS = (CHILD_ABUSE, "hate")
 # Not a content but a whole account: its author is told with the texts ``report.account.*``.
 CANDIDATE = "candidate"
+SUSPEND = "suspend"
+SUSPEND_SCHOOL = "suspend_school"
 MIN_DETAILS = 10
 MAX_DETAILS = 3000
 MAX_EXCERPT = 6000
@@ -250,6 +252,36 @@ def _restore_school_page(target_id: str, before: str) -> None:
     _write_school(target_id, json.loads(before))
 
 
+def _read_school_account(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+    """With or without a public page: its invitation link works as soon as it is approved."""
+    from services.schools import get_school
+
+    school = get_school(_number(target_id))
+    if not school or school["status"] != STATUS_APPROVED:
+        return None
+    return {
+        "author_id": school["user_id"], "author_name": school["name"], "title": school["name"], "excerpt": "", "path": "",
+    }
+
+
+def _suspend_school(target_id: str) -> str:
+    from services.schools import set_school_status
+
+    before = _school_row(target_id)["status"]
+    if before != STATUS_APPROVED:
+        raise CompanyError("Cette école n'est pas validée.")
+    set_school_status(_number(target_id), STATUS_REFUSED)
+    return before
+
+
+def _end_school_suspension(target_id: str, before: str) -> None:
+    from services.schools import set_school_status
+
+    if _school_row(target_id)["status"] != STATUS_REFUSED:
+        raise CompanyError("Le statut de cette école a changé depuis. Validez-la dans l'onglet Écoles.")
+    set_school_status(_number(target_id), before)
+
+
 # --- News, testimonials and job sheets -----------------------------------
 
 
@@ -368,10 +400,19 @@ TARGETS: dict[str, Target] = {
         {
             "text": Measure(_remove_text, _restore_text),
             "images": Measure(_remove_pictures),
-            "suspend": Measure(_suspend, _end_suspension),
+            SUSPEND: Measure(_suspend, _end_suspension),
         },
     ),
-    "school": Target(_read_school, {"school_page": Measure(_remove_school_page, _restore_school_page)}),
+    "school": Target(
+        _read_school,
+        {
+            "school_page": Measure(_remove_school_page, _restore_school_page),
+            SUSPEND_SCHOOL: Measure(_suspend_school, _end_school_suspension),
+        },
+    ),
+    "school_account": Target(
+        _read_school_account, {SUSPEND_SCHOOL: Measure(_suspend_school, _end_school_suspension)}, reportable=False
+    ),
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
     "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),
@@ -573,6 +614,15 @@ def _measure(kind: str, name: str) -> Measure:
     return target.measures[name]
 
 
+def _apply(kind: str, target_id: str, reasoning: dict[str, str]) -> str:
+    """What puts the content back. A suspended account also reads the explanation on its home page."""
+    undo = _measure(kind, reasoning["measure"]).apply(target_id)
+    table = {SUSPEND: "companies", SUSPEND_SCHOOL: "schools"}.get(reasoning["measure"])
+    if table:
+        _write(f"UPDATE {table} SET refusal_reason = ? WHERE user_id = ?", reasoning["explanation"], _number(target_id))
+    return undo
+
+
 def decide(report_id: int, data: dict[str, Any]) -> list[dict[str, Any]]:
     """Close a report. Returns the reports closed: a measure answers all those about the same content."""
     row = _get(report_id)
@@ -584,7 +634,7 @@ def decide(report_id: int, data: dict[str, Any]) -> list[dict[str, Any]]:
     change = {"measure": "", "ground": "", "basis": "", "explanation": "", "undo": ""}
     if outcome == REMOVED:
         reasoning = _reasoning(data)
-        change.update(reasoning, undo=_measure(row["kind"], reasoning["measure"]).apply(row["target_id"]))
+        change.update(reasoning, undo=_apply(row["kind"], row["target_id"], reasoning))
     elif outcome == KEPT:
         change["explanation"] = _text(data["explanation"], MAX_REASONING)
         if len(change["explanation"]) < MIN_DETAILS:
@@ -611,7 +661,7 @@ def decide(report_id: int, data: dict[str, Any]) -> list[dict[str, Any]]:
 def restrict(data: dict[str, Any]) -> dict[str, Any]:
     """Measure taken by the administrator without any report: the author gets the same reasons."""
     kind, target_id = str(data["kind"]), str(data["target_id"])
-    measure = _measure(kind, str(data["measure"]))
+    _measure(kind, str(data["measure"]))
     content = TARGETS[kind].read(target_id, None)
     if not content:
         raise CompanyError("Ce contenu n'est plus en ligne.", status=404)
@@ -620,7 +670,7 @@ def restrict(data: dict[str, Any]) -> dict[str, Any]:
     values = {
         "reference": _reference(), "kind": kind, "target_id": target_id,
         **content, "excerpt": _text(content["excerpt"], MAX_EXCERPT),
-        "origin": "admin", **reasoning, "undo": measure.apply(target_id),
+        "origin": "admin", **reasoning, "undo": _apply(kind, target_id, reasoning),
         "status": REMOVED, "created_at": now, "decided_at": now,
     }
     row = _get(_insert(values))

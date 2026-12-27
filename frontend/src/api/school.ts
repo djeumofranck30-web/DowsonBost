@@ -14,7 +14,7 @@ export interface SchoolDetails {
 }
 
 export interface SchoolHome {
-  school: SchoolDetails & { user_id: number; status: string };
+  school: SchoolDetails & { user_id: number; status: string; refusal_reason: string };
   /** End of the invitation link; empty until the school is approved. */
   code: string;
   students: number;

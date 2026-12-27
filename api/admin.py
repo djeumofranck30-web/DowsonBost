@@ -24,10 +24,19 @@ from services.admin_events import (
     mark_admin_events_read,
     record_two_factor_change,
 )
+from services.organisation_stats import organisation_statistics
 from services.offer_collection import collection_report
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
-from services.companies import STATUS_APPROVED, STATUS_PENDING, get_company, list_companies, notify, set_company_status
+from services.companies import (
+    STATUS_APPROVED,
+    STATUS_PENDING,
+    get_company,
+    list_companies,
+    notify,
+    set_company_status,
+    tell_refusal,
+)
 from services import recommendations, reports
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
@@ -64,6 +73,7 @@ class SupportReplyRequest(BaseModel):
 
 class CompanyStatusRequest(BaseModel):
     status: str
+    reason: str = Field(default="", max_length=6000)
 
 
 class Reasoning(BaseModel):
@@ -115,6 +125,11 @@ def admin_overview(user: dict[str, Any] = Depends(current_admin)) -> dict[str, A
 @router.get("/statistics")
 def admin_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     return platform_statistics()
+
+
+@router.get("/organisations/statistics")
+def admin_organisation_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    return organisation_statistics()
 
 
 @router.get("/collection")
@@ -199,11 +214,13 @@ def admin_company_status(
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
     before = (get_company(int(company_id)) or {}).get("status")
-    company = set_company_status(int(company_id), body.status)
+    company = set_company_status(int(company_id), body.status, body.reason)
     if company["status"] != before and company["status"] != STATUS_PENDING:
-        background.add_task(notify, int(company_id), company["status"], "/", company=company["name"])
         if company["status"] == STATUS_APPROVED:
+            background.add_task(notify, int(company_id), "approved", "/", company=company["name"])
             background.add_task(recommendations.thank, int(company_id), company["name"])
+        else:
+            background.add_task(tell_refusal, int(company_id), "refused", company["name"], company["refusal_reason"])
     return {"company": company}
 
 
@@ -221,11 +238,13 @@ def admin_school_status(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
-    school, changed = set_school_status(int(school_id), body.status)
+    school, changed = set_school_status(int(school_id), body.status, body.reason)
     if changed and school["status"] != STATUS_PENDING:
-        background.add_task(notify, int(school_id), f"school_{school['status']}", "/", company=school["name"])
         if school["status"] == STATUS_APPROVED:
+            background.add_task(notify, int(school_id), "school_approved", "/", company=school["name"])
             background.add_task(recommendations.thank, int(school_id), school["name"])
+        else:
+            background.add_task(tell_refusal, int(school_id), "school_refused", school["name"], school["refusal_reason"])
     return {"schools": list_schools()}
 
 

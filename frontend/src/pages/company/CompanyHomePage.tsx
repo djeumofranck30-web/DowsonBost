@@ -36,8 +36,18 @@ function OfferRow({ offer }: { offer: CompanyOffer }) {
   );
 }
 
+/** What the administrator wrote to a refused or suspended company or school. */
+export function RefusalReason({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+      <strong>{t("Raison indiquée par l'administrateur :")}</strong> {text}
+    </p>
+  );
+}
+
 /** Tells a company what it can do while the administrator has not said yes. */
-export function StatusNotice({ status, owner = true }: { status: string | undefined; owner?: boolean }) {
+export function StatusNotice({ status, owner = true, reason = "" }: { status: string | undefined; owner?: boolean; reason?: string }) {
   if (status === "pending") {
     return (
       <Alert kind="info">
@@ -56,6 +66,7 @@ export function StatusNotice({ status, owner = true }: { status: string | undefi
           </>
         ) : null}
         <Link to="/support">{t("Écrire à l'administrateur")}</Link>
+        <RefusalReason text={reason} />
       </Alert>
     );
   }
@@ -80,7 +91,7 @@ export function CompanyHomePage() {
           </Link>
         </div>
       </Hero>
-      <StatusNotice status={data.company.status} owner={isOwner(user)} />
+      <StatusNotice status={data.company.status} owner={isOwner(user)} reason={data.company.refusal_reason} />
       {data.company.status === "approved" && user?.two_factor === false ? (
         <Alert kind="info">
           {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}
