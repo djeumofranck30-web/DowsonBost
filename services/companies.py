@@ -597,7 +597,7 @@ def tell_admins_of_support_message(user_id: int) -> None:
 
 
 def send_mail(
-    email: str, name: str, locale: str, kind: str, path: str, values: dict[str, Any],
+    email: str, name: str | None, locale: str, kind: str, path: str, values: dict[str, Any],
     details: Callable[[str], list[Item]] | None = None, *, invited: bool = False,
 ) -> bool:
     """``invited``: the person has no account yet. Texts ``company.mail.<kind>_button`` and ``_reason``."""

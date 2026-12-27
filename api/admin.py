@@ -344,7 +344,7 @@ def admin_support_user_reply(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    background.add_task(tell_support_reply, int(user_id))
+    background.add_task(tell_support_reply, int(user_id), str(saved["body"]))
     return {"message": message, "item": public_support_message(saved)}
 
 
@@ -399,5 +399,5 @@ def admin_support_conversation_reply(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    background.add_task(tell_support_reply, int(space["user_id"]))
+    background.add_task(tell_support_reply, int(space["user_id"]), str(saved["body"]))
     return {"message": message, "item": public_support_message(saved)}

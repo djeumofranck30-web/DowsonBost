@@ -1221,5 +1221,11 @@
   "school.error.page_not_found": "Cette page n'existe pas ou n'est pas en ligne.",
   "company.mail.refusal_reason": "Raison indiquée par l'administrateur",
   "report.kind.school_account": "le compte de l'école {title}",
-  "report.measure.suspend_school": "compte école suspendu, page et lien d'invitation hors ligne"
+  "report.measure.suspend_school": "compte école suspendu, page et lien d'invitation hors ligne",
+  "company.mail.support_reply_subject": "L'équipe DowsonBost vous a écrit",
+  "admin.reminder.companies_away": "Bonjour {contact},\n\n{name} a toujours une offre en ligne, et des candidats peuvent y répondre. Votre dernière visite date d'il y a un moment : avez-vous besoin d'aide ?\n\nRépondez-nous dans votre espace DowsonBost, nous vous aiderons.\n\nL'équipe DowsonBost",
+  "admin.reminder.companies_start": "Bonjour {contact},\n\n{name} n'a pas d'offre en ligne sur DowsonBost. Publier une offre prend quelques minutes, puis nous vous montrons les candidats qui correspondent.\n\nQuelque chose vous bloque ? Répondez-nous dans votre espace DowsonBost, nous vous aiderons.\n\nL'équipe DowsonBost",
+  "admin.reminder.schools_away": "Bonjour {contact},\n\nDes élèves de {name} sont inscrits sur DowsonBost. Dans votre espace, vous voyez combien ont trouvé un contrat, et vous pouvez leur envoyer des offres.\n\nAvez-vous besoin d'aide ? Répondez-nous dans votre espace DowsonBost.\n\nL'équipe DowsonBost",
+  "admin.reminder.schools_start": "Bonjour {contact},\n\nAucun élève de {name} n'est encore inscrit sur DowsonBost. Dans votre espace, copiez votre lien d'invitation et envoyez-le à vos élèves.\n\nQuelque chose vous bloque ? Répondez-nous dans votre espace DowsonBost, nous vous aiderons.\n\nL'équipe DowsonBost",
+  "company.mail.support_reply_text": "{message}"
 }

@@ -456,5 +456,9 @@ def test_the_figures_of_companies_and_schools(client, school, approved, admin, c
     stats = admin("GET", path)
     [quiet] = stats["quiet"]
     assert (quiet["kind"], quiet["id"], quiet["in_use"]) == ("companies", approved.user["id"], 1)
-    assert quiet["days_away"] > 2000
+    assert quiet["days_away"] > 2000 and quiet["written_at"] == ""
+    assert COMPANY["name"] in quiet["message"]
+    # Its message leaves by e-mail, then the date is told.
+    admin("POST", f"/api/admin/support/conversations/{quiet['id']}", {"body": quiet["message"]})
+    assert admin("GET", path)["quiet"][0]["written_at"]
     assert (stats["totals"]["companies_seen"], stats["totals"]["schools_seen"]) == (0, 1)

@@ -13,6 +13,7 @@ import hmac
 import json
 import os
 import time
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Any
 from urllib.parse import urlsplit
@@ -274,19 +275,33 @@ def tell_offers(user: dict[str, Any], subject: str, offers: list[tuple[str, str]
     return send(int(user["id"]), "offers", subject.removeprefix("[DowsonBost] "), names, path)
 
 
-def tell_support_reply(user_id: int) -> None:
-    """The first answer not read yet, not the next ones. Never raises: run in background."""
-    from persistence import count_unread_support_messages
+def tell_support_reply(user_id: int, message: str) -> None:
+    """By e-mail with the whole ``message``, and on the phone without it. Once a day at most while nothing is read:
+    not one for each line of a conversation. Never raises: run in background."""
+    from services.companies import send_mail
 
     try:
         user = get_user_by_id(int(user_id))
-        if not user or count_unread_support_messages(int(user_id), incoming_role="admin") != 1:
+        since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        with connect() as conn:
+            unread = conn.execute(
+                adapt_sql(
+                    "SELECT COUNT(*) AS n FROM support_messages"
+                    " WHERE user_id = ? AND sender_role = 'admin' AND read_at IS NULL AND created_at >= ?"
+                ),
+                (int(user_id), since),
+            ).fetchone()["n"]
+        if not user or user["blocked_at"] or unread != 1:
             return
     except Exception:  # noqa: BLE001
         logger.exception("Support answer to user %s not announced", user_id)
         return
     locale = str(user.get("preferred_language") or "fr")
     values = {"sender": "Support"}
+    # Without a name: the message has its own greeting.
+    send_mail(
+        str(user["email"]), None, locale, "support_reply", "/support", {"message": message}
+    )
     send(
         int(user_id), "messages", t("company.mail.message_subject", locale=locale, **values),
         t("company.mail.message_text", locale=locale, **values), "/support",
