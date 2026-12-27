@@ -326,6 +326,11 @@ def join(user_id: int, code: str, show_name: bool) -> None:
             ),
             (int(user_id), int(school["user_id"]), int(show_name), now_iso()),
         )
+        # A new account searches permanent contracts by default. A search already chosen is left alone.
+        conn.execute(
+            adapt_sql("UPDATE users SET contract_type = ? WHERE id = ? AND target_job_title = ''"),
+            (CONTRACT, int(user_id)),
+        )
         follow_hires(conn, user_id)
 
 

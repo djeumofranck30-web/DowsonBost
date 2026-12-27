@@ -91,6 +91,19 @@ def test_the_student_agrees_and_chooses_what_is_seen(client, school, candidate):
     assert figures(school) == (0, 0, [])
 
 
+def test_a_new_student_searches_a_work_study_contract(client, school, candidate):  # noqa: F811
+    new = {"full_name": "Léa Petit", "email": "lea@example.com", "password": "Secret123!"}
+    assert client.post("/auth/register", json=new).status_code == 200
+    student = Session(client, new["email"])
+    assert student("GET", "/users/me")["contract_types"] == ["CDI"]
+    join(student, school)
+    assert student("GET", "/users/me")["contract_types"] == ["Alternance"]
+
+    before = candidate("GET", "/users/me")["contract_types"]
+    join(candidate, school)
+    assert candidate("GET", "/users/me")["contract_types"] == before
+
+
 def test_a_new_link_replaces_the_previous_one(client, school, candidate):  # noqa: F811
     join(candidate, school)
     old = school("GET", "/school")["code"]
