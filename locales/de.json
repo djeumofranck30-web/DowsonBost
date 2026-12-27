@@ -821,5 +821,12 @@
   "company.week.messages": "{count} ungelesene Nachricht(en)",
   "company.week.closing": "Diese Stelle schließt bald",
   "company.week.invite": "{count} Bewerber einzuladen",
-  "company.week.restart": "Stellen Sie wieder ein? {count} Bewerber passen zu Ihrer letzten Stelle"
+  "company.week.restart": "Stellen Sie wieder ein? {count} Bewerber passen zu Ihrer letzten Stelle",
+  "school.week.subject": "[DowsonBost] Stellen für Ihre Schüler diese Woche",
+  "school.week.heading": "Die Woche Ihrer Schüler",
+  "school.week.intro": "Das hat sich für {school} in den letzten 7 Tagen geändert.",
+  "school.week.offers": "Neue Stellen in Ihrer Region: {count}.",
+  "school.week.joined": "Neu angemeldete Schüler: {count}.",
+  "school.week.found": "Schüler, die einen Vertrag gefunden haben: {count}.",
+  "school.week.button": "Stellen ansehen und verschicken"
 }

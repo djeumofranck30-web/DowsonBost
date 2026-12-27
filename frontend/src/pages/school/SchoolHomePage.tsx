@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { post } from "../../api/client";
-import { invitationPath, useSchoolHome, useSchoolWeek, type SchoolHome } from "../../api/school";
+import { post, put } from "../../api/client";
+import { invitationPath, useSchoolHome, useSchoolWeek, WEEK, type SchoolHome, type SchoolWeek } from "../../api/school";
 import { Empty } from "../../components/Empty";
 import { Icon } from "../../components/Icon";
 import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
-import { Alert, Button, Card, Loading, TextInput } from "../../components/ui";
+import { Alert, Button, Card, Checkbox, Loading, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
 
 export function SchoolNotice({ status }: { status: string }) {
@@ -88,7 +88,12 @@ function InvitationCard({ code }: { code: string }) {
 
 /** A reason to come back: what changed in seven days, and the offers to send. */
 function WeekCard() {
+  const queryClient = useQueryClient();
   const { data } = useSchoolWeek();
+  const save = useMutation({
+    mutationFn: (summary: boolean) => put<{ summary: boolean }>("/school/week", { summary }),
+    onSuccess: (change) => queryClient.setQueryData<SchoolWeek>(WEEK, (old) => old && { ...old, ...change }),
+  });
   if (!data) return null;
   const { region, joined, found, offers } = data;
   const search = new URLSearchParams({ days: "7", ...(region ? { place: region } : {}) });
@@ -119,6 +124,15 @@ function WeekCard() {
             </li>
           ) : null}
         </ul>
+        {data.email ? (
+          <Checkbox
+            label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
+            checked={data.summary}
+            busy={save.isPending}
+            onChange={(event) => save.mutate(event.target.checked)}
+          />
+        ) : null}
+        <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
       </div>
     </Card>
   );

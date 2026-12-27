@@ -183,7 +183,10 @@ def test_a_school_reads_the_offers_of_every_contract_and_its_week(school, approv
     replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS)
     [seen] = school("GET", "/school/offers?place=auvergne-rhone-alpes&days=7")["offers"]
     assert (seen["id"], seen["company"]["name"], "score" in seen, "min_score" in seen) == (offer["id"], "Acme", False, False)
-    assert school("GET", "/school/week") == {"region": "Auvergne-Rhône-Alpes", "joined": 0, "found": 0, "offers": 1}
+    week = school("GET", "/school/week")
+    assert {key: week[key] for key in ("region", "joined", "found", "offers")} == {
+        "region": "Auvergne-Rhône-Alpes", "joined": 0, "found": 0, "offers": 1,
+    }
     join(candidate, school)
     candidate("PATCH", "/me/school", {"found": True})
     week = school("GET", "/school/week")
@@ -221,6 +224,6 @@ def test_the_career_sites_searched_by_a_school(school, monkeypatch, query, found
     [("69002", "Auvergne-Rhône-Alpes"), ("75 011", "Île-de-France"), ("20090", "Corse"), ("1", ""), ("", "")],
 )
 def test_the_region_comes_from_the_postal_code(postal_code, region):
-    from services.schools import region_of
+    from services.school_week import region_of
 
     assert region_of(postal_code) == region

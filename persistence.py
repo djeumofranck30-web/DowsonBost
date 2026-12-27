@@ -345,7 +345,7 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
         ("weekly_goal", "INTEGER NOT NULL DEFAULT 0"),
         ("week_summary_enabled", "INTEGER NOT NULL DEFAULT 0"),
         ("last_week_summary_at", "TEXT"),
-        # Recruiters, see services/company_week.py.
+        # Recruiters and schools, see services/company_week.py and services/school_week.py.
         ("company_week_off", "INTEGER NOT NULL DEFAULT 0"),
     )
     for column, typedef in extras:
