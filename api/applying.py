@@ -49,6 +49,7 @@ from persistence import (
     save_result_recruiter_email,
     set_result_offline,
 )
+from services.tracked_offers import with_text
 from services.application import (
     auto_apply_readiness,
     ensure_application_documents,
@@ -142,6 +143,7 @@ def _load(user: dict[str, Any], result_id: int) -> tuple[dict[str, Any], str, di
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=t("api.cv_not_found"),
         )
+    result = with_text(user_id, result)
     profile = {**dict(ctx.get("user_profile") or {}), **public_user(user)}
     return result, cv_text, profile
 

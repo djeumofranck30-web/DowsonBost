@@ -587,6 +587,22 @@ def find_offers(
     return [_job(row) for row in rows]
 
 
+def stored_offer(url: str) -> dict[str, Any] | None:
+    """One offer with its text, by its address. Never raises."""
+    if not store_enabled() or not url:
+        return None
+    try:
+        with connect() as conn:
+            row = conn.execute(
+                adapt_sql(f"SELECT {_LIST_COLUMNS}, o.description FROM job_offers o WHERE o.offer_key = ?"),
+                (_offer_key(url),),
+            ).fetchone()
+    except Exception:  # noqa: BLE001
+        logger.warning("Stored offer not read", exc_info=True)
+        return None
+    return _job(row) if row else None
+
+
 def offer_texts(urls: list[str]) -> dict[str, str]:
     """Texts already known, by address of the offer. Never raises."""
     if not store_enabled() or not urls:
