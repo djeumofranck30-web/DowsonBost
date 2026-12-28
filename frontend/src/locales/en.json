@@ -1553,7 +1553,6 @@
   "Nouvelles offres pour vos élèves : {count}": "New jobs for your students: {count}",
   "Élèves qui ont trouvé un contrat : {count}": "Students who found a contract: {count}",
   "Offres pour vos élèves": "Jobs for your students",
-  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Internship, work-study, permanent, fixed-term, temporary: choose a job and send it to your students, by e-mail or in your class group.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Enter a job title to also see the permanent, fixed-term and temporary jobs of the career sites.",
   "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "You can change your mind at any time, from your profile.",
   "Partages d'écoles : {count}": "School shares: {count}",
@@ -1648,5 +1647,15 @@
   "Fermer l'offre et prévenir ({count})": "Close the job and tell them ({count})",
   "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Candidates still waiting for an answer: {count}. You can finish everything at once.",
   "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "No other candidate is waiting for an answer. Only the job is left to close.",
-  "Terminer ce recrutement": "Finish this hiring"
+  "Terminer ce recrutement": "Finish this hiring",
+  "Partager ailleurs": "Share elsewhere",
+  "Partager ailleurs : {title}": "Share elsewhere: {title}",
+  "{school} vous envoie des offres": "{school} sent you offers",
+  "Voir les {count} offres de mon école": "See all {count} offers from my school",
+  "Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.": "It can send offers to your home page. It does not know whether you open them.",
+  "C'est envoyé. Élèves qui la voient sur leur accueil : {count}": "Sent. Students who see it on their home page: {count}",
+  "Sur l'accueil de vos élèves depuis le {date}": "On your students' home page since {date}",
+  "Retirer l'offre : {title}": "Take back the offer: {title}",
+  "Élèves qui cherchent encore : {count}. L'offre envoyée s'affiche 30 jours sur leur accueil, en premier si elle correspond à leur recherche.": "Students still searching: {count}. An offer you send stays on their home page for 30 days, first if it fits their search.",
+  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, ou partagez-la par e-mail et dans votre groupe de classe.": "Internship, work-study, permanent, fixed-term or temporary: choose an offer and send it to your students, or share it by e-mail and in your class group."
 }

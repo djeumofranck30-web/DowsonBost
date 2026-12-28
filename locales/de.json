@@ -786,6 +786,7 @@
   "company.mail.support_text": "{sender} wartet im Reiter Support auf Ihre Antwort.",
   "push.test_title": "Die Benachrichtigungen funktionieren",
   "push.test_text": "Sie werden hier informiert, auch wenn DowsonBost geschlossen ist.",
+  "push.school_offer": "{school} sendet Ihnen ein Angebot",
   "school.error.schools_only": "Diese Seite ist Schulen vorbehalten.",
   "school.error.not_found": "Schule nicht gefunden.",
   "school.error.name": "Geben Sie den Namen der Schule oder des Ausbildungszentrums an.",

@@ -320,13 +320,18 @@ def _offer_version_sql() -> str:
     return f"md5({text})" if database_backend() == "postgres" else text
 
 
-def open_offers(offer_id: int | None = None, company_id: int | None = None) -> list[dict[str, Any]]:
-    """Published offers of approved companies, with the company card."""
+def open_offers(
+    offer_id: int | None = None, company_id: int | None = None, school_id: int | None = None
+) -> list[dict[str, Any]]:
+    """Published offers of approved companies, with the company card. ``school_id``: those it sent to its students."""
     clause, values = "", []
     for column, value in (("o.id", offer_id), ("o.user_id", company_id)):
         if value is not None:
             clause += f" AND {column} = ?"
             values.append(int(value))
+    if school_id is not None:
+        clause += " AND o.id IN (SELECT offer_id FROM school_shares WHERE user_id = ? AND sent_at <> '')"
+        values.append(int(school_id))
     today = date.today().isoformat()
     with connect() as conn:
         rows = conn.execute(

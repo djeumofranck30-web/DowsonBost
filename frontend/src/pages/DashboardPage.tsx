@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { EMPTY_BACKGROUND, profileProgress } from "../api/background";
 import { get } from "../api/client";
@@ -17,6 +17,9 @@ import { Stats } from "../components/Stats";
 import { Alert, Card, Loading } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { t } from "../i18n";
+
+// Only the students of a school need it.
+const SchoolSent = lazy(() => import("../components/SchoolSent").then((found) => ({ default: found.SchoolSent })));
 
 const RECENT_ANALYSES = 5;
 const FOLLOWUPS_SHOWN = 3;
@@ -136,6 +139,12 @@ export function DashboardPage() {
             { icon: "chat", value: counts.response_rate ?? 0, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
           ]}
         />
+      ) : null}
+
+      {today.data?.school ? (
+        <Suspense fallback={<Loading rows={1} />}>
+          <SchoolSent {...today.data.school} />
+        </Suspense>
       ) : null}
 
       {followups.length > 0 ? (

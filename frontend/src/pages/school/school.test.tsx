@@ -98,6 +98,8 @@ it("shows the offers of the region, and copies one for the students", async () =
     "/api/school": home,
     "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
     "/api/school/week": (init?: RequestInit) => (init?.method === "PUT" ? { summary: false } : { region: "Bretagne", joined: 2, found: 0, offers: 4, summary: true, email: true }),
+    "/api/school/sent-offers": { sent_at: "2026-12-27T10:00:00Z", students: 3 },
+    "/api/school/sent-offers/take-back": { ok: true },
     "/api/school/shares": { shared_at: "2026-12-27T10:00:00Z" },
     "/api/school/offers": { offers: [offer], total: 1, page_size: 20 },
   });
@@ -109,6 +111,10 @@ it("shows the offers of the region, and copies one for the students", async () =
   await userEvent.click(screen.getByRole("link", { name: "Envoyer à mes élèves" }));
   await waitFor(() => expect(mock.mock.calls.some(([url]) => url.startsWith("/api/school/offers?") && url.includes("place=Bretagne") && url.includes("days=7"))).toBe(true));
   await userEvent.click(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" }));
+  expect(await screen.findByText("C'est envoyé. Élèves qui la voient sur leur accueil : 3")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Retirer l'offre : Apprenti cuisinier" }));
+  expect(await screen.findByRole("button", { name: "Envoyer à mes élèves : Apprenti cuisinier" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Partager ailleurs : Apprenti cuisinier" }));
   expect(writeText).toHaveBeenCalledWith("Offre à voir : Apprenti cuisinier, chez Colisée\nhttps://jobs.test/9");
   expect(await screen.findByText("Texte copié, collez-le dans votre message")).toBeInTheDocument();
   expect(await screen.findByText(/^Partagée le 27/)).toBeInTheDocument();

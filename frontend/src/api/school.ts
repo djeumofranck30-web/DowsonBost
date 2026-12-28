@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { get } from "./client";
-import { readable, type CompanyPost } from "./company";
+import { readable, type BrowsedOffer, type CompanyPost, type ElsewhereOffer } from "./company";
 
 export interface SchoolDetails {
   contact_name: string;
@@ -39,6 +39,13 @@ export interface SchoolPageData {
 
 /** Address of the public page of a school. */
 export const schoolPath = ({ id, name }: { id: number; name: string }) => `/ecoles/${readable(id, name)}`;
+
+/** On the home page of a student who still searches. */
+export interface SentOffers {
+  /** Of the school. */
+  name: string;
+  offers: Array<BrowsedOffer | ElsewhereOffer>;
+}
 
 /** What a student agreed to share with their school. */
 export interface MySchool {

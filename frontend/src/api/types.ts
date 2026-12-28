@@ -1,3 +1,4 @@
+import type { SentOffers } from "./school";
 import type { Background } from "./background";
 
 export interface Department {
@@ -279,6 +280,8 @@ export interface FollowupDraft {
 export interface Today {
   offers: DashboardResult[];
   followups: ApplicationEntry[];
+  /** Offers their school sent, for a student who still searches. */
+  school?: SentOffers | null;
 }
 
 /** « Ma semaine »: everything is counted since Monday, except the follow-ups. */

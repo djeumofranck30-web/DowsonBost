@@ -319,6 +319,8 @@ export interface BrowsedOffer extends PublicOffer {
   application_status?: string;
   /** Read by a school: when it shared the offer with its students, or empty. */
   shared_at?: string;
+  /** Read by a school: when it put the offer on the home page of its students, or empty. */
+  sent_at?: string;
 }
 
 export interface OfferPageOf {
@@ -344,6 +346,7 @@ export interface ElsewhereOffer {
   application_status?: string;
   /** As above. */
   shared_at?: string;
+  sent_at?: string;
 }
 
 /** An offer as the candidate sees it. */

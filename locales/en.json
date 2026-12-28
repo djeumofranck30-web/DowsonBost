@@ -1166,6 +1166,7 @@
   "company.mail.support_text": "{sender} is waiting for your answer in the Support tab.",
   "push.test_title": "Notifications are working",
   "push.test_text": "You will be told here, even when DowsonBost is closed.",
+  "push.school_offer": "{school} sent you an offer",
   "school.error.schools_only": "This page is for schools only.",
   "school.error.not_found": "School not found.",
   "school.error.name": "Enter the name of the school or training centre.",

@@ -144,6 +144,22 @@ def share_offer(body: ShareBody, user: dict[str, Any] = Depends(current_school))
     return {"shared_at": school_shares.share(int(user["id"]), offer_id=body.offer_id, url=body.url)}
 
 
+@router.post("/school/sent-offers")
+def send_offer(
+    body: ShareBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
+) -> dict[str, Any]:
+    """On the home page of the students who still search."""
+    sent = school_shares.send(int(user["id"]), offer_id=body.offer_id, url=body.url)
+    background.add_task(school_shares.tell, int(user["id"]), sent.pop("name"), sent.pop("offer"))
+    return sent
+
+
+@router.post("/school/sent-offers/take-back")
+def take_offer_back(body: ShareBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    school_shares.take_back(int(user["id"]), offer_id=body.offer_id, url=body.url)
+    return {"ok": True}
+
+
 @router.put("/school")
 def put_school(
     body: SchoolDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)

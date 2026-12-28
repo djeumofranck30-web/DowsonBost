@@ -614,6 +614,32 @@ def stored_offer(url: str) -> dict[str, Any] | None:
     return _job(row) if row else None
 
 
+def stored_offers(urls: list[str]) -> list[dict[str, Any]]:
+    """Those still online among these addresses, without their text. Never raises."""
+    if not store_enabled() or not urls:
+        return []
+    keys = [_offer_key(url) for url in urls]
+    try:
+        with connect() as conn:
+            rows = conn.execute(
+                adapt_sql(
+                    f"""
+                    SELECT {_LIST_COLUMNS} FROM job_offers o
+                    WHERE o.offer_key IN ({_marks(keys)}) AND EXISTS (
+                        SELECT 1 FROM offer_links l
+                        JOIN offer_sources s ON s.source_key = l.source_key
+                        WHERE l.offer_key = o.offer_key AND s.collected_at >= ?
+                    )
+                    """
+                ),
+                (*keys, _ago(hours=OFFER_STORE_FRESH_HOURS)),
+            ).fetchall()
+    except Exception:  # noqa: BLE001
+        logger.warning("Stored offers not read", exc_info=True)
+        return []
+    return [_job(row) for row in rows]
+
+
 def offer_texts(urls: list[str]) -> dict[str, str]:
     """Texts already known, by address of the offer. Never raises."""
     if not store_enabled() or not urls:

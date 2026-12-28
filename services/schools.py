@@ -89,6 +89,12 @@ def ensure_school_tables(conn: Any) -> None:
     ):
         if column not in columns:
             conn.execute(f"ALTER TABLE schools ADD COLUMN {guard}{column} {typedef}")
+    for table, column in (
+        ("school_shares", "sent_at"),  # shown on the home page of the students, see ``services.school_shares``
+        ("school_students", "told_at"),  # last notification about such an offer
+    ):
+        if column not in existing_columns(conn, table):
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} TEXT NOT NULL DEFAULT ''")
 
 
 # --- The school -----------------------------------------------------------
