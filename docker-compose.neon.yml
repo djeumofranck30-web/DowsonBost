@@ -128,6 +128,8 @@ services:
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN manquant dans .env}
       API_DOMAIN: ${API_DOMAIN:?API_DOMAIN manquant dans .env}
+      # Une adresse par machine qui sert l'API. Voir deploy/README.md, « Ajouter une machine ».
+      API_SERVERS: ${API_SERVERS:-api:8000}
     ports:
       - "80:80"
       - "443:443"

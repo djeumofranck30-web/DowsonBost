@@ -18,36 +18,50 @@
 	}
 }
 
+# Une adresse par machine, séparées par un espace (API_SERVERS dans .env). Celle qui a le moins de
+# travail répond ; une machine en panne n'est plus appelée, et l'est de nouveau quand elle revient.
+(api) {
+	reverse_proxy {$API_SERVERS:api:8000} {
+		lb_policy least_conn
+		# Une API qui redémarre : la demande attend au lieu d'échouer.
+		lb_try_duration 10s
+		fail_duration 10s
+		health_uri /health
+		health_interval 5s
+		health_timeout 5s
+	}
+}
+
 {$APP_DOMAIN} {
 	import protection
 	encode zstd gzip
 
 	# Espace administrateur (page servie par l'API, qui appelle /api/admin/...).
 	handle /dashboard* {
-		reverse_proxy api:8000
+		import api
 	}
 	handle /api/admin/* {
-		reverse_proxy api:8000
+		import api
 	}
 
 	# API sur la même origine que l'interface : /api/auth/login → api:8000/auth/login
 	handle_path /api/* {
-		reverse_proxy api:8000
+		import api
 	}
 
 	# Pages lues par les moteurs de recherche : une par offre, plan du site.
 	handle /emplois/* {
-		reverse_proxy api:8000
+		import api
 	}
 	handle /sitemap.xml {
-		reverse_proxy api:8000
+		import api
 	}
 	handle /robots.txt {
-		reverse_proxy api:8000
+		import api
 	}
 	# Adresse pour signaler une faille de sécurité.
 	handle /.well-known/security.txt {
-		reverse_proxy api:8000
+		import api
 	}
 
 	# Interface React (fichiers statiques).
@@ -59,5 +73,5 @@
 {$API_DOMAIN} {
 	import protection
 	encode zstd gzip
-	reverse_proxy api:8000
+	import api
 }

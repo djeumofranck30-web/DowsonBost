@@ -27,8 +27,8 @@ _sqlite_local = threading.local()
 # DATABASE_POOL_MODE=pool: open connections shared by all threads. They are
 # closed after a short idle time so a serverless database (Neon) can sleep.
 # At most this many work at once in each process: the other threads wait for their turn.
-# PostgreSQL refuses everyone past ``max_connections``.
-_POOL_MAX_CONNECTIONS = 20
+# PostgreSQL refuses everyone past ``max_connections``: fewer in each process with many machines.
+_POOL_MAX_CONNECTIONS = max(2, int(os.getenv("DATABASE_POOL_MAX", "").strip() or 20))
 # Then go on without a turn: a thread may be waiting for another one that holds a connection.
 _POOL_MAX_WAIT_SECONDS = 15.0
 _pool_turns = threading.BoundedSemaphore(_POOL_MAX_CONNECTIONS)
