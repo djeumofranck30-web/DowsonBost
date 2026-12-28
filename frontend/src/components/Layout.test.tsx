@@ -90,6 +90,7 @@ it("folds the other pages under one button, open on one of them", async () => {
   const more = screen.getByRole("button", { name: "Voir plus" });
   const others = document.getElementById("menu-more")!;
   expect(others).toHaveAttribute("inert");
+  expect(others).not.toContainElement(screen.getByRole("link", { name: "Alternance" }));
   await userEvent.click(more);
   expect(more).toHaveAttribute("aria-expanded", "true");
   expect(others).not.toHaveAttribute("inert");
