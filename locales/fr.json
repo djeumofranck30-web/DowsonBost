@@ -1250,5 +1250,7 @@
   "company.mail.student_refused_subject": "{company} n'a pas accepté votre demande",
   "company.mail.student_refused_text": "{company} n'a pas accepté votre demande sur DowsonBost. Si c'est une erreur, parlez-en avec votre école. Votre compte reste ouvert et rien d'autre ne change.",
   "company.mail.student_news_subject": "Avez-vous trouvé un contrat ?",
-  "company.mail.student_news_text": "{company} aimerait savoir si vous cherchez encore. Répondez en un clic depuis votre accueil DowsonBost. Votre école voit seulement combien d'élèves ont trouvé, et votre nom si vous avez choisi de le montrer."
+  "company.mail.student_news_text": "{company} aimerait savoir si vous cherchez encore. Répondez en un clic depuis votre accueil DowsonBost. Votre école voit seulement combien d'élèves ont trouvé, et votre nom si vous avez choisi de le montrer.",
+  "school.week.proposals": "Offres que des entreprises vous proposent : {count}.",
+  "company.error.proposal_limit": "Vous avez déjà proposé {count} offres aux écoles cette semaine. Réessayez dans quelques jours."
 }

@@ -98,6 +98,8 @@ export interface SchoolWeek {
   joined: number;
   found: number;
   offers: number;
+  /** Proposed by companies this week, not answered yet. */
+  proposals?: number;
   /** New ones, of its public page. */
   followers?: number;
   /** The school wants the e-mail of Monday. */

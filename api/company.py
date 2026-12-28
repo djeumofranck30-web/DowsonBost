@@ -32,6 +32,7 @@ from services import (
     cv_files,
     interviews,
     offer_browse,
+    offer_proposals,
     recommendations,
 )
 from services.ats_match import DIPLOMA_LEVELS
@@ -491,6 +492,17 @@ def reject_offer_applications(
         name = (companies.get_company(company_id) or {}).get("name", "")
         background.add_task(_tell_rejected, candidate_ids, name, title)
     return {"rejected": len(candidate_ids)}
+
+
+@router.get("/company/offers/{offer_id}/schools")
+def read_schools_reached(offer_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    return offer_proposals.reach(int(user["company_id"]), offer_id)
+
+
+@router.post("/company/offers/{offer_id}/schools")
+def propose_to_schools(offer_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    """Every school of France; each one sends the offer to its students or not."""
+    return offer_proposals.propose(int(user["company_id"]), offer_id)
 
 
 @router.post("/company/offers/{offer_id}/finish")

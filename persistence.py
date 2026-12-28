@@ -864,6 +864,7 @@ def init_persistence_tables() -> None:
         from services.push import ensure_push_table
         from services.recommendations import ensure_recommendation_tables
         from services.reports import ensure_report_table
+        from services.offer_proposals import ensure_proposal_table
         from services.schools import ensure_school_tables
         from services.two_factor import ensure_two_factor_table
 
@@ -874,6 +875,7 @@ def init_persistence_tables() -> None:
         ensure_showcase_tables(conn)
         ensure_team_tables(conn)
         ensure_school_tables(conn)
+        ensure_proposal_table(conn)
         ensure_recommendation_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)

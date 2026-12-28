@@ -1698,5 +1698,16 @@
   "C'est noté, bon courage pour la suite. Nous vous le redemanderons dans un mois.": "Noted, good luck with your search. We will ask again in a month.",
   "Avez-vous trouvé un contrat ?": "Have you found a contract?",
   "{school} voit seulement combien d'élèves ont trouvé, et votre nom si vous avez choisi de le montrer.": "{school} only sees how many students have found, and your name if you chose to show it.",
-  "Oui, j'ai trouvé": "Yes, I have found one"
+  "Oui, j'ai trouvé": "Yes, I have found one",
+  "Proposer cette offre aux écoles": "Propose this offer to schools",
+  "Écoles et CFA à qui la proposer, dans toute la France : {count}. Chaque école choisit de l'envoyer ou non à ses élèves.": "Schools and training centres to propose it to, all over France: {count}. Each school decides whether to send it to its students.",
+  "Des entreprises de toute la France vous proposent ces offres. Celles de votre région sont en premier.": "Companies from all over France propose these offers to you. Those in your region come first.",
+  "Proposer aux écoles": "Propose to schools",
+  "Offre proposée à {count} école(s). Vous verrez ici combien l'ont partagée avec leurs élèves.": "Offer proposed to {count} school(s). You will see here how many shared it with their students.",
+  "Offres que des entreprises vous proposent : {count}": "Offers companies propose to you: {count}",
+  "Voir ces offres": "See these offers",
+  "Pas pour mes élèves": "Not for my students",
+  "Pas pour mes élèves : {title}": "Not for my students: {title}",
+  "Proposées par des entreprises ({count})": "Proposed by companies ({count})",
+  "Chercher d'autres offres": "Search for other offers"
 }

@@ -1698,5 +1698,16 @@
   "C'est noté, bon courage pour la suite. Nous vous le redemanderons dans un mois.": "Notiert, viel Erfolg bei der Suche. Wir fragen in einem Monat wieder.",
   "Avez-vous trouvé un contrat ?": "Haben Sie einen Vertrag gefunden?",
   "{school} voit seulement combien d'élèves ont trouvé, et votre nom si vous avez choisi de le montrer.": "{school} sieht nur, wie viele Schüler etwas gefunden haben, und Ihren Namen, wenn Sie ihn zeigen.",
-  "Oui, j'ai trouvé": "Ja, ich habe etwas gefunden"
+  "Oui, j'ai trouvé": "Ja, ich habe etwas gefunden",
+  "Proposer cette offre aux écoles": "Dieses Angebot Schulen vorschlagen",
+  "Écoles et CFA à qui la proposer, dans toute la France : {count}. Chaque école choisit de l'envoyer ou non à ses élèves.": "Schulen und Ausbildungszentren in ganz Frankreich, denen Sie es vorschlagen können: {count}. Jede Schule entscheidet, ob sie es ihren Schülern sendet.",
+  "Des entreprises de toute la France vous proposent ces offres. Celles de votre région sont en premier.": "Unternehmen aus ganz Frankreich schlagen Ihnen diese Angebote vor. Die aus Ihrer Region stehen zuerst.",
+  "Proposer aux écoles": "Schulen vorschlagen",
+  "Offre proposée à {count} école(s). Vous verrez ici combien l'ont partagée avec leurs élèves.": "Angebot {count} Schule(n) vorgeschlagen. Hier sehen Sie, wie viele es mit ihren Schülern geteilt haben.",
+  "Offres que des entreprises vous proposent : {count}": "Angebote, die Unternehmen Ihnen vorschlagen: {count}",
+  "Voir ces offres": "Diese Angebote ansehen",
+  "Pas pour mes élèves": "Nichts für meine Schüler",
+  "Pas pour mes élèves : {title}": "Nichts für meine Schüler: {title}",
+  "Proposées par des entreprises ({count})": "Von Unternehmen vorgeschlagen ({count})",
+  "Chercher d'autres offres": "Weitere Angebote suchen"
 }

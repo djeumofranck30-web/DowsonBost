@@ -98,6 +98,7 @@ it("shows the offers of the region, and copies one for the students", async () =
     "/api/school": home,
     "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
     "/api/school/week": (init?: RequestInit) => (init?.method === "PUT" ? { summary: false } : { region: "Bretagne", joined: 2, found: 0, offers: 4, summary: true, email: true }),
+    "/api/school/proposals": { offers: [] },
     "/api/school/sent-offers": { sent_at: "2026-12-27T10:00:00Z", students: 3 },
     "/api/school/sent-offers/take-back": { ok: true },
     "/api/school/shares": { shared_at: "2026-12-27T10:00:00Z" },
@@ -315,4 +316,26 @@ it("shows the report of a school and asks the students without news", async () =
   expect(await screen.findByText(/^E-mails envoyés : 2/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Imprimer ou enregistrer en PDF" }));
   expect(print).toHaveBeenCalled();
+});
+
+it("sends on or puts aside the offers that companies propose", async () => {
+  setToken("token");
+  const proposed = [1, 2].map((id) => ({ id, title: `Vendeur ${id}`, city: "Lyon", country: "France", contract_type: "CDI", published_at: "2026-12-18T09:00:00Z", company: { id: 9, name: "Acme" }, shared_at: "", sent_at: "" }));
+  const mock = mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": home,
+    "/api/meta/options": { contract_types: ["CDI"] },
+    "/api/school/week": { region: "", joined: 0, found: 0, offers: 0, proposals: 2, summary: true, email: false },
+    "/api/school/proposals/2": { ok: true },
+    "/api/school/proposals": { offers: proposed },
+    "/api/school/sent-offers": { sent_at: "2026-12-27T10:00:00Z", students: 2 },
+    "/api/school/offers": { offers: [], total: 0, page_size: 20 },
+  });
+  open("/");
+  await userEvent.click(await screen.findByRole("link", { name: "Voir ces offres" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Pas pour mes élèves : Vendeur 2" }));
+  await waitFor(() => expect(screen.queryByText("Vendeur 2")).toBeNull());
+  await userEvent.click(screen.getByRole("button", { name: "Envoyer à mes élèves : Vendeur 1" }));
+  expect(await screen.findByText(/^C'est envoyé/)).toBeInTheDocument();
+  expect(mock.mock.calls.some(([url, init]) => url === "/api/school/proposals/2" && init?.method === "DELETE")).toBe(true);
 });

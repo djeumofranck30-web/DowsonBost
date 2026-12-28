@@ -16,7 +16,7 @@ from email_service import email_configured, send_alert_email
 from i18n import t
 from observability import get_logger
 from persistence import init_persistence_tables
-from services import student_offers
+from services import offer_proposals, student_offers
 from services.companies import STATUS_APPROVED
 from services.company_week import _ASLEEP_DAYS, _iso, _set, _wants_email, set_company_summary
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
@@ -50,6 +50,7 @@ def _news(school_id: int, region: str, now: datetime) -> tuple[dict[str, int], l
     filters = student_offers.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1, contract=[])
     page = student_offers.browse(filters)
     numbers = {name: int(row[name]) for name in ("joined", "found", "followers")}
+    numbers["proposals"] = offer_proposals.count_waiting(school_id, since)
     return {**numbers, "offers": page["total"]}, page["offers"]
 
 
@@ -57,7 +58,7 @@ def read_school_week(school_id: int) -> dict[str, Any]:
     """The card of the home page."""
     school = _known_school(school_id)
     region = region_of(school["postal_code"])
-    numbers = {"joined": 0, "found": 0, "followers": 0, "offers": 0}
+    numbers = {"joined": 0, "found": 0, "followers": 0, "offers": 0, "proposals": 0}
     if school["status"] == STATUS_APPROVED:
         numbers = _news(school_id, region, datetime.now(timezone.utc))[0]
     return {"region": region, **numbers, "summary": _wants_email(school_id), "email": email_configured()}
@@ -104,7 +105,7 @@ def _item(offer: dict[str, Any], base: str, locale: str) -> Item:
 
 def _write(school: dict[str, Any], region: str, numbers: dict[str, int], offers: list[dict[str, Any]]) -> None:
     locale, base = str(school["preferred_language"] or "fr"), get_app_base_url()
-    lines = [t(f"school.week.{kind}", locale=locale, count=numbers[kind]) for kind in ("offers", "joined", "found", "followers") if numbers[kind]]
+    lines = [t(f"school.week.{kind}", locale=locale, count=numbers[kind]) for kind in ("proposals", "offers", "joined", "found", "followers") if numbers[kind]]
     search = urlencode({"days": WEEK_DAYS, **({"place": region} if region else {})})
     html_body, text_body = render_email(
         locale=locale,

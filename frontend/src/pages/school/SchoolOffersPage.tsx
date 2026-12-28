@@ -1,6 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { post } from "../../api/client";
+import { del, get, post } from "../../api/client";
 import { Link } from "react-router-dom";
 import { offerPath, type BrowsedOffer, type ElsewhereOffer } from "../../api/company";
 import { useSchoolHome, useSchoolWeek } from "../../api/school";
@@ -41,7 +41,7 @@ function ShareOffer({ title, company, url, onSent }: { title: string; company: s
 }
 
 /** ``searching``: students of the school who still search. */
-function SchoolOffer({ offer, searching }: { offer: BrowsedOffer | ElsewhereOffer; searching: number }) {
+function SchoolOffer({ offer, searching, onPutAside }: { offer: BrowsedOffer | ElsewhereOffer; searching: number; onPutAside?: () => void }) {
   const elsewhere = "url" in offer;
   const [sharedAt, setSharedAt] = useState(offer.shared_at ?? "");
   const [sentAt, setSentAt] = useState(offer.sent_at ?? "");
@@ -100,6 +100,11 @@ function SchoolOffer({ offer, searching }: { offer: BrowsedOffer | ElsewhereOffe
             {t("Voir l'offre")}
           </Link>
         )}
+        {onPutAside && !sentAt ? (
+          <button type="button" className="link-button" aria-label={t("Pas pour mes élèves : {title}", { title: offer.title })} onClick={onPutAside}>
+            {t("Pas pour mes élèves")}
+          </button>
+        ) : null}
         {sharedAt && !sentAt ? <span className="tag tag-flat">{t("Partagée le {date}", { date: formatDate(sharedAt, false) })}</span> : null}
       </div>
       {sentAt ? (
@@ -119,6 +124,33 @@ function SchoolOffer({ offer, searching }: { offer: BrowsedOffer | ElsewhereOffe
   );
 }
 
+const PROPOSED = ["school", "proposals"];
+
+/** Companies of the region ask the school to pass these on. */
+function Proposals({ searching }: { searching: number }) {
+  const queryClient = useQueryClient();
+  // Read again only at the next visit: an offer just sent keeps its place, and its answer.
+  const { data } = useQuery({ queryKey: PROPOSED, queryFn: () => get<{ offers: BrowsedOffer[] }>("/school/proposals"), staleTime: Infinity, gcTime: 0 });
+  const putAside = useMutation({
+    mutationFn: (id: number) => del(`/school/proposals/${id}`),
+    onSuccess: (_, id) => queryClient.setQueryData<{ offers: BrowsedOffer[] }>(PROPOSED, (old) => old && { offers: old.offers.filter((offer) => offer.id !== id) }),
+  });
+  if (!data?.offers.length) return null;
+  return (
+    <>
+      <h2>{t("Proposées par des entreprises ({count})", { count: data.offers.length })}</h2>
+      <p className="muted small">{t("Des entreprises de toute la France vous proposent ces offres. Celles de votre région sont en premier.")}</p>
+      <div className="jobs">
+        {data.offers.map((offer) => (
+          <SchoolOffer key={offer.id} offer={offer} searching={searching} onPutAside={() => putAside.mutate(offer.id)} />
+        ))}
+      </div>
+      <Alert>{putAside.error instanceof Error ? putAside.error.message : ""}</Alert>
+      <h2>{t("Chercher d'autres offres")}</h2>
+    </>
+  );
+}
+
 /** Offers of every contract, for a school to send to its students. */
 export function SchoolOffersPage() {
   const region = useSchoolWeek().data?.region;
@@ -131,6 +163,7 @@ export function SchoolOffersPage() {
       {searching ? (
         <p>{t("Élèves qui cherchent encore : {count}. L'offre envoyée s'affiche 30 jours sur leur accueil, en premier si elle correspond à leur recherche.", { count: searching })}</p>
       ) : null}
+      <Proposals searching={searching} />
       <OfferSearch
         endpoint="/school/offers"
         texts={["title", "place"]}
