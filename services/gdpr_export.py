@@ -21,6 +21,7 @@ from services.company_replies import list_replies
 from services.company_showcase import followed_companies, list_posts
 from services.company_team import data_of_member
 from services.cv_files import current_cv_file
+from services.interview_practice import practice_data
 from services.offer_browse import saved_offers
 from services.offer_questions import answers_of
 from services.push import devices_of
@@ -177,6 +178,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),
         "travel": read_home(user_id),
+        "interview_practices": practice_data(user_id),
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
         if user.get("school_id") == user_id
         else school_of_student(user_id),

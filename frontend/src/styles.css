@@ -1037,6 +1037,58 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
 .accommodations { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .accommodations li { display: flex; align-items: center; gap: .6rem; }
 .accommodations .icon { flex: none; color: var(--primary-ink); }
+.practice-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.practice-steps li { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.2rem; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); animation: rise .5s var(--ease) backwards; }
+.practice-steps .icon { color: var(--primary-ink); }
+.practice-line { align-items: center; }
+.practice-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.practice-top h2 { margin: 0; font-size: 1.1rem; }
+.practice-dots { display: flex; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.practice-dots li { width: 12px; height: 12px; border-radius: 999px; background: var(--border); transition: width .35s var(--ease), background .35s; }
+.practice-dots .dot-done { background: var(--success); }
+.practice-dots .dot-now { width: 34px; background: var(--primary); }
+.practice-clock { display: inline-flex; align-items: center; gap: .35rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.practice-long { color: var(--warn); font-weight: 700; }
+.practice-question { display: flex; gap: 1rem; align-items: flex-start; }
+.practice-bubble { flex: 1; min-width: 0; padding: 1rem 1.2rem; border-radius: 4px 18px 18px; background: var(--bubble); animation: bubble .4s var(--ease); transform-origin: left top; }
+.practice-bubble h2 { margin: 0 0 .5rem; font-size: 1.25rem; line-height: 1.35; }
+.practice-bubble h2:focus { outline: none; }
+.practice-hint { margin: .6rem 0 0; animation: unfold .35s var(--ease); }
+.practice-actions { justify-content: space-between; }
+.practice-next { display: flex; flex-wrap: wrap; gap: .6rem; margin-left: auto; }
+.practice-mic { display: inline-flex; align-items: center; gap: .5rem; }
+.practice-mic.mic-on, .practice-mic.mic-on:hover { background: var(--danger-fill); color: #fff; }
+.recruiter { flex: none; width: 84px; height: 84px; }
+.recruiter-back { fill: var(--scene); }
+.recruiter-suit { fill: #2b3ff2; }
+.recruiter-shirt { fill: #fff; }
+.recruiter-face { fill: #f2c6a0; }
+.recruiter-hair { fill: #4a2f27; }
+.recruiter-eye { fill: #11163a; animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.recruiter-mouth { fill: #8a3b2f; transform-box: fill-box; transform-origin: center; }
+.recruiter-speaking .recruiter-mouth { animation: talk .32s infinite alternate; }
+.practice-wait { display: grid; justify-items: center; gap: .3rem; padding: 1.5rem 0; text-align: center; }
+.practice-wait .recruiter { width: 120px; height: 120px; }
+.practice-wait p { margin: 0; }
+.practice-result { display: flex; gap: 1.2rem; align-items: center; }
+.practice-result .score { width: 92px; height: 92px; font-size: 1.8rem; }
+.practice-result h2 { margin: 0; }
+.practice-result p { margin: .3rem 0 0; }
+.practice-up { color: var(--success-ink); font-weight: 700; }
+.practice-bars { display: flex; align-items: flex-end; gap: .4rem; height: 64px; margin-top: 1rem; }
+.practice-bars span { width: 22px; border-radius: 6px 6px 0 0; background: var(--primary-soft-hover); transform-origin: bottom; animation: rise-up .5s var(--ease) backwards; }
+.practice-bars .bar-now { background: var(--primary); }
+.practice-said { padding-left: .9rem; border-left: 3px solid var(--border); }
+.practice-good, .practice-advice { display: flex; gap: .5rem; margin: 0; }
+.practice-good .icon, .practice-advice .icon { flex: none; margin-top: .2rem; color: var(--success); }
+.practice-advice .icon { color: var(--mid); }
+.marks { display: inline-flex; flex: none; gap: .25rem; }
+.marks i { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
+.marks .mark-on { background: var(--sun); animation: pop .4s backwards; }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+@keyframes talk { from { transform: scaleY(.8); } to { transform: scaleY(3); } }
+@keyframes rise-up { from { transform: scaleY(0); } }
+@media (max-width: 34em) { .recruiter { width: 56px; height: 56px; } .practice-next { width: 100%; } }
 .idea-skills ul { display: grid; gap: .35rem; margin: .4rem 0 0; padding: 0; list-style: none; }
 .idea-skills li { display: flex; align-items: center; gap: .5rem; }
 .skill-held { animation: rise .4s var(--ease) backwards; }

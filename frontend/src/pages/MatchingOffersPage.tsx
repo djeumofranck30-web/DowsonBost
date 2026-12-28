@@ -153,7 +153,10 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
           {open ? t("Masquer le détail") : t("Voir le détail")}
         </button>
         {applied ? (
-          <span className="tag">{t("Candidature envoyée")}</span>
+          <>
+            <span className="tag">{t("Candidature envoyée")}</span>
+            <Link to={`/simulation?offre=${offer.id}`}>{t("M'entraîner avec une simulation")}</Link>
+          </>
         ) : refused ? null : (
           <Button type="button" className="btn btn-primary btn-small" aria-describedby={title} onClick={() => setConfirming(true)}>
             {t("Postuler")}
