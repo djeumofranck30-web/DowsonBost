@@ -16,7 +16,7 @@ export function Tools() {
   return (
     <section data-voice="tools">
       <h2>{t("Vos outils")}</h2>
-      <ul className="tools">
+      <ul className="tool-grid">
         {TOOLS.map(({ to, icon, title, text }, index) => (
           <li key={to} style={{ animationDelay: `${index * 60}ms` }}>
             <Link to={to}>

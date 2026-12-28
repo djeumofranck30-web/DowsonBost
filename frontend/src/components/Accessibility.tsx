@@ -15,7 +15,7 @@ export const ACCOMMODATIONS: Record<string, { icon: IconName; label: string }> =
 /** On the card of an offer. */
 export function WelcomeTag() {
   return (
-    <span className="tag tag-flat welcome">
+    <span className="tag tag-flat open-to-all">
       <Icon name="access" size={16} />
       {t("Accueille les personnes handicapées")}
     </span>
