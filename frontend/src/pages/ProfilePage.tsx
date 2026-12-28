@@ -76,6 +76,11 @@ function ProfileForm({ user }: { user: User }) {
   const [error, setError] = useState("");
   const searchLater = !searchReady(user);
 
+  function onImport(found: CvReading) {
+    setBackground(found.background);
+    onRead(found);
+  }
+
   function onRead(found: CvReading) {
     setBackground((current) => fillEmptyParts(current, found.background));
     setSearch((current) => ({
@@ -115,7 +120,7 @@ function ProfileForm({ user }: { user: User }) {
 
   return (
     <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="page">
-      <ProfileProgress user={user} background={background} onRead={onRead} />
+      <ProfileProgress user={user} background={background} onRead={onRead} onImport={onImport} />
 
       <FoldCard title={t("Identité")} summary={shorten([identity.full_name, user.email, identity.phone])}>
         <div className="grid-2">

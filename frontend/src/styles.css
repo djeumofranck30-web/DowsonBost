@@ -1037,6 +1037,15 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
 .accommodations { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .accommodations li { display: flex; align-items: center; gap: .6rem; }
 .accommodations .icon { flex: none; color: var(--primary-ink); }
+.linkedin { padding: 1.1rem 1.3rem; border-radius: 14px; background: var(--well); }
+.linkedin-steps { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.linkedin-steps li { counter-increment: step; position: relative; padding-left: 2.4rem; min-height: 1.7rem; animation: rise .4s var(--ease) backwards; }
+.linkedin-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--primary); color: #fff; font: 700 .9rem var(--title); }
+.linkedin-steps li:nth-child(2) { animation-delay: .1s; }
+.linkedin-steps li:nth-child(3) { animation-delay: .2s; }
+.linkedin-parts { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.linkedin-parts li { display: grid; gap: .1rem; animation: rise .4s var(--ease) backwards; }
+.linkedin-parts li > .small { padding-left: 2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .practice-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .practice-steps li { display: grid; gap: .25rem; align-content: start; padding: 1rem 1.2rem; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); animation: rise .5s var(--ease) backwards; }
 .practice-steps .icon { color: var(--primary-ink); }
