@@ -15,6 +15,7 @@ from services import (
     company_images,
     company_showcase,
     directory,
+    offer_proposals,
     recommendations,
     school_emails,
     school_pages,
@@ -176,6 +177,18 @@ def browse_offers(
 @router.post("/school/shares")
 def share_offer(body: ShareBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
     return {"shared_at": school_shares.share(int(user["id"]), offer_id=body.offer_id, url=body.url)}
+
+
+@router.get("/school/proposals")
+def read_proposals(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    """Offers that companies propose, those of its region first."""
+    return {"offers": offer_proposals.waiting_for(int(user["id"]))}
+
+
+@router.delete("/school/proposals/{offer_id}")
+def put_proposal_aside(offer_id: int, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    offer_proposals.put_aside(int(user["id"]), offer_id)
+    return {"ok": True}
 
 
 @router.post("/school/sent-offers")

@@ -870,5 +870,7 @@
   "company.mail.student_refused_subject": "{company} no ha aceptado su solicitud",
   "company.mail.student_refused_text": "{company} no ha aceptado su solicitud en DowsonBost. Si es un error, hable con su escuela. Su cuenta sigue abierta y nada más cambia.",
   "company.mail.student_news_subject": "¿Ha encontrado un contrato?",
-  "company.mail.student_news_text": "{company} quiere saber si sigue buscando. Responda con un clic desde su página de inicio de DowsonBost. Su escuela solo ve cuántos alumnos han encontrado, y su nombre si decidió mostrarlo."
+  "company.mail.student_news_text": "{company} quiere saber si sigue buscando. Responda con un clic desde su página de inicio de DowsonBost. Su escuela solo ve cuántos alumnos han encontrado, y su nombre si decidió mostrarlo.",
+  "school.week.proposals": "Ofertas que le proponen empresas: {count}.",
+  "company.error.proposal_limit": "Ya ha propuesto {count} ofertas a las escuelas esta semana. Inténtelo de nuevo en unos días."
 }

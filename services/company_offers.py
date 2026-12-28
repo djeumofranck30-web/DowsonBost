@@ -291,7 +291,7 @@ def delete_offer(company_id: int, offer_id: int) -> None:
         conn.execute(
             adapt_sql("UPDATE company_conversations SET offer_id = NULL WHERE offer_id = ?"), (int(offer_id),)
         )
-        for table in ("company_invitations", "company_saved_offers", "school_shares"):
+        for table in ("company_invitations", "company_saved_offers", "school_shares", "offer_proposals"):
             conn.execute(adapt_sql(f"DELETE FROM {table} WHERE offer_id = ?"), (int(offer_id),))
         conn.execute(adapt_sql("DELETE FROM company_offers WHERE id = ?"), (int(offer_id),))
         delete_if_unused(conn, offer["image"])

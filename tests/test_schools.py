@@ -672,3 +672,46 @@ def test_the_delay_needs_three_students(school):  # noqa: F811
             )
     report = read_report(school.user["id"])
     assert (report["median_days"], report["hired_here"], report["found"]) == (10, 3, 3)
+
+
+def test_a_company_proposes_its_offer_to_every_school(client, school, approved, candidate):  # noqa: F811
+    near = approved("POST", "/company/offers", {**OFFER, "region": "Auvergne-Rhône-Alpes", "city": "Lyon"})["id"]
+    far = approved("POST", "/company/offers", OFFER)["id"]  # Paris
+    home = approved("POST", "/company/offers", {**OFFER, "work_mode": "remote"})["id"]
+    reach = lambda offer: approved("GET", f"/company/offers/{offer}/schools")  # noqa: E731
+    assert reach(near) == reach(far) == reach(home) == {"schools": 1, "proposed": 0}
+    proposed = lambda: [offer["id"] for offer in school("GET", "/school/proposals")["offers"]]  # noqa: E731
+    assert proposed() == []
+
+    for _ in range(2):
+        assert approved("POST", f"/company/offers/{near}/schools") == {"schools": 0, "proposed": 1}
+    approved("POST", f"/company/offers/{far}/schools")
+    approved("POST", f"/company/offers/{home}/schools")
+    assert proposed()[0] == near and sorted(proposed()) == [near, far, home]  # its region first
+    school("DELETE", f"/school/proposals/{far}")
+    [shown] = [offer for offer in school("GET", "/school/proposals")["offers"] if offer["id"] == near]
+    assert shown["company"]["name"] == "Acme" and "min_score" not in shown
+    assert school("GET", "/school/week")["proposals"] == 2
+
+    school("DELETE", f"/school/proposals/{home}")
+    assert proposed() == [near]
+    approved("POST", f"/company/offers/{home}/schools")  # put aside for good
+    assert proposed() == [near]
+    school("POST", "/school/sent-offers", {"offer_id": near})
+    assert proposed() == [] and school("GET", "/school/week")["proposals"] == 0
+    assert approved("GET", f"/company/offers/{near}")["schools"] == 1
+
+    candidate("GET", "/school/proposals", code=403)
+    school("POST", f"/company/offers/{near}/schools", code=403)
+    approved("POST", "/company/offers/999/schools", code=404)
+    approved("DELETE", f"/company/offers/{home}")
+
+
+def test_a_company_proposes_five_offers_a_week(school, approved):  # noqa: F811
+    offers = [approved("POST", "/company/offers", {**OFFER, "work_mode": "remote"})["id"] for _ in range(6)]
+    for offer in offers[:5]:
+        approved("POST", f"/company/offers/{offer}/schools")
+    approved("POST", f"/company/offers/{offers[5]}/schools", code=400)
+    with connect() as conn:
+        conn.execute("UPDATE offer_proposals SET proposed_at = '2020-01-01T00:00:00+00:00'")
+    approved("POST", f"/company/offers/{offers[5]}/schools")
