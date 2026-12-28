@@ -17,7 +17,7 @@ from observability import get_logger
 from services import push
 from services.companies import STATUS_APPROVED, CompanyError, now_iso
 from services.company_offers import open_offers
-from services.offer_browse import collected_views, contract_of, one_page, title_matches
+from services.offer_browse import contract_of, fitting, one_page, ready_offers, title_matches
 from services.offer_store import stored_offers
 from services.school_students import list_groups
 
@@ -185,10 +185,10 @@ def sent_to(user: dict[str, Any]) -> dict[str, Any] | None:
 
     ours = open_offers(school_id=int(rows[0]["school_id"])) if any(row["offer_id"] for row in rows) else []
     urls = [row["offer_ref"] for row in rows if not row["offer_id"]]
-    elsewhere = collected_views(stored_offers(urls), title="", place="", days=0, contracts=[])
+    elsewhere = fitting(ready_offers(stored_offers(urls)))
     found = one_page(
         sorted((offer for offer in ours if _ref(offer) in rank), key=order),
-        sorted((offer for offer in elsewhere if _ref(offer) in rank), key=order),
+        sorted((offer for offer in elsewhere if _ref(offer.view) in rank), key=lambda offer: order(offer.view)),
         1,
         user,
     )

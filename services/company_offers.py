@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -346,7 +347,14 @@ _MAX_READ = 5000
 _read_offers: dict[int, tuple[str, dict[str, Any]]] = {}
 
 
+# The whole list, shared this long as long as no offer comes, leaves or is changed.
+_LIST_SEC = 5
+_whole_list: tuple[tuple[Any, ...], float, list[dict[str, Any]]] | None = None
+
+
 def clear_read_offers() -> None:
+    global _whole_list
+    _whole_list = None
     _read_offers.clear()
 
 
@@ -357,10 +365,49 @@ def _offer_version_sql() -> str:
     return f"md5({text})" if database_backend() == "postgres" else text
 
 
+_ONLINE = f"""
+    FROM company_offers o JOIN companies c ON c.user_id = o.user_id
+    WHERE o.status = 'published' AND c.status = '{STATUS_APPROVED}' AND (o.closes_on = '' OR o.closes_on >= ?)
+"""
+
+
+def _state_of_offers() -> tuple[Any, ...]:
+    """Read each time, it costs little: an offer withdrawn or a company suspended changes it at once."""
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT COUNT(*) AS offers, SUM(o.id) AS numbers, MAX(o.published_at) AS published,
+                    MAX(o.updated_at) AS changed, MAX(c.updated_at) AS company_changed {_ONLINE}
+                """
+            ),
+            (date.today().isoformat(),),
+        ).fetchone()
+    return tuple(row[name] for name in ("offers", "numbers", "published", "changed", "company_changed"))
+
+
+def _every_open_offer() -> list[dict[str, Any]]:
+    """``open_offers`` without any choice, for the lists. To open an offer or apply, ask for it by number."""
+    global _whole_list
+    state, known = _state_of_offers(), _whole_list
+    if known is None or known[0] != state or time.monotonic() - known[1] >= _LIST_SEC:
+        known = (state, time.monotonic(), _read_open_offers())
+        _whole_list = known
+    return [dict(offer) for offer in known[2]]
+
+
 def open_offers(
     offer_id: int | None = None, company_id: int | None = None, school_id: int | None = None
 ) -> list[dict[str, Any]]:
     """Published offers of approved companies, with the company card. ``school_id``: those it sent to its students."""
+    if offer_id is None and company_id is None and school_id is None:
+        return _every_open_offer()
+    return _read_open_offers(offer_id, company_id, school_id)
+
+
+def _read_open_offers(
+    offer_id: int | None = None, company_id: int | None = None, school_id: int | None = None
+) -> list[dict[str, Any]]:
     clause, values = "", []
     for column, value in (("o.id", offer_id), ("o.user_id", company_id)):
         if value is not None:
@@ -374,10 +421,7 @@ def open_offers(
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT o.id, {_offer_version_sql()} AS version
-                FROM company_offers o JOIN companies c ON c.user_id = o.user_id
-                WHERE o.status = 'published' AND c.status = '{STATUS_APPROVED}'
-                    AND (o.closes_on = '' OR o.closes_on >= ?) {clause}
+                SELECT o.id, {_offer_version_sql()} AS version {_ONLINE} {clause}
                 ORDER BY o.published_at DESC
                 """
             ),
