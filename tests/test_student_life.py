@@ -241,8 +241,11 @@ def test_a_school_of_another_country(client, admin, monkeypatch):  # noqa: F811
     replace_offers("lever:acme", BOARD, "Acme", [
         board_offer("1", "Stage comptabilité", location="Lyon, France"),
         board_offer("2", "Stage vente", location="Bruxelles, Belgique", _country="be"),
+        board_offer("3", "Auszubildende Buchhaltung", location="Eupen, Belgique", _country="be"),
+        board_offer("4", "Leiter Ausbildung", location="Eupen, Belgique", _country="be"),
     ])
-    assert [offer["title"] for offer in school("GET", "/school/offers")["offers"]] == ["Stage vente"]
+    shown = {offer["title"]: offer["contract_type"] for offer in school("GET", "/school/offers")["offers"]}
+    assert shown == {"Stage vente": "Stage", "Auszubildende Buchhaltung": "Alternance"}
     assert school("GET", "/school")["school"]["country"] == "Belgique"
 
 

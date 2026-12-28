@@ -472,6 +472,11 @@ def stored_search(
 # Large on purpose: job_filters.infer_job_contract has the last word.
 _WORK_STUDY_WORDS = ("altern", "apprent", "professionnalisation", "work study")
 _INTERNSHIP_WORDS = ("stage", "stagiaire", "internship")
+_WORDS_ABROAD = (
+    "azubi", "auszubild", "ausbildung", "lehrstelle", "lehrling", "lernende", "duale", "apprend", "aprendiz",
+    "formacion dual", "leerwerk", "larling", "lærling",
+    "praktik", "tirocin", "becari", "practicas", "estagi",
+)  # fmt: skip
 
 
 def _offers_of_contract(words: tuple[str, ...], country: str = "FR") -> list[dict[str, Any]]:
@@ -511,7 +516,8 @@ def work_study_offers() -> list[dict[str, Any]]:
 
 def student_contract_offers(country: str = "FR") -> list[dict[str, Any]]:
     """Offers that seem to be work-study or internships."""
-    return _offers_of_contract(_WORK_STUDY_WORDS + _INTERNSHIP_WORDS, country)
+    abroad = () if country == "FR" else _WORDS_ABROAD
+    return _offers_of_contract(_WORK_STUDY_WORDS + _INTERNSHIP_WORDS + abroad, country)
 
 
 def offers_named(words: list[tuple[str, ...]], company: str = "") -> list[dict[str, Any]]:
