@@ -334,7 +334,8 @@ def set_follow(user_id: int, wanted: bool) -> None:
 
 _PROGRESS = f"""
     SELECT u.id, u.full_name, u.target_job_title, u.search_status, u.last_login_at, s.found_at, s.group_id,
-        s.meets_at, s.meets_place, s.help_after, s.placement_asked_at, {school_alerts.SINCE} AS since,
+        s.meets_at, s.meets_place, s.help_after, s.placement_asked_at,
+        COALESCE((SELECT g.ends_on FROM school_groups g WHERE g.id = s.group_id), '') AS ends_on, {school_alerts.SINCE} AS since,
         (SELECT MAX(a.created_at) FROM company_applications a WHERE a.user_id = u.id) AS applied_here,
         (SELECT MAX(r.status_updated_at) FROM analysis_results r WHERE r.user_id = u.id
             AND r.application_status IN ('applied', 'interview', 'offer', 'rejected')) AS applied_elsewhere,
@@ -372,6 +373,8 @@ def _progress(row: Any) -> dict[str, Any]:
 
 def _help(row: Any, weeks: int) -> list[str]:
     """Why the school is told that this student needs help, see ``services.school_alerts``."""
+    if row["ends_on"] and row["ends_on"] < now_iso()[:10]:  # the training is over
+        return []
     return school_alerts.reasons(_progress(row), weeks)
 
 

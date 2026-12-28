@@ -264,6 +264,21 @@ export interface Application {
   unexpected?: number;
 }
 
+export type MatchState = "yes" | "no" | "unknown";
+
+export interface ComparedCandidate extends Application {
+  /** Each part of the score, out of 100. */
+  parts: Record<string, number>;
+}
+
+/** `states` and `answers` follow the order of the candidates. */
+export interface Comparison {
+  candidates: ComparedCandidate[];
+  criteria: Array<{ kind: "skill" | "plus" | "criterion" | "language" | "certification"; name: string; states: MatchState[] }>;
+  /** Null: this question was not asked of this candidate. */
+  answers: Array<{ text: string; kind: QuestionKind; answers: Array<{ answer: string; ok: boolean | null } | null> }>;
+}
+
 export interface ApplicationFile extends Application {
   email: string;
   phone: string;
@@ -436,8 +451,60 @@ export interface MyApplication {
   created_at: string;
   title: string;
   company: string;
+  company_id?: number;
   interview?: Interview | null;
   test?: TestState | null;
+  /** On the last application to each company. */
+  review?: OwnReview | null;
+  /** The recruitment is over, or silent for three weeks. */
+  can_review?: boolean;
+}
+
+/** From 1 to 5. */
+export interface ReviewNotes {
+  clarity: number;
+  speed: number;
+  respect: number;
+}
+
+export interface OwnReview extends ReviewNotes {
+  comment: string;
+  /** Of the company. */
+  reply: string;
+  created_at: string;
+  /** By the administrator. */
+  removed: boolean;
+}
+
+/** Their application to this company is gone. */
+export interface OtherReview extends OwnReview {
+  company_id: number;
+  company: string;
+}
+
+/** `question`: asked of the candidate. `label`: next to the average. */
+export const REVIEW_NOTES: Record<keyof ReviewNotes, { question: string; label: string }> = {
+  clarity: { question: msg("L'offre décrivait-elle bien le poste ?"), label: msg("Clarté de l'offre") },
+  speed: { question: msg("Avez-vous eu une réponse assez vite ?"), label: msg("Rapidité des réponses") },
+  respect: { question: msg("Avez-vous été bien accueilli et respecté ?"), label: msg("Accueil et respect") },
+};
+
+export interface CompanyReview {
+  id: number;
+  average: number;
+  comment: string;
+  reply: string;
+  /** "2026-12": the day would help to guess who wrote. */
+  month: string;
+}
+
+/** `count` is 0 while fewer than `least` candidates wrote. */
+export interface CompanyReviews {
+  count: number;
+  least: number;
+  average: number | null;
+  notes: Partial<ReviewNotes>;
+  reviews: CompanyReview[];
 }
 
 export interface MatchingOffers {

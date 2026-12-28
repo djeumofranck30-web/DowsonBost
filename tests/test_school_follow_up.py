@@ -75,6 +75,11 @@ def test_alert_for_a_followed_student(school, candidate):  # noqa: F811
     school("PUT", "/school/alerts", {"weeks": 5}, code=400)
     school("PUT", "/school/alerts", {"weeks": 4})
     assert one(school)["help"]
+    group = school("POST", "/school/groups", {"name": "BTS", "ends_on": "2026-01-31"})["id"]
+    change("UPDATE school_students SET group_id = ?", group)
+    assert one(school)["help"] == []  # the training is over
+    change("UPDATE school_students SET group_id = 0")
+    assert one(school)["help"]
     candidate("PATCH", "/me/school", {"found": True})
     assert one(school)["help"] == []
 

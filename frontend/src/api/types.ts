@@ -47,6 +47,7 @@ export interface PrivacyFacts {
   company_retention_months: number;
   report_retention_months: number;
   school_retention_months: number;
+  school_outcome_months: number;
   ai_cache_days: number;
   backup_days: number;
 }
@@ -286,6 +287,8 @@ export interface Today {
   school?: SentOffers | null;
   /** Name of the school of a student without news for a month: did they find? */
   school_question?: string;
+  /** Six or twelve months after the training: what do they do now? */
+  school_outcome?: { school: string; stage: number } | null;
 }
 
 /** « Ma semaine »: everything is counted since Monday, except the follow-ups. */

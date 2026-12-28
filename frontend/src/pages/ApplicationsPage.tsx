@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { del, get, patch } from "../api/client";
-import type { MyApplication } from "../api/company";
+import type { MyApplication, OtherReview } from "../api/company";
 import type { ApplicationEntry, ControlCenter } from "../api/types";
 import { AddApplication } from "../components/AddApplication";
 import { ApplicationBoard } from "../components/ApplicationBoard";
@@ -199,7 +199,7 @@ export function ApplicationsPage() {
   });
   const company = useQuery({
     queryKey: ["company-applications"],
-    queryFn: () => get<{ applications: MyApplication[] }>("/company-applications").then((r) => r.applications),
+    queryFn: () => get<{ applications: MyApplication[]; other_reviews?: OtherReview[] }>("/company-applications"),
   });
   const statuses = useFormOptions().data?.application_statuses ?? [];
   const [statusFilter, setStatusFilter] = useState("all");
@@ -272,7 +272,7 @@ export function ApplicationsPage() {
       ) : null}
 
       <Alert>{company.error instanceof Error ? company.error.message : ""}</Alert>
-      <CompanyApplications applications={company.data ?? []} />
+      <CompanyApplications applications={company.data?.applications ?? []} otherReviews={company.data?.other_reviews} />
       <Card
         title={t("Mes candidatures ({count})", { count })}
         actions={

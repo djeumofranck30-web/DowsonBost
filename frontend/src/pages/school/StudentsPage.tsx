@@ -5,27 +5,20 @@ import { del, post, put } from "../../api/client";
 import { SEARCH_STATUSES } from "../../api/company";
 import { invitationPath, STUDENTS, useSchoolHome, useStudents, type SchoolGroup, type SchoolStudents } from "../../api/school";
 import { Empty } from "../../components/Empty";
+import { HelpNote } from "../../components/SchoolHelp";
 import { ProgressLine } from "../../components/MySchool";
 import { Alert, Button, Card, Field, FileDrop, Loading, Select, TextArea, TextInput } from "../../components/ui";
 import { getLanguage, msg, t } from "../../i18n";
 import { downloadText } from "../../lib/download";
 import { formatDate, formatMoment } from "../../lib/format";
+import { useSlidingList } from "../../lib/motion";
+import { useChange } from "./useChange";
+import { VisitsCard } from "./VisitsCard";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "");
 /** Names of columns that the server reads, in French or in English. */
 const emptyList = () => (getLanguage() === "fr" ? "\ufeffNom;Prénom;E-mail;Classe\r\n" : "\ufeffLast name;First name;E-mail;Class\r\n");
 const linkOf = (code: string) => `${window.location.origin}${invitationPath(code)}`;
-
-function useChange<T = void>(change: (value: T) => Promise<unknown>, after?: () => void) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: change,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["school"] });
-      after?.();
-    },
-  });
-}
 
 function CopyLink({ code, name }: { code: string; name: string }) {
   const [copied, setCopied] = useState(false);
@@ -40,10 +33,19 @@ function CopyLink({ code, name }: { code: string; name: string }) {
   );
 }
 
+function EndField({ value, onChange }: { value: string; onChange: (day: string) => void }) {
+  return (
+    <Field label={t("Fin de la formation (facultatif)")} hint={t("Sert à connaître la situation de vos élèves 6 et 12 mois après.")}>
+      <TextInput type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </Field>
+  );
+}
+
 function GroupRow({ group }: { group: SchoolGroup }) {
-  const [open, setOpen] = useState<"" | "rename" | "remove">("");
+  const [open, setOpen] = useState<"" | "edit" | "remove">("");
   const [name, setName] = useState(group.name);
-  const rename = useChange(() => put(`/school/groups/${group.id}`, { name }), () => setOpen(""));
+  const [endsOn, setEndsOn] = useState(group.ends_on ?? "");
+  const edit = useChange(() => put(`/school/groups/${group.id}`, { name, ends_on: endsOn }), () => setOpen(""));
   const remove = useChange(() => del(`/school/groups/${group.id}`));
   return (
     <li className="stack group-row">
@@ -54,6 +56,7 @@ function GroupRow({ group }: { group: SchoolGroup }) {
             {[
               t("élèves : {count}", { count: group.students }),
               group.found === null ? "" : t("ont trouvé : {count}", { count: group.found }),
+              group.ends_on ? t("fin de la formation : {date}", { date: formatDate(group.ends_on, false) }) : t("date de fin à ajouter"),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -61,8 +64,8 @@ function GroupRow({ group }: { group: SchoolGroup }) {
         </div>
         {open ? null : (
           <div className="row links">
-            <button type="button" className="link-button" aria-label={t("Renommer {name}", { name: group.name })} onClick={() => setOpen("rename")}>
-              {t("Renommer")}
+            <button type="button" className="link-button" aria-label={t("Modifier {name}", { name: group.name })} onClick={() => setOpen("edit")}>
+              {t("Modifier")}
             </button>
             <button type="button" className="link-button" aria-label={t("Supprimer {name}", { name: group.name })} onClick={() => setOpen("remove")}>
               {t("Supprimer")}
@@ -70,18 +73,25 @@ function GroupRow({ group }: { group: SchoolGroup }) {
           </div>
         )}
       </div>
-      {open === "rename" ? (
+      {open === "edit" ? (
         <form
-          className="row"
+          className="confirm stack"
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
-            rename.mutate();
+            edit.mutate();
           }}
         >
-          <TextInput required minLength={2} maxLength={80} aria-label={t("Nom du groupe")} value={name} onChange={(e) => setName(e.target.value)} />
-          <Button type="submit" busy={rename.isPending}>
-            {t("Enregistrer")}
-          </Button>
+          <div className="grid-2">
+            <Field label={t("Nom du groupe")}>
+              <TextInput required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <EndField value={endsOn} onChange={setEndsOn} />
+          </div>
+          <div>
+            <Button type="submit" busy={edit.isPending}>
+              {t("Enregistrer")}
+            </Button>
+          </div>
         </form>
       ) : null}
       {open === "remove" ? (
@@ -98,14 +108,21 @@ function GroupRow({ group }: { group: SchoolGroup }) {
         </div>
       ) : null}
       <CopyLink code={group.code} name={group.name} />
-      <Alert>{message(rename.error ?? remove.error)}</Alert>
+      <Alert>{message(edit.error ?? remove.error)}</Alert>
     </li>
   );
 }
 
 function GroupsCard({ groups }: { groups: SchoolGroup[] }) {
   const [name, setName] = useState("");
-  const add = useChange(() => post("/school/groups", { name }), () => setName(""));
+  const [endsOn, setEndsOn] = useState("");
+  const add = useChange(
+    () => post("/school/groups", { name, ends_on: endsOn }),
+    () => {
+      setName("");
+      setEndsOn("");
+    },
+  );
   return (
     <Card title={t("Classes et formations")}>
       <div className="stack">
@@ -122,9 +139,12 @@ function GroupsCard({ groups }: { groups: SchoolGroup[] }) {
             add.mutate();
           }}
         >
-          <Field label={t("Nouveau groupe")}>
-            <TextInput required minLength={2} maxLength={80} placeholder={t("ex. BTS MCO 1re année")} value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
+          <div className="grid-2">
+            <Field label={t("Nouveau groupe")}>
+              <TextInput required minLength={2} maxLength={80} placeholder={t("ex. BTS MCO 1re année")} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <EndField value={endsOn} onChange={setEndsOn} />
+          </div>
           <Alert>{message(add.error)}</Alert>
           <div>
             <Button type="submit" busy={add.isPending}>
@@ -259,9 +279,10 @@ function Student({ student, groups }: { student: SchoolStudents["followed"][numb
   const write = useChange(() => post(`${path}/notes`, { body: note }), () => setNote(""));
   const erase = useChange((id: number) => del(`/school/student-notes/${id}`));
   const meet = useChange((meets_at: string) => put(`${path}/meeting`, { meets_at, place }), () => setPlanning(false));
-  const problem = [move, write, erase, meet].find((one) => one.error)?.error;
+  const helped = useChange(() => post(`${path}/helped`));
+  const problem = [move, write, erase, meet, helped].find((one) => one.error)?.error;
   return (
-    <article className="job">
+    <article className="job" data-key={student.id}>
       <div className="job-main">
         <h3>
           {[student.name, student.title].filter(Boolean).join(" · ")}
@@ -269,6 +290,7 @@ function Student({ student, groups }: { student: SchoolStudents["followed"][numb
         </h3>
         <ProgressLine progress={student} />
       </div>
+      {student.help?.length ? <HelpNote days={student.searching_days ?? 0} reasons={student.help} busy={helped.isPending} onDone={() => helped.mutate()} /> : null}
       {student.meets_at ? (
         <p>
           <strong>{t("Rendez-vous : {date}", { date: formatMoment(student.meets_at) })}</strong>
@@ -358,13 +380,69 @@ function Student({ student, groups }: { student: SchoolStudents["followed"][numb
   );
 }
 
+/** Who searches for too long: when the school wants to be told, and those it cannot see. */
+function AlertSettings({ data, toHelp, only, onOnly }: { data: SchoolStudents; toHelp: number; only: boolean; onOnly: (only: boolean) => void }) {
+  const weeks = data.alert_weeks ?? 0;
+  const { count, to_offer } = data.alone ?? { count: 0, to_offer: 0 };
+  const change = useChange((value: number) => put("/school/alerts", { weeks: value }));
+  const offer = useChange(() => post<{ asked: number }>("/school/offer-follow-up"));
+  const sent = offer.data as { asked: number } | undefined;
+  return (
+    <>
+      <div className="help-bar">
+        {toHelp ? (
+          <button type="button" className={`chip chip-help ${only ? "chip-on" : ""}`} aria-pressed={only} onClick={() => onOnly(!only)}>
+            {t("À aider en premier ({count})", { count: toHelp })}
+          </button>
+        ) : null}
+        <label className="rank-by">
+          <span className="muted small">{t("M'alerter quand un élève cherche depuis")}</span>
+          <Select value={weeks} disabled={change.isPending} onChange={(e) => change.mutate(Number(e.target.value))}>
+            {[4, 8, 12].map((value) => (
+              <option key={value} value={value}>
+                {t("{count} semaines", { count: value })}
+              </option>
+            ))}
+            <option value={0}>{t("Ne pas m'alerter")}</option>
+          </Select>
+        </label>
+      </div>
+      {sent ? (
+        <Alert kind="success">{t("E-mails envoyés : {count}. Les élèves qui acceptent apparaîtront ici.", { count: sent.asked })}</Alert>
+      ) : count ? (
+        <Alert kind="info">
+          <p>
+            {t("{count} autres élèves cherchent depuis plus de {weeks} semaines. Ils n'ont pas accepté le suivi, nous ne disons donc pas qui ils sont.", { count, weeks })}
+          </p>
+          {to_offer ? (
+            <button type="button" className="btn btn-primary btn-small" disabled={offer.isPending} onClick={() => offer.mutate()}>
+              {t("Leur proposer un suivi par e-mail ({count})", { count: to_offer })}
+            </button>
+          ) : (
+            <p className="small">{t("Vous leur avez déjà écrit ce mois-ci.")}</p>
+          )}
+        </Alert>
+      ) : null}
+      <Alert>{message(change.error ?? offer.error)}</Alert>
+    </>
+  );
+}
+
 function FollowCard({ data }: { data: SchoolStudents }) {
   const [group, setGroup] = useState(0);
-  const shown = data.followed.filter((student) => !group || student.group_id === group);
+  const [onlyHelp, setOnlyHelp] = useState(false);
+  const list = useSlidingList<HTMLDivElement>();
+  const toHelp = data.followed.filter((student) => student.help?.length).length;
+  // The last one has just been helped: everybody is shown again.
+  const filtered = onlyHelp && toHelp > 0;
+  const shown = data.followed
+    .filter((student) => (!group || student.group_id === group) && (!filtered || student.help?.length))
+    .sort((a, b) => Number(Boolean(b.help?.length)) - Number(Boolean(a.help?.length)));
   return (
     <Card title={t("Suivi individuel ({count})", { count: data.followed.length })}>
       <div className="stack">
-        <p className="muted small">{t("Seulement les élèves qui ont accepté ce suivi depuis leur profil. Vous voyez où ils en sont, jamais leur CV ni le nom des entreprises. Ceux que l'on n'a pas vus depuis longtemps sont en haut.")}</p>
+        <p className="muted small">{t("Seulement les élèves qui ont accepté ce suivi depuis leur profil. Vous voyez où ils en sont, jamais leur CV ni où ils postulent. Ceux qui ont besoin d'aide sont en haut.")}</p>
+        <AlertSettings data={data} toHelp={toHelp} only={filtered} onOnly={setOnlyHelp} />
         {data.groups.length && data.followed.length ? (
           <div className="chips" role="group" aria-label={t("Trier par groupe")}>
             {[{ id: 0, name: t("Tous") }, ...data.groups].map((one) => (
@@ -379,7 +457,7 @@ function FollowCard({ data }: { data: SchoolStudents }) {
             <p className="muted">{t("Proposez-le en classe : l'élève coche « Accepter un suivi individuel » dans son profil, et peut arrêter quand il veut.")}</p>
           </Empty>
         ) : null}
-        <div className="jobs">
+        <div className="jobs" ref={list}>
           {shown.map((student) => (
             <Student key={student.id} student={student} groups={data.groups} />
           ))}
@@ -412,6 +490,7 @@ function Students() {
     <div className="page">
       <h1>{t("Classes et suivi des élèves")}</h1>
       <FollowCard data={data} />
+      <VisitsCard data={data} />
       <ImportCard invitations={data.invitations} />
       <GroupsCard groups={data.groups} />
     </div>

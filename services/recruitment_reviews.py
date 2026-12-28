@@ -143,7 +143,7 @@ def reviews_about(company_id: int) -> dict[str, Any]:
     """The same for the company and for the visitors. Under ``MIN_SHOWN``: not even how many there are."""
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql("SELECT * FROM recruitment_reviews WHERE company_id = ? AND removed = 0 ORDER BY id DESC"),
+            adapt_sql("SELECT * FROM recruitment_reviews WHERE company_id = ? AND removed = 0 ORDER BY created_at DESC, id DESC"),
             (int(company_id),),
         ).fetchall()
     if len(rows) < MIN_SHOWN:

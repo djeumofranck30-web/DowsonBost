@@ -24,6 +24,9 @@ OFFER_DAYS = 30
 MAX_WRITTEN = 500
 _ENOUGH = 3
 
+# The training is over: what becomes of them is asked by services.school_outcomes.
+ENDED = "EXISTS (SELECT 1 FROM school_groups g WHERE g.id = s.group_id AND g.ends_on <> '' AND g.ends_on < ?)"
+
 # Searching, since a day.
 SINCE = "CASE WHEN s.searching_since <> '' THEN s.searching_since ELSE s.joined_at END"
 
@@ -44,6 +47,10 @@ def ensure_alert_columns(conn: Any) -> None:
 
 def _ago(**wait: int) -> str:
     return (datetime.now(timezone.utc) - timedelta(**wait)).replace(microsecond=0).isoformat()
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
 
 
 def days_since(moment: str) -> int:
@@ -96,7 +103,7 @@ def helped(school_id: int, student_id: int) -> None:
 _ALONE = f"""
     FROM school_students s JOIN users u ON u.id = s.user_id
     WHERE s.school_id = ? AND s.follow = 0 AND s.found_at = '' AND u.blocked_at = '' AND u.search_status <> 'closed'
-        AND {SINCE} < ?
+        AND {SINCE} < ? AND NOT {ENDED}
 """
 
 
@@ -114,7 +121,7 @@ def alone(school_id: int) -> dict[str, int]:
                 {_ALONE}
                 """
             ),
-            (_ago(days=OFFER_DAYS), int(school_id), _ago(weeks=weeks)),
+            (_ago(days=OFFER_DAYS), int(school_id), _ago(weeks=weeks), _today()),
         ).fetchone()
     enough = int(row["n"]) >= _ENOUGH
     return {"count": int(row["n"]) if enough else 0, "to_offer": int(row["free"]) if enough else 0}
@@ -127,7 +134,7 @@ def offer_follow_up(school_id: int) -> list[int]:
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(f"SELECT s.user_id {_ALONE} AND s.follow_offered_at < ? AND u.email_verified = 1 LIMIT ?"),
-            (int(school_id), _ago(weeks=weeks_of(conn, school_id)), _ago(days=OFFER_DAYS), MAX_WRITTEN),
+            (int(school_id), _ago(weeks=weeks_of(conn, school_id)), _today(), _ago(days=OFFER_DAYS), MAX_WRITTEN),
         ).fetchall()
         return [
             int(row["user_id"]) for row in rows
