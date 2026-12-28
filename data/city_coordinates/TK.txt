@@ -1,0 +1,3 @@
+atafu village|A|-8.542|-172.516|524
+fale old settlement|F|-9.385|-171.247|120
+nukunonu|N|-9.200|-171.848|531

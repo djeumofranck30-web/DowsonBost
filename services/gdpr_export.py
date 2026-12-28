@@ -21,9 +21,12 @@ from services.company_replies import list_replies
 from services.company_showcase import followed_companies, list_posts
 from services.company_team import data_of_member
 from services.cv_files import current_cv_file
+from services import new_job
+from services.interview_practice import practice_data
 from services.offer_browse import saved_offers
 from services.offer_questions import answers_of
 from services.push import devices_of
+from services.referrals import referral_data
 from services.reports import reports_of
 from services.recommendations import recommendation_data
 from services.school_requests import request_of
@@ -31,6 +34,7 @@ from services.school_shares import shares_of
 from services.school_events import events_of_person
 from services.schools import get_school, school_of_student
 from services.talent_pool import companies_keeping, list_pool
+from services.travel import read_home
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
@@ -175,6 +179,10 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),
+        "travel": read_home(user_id),
+        "interview_practices": practice_data(user_id),
+        "new_job": new_job.read(user_id),
+        **referral_data(user_id),
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
         if user.get("school_id") == user_id
         else school_of_student(user_id),

@@ -86,3 +86,25 @@ it("runs a skills test question by question", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Terminer le test" }));
   await waitFor(() => expect(bodies.at(-1)).toEqual({ answers: ["4", "6"], done: true }));
 });
+
+const JOB = { english: "Florist", held: ["client", "sell"], to_learn: ["precision"], course: "CAP Fleuriste", physical: true, public: true, outside: false, office_hours: false };
+
+it("shows the jobs near one's own, and only those that suit", async () => {
+  setToken("token");
+  const fetchMock = open("/reconversion", {
+    "/api/me/career-changes": { title: "Vendeur", known: true, jobs: [{ ...JOB, code: "D1209", name: "Fleuriste", near: 80, training: 1 }, { ...JOB, code: "D1408", name: "Téléconseiller", near: 60, training: 0, physical: false }] },
+    "/api/me/career-changes/offers": { D1209: 1, D1408: 12 },
+    "/api/me/career-changes/D1209": { figures: null, schools: [{ id: 5, name: "CFA Tech", city: "Lyon" }] },
+  });
+  expect(await screen.findByText("2 métiers proches de « Vendeur »")).toBeInTheDocument();
+  expect(await screen.findByText("12 offres en ce moment")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Voir les offres : Fleuriste" })).toHaveAttribute("href", "/emplois?title=Fleuriste");
+  await userEvent.click(screen.getByRole("button", { name: "Salaire et formation : Fleuriste" }));
+  expect(await screen.findByText("CAP Fleuriste")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "CFA Tech" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Moins physique" }));
+  expect(screen.queryByText("Fleuriste")).not.toBeInTheDocument();
+  await userEvent.clear(screen.getByLabelText("Mon métier actuel ou le dernier que j'ai fait"));
+  await userEvent.type(screen.getByLabelText("Mon métier actuel ou le dernier que j'ai fait"), "Comptable{Enter}");
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/me/career-changes?title=Comptable")).toBe(true));
+});

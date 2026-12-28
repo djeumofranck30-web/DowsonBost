@@ -1,0 +1,3 @@
+gibraltar|00|36.145|-5.353|26544
+reclamation areas||36.144|-5.357|13690
+south district||36.114|-5.347|5380

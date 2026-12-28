@@ -7,6 +7,7 @@ A search by job or by company also reads the offers collected on the career site
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -23,6 +24,7 @@ from services.company_offers import applications_of_candidate, candidate_of, ope
 from services.offer_store import offers_named
 from services.skills import mentions
 from services.tracked_offers import statuses
+from services.travel import MAX_MINUTES, journeys, within
 from world_geo import profile_countries
 
 PAGE_SIZE = 20
@@ -46,6 +48,10 @@ class Filters:
     days: int = Query(0, ge=0, le=365)
     sort: Literal["recent", "score"] = Query("recent")
     page: int = Query(1, ge=1, le=1000)
+    # Longest journey from home, see ``services.travel``. 0: whatever it takes.
+    minutes: int = Query(0, ge=0, le=MAX_MINUTES)
+    # Only the offers that say they welcome disabled people. Never kept: it would be health data.
+    accessible: bool = Query(False)
 
 
 def _has_words(title: str, wanted: str) -> bool:
@@ -83,9 +89,13 @@ def contract_of(title: str, contract_type: str) -> str:
 
 
 def collected_views(
-    jobs: list[dict[str, Any]], *, title: str, place: str, days: int, contracts: list[str]
+    jobs: list[dict[str, Any]], *, title: str, place: str, days: int, contracts: list[str],
+    travel_to: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None, minutes: int = 0,
 ) -> list[dict[str, Any]]:
-    """Newest first, once each: a company often publishes the same offer twice."""
+    """Newest first, once each: a company often publishes the same offer twice.
+
+    ``travel_to``: gives the journey from the home of the candidate, ``minutes`` at most.
+    """
     found: dict[tuple[str, ...], dict[str, Any]] = {}
     for job in jobs:
         contract = contract_of(str(job["title"]), str(job["contract_type"]))
@@ -98,11 +108,16 @@ def collected_views(
         published = parse_job_published_at(job)
         if not recent_enough(published, days):
             continue
+        travel = travel_to(job) if travel_to else None
+        if minutes and not within(travel, minutes):
+            continue
         view = {
             **{key: job[key] for key in ("title", "company", "url", "source")},
             "location": ", ".join(part for part in map(str.strip, str(job["location"]).split(",")) if part),
             "contract_type": contract,
             "published_at": published.isoformat() if published else "",
+            "accessible": bool(job.get("_accessible")),
+            "travel": travel,
         }
         key = tuple(normalize_text(str(view[name])) for name in ("title", "company", "location"))
         if key not in found or found[key]["published_at"] < view["published_at"]:
@@ -122,14 +137,16 @@ def _word_groups(text: str) -> list[tuple[str, ...]]:
     return groups
 
 
-def titled_offers(title: str, countries: list[str], company: str = "") -> list[dict[str, Any]]:
+def titled_offers(
+    title: str, countries: list[str], company: str = "", *, accessible: bool = False
+) -> list[dict[str, Any]]:
     """Offers of the career sites named so, in these countries, or in all without any."""
     from job_providers import board_offer_in_countries, known_country_codes
 
-    if not (title.strip() or company):
+    if not (title.strip() or company or accessible):
         return []
     # Any letter where an accent may be: « colisee » finds « Colisée ».
-    jobs = offers_named(_word_groups(title), re.sub("[aceinouy%]", "_", company))
+    jobs = offers_named(_word_groups(title), re.sub("[aceinouy%]", "_", company), accessible=accessible)
     jobs = [job for job in jobs if company in normalize_text(str(job["company"]))]
     codes = known_country_codes(countries)
     if codes:
@@ -145,9 +162,10 @@ def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     # A place says where to look, abroad too. Without one, the countries of the profile.
     countries = [] if filters.place.strip() else profile_countries(user)
-    jobs = titled_offers(filters.title, countries, company)
+    jobs = titled_offers(filters.title, countries, company, accessible=filters.accessible)
     return collected_views(
-        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=filters.contract
+        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=filters.contract,
+        travel_to=journeys(int(user["id"])), minutes=filters.minutes,
     )
 
 
@@ -179,6 +197,7 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
     return (
         (not filters.contract or offer["contract_type"] in filters.contract)
         and (not filters.work_mode or offer["work_mode"] == filters.work_mode)
+        and (not filters.accessible or bool(offer["accommodations"]))
         and recent_enough(parse_job_published_at(offer), filters.days)
         and normalize_text(filters.company) in normalize_text(offer["company"]["name"])
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
@@ -192,16 +211,22 @@ def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any] | None) ->
     if shown and user:
         candidate = candidate_of(user)
         applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
+        travel_to = journeys(int(user["id"]))
         for view, offer in zip(offers, shown, strict=True):
             # Without a CV nor a profile, the score would only discourage.
             view["score"] = evaluate(offer, candidate)["score"] if candidate["has_background"] else None
             view["application_status"] = applied.get(offer["id"], "")
+            view["travel"] = travel_to(offer)
     return offers
 
 
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
     """One page, newest first unless the best scores are asked for. ``total``: on every page."""
     ours = [offer for offer in open_offers() if _fits(offer, filters)]
+    if filters.minutes:
+        travel_to = journeys(int(user["id"]))
+        # From home, there is no journey at all.
+        ours = [o for o in ours if o["work_mode"] == "remote" or within(travel_to(o), filters.minutes)]
     if filters.sort == "score":
         candidate = candidate_of(user)
         if candidate["has_background"]:

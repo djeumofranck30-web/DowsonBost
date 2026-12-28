@@ -1,0 +1,10 @@
+devonshire parish|01|32.306|-64.757|7330
+hamilton|03|32.295|-64.783|902
+hamilton parish|02|32.342|-64.730|5862
+paget parish|04|32.280|-64.783|5702
+pembroke parish|05|32.300|-64.792|11160
+saint george s parish|07|32.372|-64.698|5659
+sandys parish|08|32.296|-64.869|7653
+smith s parish|09|32.314|-64.739|5406
+southampton parish|10|32.252|-64.855|6633
+warwick parish|11|32.266|-64.809|8615

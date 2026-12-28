@@ -12,11 +12,13 @@ import { ElsewhereCard } from "./ElsewhereCard";
 import { Empty } from "./Empty";
 import { Icon } from "./Icon";
 import { placeLine } from "./Match";
+import { OfferTags } from "./OfferTags";
 import { CompanyLogo } from "./OfferImage";
 import { SaveOffer } from "./SaveOffer";
 import { ScoreBadge } from "./Score";
 import { ContractChips } from "./SearchFields";
-import { Alert, Button, Card, Field, Loading, Select, TextInput } from "./ui";
+import { duration, TravelFilter } from "./Travel";
+import { Alert, Button, Card, Checkbox, Field, Loading, Select, TextInput } from "./ui";
 
 const TEXTS = {
   title: { label: msg("Métier"), example: msg("ex. Vendeur") },
@@ -49,6 +51,7 @@ export function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
             {offer.closes_on ? ` · ${t("à pourvoir avant le {date}", { date: formatDate(offer.closes_on, false) })}` : ""}
           </p>
+          <OfferTags offer={offer} accessible={Boolean(offer.accommodations?.length)} place={[offer.city, t(offer.country)].filter(Boolean).join(", ")} />
         </div>
       </div>
       <div className="row links">
@@ -76,6 +79,8 @@ interface Props {
   texts: TextName[];
   /** Contract, remote work and order: the offers of a single contract need none of them. */
   detailed?: boolean;
+  /** Time from home to each offer, and the longest one accepted. */
+  travel?: boolean;
   /** Only the choice of the contracts, always in sight. */
   contracts?: boolean;
   /** Choices of one click, kept in the address under `domain`. */
@@ -91,7 +96,7 @@ interface Props {
 }
 
 /** Free search among the offers. The address holds it: it can be shared, and « back » finds it again. */
-export function OfferSearch({ endpoint, texts: names, detailed = false, contracts = false, domains, note, advice, near, card }: Props) {
+export function OfferSearch({ endpoint, texts: names, detailed = false, travel = false, contracts = false, domains, note, advice, near, card }: Props) {
   const [params, setParams] = useSearchParams();
   const asked = params.toString();
   const [texts, setTexts] = useState(() => names.map((name) => params.get(name) ?? ""));
@@ -150,6 +155,10 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, contract
     ...(domains?.[params.get("domain") ?? ""] ? [{ key: "domain", label: t(domains[params.get("domain")!]), remove: () => choose("domain", "") }] : []),
     ...params.getAll("contract").map((contract) => ({ key: `contract-${contract}`, label: t(contract), remove: () => chooseContracts(params.getAll("contract").filter((other) => other !== contract)) })),
     ...(params.get("work_mode") ? [{ key: "work_mode", label: t(WORK_MODES[params.get("work_mode")!] ?? ""), remove: () => choose("work_mode", "") }] : []),
+    ...(params.get("minutes")
+      ? [{ key: "minutes", label: t("{time} au maximum", { time: duration(Number(params.get("minutes"))) }), remove: () => choose("minutes", "") }]
+      : []),
+    ...(params.get("accessible") ? [{ key: "accessible", label: t("Accueille les personnes handicapées"), remove: () => choose("accessible", "") }] : []),
     ...(params.get("days") ? [{ key: "days", label: t(AGES[params.get("days")!] ?? "Publiée"), remove: () => choose("days", "") }] : []),
   ];
 
@@ -223,6 +232,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, contract
               </div>
             </Field>
           ) : null}
+          {travel ? <TravelFilter value={Number(params.get("minutes")) || 0} onChange={(minutes) => choose("minutes", minutes ? String(minutes) : "")} /> : null}
           {contracts ? <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
           {detailed ? (
             // Folded on a phone, so that the offers are not far below.
@@ -249,6 +259,16 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, contract
                     </Select>
                   </Field>
                 </div>
+                <Checkbox
+                  label={t("Seulement les offres qui disent accueillir les personnes handicapées")}
+                  checked={params.get("accessible") === "true"}
+                  onChange={(e) => choose("accessible", e.target.checked ? "true" : "")}
+                />
+                {params.get("accessible") ? (
+                  <p className="muted small">
+                    {t("Toutes les offres vous sont ouvertes, avec ou sans RQTH. Ici, vous voyez celles qui l'écrivent ou qui proposent des aménagements. Ce choix n'est pas gardé dans votre compte et les entreprises ne le voient pas.")}
+                  </p>
+                ) : null}
               </div>
             </details>
           ) : null}

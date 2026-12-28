@@ -1,0 +1,37 @@
+ad dawhah al jadidah|01|25.277|51.533|15000
+al ghanim|01|25.280|51.540|19010
+al hilal al gharbiyah|01|25.259|51.531|15461
+al hilal ash sharqiyah|01|25.260|51.546|15461
+al hitmi|01|25.285|51.546|8386
+al khawr|04|25.684|51.506|18923
+al mansurah|01|25.268|51.532|65493
+al markhiyah|01|25.325|51.498|11272
+al matar al atiq|01|25.251|51.556|76774
+al unayzah|01|25.338|51.510|39761
+al wakrah|10|25.172|51.603|26436
+al wukayr|10|25.151|51.537|5146
+an najmah|01|25.267|51.543|43695
+ar rayyan|06|25.292|51.424|272465
+as sadd|01|25.286|51.501|36077
+as sultah al jadidah|01|25.260|51.514|27432
+ash shihaniyah|14|25.371|51.223|8380
+at tarfah|01|25.373|51.490|8882
+ath thumamah khamsun|01|25.220|51.553|22284
+ath thumamah sab ah wa arba un|01|25.239|51.563|22284
+ath thumamah sittah wa arba un|01|25.234|51.541|22284
+az za ayin|13|25.577|51.483|54339
+doha|01|25.285|51.531|344939
+dukhan|14|25.425|50.782|7250
+farij al amir|06|25.287|51.471|33263
+farij kulayb|01|25.313|51.493|33263
+fariq al hitmi|01|25.286|51.533|8386
+lusail|13|25.418|51.508|198600
+madinat ash shamal|08|26.129|51.201|5267
+madinat khalifah|01|25.320|51.478|44459
+mu aydhir rawdat rashid|06|25.262|51.397|27569
+musay id|10|24.992|51.551|5769
+nu ayjah|01|25.246|51.532|19975
+umm ghuwaylinah|14|25.587|51.150|39457
+umm lakhba|01|25.342|51.471|16993
+umm salal ali|09|25.470|51.398|0
+umm salal muhammad|09|25.415|51.406|29391

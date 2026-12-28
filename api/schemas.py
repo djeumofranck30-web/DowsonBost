@@ -40,6 +40,8 @@ class SignUpProfile(BaseModel):
     preferred_language: str = "fr"
     phone: str = ""
     skills_text: str = Field(default="", max_length=4000)
+    # End of the link of a friend; not a parameter of ``register_user``.
+    invited_by: str = Field(default="", max_length=100)
 
 
 class RegisterRequest(SignUpProfile):

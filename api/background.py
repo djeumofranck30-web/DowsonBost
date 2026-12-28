@@ -1,4 +1,4 @@
-"""Read a CV to fill in the detailed profile. Nothing is saved: the candidate checks it first."""
+"""Read a CV, or the data given back by LinkedIn, to fill in the detailed profile. Nothing is saved: the candidate checks it first."""
 
 from __future__ import annotations
 
@@ -13,9 +13,11 @@ from constants import ANALYSIS_JOB_MAX_PDF_BYTES, CV_PREFILL_MAX_PAGES, MIN_CV_T
 from i18n import t
 from observability import get_logger
 from persistence import get_active_cv_document
+from services.companies import CompanyError
 from services.cv_background import read_background
 from services.cv_extraction import extract_text_native
 from services.cv_import import detect_document_kind, extract_document_text
+from services.linkedin_import import MAX_ARCHIVE, read_linkedin
 from services.llm_usage import bind_usage_user_id
 
 router = APIRouter(tags=["candidate"])
@@ -43,6 +45,21 @@ def _text_of(upload: UploadFile) -> str:
     except Exception as exc:  # noqa: BLE001 - damaged file or scanned pages
         logger.warning("CV not read for the profile: %s", type(exc).__name__)
         return ""
+
+
+@router.post("/me/background/from-linkedin")
+@waits
+def background_from_linkedin(
+    files: list[UploadFile] = File(max_length=12), _: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    """What the data given back by LinkedIn says: its archive, or some of its CSV files. No AI reads it."""
+    read = []
+    for file in files:
+        data = file.file.read(MAX_ARCHIVE + 1)
+        if len(data) > MAX_ARCHIVE:
+            raise CompanyError("linkedin.error.too_large", status=413)
+        read.append((file.filename or "", data))
+    return read_linkedin(read)
 
 
 @router.post("/me/background/from-cv")

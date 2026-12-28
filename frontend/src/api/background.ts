@@ -161,3 +161,41 @@ export function profileProgress(user: User, background: Background): { percent: 
     next: steps.find((step) => !step.done),
   };
 }
+
+export const IMPORTABLE = ["headline", "summary", "experiences", "education", "skills", "languages", "certifications", "projects", "volunteering"] as const;
+export type Importable = (typeof IMPORTABLE)[number];
+
+const plain = (...texts: string[]) => texts.map((text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()).join("|");
+
+/** What makes two lines of a profile the same one. */
+function lineKey(item: object): string {
+  const line = item as Record<string, string>;
+  if ("title" in item) return plain(line.title, line.company);
+  if ("degree" in item) return plain(line.degree, line.school);
+  if ("role" in item) return plain(line.role, line.organisation);
+  return plain(line.name);
+}
+
+/** What was found elsewhere and that the profile does not hold: empty parts, and lines it does not have. */
+export function newParts(mine: Background, found: Background): Background {
+  const fresh = { ...found } as Record<string, unknown>;
+  for (const part of IMPORTABLE) {
+    const own = mine[part];
+    const other = found[part];
+    if (typeof own === "string") fresh[part] = own ? "" : other;
+    else {
+      const known = new Set((own as object[]).map(lineKey));
+      fresh[part] = (other as object[]).filter((item) => !known.has(lineKey(item)));
+    }
+  }
+  return fresh as unknown as Background;
+}
+
+/** Adds the chosen parts after those of the profile. */
+export function addParts(mine: Background, fresh: Background, chosen: readonly Importable[]): Background {
+  const filled = { ...mine } as Record<string, unknown>;
+  for (const part of chosen) filled[part] = typeof mine[part] === "string" ? fresh[part] : [...(mine[part] as object[]), ...(fresh[part] as object[])];
+  const links = { ...(mine.links ?? NO_LINKS) };
+  for (const name of Object.keys(links) as Array<keyof typeof links>) links[name] ||= fresh.links?.[name] ?? "";
+  return { ...(filled as unknown as Background), links };
+}

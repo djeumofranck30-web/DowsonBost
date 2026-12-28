@@ -1,3 +1,4 @@
+import type { NewJobSummary } from "./newJob";
 import type { SentOffers } from "./school";
 import type { Background } from "./background";
 
@@ -215,7 +216,17 @@ export interface MatchPreview {
   [key: string]: unknown;
 }
 
+/** From the home of the candidate, see services/travel.py. */
+export interface Travel {
+  km: number;
+  /** Null when it is too far for an estimate. */
+  minutes: number | null;
+  mode: "car" | "transit" | "bike" | "walk";
+  same_city: boolean;
+}
+
 export interface DashboardResult {
+  travel?: Travel | null;
   result_id: number;
   analysis_id: number;
   job: JobPreview;
@@ -286,6 +297,8 @@ export interface Today {
   school?: SentOffers | null;
   /** Name of the school of a student without news for a month: did they find? */
   school_question?: string;
+  /** The trial period under way, or an accepted offer to follow. */
+  new_job?: NewJobSummary | null;
 }
 
 /** « Ma semaine »: everything is counted since Monday, except the follow-ups. */

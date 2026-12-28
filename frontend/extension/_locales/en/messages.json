@@ -1,0 +1,20 @@
+{
+  "name": {
+    "message": "DowsonBost: save a job offer"
+  },
+  "description": {
+    "message": "Saves the job offer of the open page in DowsonBost."
+  },
+  "save": {
+    "message": "Save in DowsonBost"
+  },
+  "text_read": {
+    "message": "Text of the offer read"
+  },
+  "problem": {
+    "message": "First open the page of a job offer, then click again."
+  },
+  "note": {
+    "message": "Reads only this page, and only when you click."
+  }
+}

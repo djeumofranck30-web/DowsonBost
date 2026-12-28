@@ -1,0 +1,21 @@
+agana heights village|AH|13.466|144.748|3940
+agat village|AT|13.383|144.660|3292
+apotgan|TM|13.488|144.776|5224
+asan maina village|AS|13.472|144.717|2137
+barrigada village|BA|13.469|144.799|8875
+chalan pago ordot village|CP|13.447|144.759|6822
+dededo village|DD|13.518|144.839|44943
+hagatna|AN|13.476|144.749|1051
+inarajan village|IN|13.274|144.748|3052
+mangilao village|MA|13.448|144.801|15191
+merizo village|ME|13.266|144.669|2152
+mongmong toto maite village|MT|13.469|144.782|6825
+piti village|PI|13.463|144.693|1666
+santa rita village|SR|13.386|144.672|7500
+sinajana village|SJ|13.463|144.754|2853
+talofofo village|TF|13.355|144.758|3215
+tamuning|TM|13.488|144.781|19685
+tamuning tumon harmon village|TM|13.488|144.781|19685
+umatac village|UM|13.298|144.663|903
+yigo village|YG|13.536|144.889|20539
+yona village|YN|13.410|144.777|6484

@@ -1,0 +1,152 @@
+an muileann gcearr|L|53.525|-7.338|22667
+an ros|L|53.524|-6.105|9231
+arklow|L|52.794|-6.150|13399
+artane|L|53.387|-6.214|5328
+ashbourne|L|53.512|-6.398|12679
+athlone|L|53.423|-7.937|22869
+athy|L|52.991|-6.980|9677
+balally|L|53.275|-6.236|9051
+balbriggan|L|53.608|-6.183|21722
+baldoyle|L|53.400|-6.126|8043
+ballina|C|54.117|-9.167|10556
+ballinasloe|C|53.328|-8.219|6662
+ballincollig|M|51.883|-8.583|18621
+ballinteer|L|53.274|-6.254|8547
+ballyboden|L|53.281|-6.316|9611
+ballyfermot|L|53.343|-6.355|8558
+ballymun|L|53.398|-6.267|6262
+bandon|M|51.747|-8.742|6957
+beaumont|L|53.387|-6.227|8609
+birr|L|53.091|-7.913|5741
+blackrock|L|53.301|-6.178|8821
+blanchardstown|L|53.388|-6.376|16511
+blessington|L|53.170|-6.532|5520
+booterstown|L|53.304|-6.200|7142
+bray|L|53.203|-6.098|33512
+buncrana|U|55.133|-7.450|6785
+cabinteely|L|53.270|-6.161|10038
+carlow|L|52.841|-6.926|27351
+carrick on suir|M|52.349|-7.413|5771
+carrickmacross|U|53.973|-6.719|5032
+carrigaline|M|51.812|-8.399|18239
+carrigtwohill|M|51.908|-8.263|5080
+castlebar|C|53.850|-9.300|13054
+castleknock|L|53.375|-6.363|8301
+castletroy|M|52.673|-8.553|14733
+cavan|U|53.991|-7.361|11741
+celbridge|L|53.342|-6.544|20288
+chapelizod|L|53.348|-6.343|5296
+cherry orchard|L|53.336|-6.378|7924
+cherryville|L|53.157|-6.967|6380
+clane|L|53.291|-6.689|7280
+clondalkin|L|53.324|-6.397|14508
+cluain meala|M|52.355|-7.704|18369
+cobh|M|51.850|-8.295|14148
+confey|L|53.379|-6.491|5389
+cork|M|51.898|-8.471|224004
+crumlin|L|53.322|-6.314|11294
+dalkey|L|53.278|-6.100|6622
+darndale|L|53.399|-6.189|5667
+dollymount|L|53.365|-6.180|5070
+donabate|L|53.487|-6.152|7443
+donaghmede|L|53.398|-6.162|15299
+donnybrook|L|53.314|-6.223|10645
+donnycarney|L|53.373|-6.210|7660
+douglas|M|51.874|-8.435|26883
+drogheda|L|53.719|-6.348|44135
+droichead nua|L|53.182|-6.797|22742
+dublin|L|53.333|-6.249|1024027
+dun laoghaire|L|53.294|-6.136|31239
+dunboyne|L|53.419|-6.474|7272
+dundalk|L|54.000|-6.417|43112
+dundrum|L|53.291|-6.257|12152
+dungarvan|M|52.088|-7.625|7551
+eadestown|L|53.203|-6.578|5346
+edenderry|L|53.339|-7.048|7359
+ennis|M|52.844|-8.986|27923
+enniscorthy|L|52.501|-6.558|9709
+fermoy|M|52.136|-8.276|6585
+finglas|L|53.389|-6.297|19768
+firhouse|L|53.282|-6.339|6859
+foxrock|L|53.267|-6.174|12870
+galway|C|53.272|-9.051|85910
+glanmire|M|51.916|-8.400|8924
+gorey|L|52.675|-6.293|9822
+greenhills|L|53.335|-6.303|6876
+greystones|L|53.141|-6.063|22009
+hartstown|L|53.393|-6.427|5882
+howth|L|53.388|-6.065|8277
+jobstown|L|53.279|-6.408|10825
+kilcock|L|53.402|-6.671|5533
+kildare|L|53.156|-6.914|8634
+kilkenny|L|52.654|-7.252|21589
+killarney|M|52.060|-9.509|14504
+killester|L|53.373|-6.204|5099
+kilquade|L|53.097|-6.084|14886
+kinsale|M|51.708|-8.531|5281
+kinsealy drinan|L|53.444|-6.203|5814
+knocklyon|L|53.280|-6.331|14628
+laytown|L|53.682|-6.239|10889
+leixlip|L|53.366|-6.496|15504
+letterkenny|U|54.950|-7.733|22549
+limerick|M|52.665|-8.623|102287
+little bray|L|53.204|-6.121|8015
+longford|L|53.725|-7.798|10952
+loughrea|C|53.197|-8.567|5556
+lucan|L|53.357|-6.449|15269
+lusk|L|53.527|-6.164|7786
+malahide|L|53.451|-6.154|16550
+mallow|M|52.133|-8.633|13456
+marino|L|53.370|-6.236|11023
+maynooth|L|53.385|-6.594|17259
+midleton|M|51.915|-8.181|12496
+monaghan|U|54.246|-6.971|7894
+monkstown|L|53.293|-6.153|5555
+mount merrion|L|53.300|-6.215|7846
+naas|L|53.216|-6.667|20713
+navan|L|53.653|-6.681|33886
+nenagh|M|52.863|-8.200|9895
+nenagh bridge|M|52.882|-8.196|6672
+new ross|L|52.397|-6.937|8040
+newcastle west|M|52.449|-9.061|6619
+newtown trim|L|53.556|-6.770|6781
+oldbawn|L|53.276|-6.367|9784
+palmerstown|L|53.350|-6.378|11130
+passage west|M|51.871|-8.335|5843
+portarlington|L|53.162|-7.191|7788
+portlaoise|L|53.034|-7.300|23494
+portmarnock|L|53.423|-6.138|9285
+raheny|L|53.387|-6.181|7197
+rathfarnham|L|53.301|-6.283|17333
+rathgar|L|53.315|-6.275|8394
+rathmines|L|53.320|-6.263|11044
+ratoath|L|53.508|-6.463|9043
+ringsend|L|53.342|-6.226|8202
+roscommon|C|53.633|-8.183|6555
+roscrea|M|52.951|-7.802|5446
+sallins|L|53.249|-6.666|5283
+sallynoggin|L|53.279|-6.141|6916
+sandyford|L|53.275|-6.225|22288
+sandymount|L|53.328|-6.222|8967
+shankill|L|53.226|-6.124|14257
+shannon|M|52.704|-8.864|10256
+skerries|L|53.583|-6.108|10043
+sligo|C|54.270|-8.469|20608
+south dublin|L|53.290|-6.342|301075
+sutton|L|53.389|-6.111|5680
+swords|L|53.460|-6.218|40776
+tallaght|L|53.286|-6.373|81022
+templeogue|L|53.295|-6.309|18076
+terenure|L|53.310|-6.285|7674
+thurles|M|52.682|-7.802|7940
+tra mhor|M|52.162|-7.152|10381
+tralee|M|52.270|-9.703|26079
+trim|L|53.555|-6.792|9563
+tuam|C|53.517|-8.850|9647
+tullamore|L|53.274|-7.489|15598
+walkinstown|L|53.330|-6.340|6819
+waterford|M|52.258|-7.112|60079
+westport|C|53.800|-9.517|6198
+wexford|L|52.334|-6.457|21524
+wicklow|L|52.975|-6.049|12957
+youghal|M|51.950|-7.851|7963

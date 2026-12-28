@@ -5,9 +5,11 @@ import { get } from "../api/client";
 import { schoolPath } from "../api/school";
 import { useAuth } from "../auth/AuthContext";
 import { Empty } from "../components/Empty";
+import { Icon } from "../components/Icon";
 import { useFormOptions } from "../components/SearchFields";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { getLanguage, t } from "../i18n";
+import { euros } from "../lib/format";
 
 interface Salaries {
   scope: "" | "place" | "region" | "country";
@@ -35,10 +37,6 @@ interface Search {
   place: string;
   country: string;
 }
-
-/** Pays in another currency are brought to euros by the server. */
-const euros = (value: number) =>
-  value.toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 function SalaryResult({ data, search }: { data: Salaries; search: Search }) {
   const { figures } = data;
@@ -184,6 +182,10 @@ export function SalariesPage() {
     <div className="page">
       <h1>{t("Salaires et compétences")}</h1>
       <p className="muted">{t("Ce que proposent les offres pour votre métier, et ce qu'il vous reste à apprendre pour décrocher plus d'offres.")}</p>
+      <Link className="btn btn-secondary btn-small my-search" to="/reconversion">
+        <Icon name="trend" size={18} />
+        {t("Changer de métier : voir les métiers proches du mien")}
+      </Link>
       <form
         className="card stack"
         onSubmit={(event: FormEvent) => {

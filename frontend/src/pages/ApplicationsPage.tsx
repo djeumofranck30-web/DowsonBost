@@ -153,6 +153,11 @@ function ApplicationRow({ entry, due }: { entry: ApplicationEntry; due: boolean 
               {t("Postuler moi-même")}
             </button>
           ) : null}
+          {entry.application_status === "offer" ? (
+            <Link className="btn btn-primary btn-small" aria-describedby={title} to={`/nouveau-poste?${new URLSearchParams({ poste: entry.job.title ?? "", entreprise: entry.job.company ?? "" })}`}>
+              {t("Suivre mes premiers jours")}
+            </Link>
+          ) : null}
           <button type="button" className="link-button" aria-describedby={title} aria-expanded={preparing} onClick={() => setPreparing((v) => !v)}>
             {preparing ? t("Masquer l'entretien") : t("Préparer l'entretien")}
           </button>

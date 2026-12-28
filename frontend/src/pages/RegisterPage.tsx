@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { post } from "../api/client";
+import { invitedBy, keepInvitation } from "../api/referrals";
 import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import type { GoogleIdentity } from "../auth/google";
@@ -33,13 +34,15 @@ export function RegisterPage() {
     setError("");
     setBusy(true);
     try {
-      const person = { full_name: fullName.trim(), preferred_language: getLanguage() };
+      const person = { full_name: fullName.trim(), preferred_language: getLanguage(), invited_by: invitedBy() || undefined };
       if (google) {
         await openSession(
           await post<{ access_token: string; user: User }>("/auth/google/register", { ...person, ticket: google.ticket }),
         );
+        keepInvitation("");
       } else {
         await post("/auth/register", { ...person, email: email.trim(), password });
+        keepInvitation("");
         await login(email.trim(), password);
       }
       navigate(returnPath(), { replace: true });

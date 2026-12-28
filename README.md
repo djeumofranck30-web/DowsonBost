@@ -8,6 +8,10 @@ Plateforme de recherche d'emploi et matching CV par intelligence artificielle.
 - Double authentification pour les entreprises et l'administrateur
 - Analyse de CV (PDF) et matching ATS avec les offres
 - Tableau de bord candidatures et historique
+- Pour les candidats : temps de trajet, offres accessibles, simulation d'entretien, métiers proches, import LinkedIn,
+  suivi de la période d'essai, parrainage
+- Extension de navigateur (`frontend/extension/`), donnée par la page `/extension` avec l'adresse du site ; le même
+  code sert au bouton à glisser dans les favoris
 - Recherche automatique planifiée (cron)
 - API REST (`api/main.py`)
 - Espace administrateur (`/dashboard`) : comptes, journal d'activité, alertes incidents (analyse, quota IA, blocage), tokens IA
@@ -141,3 +145,8 @@ Guide complet (DNS, copie des données depuis Supabase, Neon, sauvegardes) :
 ## Configuration
 
 Copiez `deploy/.env.example` vers `.env` à la racine et renseignez vos clés (IA, moteurs d'emploi, e-mail). Le fichier `.env` sert à Docker Compose comme aux scripts lancés à la main.
+
+## Données ouvertes
+
+Les coordonnées des communes (`data/city_coordinates/`, refaites par `scripts/build_city_coordinates.py`) viennent de
+[GeoNames](https://www.geonames.org/) (licence CC BY 4.0) et des codes postaux publiés par La Poste et l'INSEE.

@@ -58,7 +58,7 @@ from persistence import (
     save_notification_settings,
     update_application_status,
 )
-from services import push, school_report, school_shares, tracked_offers
+from services import new_job, push, school_report, school_shares, tracked_offers
 from services.analysis_queue import (
     enqueue_analysis_job,
     get_analysis_job,
@@ -72,6 +72,7 @@ from services.live_results import analysis_status
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 from services.my_week import MAX_GOAL, read_week, save_week
 from services.support import user_support_unread
+from services.travel import journeys
 
 router = APIRouter(tags=["candidate"])
 
@@ -204,6 +205,8 @@ class TrackedOfferRequest(BaseModel):
     source: str = Field(default="", max_length=80)
     contract_type: str = Field(default="", max_length=40)
     published_at: str = Field(default="", max_length=40)
+    # Read on the page of the offer by the browser extension.
+    description: str = Field(default="", max_length=20000)
     status: Literal["saved", "applied", "interview", "offer", "rejected"] = "applied"
     applied_on: date | None = None
     notes: str = Field(default="", max_length=5000)
@@ -286,6 +289,7 @@ def read_today(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, A
             "followups": applications_needing_followup(user_id),
             "school": school_shares.sent_to(user),
             "school_question": school_report.question_for(user_id),
+            "new_job": new_job.for_home(user_id),
         }
 
 
@@ -524,6 +528,9 @@ def read_analysis_dashboard(
         analysis_id=int(analysis_id),
         limit=max(1, min(int(limit), 400)),
     )
+    travel_to = journeys(int(user["id"]))
+    for row in rows:
+        row["travel"] = travel_to(row["job"]) if "location" in row["job"] else None
     # Read before the offers: with « completed », they are the final ones.
     return {"results": rows, "status": status}
 

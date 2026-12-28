@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { get, post } from "../api/client";
 import type { FullResult, InterviewPrep } from "../api/types";
+import { Icon } from "./Icon";
 import { Alert, Button } from "./ui";
 import { t } from "../i18n";
 
@@ -61,6 +63,12 @@ export function InterviewPanel({ resultId }: { resultId: number }) {
           </Button>
         </div>
       )}
+      <div>
+        <Link className="btn btn-secondary btn-small my-search" to={`/simulation?candidature=${resultId}`}>
+          <Icon name="mic" size={18} />
+          {t("M'entraîner avec une simulation")}
+        </Link>
+      </div>
       <Alert>{prepare.error instanceof Error ? prepare.error.message : ""}</Alert>
     </div>
   );

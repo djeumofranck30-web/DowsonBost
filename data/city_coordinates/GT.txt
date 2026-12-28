@@ -1,0 +1,205 @@
+acatenango|03|14.555|-90.944|12136
+aguacatan|08|15.342|-91.311|5572
+almolonga|13|14.816|-91.495|12299
+alotenango|16|14.486|-90.804|23986
+amatitlan|07|14.477|-90.635|71836
+antigua guatemala|16|14.556|-90.733|46054
+asuncion mita|11|14.334|-89.711|48297
+atescatempa|11|14.175|-89.742|11543
+barberena|18|14.307|-90.362|47093
+barillas|08|15.804|-91.316|14100
+cabrican|13|15.075|-91.648|23033
+cantel|13|14.812|-91.455|42142
+casillas|18|14.419|-90.243|7698
+chahal|01|15.791|-89.605|7465
+chajul|14|15.485|-91.035|11657
+champerico|15|14.292|-91.913|9941
+chiantla|08|15.355|-91.458|8465
+chicacao|20|14.543|-91.326|60735
+chichicastenango|14|14.943|-91.111|141567
+chimaltenango|03|14.659|-90.822|96985
+chinautla|07|14.703|-90.500|104972
+chiquimula|04|14.801|-89.546|111505
+chiquimulilla|18|14.084|-90.385|12842
+chisec|01|15.813|-90.289|17018
+chuarrancho|07|14.818|-90.516|7149
+ciudad tecun uman|17|14.677|-92.140|11432
+ciudad vieja|16|14.524|-90.763|33405
+coatepeque|13|14.704|-91.864|105415
+coban|01|15.470|-90.375|212047
+colomba|13|14.707|-91.732|47544
+comalapa|03|14.741|-90.888|32312
+comitancillo|17|15.089|-91.750|59489
+concepcion chiquirichapa|13|14.855|-91.624|8080
+concepcion huista|08|15.624|-91.665|8925
+concepcion tutuapa|17|15.239|-91.845|6006
+cubulco|02|15.105|-90.629|10681
+cuilapa|18|14.275|-90.299|41359
+cunen|14|15.336|-91.028|8400
+cuyotenango|20|14.540|-91.572|10825
+dolores|12|16.512|-89.417|10604
+el asintal|15|14.596|-91.727|17388
+el estor|09|15.532|-89.331|20489
+el palmar|13|14.651|-91.578|15167
+el progreso|11|14.356|-89.849|7350
+el quetzal|17|14.769|-91.818|12122
+el tejar|03|14.647|-90.791|15639
+el tumbador|17|14.864|-91.934|8856
+escuintla|06|14.301|-90.788|156313
+esquipulas|04|14.566|-89.352|20674
+estanzuela|22|14.998|-89.573|8937
+flores|12|16.923|-89.899|20464
+flores costa cuca|13|14.632|-91.863|11984
+fraijanes|07|14.465|-90.441|58922
+gualan|22|15.120|-89.357|19354
+guastatoya|05|14.854|-90.070|24831
+guatemala city|07|14.641|-90.513|994938
+guazacapan|18|14.074|-90.417|18855
+huehuetenango|08|15.321|-91.470|79426
+huitan|13|15.049|-91.639|9958
+ipala|04|14.620|-89.619|5283
+jacaltenango|08|15.667|-91.712|37171
+jalapa|10|14.635|-89.991|159840
+jalpatagua|11|14.137|-90.009|28832
+jocotan|04|14.821|-89.390|8387
+jocotenango|16|14.578|-90.738|17918
+joyabaj|14|14.993|-90.802|13164
+jutiapa|11|14.285|-89.888|145880
+la democracia|06|14.229|-90.948|13400
+la esperanza|13|14.872|-91.561|16461
+la gomera|06|14.082|-91.054|24001
+la libertad|08|15.514|-91.869|6439
+la libertad|12|16.788|-90.117|8646
+livingston|09|15.828|-88.750|17923
+magdalena milpas altas|16|14.548|-90.675|11856
+malacatan|17|14.911|-92.058|92816
+masagua|06|14.203|-90.848|45323
+mataquescuintla|10|14.529|-90.184|7539
+mazatenango|20|14.534|-91.503|77431
+melchor de mencos|12|17.066|-89.152|11457
+mixco|07|14.631|-90.607|465773
+momostenango|21|15.044|-91.409|31739
+monjas|10|14.503|-89.872|13541
+morales|09|15.472|-88.841|18994
+moyuta|11|14.039|-90.081|8145
+nahuala|19|14.843|-91.318|27690
+nebaj|14|15.406|-91.147|23301
+nueva concepcion|06|14.200|-91.300|11121
+nueva santa rosa|18|14.381|-90.276|10130
+nuevo leon|08|15.794|-91.092|10000
+nuevo progreso|17|14.792|-91.919|8113
+nuevo san carlos|15|14.593|-91.694|39565
+oratorio|18|14.228|-90.176|10155
+ostuncalco|13|14.869|-91.621|51828
+pajapita|17|14.722|-92.035|8164
+palencia|07|14.667|-90.357|18574
+palin|06|14.404|-90.697|65873
+panajachel|19|14.742|-91.157|11142
+panzos|01|15.399|-89.641|71846
+parramos|03|14.609|-90.803|9613
+pastores|16|14.594|-90.755|12621
+patulul|20|14.423|-91.160|40683
+patzicia|03|14.632|-90.927|21249
+patzun|03|14.682|-91.014|58240
+petapa|07|14.502|-90.562|135447
+poptun|12|16.331|-89.417|17320
+puerto barrios|09|15.727|-88.598|100593
+puerto san jose|06|13.922|-90.819|18655
+purulha|02|15.236|-90.236|5370
+quetzaltenango|13|14.845|-91.523|180706
+rabinal|02|15.085|-90.493|15157
+retalhuleu|15|14.536|-91.678|90505
+rio bravo|20|14.400|-91.317|7568
+rio hondo|22|15.045|-89.585|5997
+sacapulas|14|15.288|-91.089|12088
+salama|02|15.102|-90.319|65275
+salcaja|13|14.880|-91.457|19434
+samayac|13|14.581|-91.461|8994
+san agustin acasaguastlan|05|14.945|-89.970|10335
+san andres|12|16.969|-89.912|7235
+san andres itzapa|03|14.622|-90.843|24992
+san andres villa seca|15|14.578|-91.585|5102
+san andres xecul|21|14.905|-91.483|15074
+san antonio aguas calientes|16|14.547|-90.781|7811
+san antonio huista|08|15.650|-91.772|5669
+san antonio la paz|05|14.759|-90.285|7781
+san antonio suchitepequez|20|14.539|-91.414|13666
+san bartolome milpas altas|16|14.607|-90.678|6261
+san benito|12|16.917|-89.919|30764
+san bernardino|20|14.542|-91.458|5501
+san carlos sija|13|14.984|-91.549|6831
+san cristobal cucho|17|14.905|-91.781|9152
+san cristobal verapaz|01|15.367|-90.478|19664
+san felipe|15|14.623|-91.595|24446
+san francisco el alto|21|14.945|-91.443|57894
+san francisco zapotitlan|20|14.589|-91.521|22533
+san jeronimo|02|15.060|-90.240|8093
+san jose acatempa|11|14.265|-90.127|6367
+san jose pinula|07|14.546|-90.413|79844
+san jose poaquil|03|14.818|-90.912|5987
+san juan chamelco|01|15.424|-90.330|13264
+san juan cotzal|14|15.434|-91.035|11046
+san juan sacatepequez|07|14.719|-90.644|136886
+san lucas sacatepequez|16|14.611|-90.657|20723
+san lucas toliman|19|14.595|-91.147|14545
+san luis|12|16.199|-89.440|6776
+san luis jilotepeque|10|14.647|-89.725|24679
+san marcos|17|14.964|-91.795|47063
+san martin jilotepeque|03|14.780|-90.793|9846
+san mateo|13|14.858|-91.590|5534
+san mateo ixtatan|08|15.832|-91.478|13213
+san miguel chicaj|02|15.095|-90.394|13747
+san miguel duenas|16|14.522|-90.799|8424
+san miguel siguila|13|14.895|-91.615|7551
+san pablo|17|14.933|-92.004|13668
+san pablo jocopilas|20|14.589|-91.452|20433
+san pablo la laguna|19|14.721|-91.272|6186
+san pedro ayampuc|07|14.779|-90.453|58609
+san pedro carcha|01|15.477|-90.311|16353
+san pedro la laguna|19|14.693|-91.272|9681
+san pedro sacatepequez|07|14.686|-90.643|14315
+san pedro sacatepequez|17|14.968|-91.762|40021
+san raimundo|07|14.765|-90.595|8689
+san sebastian|15|14.562|-91.649|29167
+san vicente pacaya|06|14.415|-90.636|7162
+sanarate|05|14.788|-90.199|15843
+santa ana|12|16.806|-89.827|9523
+santa barbara|20|14.436|-91.227|17172
+santa catarina ixtahuacan|19|14.798|-91.359|14734
+santa catarina mita|11|14.451|-89.743|10817
+santa catarina pinula|07|14.570|-90.499|80582
+santa clara la laguna|19|14.715|-91.304|5306
+santa cruz balanya|03|14.685|-90.919|7825
+santa cruz del quiche|14|15.030|-91.149|78279
+santa cruz naranjo|18|14.388|-90.370|6254
+santa cruz verapaz|01|15.373|-90.429|5843
+santa lucia cotzumalguapa|06|14.335|-91.023|112780
+santa lucia milpas altas|16|14.577|-90.676|12234
+santa maria chiquimula|21|15.030|-91.329|6980
+santa maria de jesus|16|14.495|-90.710|21795
+santa rosa de lima|18|14.388|-90.296|5984
+santiago atitlan|19|14.638|-91.229|33309
+santiago sacatepequez|16|14.635|-90.677|29238
+santo domingo suchitepequez|20|14.479|-91.483|6270
+santo domingo xenacoj|16|14.681|-90.700|8791
+santo tomas la union|20|14.632|-91.411|7081
+sayaxche|12|16.524|-90.188|9100
+senahu|01|15.416|-89.822|12084
+solola|19|14.771|-91.183|45373
+soloma|08|15.658|-91.430|49030
+sumpango|16|14.646|-90.734|28488
+tacana|17|15.241|-92.067|6438
+tactic|01|15.322|-90.354|8999
+taxisco|18|14.067|-90.468|6518
+tecpan guatemala|03|14.762|-90.992|34519
+teculutan|22|14.989|-89.719|6407
+tiquisate|06|14.284|-91.361|18189
+totonicapan|21|14.912|-91.361|103952
+uspantan|14|15.347|-90.871|6664
+villa canales|07|14.483|-90.534|155423
+villa nueva|07|14.525|-90.585|618397
+yepocapa|03|14.502|-90.954|34948
+zacapa|22|14.969|-89.527|60424
+zacualpa|14|15.027|-90.878|9241
+zaragoza|03|14.650|-90.890|24022
+zunil|13|14.785|-91.483|14118
