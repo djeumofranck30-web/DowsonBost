@@ -29,7 +29,8 @@ Deux montages possibles :
 | `worker`    | Traite les analyses de CV en file d'attente                          |
 | `scheduler` | Recherche automatique planifiée, résumés, alertes et relances par e-mail |
 | `db`        | PostgreSQL 17, jamais exposé sur internet                            |
-| `backup`    | Sauvegarde quotidienne de la base dans `./backups`                   |
+| `backup`    | Sauvegarde quotidienne de la base dans `./backups`, relue aussitôt   |
+| `offsite`   | Facultatif : copie chiffrée des sauvegardes chez un autre hébergeur  |
 
 ## Serveur conseillé
 
@@ -269,20 +270,63 @@ est prévenue par e-mail 7 jours avant ; sans e-mail envoyé, l'offre n'est pas 
 
 ### Sauvegardes et restauration
 
-Une sauvegarde par jour dans `./backups` (14 jours gardés, `BACKUP_KEEP_DAYS`).
-Si elle échoue, un nouvel essai a lieu toutes les heures et `ADMIN_EMAIL` reçoit un
+Une sauvegarde par jour dans `./backups` (14 jours gardés, `BACKUP_KEEP_DAYS`). Chaque copie est
+aussitôt restaurée dans une base jetable, pour savoir qu'elle marche avant d'en avoir besoin.
+Si la copie ou sa relecture échoue, un nouvel essai a lieu toutes les heures et `ADMIN_EMAIL` reçoit un
 e-mail (réglages e-mail nécessaires), comme quand la dernière copie a plus de 36 heures.
-Copiez ce dossier hors du serveur de temps en temps (par exemple avec `rsync`
-vers votre PC ou un stockage objet).
 
-Restaurer dans une base vide :
+**Restaurer.** La base actuelle est d'abord copiée (`avant-restauration-…`), et une copie abîmée est refusée :
 
 ```bash
+ls backups
 docker compose stop api worker scheduler
-gunzip -c backups/dowsonbost-AAAA-MM-JJ_HHMM.sql.gz \
-  | docker compose exec -T db psql -U dowsonbost dowsonbost
+docker compose exec backup sh /backup.sh restaurer dowsonbost-AAAA-MM-JJ_HHMMSS.sql.gz
 docker compose up -d
 ```
+
+`docker compose exec backup sh /backup.sh maintenant` fait une sauvegarde tout de suite, par exemple
+avant une mise à jour. Avec la base chez Neon, ajoutez `-f docker-compose.neon.yml` après `docker compose`.
+
+#### Copie hors du serveur
+
+Si le serveur tombe en panne ou se fait pirater, les sauvegardes qu'il contient partent avec lui. Le
+conteneur `offsite` les envoie chaque heure dans un stockage compatible S3, chiffrées avant l'envoi
+(60 jours gardés, `BACKUP_OFFSITE_KEEP_DAYS`).
+
+1. Créez un espace de stockage (« bucket ») **privé**, dans l'UE, chez un autre hébergeur que le serveur,
+   puis une clé d'accès limitée à cet espace.
+2. Dans `.env`, remplissez les lignes `BACKUP_S3_…` et `BACKUP_PASSPHRASE`
+   (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), et mettez `COMPOSE_PROFILES=offsite`.
+3. **Notez `BACKUP_PASSPHRASE` et une copie de `.env` hors du serveur** (gestionnaire de mots de passe).
+   Sans cette phrase, les copies sont illisibles, même pour vous.
+4. `docker compose up -d`, puis vérifiez : `docker compose exec offsite sh /offsite.sh liste`.
+
+Sur un serveur neuf, après l'étape 5 de l'installation avec le même `.env` :
+
+```bash
+docker compose exec offsite sh /offsite.sh liste
+docker compose exec offsite sh /offsite.sh recuperer dowsonbost-AAAA-MM-JJ_HHMMSS.sql.gz
+```
+
+Restaurez ensuite ce fichier comme ci-dessus. Si vous arrêtez un jour cette copie, supprimez
+`backups/ECHEC_COPIE` s'il existe, sinon l'alerte continue.
+
+### Être prévenu si le site tombe
+
+Le serveur ne peut pas écrire quand il est éteint : GitHub le regarde de l'extérieur, gratuitement, environ
+toutes les 15 minutes (`.github/workflows/watch-site.yml`).
+
+1. Sur GitHub : **Settings → Secrets and variables → Actions → Variables**, créez `SITE_URL` avec l'adresse du
+   site, par exemple `https://dowsonbost.votre-domaine.fr`.
+2. Dans **Actions → Watch the site**, cliquez sur **Run workflow** pour un premier essai.
+
+Quand le site ne répond plus, un ticket « Le site ne répond plus » s'ouvre dans le dépôt et GitHub vous
+écrit. Il se ferme seul quand tout remarche. Le contrôle lit la page d'accueil, puis `/api/health/full`, qui
+regarde aussi la base, la file des analyses, les tâches planifiées et les sauvegardes. Il prévient également
+quand le certificat HTTPS expire dans moins de 10 jours. Le dépôt étant public, ces tickets le sont aussi.
+
+GitHub arrête les tâches planifiées d'un dépôt sans activité depuis 60 jours, et vous écrit avant.
+Avec Neon, ce contrôle réveille la base : gardez-le éteint si vous comptez sur sa mise en veille.
 
 ## Base Neon
 
@@ -362,12 +406,7 @@ minutes. Vérifiez la consommation dans Neon → Usage pendant les premiers jour
 
 Neon garde son propre historique (restauration à un instant donné, durée selon
 l'offre). Le conteneur `backup` ajoute une copie quotidienne dans `./backups`.
-Pour restaurer une copie dans une base Neon vide :
-
-```bash
-gunzip -c backups/dowsonbost-AAAA-MM-JJ_HHMM.sql.gz \
-  | docker run --rm -i postgres:17-alpine psql "ADRESSE_NEON"
-```
+Pour restaurer, voir [Sauvegardes et restauration](#sauvegardes-et-restauration).
 
 ## Démarrage gratuit : Render + Neon
 
