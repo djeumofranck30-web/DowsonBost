@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 import email_service
 from auth import (
+    account_exists,
     AccountBlocked,
     EmailNotConfirmed,
     authenticate_user,
@@ -30,6 +31,7 @@ from database import configure_database
 from i18n import set_locale, t
 from observability import get_logger, setup_logging
 from persistence import list_analyses as list_user_analyses
+from services import referrals
 from services.gdpr_export import export_user_data
 from api.admin import router as admin_router
 from api.candidate import router as candidate_router
@@ -50,6 +52,8 @@ from api.student_life import router as student_life_router
 from api.recruitment_link import router as recruitment_router
 from api.reports import router as reports_router
 from api.recommendations import router as recommendations_router
+from api.practice import router as practice_router
+from api.career import router as career_router
 from api.schools import router as schools_router
 from api.support import router as support_router
 from api.two_factor import router as two_factor_router
@@ -106,6 +110,8 @@ app.include_router(schools_router)
 app.include_router(student_life_router)
 app.include_router(follow_up_router)
 app.include_router(recommendations_router)
+app.include_router(career_router)
+app.include_router(practice_router)
 
 
 @app.exception_handler(CompanyError)
@@ -189,9 +195,12 @@ def admin_dashboard_page() -> FileResponse:
     dependencies=[Depends(check_public_form_limit)],
 )
 def register(body: RegisterRequest) -> MessageResponse:
-    ok, message = register_user(**body.model_dump())
+    known = account_exists(str(body.email))
+    ok, message = register_user(**body.model_dump(exclude={"invited_by"}))
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    if not known:
+        referrals.remember(str(body.email), body.invited_by)
     return MessageResponse(message=message)
 
 

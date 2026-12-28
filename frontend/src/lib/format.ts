@@ -70,3 +70,7 @@ export function asTextList(value: unknown): string[] {
   }
   return [String(value)];
 }
+
+/** Pays in another currency are brought to euros by the server. */
+export const euros = (value: number) =>
+  value.toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), { style: "currency", currency: "EUR", maximumFractionDigits: 0 });

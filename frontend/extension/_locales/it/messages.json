@@ -1,0 +1,20 @@
+{
+  "name": {
+    "message": "DowsonBost: salvare un'offerta"
+  },
+  "description": {
+    "message": "Salva in DowsonBost l'offerta di lavoro della pagina aperta."
+  },
+  "save": {
+    "message": "Salvare in DowsonBost"
+  },
+  "text_read": {
+    "message": "Testo dell'offerta letto"
+  },
+  "problem": {
+    "message": "Apra prima la pagina di un'offerta di lavoro, poi clicchi di nuovo."
+  },
+  "note": {
+    "message": "Legge solo questa pagina, e solo quando clicca."
+  }
+}

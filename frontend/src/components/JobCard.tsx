@@ -10,6 +10,7 @@ import { InterviewPanel } from "./InterviewPanel";
 import { SelfApply } from "./SelfApply";
 import { ScoreBadge } from "./Score";
 import { StatusSelect, useStatusChange } from "./StatusSelect";
+import { TravelTag } from "./Travel";
 import { Alert, Button, Loading } from "./ui";
 import { asTextList, formatDate, scoreTone } from "../lib/format";
 import { t } from "../i18n";
@@ -188,6 +189,7 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
                   {text}
                 </span>
               ))}
+              <TravelTag travel={result.travel} place={String(job.location ?? "")} />
               {offline ? <span className="tag tag-flat tag-warn">{t("Plus en ligne")}</span> : null}
             </div>
             {job.other_sources?.length ? (

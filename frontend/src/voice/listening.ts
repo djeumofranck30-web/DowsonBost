@@ -4,6 +4,7 @@ import type { Language } from "../i18n";
 interface Recognition extends EventTarget {
   lang: string;
   interimResults: boolean;
+  continuous?: boolean;
   maxAlternatives: number;
   processLocally?: boolean;
   start(): void;
@@ -24,6 +25,8 @@ const SPOKEN: Record<Language, string> = { fr: "fr-FR", en: "en-US", es: "es-ES"
 const CONSENT_KEY = "dowsonbost.voice.mic";
 /** The microphone never stays open longer than this, even in a noisy room. */
 const LONGEST = 12_000;
+/** An answer to an interview question. */
+const LONGEST_ANSWER = 180_000;
 
 function recognitionClass(): RecognitionClass | undefined {
   const browser = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
@@ -56,16 +59,17 @@ interface Listener {
   onProblem: (problem: ListeningProblem) => void;
 }
 
-/** Opens the microphone for one request. Returns the function that closes it without an answer. */
-export function listen(language: Language, local: boolean, { onWords, onDone, onProblem }: Listener): () => void {
+/** Opens the microphone for one request, or for a long answer with pauses. Returns the function that closes it without an answer. */
+export function listen(language: Language, local: boolean, { onWords, onDone, onProblem }: Listener, long = false): () => void {
   const recognition = new (recognitionClass()!)();
   recognition.lang = SPOKEN[language];
   recognition.interimResults = true;
   recognition.maxAlternatives = 3;
+  if (long) recognition.continuous = true;
   if (local) recognition.processLocally = true;
   let versions: string[] = [];
   let problem: ListeningProblem = "silence";
-  const limit = setTimeout(() => recognition.stop(), LONGEST);
+  const limit = setTimeout(() => recognition.stop(), long ? LONGEST_ANSWER : LONGEST);
   const finish = () => {
     clearTimeout(limit);
     recognition.onresult = recognition.onerror = recognition.onend = null;

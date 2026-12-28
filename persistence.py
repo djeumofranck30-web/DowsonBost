@@ -116,6 +116,11 @@ _PERSISTENCE_SCHEMA_KEY = (
     "push_devices_v2",
     "schools_v6",
     "recommendations_v1",
+    "offers_accessible_v1",
+    "travel_v1",
+    "interview_practices_v1",
+    "new_jobs_v1",
+    "referrals_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -871,13 +876,17 @@ def init_persistence_tables() -> None:
         from services.company_team import ensure_team_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
+        from services.interview_practice import ensure_practice_table
+        from services.new_job import ensure_new_job_table
         from services.push import ensure_push_table
         from services.recommendations import ensure_recommendation_tables
+        from services.referrals import ensure_referral_tables
         from services.reports import ensure_report_table
         from services.offer_proposals import ensure_proposal_table
         from services.schools import ensure_school_tables
         from services.talent_pool import ensure_pool_table
         from services.testimonials import ensure_testimonials_table
+        from services.travel import ensure_travel_table
         from services.two_factor import ensure_two_factor_table
         from services.video_rooms import ensure_room_tables
 
@@ -893,6 +902,10 @@ def init_persistence_tables() -> None:
         ensure_school_tables(conn)
         ensure_proposal_table(conn)
         ensure_recommendation_tables(conn)
+        ensure_travel_table(conn)
+        ensure_practice_table(conn)
+        ensure_new_job_table(conn)
+        ensure_referral_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)
@@ -968,6 +981,8 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
         forget_account(conn, user_id)
     if _table_exists(conn, "school_students"):
         conn.execute(adapt_sql("DELETE FROM school_students WHERE school_id = ?"), (user_id,))
+    if _table_exists(conn, "referrals"):
+        conn.execute(adapt_sql("DELETE FROM referrals WHERE referrer_id = ?"), (user_id,))
     if _table_exists(conn, "recommendations"):
         conn.execute(adapt_sql("DELETE FROM recommendations WHERE recommender_id = ?"), (user_id,))
     deleted: set[str] = set()

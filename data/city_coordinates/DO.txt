@@ -1,0 +1,117 @@
+azua|01|18.453|-70.735|59139
+bajos de haina|33|18.415|-70.033|66784
+bani|35|18.280|-70.332|66709
+bayaguana|32|18.750|-69.635|21055
+bella vista|34|18.455|-69.945|175683
+boca chica|37|18.450|-69.600|46300
+bonao|31|18.942|-70.411|73269
+cabral|03|18.250|-71.217|12303
+cambita garabitos|33|18.455|-70.199|13382
+castillo|06|19.208|-70.027|6328
+cercado abajo|23|18.727|-71.517|5316
+ciudad nueva|34|18.467|-69.893|18756
+comendador|11|18.878|-71.703|12070
+constanza|30|18.909|-70.745|29481
+cotui|21|19.054|-70.151|41641
+cristo rey|34|18.500|-69.933|57084
+dajabon|04|19.548|-71.708|16398
+duverge|09|18.378|-71.525|13405
+el factor|14|19.318|-69.888|7014
+el valle|29|18.976|-69.378|5666
+enriquillo|03|17.900|-71.233|5423
+ensanche luperon|34|18.500|-69.900|8576
+esperalvillo|32|18.815|-70.036|5445
+esperanza|27|19.585|-70.985|42169
+estebania|01|18.458|-70.644|5591
+fantino|21|19.121|-70.300|10024
+galvan|02|18.502|-71.343|6027
+gaspar hernandez|08|19.627|-70.278|6506
+guaymate|12|18.588|-68.979|6224
+hato mayor del rey|29|18.766|-69.256|35999
+imbert|18|19.754|-70.829|8024
+jarabacoa|30|19.117|-70.636|29983
+jima abajo|30|19.133|-70.376|6299
+jimani|09|18.488|-71.851|6567
+juan de herrera|23|18.874|-71.238|5543
+la agustina|34|18.500|-69.933|10457
+la descubierta|09|18.571|-71.730|5521
+la julia|34|18.467|-69.933|12575
+la romana|12|18.423|-68.966|208437
+la vega|30|19.220|-70.531|102426
+laguna salada|27|19.650|-71.084|7601
+las guaranas|06|19.193|-70.208|9586
+las matas de farfan|23|18.873|-71.517|21802
+las matas de santa cruz|15|19.671|-71.505|10218
+las terrenas|20|19.311|-69.543|7713
+licey al medio|25|19.433|-70.600|6435
+loma de cabrera|04|19.433|-71.600|6679
+los llanos|24|18.620|-69.496|5529
+mao|27|19.549|-71.078|48297
+miches|28|18.984|-69.048|9273
+moca|08|19.393|-70.523|61834
+moncion|26|19.411|-71.153|6625
+monte llano|18|19.735|-70.599|19029
+monte plata|32|18.807|-69.784|15532
+nagua|14|19.383|-69.847|33862
+neiba|02|18.490|-71.419|18670
+nizao|35|18.247|-70.211|6530
+otra banda|10|18.650|-68.663|6071
+padre las casas|01|18.732|-70.939|8485
+paraiso|03|17.992|-71.165|6490
+paya|35|18.262|-70.296|6916
+pedernales|16|18.036|-71.747|11072
+peralta|01|18.582|-70.770|7236
+piedra blanca|31|18.844|-70.317|8531
+pimentel|06|19.184|-70.109|9550
+puerto plata|18|19.793|-70.688|146000
+punta cana|10|18.582|-68.404|100023
+quisqueya|24|18.555|-69.408|17694
+rincon|30|19.119|-70.406|5909
+rio grande|18|19.667|-70.767|20154
+rio san juan|14|19.644|-70.076|8983
+sabana de la mar|29|19.059|-69.388|13977
+sabana grande de boya|32|18.945|-69.793|16834
+sabana iglesia|25|19.321|-70.760|5135
+sabana yegua|01|18.717|-71.017|10624
+salcedo|19|19.378|-70.417|45299
+salsipuedes|19|19.406|-70.380|11675
+salvaleon de higuey|10|18.615|-68.708|123787
+samana|20|19.204|-69.334|11432
+san carlos|34|18.477|-69.894|13456
+san cristobal|33|18.417|-70.107|154040
+san fernando de monte cristi|15|19.848|-71.646|17001
+san francisco de macoris|06|19.294|-70.253|124763
+san gregorio de nigua|33|18.383|-70.052|11542
+san ignacio de sabaneta|26|19.478|-71.339|16380
+san jose de las matas|25|19.339|-70.938|9853
+san jose de ocoa|36|18.547|-70.507|21148
+san juan de la maguana|23|18.806|-71.226|72950
+san pedro de macoris|24|18.454|-69.309|217899
+san rafael del yuma|10|18.430|-68.674|5285
+san victor arriba|08|19.477|-70.536|5624
+sanchez|20|19.228|-69.614|11365
+santa cruz de barahona|03|18.209|-71.101|77160
+santa cruz de el seibo|28|18.765|-69.040|23547
+santiago de los caballeros|25|19.450|-70.691|1200000
+santo domingo|34|18.472|-69.892|2201941
+santo domingo este|37|18.485|-69.848|700000
+santo domingo oeste|37|18.500|-70.000|701269
+sosua|18|19.752|-70.520|7713
+tamayo|02|18.395|-71.203|6429
+tamboril|25|19.485|-70.611|23304
+tenares|19|19.374|-70.351|7390
+vallejuelo|23|18.654|-71.334|5217
+veragua arriba|08|19.583|-70.333|5858
+vicente noble|03|18.384|-71.180|11060
+villa altagracia|33|18.673|-70.171|40027
+villa bisono|25|19.564|-70.876|33137
+villa consuelo|34|18.483|-69.900|28621
+villa francisca|34|18.483|-69.889|50185
+villa gonzalez|25|19.541|-70.789|10177
+villa jaragua|02|18.491|-71.484|9248
+villa riva|06|19.181|-69.913|5700
+villa vasquez|15|19.741|-71.446|11642
+yaguate|33|18.335|-70.181|5610
+yamasa|32|18.773|-70.026|11595
+yayas de viajama|01|18.607|-70.928|5669
+zona colonial|34|18.470|-69.886|8477

@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { recommendationPath, useRecommendations, type OrganisationKind, type RecommendationHome } from "../api/recommendations";
 import { useAuth } from "../auth/AuthContext";
+import { CopyButton } from "../components/CopyButton";
 import { Empty } from "../components/Empty";
 import { Stats } from "../components/Stats";
-import { Alert, Button, Card, Field, Loading, TextArea, TextInput } from "../components/ui";
+import { Alert, Card, Field, Loading, TextArea, TextInput } from "../components/ui";
 import { msg, t } from "../i18n";
 import { formatDate } from "../lib/format";
 
@@ -18,27 +19,6 @@ const USES: Record<OrganisationKind, string> = {
   company: msg("Vous pouvez y déposer vos offres, rechercher des candidats, leur écrire et leur proposer des entretiens."),
   school: msg("Vous pouvez y inviter vos élèves avec un lien. Ils cherchent un stage, une alternance ou un emploi, et vous suivez combien ont trouvé."),
 };
-
-function CopyButton({ text, label, done, primary }: { text: string; label: string; done: string; primary?: boolean }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <Button
-      type="button"
-      variant={primary ? "primary" : "secondary"}
-      onClick={() => {
-        // Refused by some browsers: the text is still in the field, to copy by hand.
-        navigator.clipboard?.writeText(text).then(() => setCopied(true), () => undefined);
-      }}
-    >
-      <span aria-live="polite">{copied ? done : label}</span>
-    </Button>
-  );
-}
 
 function MessageCard({ home }: { home: RecommendationHome }) {
   const sender = useAuth().user?.full_name ?? "";

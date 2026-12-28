@@ -22,6 +22,7 @@ from auth import (
     require_code,
 )
 from i18n import t
+from services import referrals
 from services.google_sign_in import GoogleSignInError, authorize_url, fetch_identity, google_configured
 from services.two_factor import is_enabled, user_account
 
@@ -149,9 +150,10 @@ def link(body: GoogleLink, request: Request) -> dict[str, Any]:
 @router.post("/register", dependencies=[Depends(check_public_form_limit)])
 def register(body: GoogleRegisterRequest) -> dict[str, Any]:
     identity = _identity_from(body.ticket)
-    profile = body.model_dump(exclude={"ticket"})
+    profile = body.model_dump(exclude={"ticket", "invited_by"})
     ok, message = register_user(email=identity["email"], password="", google_sub=identity["google_sub"], **profile)
     account = find_google_account(identity["google_sub"], identity["email"]) if ok else None
     if not account:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=message)
+    referrals.remember(identity["email"], body.invited_by)
     return _signed_in(open_session(account["id"]))

@@ -123,6 +123,7 @@ def _job_from_offer(offer: dict[str, Any]) -> dict[str, Any]:
         "contract_type": "Alternance" if offer.get("alternance") else CONTRACT_NAMES.get(code, code),
         "source": "France Travail",
         "published_at": offer.get("dateCreation") or "",
+        "_accessible": bool(offer.get("accessibleTH") or company.get("entrepriseAdaptee")),
     }
 
 

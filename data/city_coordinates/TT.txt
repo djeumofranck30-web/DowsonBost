@@ -1,0 +1,22 @@
+arima|01|10.637|-61.282|35000
+arouca|TUP|10.629|-61.335|12054
+chaguanas|CHA|10.517|-61.417|67433
+claxton bay|CTT|10.366|-61.460|5679
+couva|CTT|10.422|-61.467|5178
+diego martin|DMN|10.721|-61.566|25370
+gasparillo|CTT|10.317|-61.426|9925
+laventille|SJL|10.649|-61.499|21000
+marabella|10|10.306|-61.447|26700
+mon repos|10|10.280|-61.446|56380
+paradise|TUP|10.653|-61.363|15067
+penal|PED|10.167|-61.467|12281
+petit valley|DMN|10.700|-61.547|8140
+point fortin|PTF|10.174|-61.684|19056
+port of spain|05|10.667|-61.519|49031
+princes town|PRT|10.272|-61.371|10000
+rio claro|03|10.306|-61.176|35650
+san fernando|10|10.280|-61.468|55419
+sangre grande|SGE|10.587|-61.130|15968
+scarborough|11|11.182|-60.735|17000
+siparia|SIP|10.145|-61.507|8568
+tunapuna|TUP|10.652|-61.389|17758

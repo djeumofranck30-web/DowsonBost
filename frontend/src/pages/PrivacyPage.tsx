@@ -51,6 +51,11 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Votre recherche : métier, contrat, expérience et lieux souhaités.")}</li>
         <li>{t("Votre profil détaillé, si vous le remplissez : expériences, formations, compétences, langues, certifications, permis, projets, bénévolat, centres d'intérêt, liens et disponibilité.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
+        <li>{t("Votre commune de départ et votre moyen de transport, si vous demandez les temps de trajet. Aucune adresse précise, et personne d'autre ne les voit.")}</li>
+        <li>{t("Vos simulations d'entretien : questions, réponses écrites ou dictées, et conseils. L'intelligence artificielle lit les réponses pour vous conseiller ; aucune entreprise ni école ne les voit. Vous pouvez les supprimer.")}</li>
+        <li>{t("Si vous importez votre profil depuis LinkedIn ou une offre avec l'extension : seulement ce que vous confirmez. Le fichier de LinkedIn n'est pas gardé et l'extension ne lit une page que lorsque vous cliquez.")}</li>
+        <li>{t("Si vous suivez vos premiers jours dans un nouveau poste : le poste, les dates, vos étapes et vos notes. Vous seul les lisez, et vous pouvez tout effacer.")}</li>
+        <li>{t("Si vous invitez des amis : votre lien et la liste de ceux qui sont venus. Votre ami voit votre prénom ; vous voyez son prénom et la date de son inscription, seulement s'il l'accepte.")}</li>
         <li>{t("Vos messages au support et aux entreprises, et vos candidatures à leurs offres.")}</li>
         <li>{t("Si vous signalez un contenu : votre nom, votre e-mail et votre explication. L'auteur du contenu ne les reçoit pas.")}</li>
         <li>{t("Pour un compte entreprise : l'entreprise, son immatriculation, son adresse, la personne à contacter, ses images et ses offres. Sa page publique montre à tous son nom, son logo, ses images, son secteur, sa taille, sa ville, son site, sa présentation, sa vidéo, sa culture, ses engagements, ses actualités, ses fiches métiers, les témoignages de ses salariés et ses offres en cours.")}</li>

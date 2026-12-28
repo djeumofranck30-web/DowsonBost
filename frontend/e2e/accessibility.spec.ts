@@ -18,8 +18,8 @@ async function check(page: Page, where: string) {
 }
 
 const PAGES = {
-  visitor: ["/", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/mentions-legales"],
-  candidate: ["/", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil"],
+  visitor: ["/", "/invitation", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/mentions-legales"],
+  candidate: ["/", "/simulation", "/reconversion", "/extension", "/enregistrer", "/parrainage", "/nouveau-poste", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil"],
   company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil"],
   school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil"],
 };
@@ -36,6 +36,10 @@ test.beforeAll(async ({ request }) => {
   ];
   offer = (await firm.call<{ id: number }>("POST", "/company/offers", { ...OFFER, title: "Assistante de gestion" })).id;
   await camille.call("POST", `/company-offers/${offer}/apply`, { message: "Bonjour" });
+  const day = (after: number) => new Date(Date.now() + after * 86_400_000).toISOString().slice(0, 10);
+  await camille.call("PUT", "/me/new-job", { title: "Vendeuse", contract: "cdi", started_on: day(-20), trial_end: day(40) });
+  await camille.call("POST", "/me/new-job/moods", { mood: 4, day: day(-1) });
+  await camille.call("POST", "/me/new-job/moods", { mood: 2, day: day(0) });
   await ampere.call("POST", "/school/groups", { name: "BTS Gestion" });
   await ampere.call("POST", "/school/events", {
     title: "Forum",

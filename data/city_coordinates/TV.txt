@@ -1,0 +1,6 @@
+asau village|VAI|-7.490|178.680|250
+funafuti|FUN|-8.524|179.194|6320
+kulia village|NIT|-6.108|177.334|224
+savave village|NKF|-8.027|178.314|586
+tanrake village|NUI|-7.246|177.145|408
+toga village|NMG|-6.288|176.315|258

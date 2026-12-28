@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { profileProgress, type Background, type CvReading } from "../api/background";
 import { get, post } from "../api/client";
 import type { ActiveCv, User } from "../api/types";
 import { t } from "../i18n";
 import { keepPendingCv } from "../lib/pendingCv";
+import { Collapse } from "./Collapse";
+import { LinkedInImport } from "./LinkedInImport";
 import { Alert, Button, Card, openCard } from "./ui";
 
 export function ProfileMeter({ percent }: { percent: number }) {
@@ -16,12 +18,25 @@ export function ProfileMeter({ percent }: { percent: number }) {
 }
 
 /** How far the profile is, the next useful step, and the CV that fills it in. */
-export function ProfileProgress({ user, background, onRead }: { user: User; background: Background; onRead: (found: CvReading) => void }) {
+export function ProfileProgress({
+  user,
+  background,
+  onRead,
+  onImport,
+}: {
+  user: User;
+  background: Background;
+  /** Fills in the empty parts. */
+  onRead: (found: CvReading) => void;
+  /** With the whole profile, completed with the parts the candidate chose. */
+  onImport: (found: CvReading) => void;
+}) {
   const { percent, next } = profileProgress(user, background);
   const analysed = useQuery({
     queryKey: ["me", "cv"],
     queryFn: () => get<{ document: ActiveCv | null }>("/me/cv").then((r) => r.document),
   }).data;
+  const [linkedin, setLinkedin] = useState(() => new URLSearchParams(window.location.search).has("linkedin"));
   const input = useRef<HTMLInputElement>(null);
   const read = useMutation({
     mutationFn: async (file: File | null) => {
@@ -57,7 +72,13 @@ export function ProfileProgress({ user, background, onRead }: { user: User; back
               {t("Reprendre le CV de ma dernière analyse")}
             </Button>
           ) : null}
+          <Button type="button" variant="secondary" aria-expanded={linkedin} onClick={() => setLinkedin(!linkedin)}>
+            {t("Importer depuis LinkedIn")}
+          </Button>
         </div>
+        <Collapse open={linkedin}>
+          <LinkedInImport background={background} onAdd={onImport} />
+        </Collapse>
         <input
           ref={input}
           type="file"

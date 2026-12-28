@@ -215,3 +215,14 @@ def test_a_followed_offer_is_applied_to_by_email(candidate, offers, monkeypatch)
     assert sent == ["rh@colisee.fr"]
     stored = get_analysis_result(user_id, number)
     assert (stored["application_status"], stored["application_method"]) == ("applied", "auto_email")
+
+
+def test_the_text_read_on_the_page_goes_with_the_offer(candidate):  # noqa: F811
+    from api.applying import _load
+
+    offer = {"title": "Serveuse", "url": "https://site.example/3", "description": " Servir en salle. ", "status": "saved"}
+    kept = candidate("POST", "/applications/tracked", offer)
+    result, *_ = _load(candidate.user, kept["result_id"])
+    assert result["job"]["description"] == "Servir en salle."
+    assert result["match"]["details_pending"]
+    candidate("POST", "/applications/tracked", {**offer, "description": "x" * 20001}, code=422)
