@@ -63,6 +63,8 @@ export interface CompanyOffer extends OfferContent {
   views?: number;
   /** Schools that shared it with their students: how many, never which ones. */
   schools?: number;
+  /** Applications of students whose school had shared it: how many, never which ones. */
+  from_schools?: number;
   /** Days from the publication to the first hire; null before that. */
   days_to_hire?: number | null;
   /** Without a closing date: the day it goes offline by itself. */
@@ -258,7 +260,7 @@ export interface CompanyWeekData {
   agenda: AgendaItem[];
   tasks: CompanyTask[];
   /** What the last seven days brought. */
-  results: { applications: number; followers: number; schools: number };
+  results: { applications: number; from_schools: number; followers: number; schools: number };
   /** The e-mail of Monday, for this recruiter. */
   summary: boolean;
   /** The server can send e-mails. */

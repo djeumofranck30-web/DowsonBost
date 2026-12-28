@@ -1212,6 +1212,7 @@
   "school.week.button": "See the jobs and send them",
   "company.week.results": "Your results of the last 7 days:",
   "company.week.got_applications": "Applications received: {count}",
+  "company.week.got_from_schools": "Of which from schools: {count}",
   "company.week.got_followers": "New followers: {count}",
   "company.week.got_schools": "Schools that shared your jobs: {count}",
   "company.week.nothing": "Nothing else awaits {company} this week.",

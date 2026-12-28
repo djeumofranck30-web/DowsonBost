@@ -833,6 +833,7 @@
   "school.week.button": "Stellen ansehen und verschicken",
   "company.week.results": "Ihre Ergebnisse der letzten 7 Tage:",
   "company.week.got_applications": "Erhaltene Bewerbungen: {count}",
+  "company.week.got_from_schools": "Davon über Schulen: {count}",
   "company.week.got_followers": "Neue Follower: {count}",
   "company.week.got_schools": "Schulen, die Ihre Stellen geteilt haben: {count}",
   "company.week.nothing": "Sonst wartet diese Woche nichts auf {company}.",

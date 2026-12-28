@@ -153,6 +153,24 @@ function StepFilter({ applications, value, onChange }: { applications: Applicati
   );
 }
 
+/** What the schools brought. ``shared``: a school passed the offer on, so nobody yet is worth telling. */
+export function FromSchools({ count, total, shared = false }: { count: number; total: number; shared?: boolean }) {
+  if (!count && !shared) return null;
+  return (
+    <>
+      <p className="row">
+        <Icon name="user" />
+        <strong>{count ? t("Candidatures venues d'écoles : {count} sur {total}", { count, total }) : t("Aucune candidature d'élève pour le moment.")}</strong>
+      </p>
+      {count ? (
+        <div className="rank-track" aria-hidden="true">
+          <div className="rank-bar" style={{ width: `${total ? Math.min(100, (count / total) * 100) : 0}%` }} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /** How the offer is doing. A dash stands for what cannot be told yet. */
 function OfferStats({ offer, applications }: { offer: CompanyOffer; applications: number }) {
   const views = offer.views ?? 0;
@@ -173,6 +191,7 @@ function OfferStats({ offer, applications }: { offer: CompanyOffer; applications
           <strong>{offer.schools === 1 ? t("1 école a partagé cette offre avec ses élèves.") : t("{count} écoles ont partagé cette offre avec leurs élèves.", { count: offer.schools })}</strong>
         </p>
       ) : null}
+      <FromSchools count={offer.from_schools ?? 0} total={applications} shared={Boolean(offer.schools)} />
     </section>
   );
 }

@@ -125,6 +125,7 @@ def ensure_company_tables(conn: Any) -> None:
             seen_at TEXT,
             message TEXT NOT NULL DEFAULT '',
             cv_file_id INTEGER,
+            from_school INTEGER NOT NULL DEFAULT 0,
             UNIQUE (user_id, offer_id)
         )
         """,
@@ -233,6 +234,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_applications", "seen_at", "TEXT"),
         ("company_applications", "message", "TEXT NOT NULL DEFAULT ''"),
         ("company_applications", "cv_file_id", "INTEGER"),
+        # Sent by a student whose school had shared the offer. The company reads their number, nothing on each one.
+        ("company_applications", "from_school", "INTEGER NOT NULL DEFAULT 0"),
         ("company_offers", "announced_at", "TEXT"),
         # Taken down by the administrator, see ``reports``.
         ("company_messages", "removed", "INTEGER NOT NULL DEFAULT 0"),

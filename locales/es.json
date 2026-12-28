@@ -833,6 +833,7 @@
   "school.week.button": "Ver las ofertas y enviarlas",
   "company.week.results": "Sus resultados de los últimos 7 días:",
   "company.week.got_applications": "Candidaturas recibidas: {count}",
+  "company.week.got_from_schools": "De ellas, desde centros: {count}",
   "company.week.got_followers": "Nuevos seguidores: {count}",
   "company.week.got_schools": "Centros que han compartido sus ofertas: {count}",
   "company.week.nothing": "Nada más espera a {company} esta semana.",

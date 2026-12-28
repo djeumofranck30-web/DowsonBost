@@ -1212,6 +1212,7 @@
   "school.week.button": "Voir les offres et les envoyer",
   "company.week.results": "Vos résultats des 7 derniers jours :",
   "company.week.got_applications": "Candidatures reçues : {count}",
+  "company.week.got_from_schools": "Dont venues d'écoles : {count}",
   "company.week.got_followers": "Nouveaux abonnés : {count}",
   "company.week.got_schools": "Écoles qui ont partagé vos offres : {count}",
   "company.week.nothing": "Rien d'autre n'attend {company} cette semaine.",

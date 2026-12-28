@@ -14,6 +14,7 @@ export function WhatSchoolSees({ school }: { school: string }) {
       <li>{t("Votre nom reste caché, sauf si vous choisissez de le montrer.")}</li>
       <li>{t("L'école ne voit jamais votre CV, vos candidatures, vos messages ni le nom de l'entreprise.")}</li>
       <li>{t("Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.")}</li>
+      <li>{t("Si vous postulez à une offre partagée par votre école, l'entreprise vous compte parmi les candidatures venues d'écoles. Elle ne voit pas le nom de votre école.")}</li>
     </ul>
   );
 }
