@@ -23,6 +23,12 @@ export interface SchoolHome {
   shared: boolean;
   /** Only the students who chose to show their name. */
   named: Array<{ id: number; name: string; found: boolean }>;
+  /** Students without an address of the school, who wait for its answer. */
+  requests?: Array<{ id: number; name: string; asked_at: string }>;
+  /** End of the addresses of the students, without the "@". */
+  domains?: string[];
+  /** From the address of the school account, while there are none. */
+  suggested_domain?: string;
   support_unread: number;
 }
 
@@ -56,6 +62,13 @@ export interface MySchool {
   /** "hire" when a company of DowsonBost hired the student, "student" when they said so. */
   found_by: "" | "hire" | "student";
   joined_at: string;
+}
+
+/** What the server answers about the school of a student. */
+export interface MySchoolAnswer {
+  school: MySchool | null;
+  /** Asked, and not accepted yet. */
+  request?: { name: string; asked_at: string; refused: boolean } | null;
 }
 
 /** What changed in seven days. */
@@ -96,11 +109,11 @@ const MINE = ["my-school"];
 
 export function useMySchool() {
   const candidate = useAuth().user?.account_type === "candidate";
-  return useQuery({ queryKey: MINE, queryFn: () => get<{ school: MySchool | null }>("/me/school"), enabled: candidate });
+  return useQuery({ queryKey: MINE, queryFn: () => get<MySchoolAnswer>("/me/school"), enabled: candidate });
 }
 
 /** Keeps the answer of the server after each change. */
 export function useStoreMySchool() {
   const queryClient = useQueryClient();
-  return (answer: { school: MySchool | null }) => queryClient.setQueryData(MINE, answer);
+  return (answer: MySchoolAnswer) => queryClient.setQueryData(MINE, answer);
 }

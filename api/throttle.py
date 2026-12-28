@@ -138,6 +138,11 @@ def check_public_form_limit(request: Request) -> None:
     _count_form(client_ip(request), PUBLIC_FORM_MAX_PER_IP)
 
 
+def check_school_code_limit(user_id: int) -> None:
+    """By account, not by address: a whole class may join from the same network."""
+    _count_form(f"school-code:{user_id}", PUBLIC_FORM_MAX_PER_IP)
+
+
 def check_report_limit(request: Request) -> None:
     _count_form(f"report:{client_ip(request)}", REPORT_MAX_PER_IP)
 

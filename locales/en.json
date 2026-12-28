@@ -1231,5 +1231,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Give this reply a name and a text.",
   "company.error.reply_limit": "You already have 20 ready replies. Delete one.",
-  "company.week.decide": "{count} interview(s) over: decide what comes next"
+  "company.week.decide": "{count} interview(s) over: decide what comes next",
+  "email.school_code_subject": "[DowsonBost] Code to join your school",
+  "email.school_code_intro": "Here is the code to confirm your school address on DowsonBost:",
+  "email.school_code_ttl": "This code expires in 30 minutes.",
+  "email.school_code_footer": "If you did not ask for this, do not give this code to anyone and ignore this e-mail.",
+  "school.error.domain_limit": "Five address endings at most.",
+  "school.error.domain": "This address ending is not valid. Example: cfa-ateliers.fr.",
+  "school.error.domain_public": "Anyone can open an address of this kind. Enter the one of your school.",
+  "school.error.other_email": "Use your school address: {domains}.",
+  "school.error.email_used": "This address was already used to join the school with another account.",
+  "school.error.request_refused": "Your school did not accept your request. Please talk to it.",
+  "school.error.already_in": "You have already joined this school.",
+  "company.mail.student_asks_subject": "A student is asking to join your school",
+  "company.mail.student_asks_text": "A student without a school e-mail address is waiting for your answer. Check their name, then accept or refuse the request.",
+  "company.mail.student_accepted_subject": "{company} accepted your request",
+  "company.mail.student_accepted_text": "You have joined {company} on DowsonBost. Your school can now send you offers.",
+  "company.mail.student_refused_subject": "{company} did not accept your request",
+  "company.mail.student_refused_text": "{company} did not accept your request on DowsonBost. If this is a mistake, talk to your school. Your account stays open and nothing else changes."
 }

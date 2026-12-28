@@ -851,5 +851,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Dê um nome e um texto a esta resposta.",
   "company.error.reply_limit": "Já tem 20 respostas prontas. Elimine uma.",
-  "company.week.decide": "{count} entrevista(s) feita(s): decida o que se segue"
+  "company.week.decide": "{count} entrevista(s) feita(s): decida o que se segue",
+  "email.school_code_subject": "[DowsonBost] Código para entrar na sua escola",
+  "email.school_code_intro": "Aqui está o código para confirmar o seu endereço da escola no DowsonBost:",
+  "email.school_code_ttl": "Este código expira em 30 minutos.",
+  "email.school_code_footer": "Se não pediu nada, não dê este código a ninguém e ignore este e-mail.",
+  "school.error.domain_limit": "Cinco finais de endereço no máximo.",
+  "school.error.domain": "Este final de endereço não é válido. Exemplo: cfa-ateliers.fr.",
+  "school.error.domain_public": "Qualquer pessoa pode abrir um endereço deste tipo. Indique o da sua escola.",
+  "school.error.other_email": "Utilize o seu endereço da escola: {domains}.",
+  "school.error.email_used": "Este endereço já foi usado para entrar na escola com outra conta.",
+  "school.error.request_refused": "A sua escola não aceitou o seu pedido. Fale com ela.",
+  "school.error.already_in": "Já entrou nesta escola.",
+  "company.mail.student_asks_subject": "Um aluno pede para entrar na sua escola",
+  "company.mail.student_asks_text": "Um aluno sem endereço de e-mail da escola aguarda a sua resposta. Verifique o nome e aceite ou recuse o pedido.",
+  "company.mail.student_accepted_subject": "{company} aceitou o seu pedido",
+  "company.mail.student_accepted_text": "Entrou em {company} no DowsonBost. A sua escola já lhe pode enviar ofertas.",
+  "company.mail.student_refused_subject": "{company} não aceitou o seu pedido",
+  "company.mail.student_refused_text": "{company} não aceitou o seu pedido no DowsonBost. Se for um engano, fale com a sua escola. A sua conta continua aberta e nada mais muda."
 }

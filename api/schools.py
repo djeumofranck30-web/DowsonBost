@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import current_candidate, current_school
-from api.throttle import check_public_form_limit
+from api.throttle import check_public_form_limit, check_school_code_limit
 from constants import COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from services import (
     companies,
@@ -16,7 +16,9 @@ from services import (
     company_showcase,
     directory,
     recommendations,
+    school_emails,
     school_pages,
+    school_requests,
     school_shares,
     school_week,
     schools,
@@ -58,6 +60,24 @@ class JoinBody(InvitationCode):
     show_name: bool = False
     # What the student looks for. Left out: their search stays as it is.
     contracts: list[str] = Field(default_factory=list, max_length=10)
+    # When the account uses another address: one of the school, and the code sent to it.
+    email: str = Field(default="", max_length=200)
+    email_code: str = Field(default="", max_length=20)
+    # The student has none: the school reads their name and decides.
+    ask: bool = False
+
+
+class SchoolEmailBody(InvitationCode):
+    email: str = Field(min_length=3, max_length=200)
+
+
+class AnswerBody(BaseModel):
+    students: list[int] = Field(min_length=1, max_length=school_requests.MAX_SHOWN)
+    accept: bool
+
+
+class DomainsBody(BaseModel):
+    domains: list[str] = Field(max_length=20)
 
 
 class StudentBody(BaseModel):
@@ -226,19 +246,43 @@ def read_school_page(school_id: int) -> dict[str, Any]:
     return school_pages.public_page(school_id)
 
 
+@router.put("/school/email-domains")
+def put_email_domains(body: DomainsBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, list[str]]:
+    """End of the addresses of its students: the link accepts no other."""
+    return {"domains": school_emails.save_domains(int(user["id"]), body.domains)}
+
+
+def _tell_students(student_ids: list[int], kind: str, school: str) -> None:
+    for student_id in student_ids:
+        companies.notify(student_id, kind, "/profil", company=school)
+
+
+@router.post("/school/requests")
+def answer_requests(
+    body: AnswerBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
+) -> dict[str, int]:
+    """One student or a whole class at once."""
+    school_id = int(user["id"])
+    done = school_requests.answer(school_id, body.students, body.accept)
+    name = str((schools.get_school(school_id) or {}).get("name") or "")
+    background.add_task(_tell_students, done, "student_accepted" if body.accept else "student_refused", name)
+    return {"answered": len(done)}
+
+
 @router.post("/school/link")
 def renew_link(user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
     return {"code": schools.renew_code(int(user["id"]))}
 
 
 @router.post("/auth/school-invitation")
-def read_invitation(body: InvitationCode) -> dict[str, str]:
+def read_invitation(body: InvitationCode) -> dict[str, Any]:
     """Open to visitors: the name of the school, before creating an account."""
     return schools.read_invitation(body.code)
 
 
 def _mine(user: dict[str, Any]) -> dict[str, Any]:
-    return {"school": schools.school_of_student(int(user["id"]))}
+    user_id = int(user["id"])
+    return {"school": schools.school_of_student(user_id), "request": school_requests.request_of(user_id)}
 
 
 @router.get("/me/school")
@@ -246,11 +290,31 @@ def read_my_school(user: dict[str, Any] = Depends(current_candidate)) -> dict[st
     return _mine(user)
 
 
+@router.post("/me/school/email-code")
+def send_school_email_code(body: SchoolEmailBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, str]:
+    """Proves that the student has an address of the school."""
+    school = schools.invited_by(body.code)
+    check_school_code_limit(int(user["id"]))
+    return {"message": school_emails.send_code(user, school, body.email)}
+
+
 @router.post("/me/school")
-def join_school(body: JoinBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+def join_school(
+    body: JoinBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
     if not body.agreed:
         raise companies.CompanyError("school.error.agreement")
-    schools.join(int(user["id"]), body.code, body.show_name, body.contracts)
+    waiting = schools.join(
+        user, body.code, body.show_name, body.contracts, email=body.email, email_code=body.email_code, ask=body.ask
+    )
+    if waiting:
+        background.add_task(companies.notify, waiting, "student_asks", "/")
+    return _mine(user)
+
+
+@router.delete("/me/school/request")
+def take_request_back(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    school_requests.take_back(int(user["id"]))
     return _mine(user)
 
 

@@ -11,6 +11,7 @@ import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Checkbox, Loading, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
+import { SchoolDomains, SchoolRequests } from "./SchoolEntry";
 import { RefusalReason } from "../company/CompanyHomePage";
 
 export function SchoolNotice({ status, reason }: { status: string; reason: string }) {
@@ -31,7 +32,8 @@ export function SchoolNotice({ status, reason }: { status: string; reason: strin
   );
 }
 
-function InvitationCard({ code }: { code: string }) {
+function InvitationCard({ home }: { home: SchoolHome }) {
+  const { code } = home;
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [renewing, setRenewing] = useState(false);
@@ -64,6 +66,7 @@ function InvitationCard({ code }: { code: string }) {
             <span aria-live="polite">{copied ? t("Lien copié") : t("Copier le lien")}</span>
           </Button>
         </div>
+        <SchoolDomains domains={home.domains} suggested_domain={home.suggested_domain} />
         {renewing ? (
           <div className="stack">
             <p>{t("L'ancien lien ne marchera plus. Les élèves déjà inscrits restent dans votre espace.")}</p>
@@ -228,8 +231,9 @@ export function SchoolHomePage() {
       {data.code ? (
         <>
           <FirstSteps account={data.school.user_id} steps={schoolSteps(data)} />
+          <SchoolRequests requests={data.requests} />
           <WeekCard />
-          <InvitationCard code={data.code} />
+          <InvitationCard home={data} />
           <StudentsCard home={data} />
           <RecommendInvite />
         </>

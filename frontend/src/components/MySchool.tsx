@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { del, patch } from "../api/client";
-import { useMySchool, useStoreMySchool, type MySchool } from "../api/school";
+import { useMySchool, useStoreMySchool, type MySchool, type MySchoolAnswer } from "../api/school";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { Alert, Button, Card, Checkbox } from "./ui";
@@ -22,10 +22,10 @@ function SchoolChoices({ school }: { school: MySchool }) {
   const store = useStoreMySchool();
   const [leaving, setLeaving] = useState(false);
   const change = useMutation({
-    mutationFn: (choice: { show_name?: boolean; found?: boolean }) => patch<{ school: MySchool | null }>("/me/school", choice),
+    mutationFn: (choice: { show_name?: boolean; found?: boolean }) => patch<MySchoolAnswer>("/me/school", choice),
     onSuccess: store,
   });
-  const leave = useMutation({ mutationFn: () => del<{ school: null }>("/me/school"), onSuccess: store });
+  const leave = useMutation({ mutationFn: () => del<MySchoolAnswer>("/me/school"), onSuccess: store });
   const problem = change.error ?? leave.error;
   return (
     <Card title={school.name} voice="school">
@@ -80,8 +80,34 @@ function SchoolChoices({ school }: { school: MySchool }) {
   );
 }
 
+/** The school has not answered yet. */
+export function SchoolRequest({ name, asked_at }: { name: string; asked_at: string }) {
+  const store = useStoreMySchool();
+  const cancel = useMutation({ mutationFn: () => del<MySchoolAnswer>("/me/school/request"), onSuccess: store });
+  return (
+    <div className="stack">
+      <p role="status">{t("Demande envoyée à {school} le {date}. Vous recevrez un e-mail dès sa réponse.", { school: name, date: formatDate(asked_at, false) })}</p>
+      <div>
+        <button type="button" className="link-button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+          {t("Annuler ma demande")}
+        </button>
+      </div>
+      <Alert>{cancel.error instanceof Error ? cancel.error.message : ""}</Alert>
+    </div>
+  );
+}
+
 /** Nothing for those who did not join a school. */
 export function MySchoolCard() {
-  const school = useMySchool().data?.school;
-  return school ? <SchoolChoices school={school} /> : null;
+  const { school, request } = useMySchool().data ?? {};
+  return (
+    <>
+      {school ? <SchoolChoices school={school} /> : null}
+      {request && !request.refused ? (
+        <Card title={request.name}>
+          <SchoolRequest {...request} />
+        </Card>
+      ) : null}
+    </>
+  );
 }

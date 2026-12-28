@@ -64,6 +64,7 @@ _NOTIFIED = {
     "interview_dates": "interviews",
     "interview_cancelled": "interviews",
     "interview_reminder": "interviews",
+    "student_accepted": "messages",
 }
 
 
