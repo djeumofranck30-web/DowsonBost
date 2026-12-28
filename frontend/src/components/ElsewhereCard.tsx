@@ -9,6 +9,7 @@ import { AutoApply } from "./AutoApply";
 import { Collapse } from "./Collapse";
 import { Icon } from "./Icon";
 import { CompanyLogo } from "./OfferImage";
+import { OfferTags } from "./OfferTags";
 import { StatusSelect } from "./StatusSelect";
 import { Alert } from "./ui";
 
@@ -66,6 +67,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
             {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
             {source}
           </p>
+          <OfferTags offer={offer} accessible={offer.accessible} place={location} />
         </div>
       </div>
       {opened && !followed ? (

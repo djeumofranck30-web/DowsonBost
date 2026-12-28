@@ -1,0 +1,11 @@
+acquaviva|01|43.946|12.418|1530
+borgo maggiore|06|43.942|12.447|6424
+dogana|09|43.980|12.491|7000
+domagnano|03|43.950|12.468|3161
+faetano|04|43.928|12.498|1177
+fiorentino|05|43.910|12.457|2510
+monte giardino|08|43.909|12.482|910
+poggio di chiesanuova|02|43.905|12.421|951
+san marino|07|43.937|12.446|4500
+serravalle|09|43.969|12.482|9258
+valdragone|06|43.940|12.456|6983

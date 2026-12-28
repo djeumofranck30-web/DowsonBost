@@ -1,0 +1,33 @@
+belair|LU|49.612|6.107|12990
+belvaux|ES|49.510|5.924|8329
+bertrange|LU|49.611|6.050|5615
+bettembourg|ES|49.519|6.103|7437
+bonnevoie sud|LU|49.597|6.147|13372
+cents|LU|49.617|6.164|6517
+cessange|LU|49.589|6.107|5111
+diekirch|DI|49.867|6.155|7295
+differdange|ES|49.524|5.891|5296
+dudelange|ES|49.481|6.088|18013
+esch sur alzette|ES|49.496|5.981|36625
+ettelbruck|DI|49.847|6.104|6364
+gare|LU|49.602|6.130|11360
+gasperich|LU|49.586|6.123|10208
+grevenmacher|GR|49.678|6.440|5092
+hollerich|LU|49.603|6.114|7781
+howald|LU|49.584|6.143|5815
+kirchberg|LU|49.624|6.149|10725
+limpertsberg|LU|49.621|6.122|11521
+luxembourg|LU|49.610|6.133|76684
+mamer|CA|49.627|6.023|5017
+merl|LU|49.603|6.096|6552
+mersch|ME|49.751|6.106|3464
+neudorf weimershof|LU|49.626|6.169|7029
+petange|ES|49.558|5.881|7187
+redange sur attert|RD|49.764|5.890|1164
+rodange|ES|49.546|5.841|7774
+schengen|RM|49.470|6.362|5196
+schifflange|ES|49.506|6.013|8155
+soleuvre|ES|49.521|5.938|6420
+strassen|LU|49.621|6.073|6006
+walferdange|LU|49.663|6.132|7819
+wiltz|WI|49.965|5.934|4816

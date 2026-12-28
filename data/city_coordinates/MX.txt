@@ -1,0 +1,1807 @@
+abasolo|11|20.450|-101.530|27389
+abasolo|28|24.059|-98.374|6008
+acacoyagua|05|15.343|-92.676|7515
+acajete|21|19.112|-97.952|20923
+acala|05|16.556|-92.808|13889
+acambaro|11|20.032|-100.724|57972
+acambay|15|19.955|-99.844|5807
+acamixtla|12|18.565|-99.566|5301
+acanceh|31|20.813|-89.453|10968
+acapetahua|05|15.282|-92.689|6194
+acaponeta|18|22.490|-105.361|19140
+acapulco de juarez|12|16.849|-99.909|658609
+acatic|14|20.781|-102.911|11890
+acatlan de juarez|14|20.422|-103.591|10461
+acatlan de osorio|21|18.203|-98.049|19341
+acatlan de perez figueroa|20|18.539|-96.605|6040
+acatzingo|21|18.982|-97.784|25811
+acayuca|13|20.026|-98.841|8470
+acayucan|30|17.950|-94.914|50934
+acolman de netzahualcoyotl|15|19.640|-98.908|5571
+actipan de morelos|21|18.960|-97.799|7144
+actopan|13|20.270|-98.944|32276
+acuitlapilco|29|19.273|-98.235|13386
+acuitzio del canje|16|19.496|-101.333|6733
+acultzingo|30|18.719|-97.304|7040
+adolfo lopez mateos|06|28.467|-107.300|8770
+adolfo lopez mateos el tamarindo|25|24.896|-107.633|5546
+adolfo ruiz cortines|25|25.704|-108.719|12978
+agua dulce|30|18.139|-94.145|36079
+agua prieta|26|31.322|-109.543|77254
+aguascalientes|01|21.883|-102.284|722250
+aguililla|16|18.737|-102.789|8801
+ahome|25|25.920|-109.173|11331
+ahuacatlan|18|21.051|-104.485|6754
+ahualulco de mercado|14|20.701|-103.975|15512
+ajacuba|13|20.092|-99.122|7245
+ajalpan|21|18.379|-97.259|28031
+ajijic|14|20.300|-103.261|11439
+ajuchitlan|22|20.708|-100.021|5483
+ajuchitlan del progreso|12|18.152|-100.484|6329
+akil|31|20.265|-89.347|10176
+alamo|30|20.912|-97.676|25159
+alamos|26|27.030|-108.939|9345
+alborada jaltenco|15|19.662|-99.069|15235
+aldama|27|18.241|-93.351|5237
+aldama|28|22.921|-98.075|13661
+alfredo v bonfil|23|21.088|-86.847|14900
+allende|07|28.341|-100.851|20694
+allende|30|18.154|-94.394|23620
+almecatla|21|19.143|-98.236|13217
+almoloya del rio|15|19.160|-99.487|9507
+alpuyeca|17|18.740|-99.259|8330
+altamira|28|22.393|-97.939|59536
+altamirano|05|16.734|-92.039|9200
+altar|26|30.716|-111.838|7927
+altepexi|21|18.370|-97.300|18217
+alto lucero|30|20.954|-97.442|15011
+altotonga|30|19.766|-97.245|19722
+alvarado|30|18.771|-95.762|23128
+alvaro obregon|05|14.922|-92.378|5717
+alvaro obregon|09|19.359|-99.203|726664
+alvaro obregon|16|19.825|-101.039|8807
+amacuzac|17|18.599|-99.369|5368
+amanalco de becerra|15|19.317|-100.017|5990
+amatitan|14|20.834|-103.730|11006
+amatlan de los reyes|30|18.847|-96.916|9123
+amaxac de guerrero|29|19.347|-98.171|9114
+amayuca|17|18.724|-98.798|5287
+amazcala|22|20.700|-100.263|5768
+amealco de bonfil|22|20.187|-100.144|7698
+ameca|14|20.548|-104.046|36156
+amecameca|15|19.124|-98.766|31687
+amozoc de mota|21|19.046|-98.045|95322
+ampliacion san mateo|15|19.616|-99.147|16250
+anacleto canabal 2da seccion|27|17.976|-93.024|5153
+anahuac|19|27.241|-100.133|16628
+anahuac|30|22.203|-97.855|14116
+anenecuilco|17|18.777|-98.989|11227
+angahuan|16|19.548|-102.225|5773
+angamacutiro de la union|16|20.151|-101.710|5030
+angel r cabada|30|18.596|-95.446|12033
+angostura|25|25.366|-108.161|5086
+anton lizardo|30|19.060|-95.993|6003
+antonio escobedo|14|20.800|-104.017|5269
+antunez|16|19.016|-102.206|8591
+antunez morelos|16|19.013|-102.204|9044
+apan|13|19.711|-98.451|26642
+apaseo el alto|11|20.456|-100.621|27991
+apaseo el grande|11|20.546|-100.688|26121
+apatzingan|16|19.089|-102.357|102362
+apaxco de ocampo|15|19.975|-99.171|13836
+apaxtla de castrejon|12|18.131|-99.933|7037
+apetatitlan antonio carbajal|29|19.336|-98.179|7026
+apizaco|29|19.413|-98.144|49506
+arandas|11|20.725|-101.373|7722
+arandas|14|20.706|-102.345|52175
+arbolada los sauces|15|19.816|-99.044|5190
+arcelia|12|18.318|-100.281|18685
+arenal|15|19.381|-98.943|6700
+ario de rayon|16|20.026|-102.347|8464
+ario de rosales|16|19.208|-101.709|16595
+arriaga|05|16.236|-93.900|24447
+arteaga|07|25.445|-100.847|8446
+arteaga|16|18.357|-102.291|10537
+ascencion|06|31.100|-107.983|11781
+ascension|06|31.092|-107.996|13456
+asuncion ixtaltepec|20|16.503|-95.060|7203
+asuncion nochixtlan|20|17.459|-97.226|13284
+atarasquillo|15|19.328|-99.469|13769
+atemajac de brizuela|14|20.141|-103.728|5457
+atempan|21|19.839|-97.459|6457
+atencingo|21|18.513|-98.605|10879
+atequiza|14|20.395|-103.139|6498
+atitalaquia|13|20.060|-99.222|6322
+atizapan|15|19.250|-99.550|7243
+atlacomulco de fabela|15|19.799|-99.875|22774
+atlatlahucan|17|18.934|-98.898|7941
+atlautla|15|19.022|-98.779|10967
+atliaca|12|17.652|-99.375|5997
+atlixco|21|18.908|-98.436|86690
+atoluca|21|19.855|-97.354|5187
+atotonilco de tula|13|20.008|-99.218|8154
+atotonilco el alto|14|20.551|-102.508|26874
+atotonilco el grande|13|20.286|-98.668|7261
+atotonilquillo|14|20.392|-103.124|7249
+atoyac|14|20.009|-103.517|5052
+atoyac de alvarez|12|17.207|-100.433|21407
+atoyatempan|21|18.819|-97.914|6154
+atzacan|30|18.907|-97.083|8947
+autlan de navarro|14|19.772|-104.366|45382
+axochiapan|17|18.502|-98.754|17508
+axtla de terrazas|24|21.439|-98.875|7714
+ayapa|27|18.223|-93.112|5640
+ayapango|15|19.127|-98.800|6361
+ayotlan|14|20.529|-102.328|11724
+ayutla|14|20.129|-104.347|7244
+ayutla de los libres|12|16.964|-99.096|15370
+azcapotzalco|09|19.487|-99.186|414711
+bacalar|23|18.681|-88.393|11513
+bachajon|05|17.040|-92.190|5063
+bacobampo|26|26.982|-109.653|8539
+bahia de kino|26|28.823|-111.941|6050
+bajos de chila|20|15.923|-97.121|5425
+bajos del ejido|12|16.961|-99.972|6165
+balancan|27|17.809|-91.537|13030
+banderilla|30|19.589|-96.937|19649
+barrio de mexico|15|19.282|-99.828|7414
+becal|04|20.442|-90.028|6511
+belen|27|17.787|-92.613|5892
+bellavista|14|20.434|-103.637|7163
+benemerito de las americas|05|16.515|-90.653|7259
+benito garcia el zorrillo|02|31.671|-116.511|6598
+benito juarez|06|29.751|-107.935|6138
+benito juarez|09|19.373|-99.156|385439
+benito juarez|27|17.833|-92.530|14451
+benito juarez|29|19.586|-98.428|5674
+benito juarez|30|22.203|-97.840|14990
+benjamin hill|26|30.169|-111.114|5071
+bermejillo|10|25.888|-103.621|9149
+berriozabal|05|16.799|-93.272|28128
+boca del rio|30|19.105|-96.104|9947
+bochil|05|16.996|-92.895|12404
+bosque de saloya|27|18.016|-92.958|8600
+brisas barra de suchiate|05|14.536|-92.224|13743
+brisas de zicatela|20|15.837|-97.042|9771
+bucerias|18|20.758|-105.336|16161
+buctzotz|31|21.202|-88.794|7515
+buenavista|15|19.608|-99.169|216776
+buenavista de cuellar|12|18.460|-99.409|7131
+buenavista tomatlan|16|19.211|-102.588|10390
+buenos aires|16|18.024|-102.286|9868
+cabezas|30|19.372|-96.383|6167
+cabo san lucas|03|22.891|-109.912|202694
+cacahoatan|05|14.992|-92.164|16572
+cacalchen|31|20.984|-89.227|6787
+cacalomacan|15|19.253|-99.706|12001
+cadereyta|19|25.583|-99.983|67994
+cadereyta de montes|22|20.695|-99.815|13347
+cadereyta jimenez|19|25.591|-100.001|68111
+cajititlan|14|20.431|-103.309|5323
+calderitas|23|18.556|-88.255|5326
+calera chica|17|18.858|-99.182|5392
+calimaya|15|19.163|-99.618|11165
+calixtlahuaca|15|19.337|-99.689|8993
+calkini|04|20.371|-90.051|14934
+calpulalpan|29|19.589|-98.570|33263
+caltzontzin|16|19.429|-102.006|5136
+calvillo|01|21.846|-102.719|19742
+camalu|02|30.844|-116.062|8621
+campeche|04|19.841|-90.517|220389
+campestre villas del alamo|13|20.102|-98.707|6192
+cananea|26|30.984|-110.298|31560
+canatlan|10|24.527|-104.774|11495
+cancun|23|21.174|-86.847|888797
+candelaria|04|18.186|-91.045|9812
+canitas de felipe pescador|32|23.607|-102.726|6166
+capacuaro|16|19.547|-102.052|7424
+capilla de guadalupe|14|20.827|-102.591|13308
+capula|16|19.674|-101.392|5086
+capulhuac de mirafuentes|15|19.194|-99.466|20757
+capulin|14|20.478|-103.269|8724
+carapan|16|19.860|-102.038|6379
+cardenas|24|22.001|-99.642|15469
+cardenas|27|18.001|-93.376|91558
+cardonal|13|20.057|-99.230|9090
+carlos a carrillo|30|18.375|-95.754|17989
+carmen|19|25.937|-100.364|9568
+casa blanca|21|19.042|-98.119|17262
+casas grandes|06|30.378|-107.952|5256
+castanos|07|26.789|-101.432|23649
+catemaco|30|18.421|-95.114|27615
+caucel|31|21.016|-89.707|6988
+cedral|24|23.821|-100.725|11468
+celaya|11|20.522|-100.814|340387
+celestun|31|20.860|-90.397|6810
+centro de readaptacion social|14|20.554|-103.194|13071
+centro familiar la soledad|11|21.135|-101.750|32159
+cerano|11|20.108|-101.387|6530
+cerritos|24|22.428|-100.285|14804
+cerro azul|30|21.192|-97.741|22268
+cerro de ortega|08|18.751|-103.722|7598
+cerro gordo|11|20.593|-101.127|5460
+chahuite|20|16.300|-94.183|9837
+chahuites|20|16.288|-94.195|10763
+chalchihuapan|21|18.972|-98.337|5061
+chalco|15|19.262|-98.898|168720
+champoton|04|19.342|-90.723|30881
+chanal|05|16.657|-92.257|7008
+chapala|14|20.292|-103.190|21596
+chapulco|21|18.626|-97.405|5358
+chapultepec|15|19.202|-99.562|6004
+charcas|24|23.129|-101.113|12748
+charo|16|19.748|-101.046|5207
+chautla|21|18.966|-98.153|6540
+chavinda|16|20.007|-102.460|6246
+chemax|31|20.656|-87.937|14885
+cheran|16|19.686|-101.954|14245
+chetumal|23|18.520|-88.304|169028
+chiapa de corzo|05|16.707|-93.012|45077
+chiautla|15|19.549|-98.882|9839
+chiautla de tapia|21|18.301|-98.603|11511
+chichen itza|31|20.667|-88.567|18000
+chichicapa|27|18.261|-93.182|7091
+chichihualco|12|17.659|-99.676|10690
+chichimila|31|20.632|-88.217|5528
+chicoloapan|15|19.417|-98.902|172919
+chicomuselo|05|15.742|-92.286|5938
+chiconcuac|15|19.559|-98.899|21738
+chiconcuac|17|18.783|-99.207|7071
+chicxulub puerto|31|21.296|-89.599|6010
+chietla|21|18.520|-98.579|5726
+chignahuapan|21|19.839|-98.032|19608
+chihuahua|06|28.635|-106.089|925762
+chilapa de alvarez|12|17.599|-99.174|31157
+chilchota|16|19.847|-102.118|7673
+chilon|05|17.106|-92.273|7368
+chilpancingo|12|17.552|-99.501|187251
+china|04|19.769|-90.495|5194
+china|19|25.700|-99.235|8997
+chinameca|30|18.022|-94.679|7547
+chinampa de gorostiza|30|21.360|-97.735|5317
+chinautla|21|19.820|-97.389|11096
+chocaman|30|19.012|-97.033|10727
+choix|25|26.709|-108.325|9306
+cholul|31|21.043|-89.558|5880
+cholula|21|19.064|-98.304|292881
+chontalpa|27|17.665|-93.481|7336
+cienega de flores|19|25.954|-100.166|15162
+cihuatlan|14|19.237|-104.565|40139
+cintalapa de figueroa|05|16.684|-93.718|42467
+citlaltepec|30|21.329|-97.879|5005
+ciudad acuna|07|29.323|-100.952|216099
+ciudad altamirano|12|18.358|-100.670|25168
+ciudad apodaca|19|25.781|-100.189|467157
+ciudad ayala|17|18.767|-98.982|6777
+ciudad benito juarez|19|25.647|-100.091|308285
+ciudad camargo|28|26.315|-98.833|7984
+ciudad cerralvo|19|26.086|-99.617|7169
+ciudad coahuila|02|32.194|-115.000|7596
+ciudad coahuila kilometro cincuenta y siete|02|32.196|-115.002|5617
+ciudad constitucion|03|25.032|-111.663|40935
+ciudad cuauhtemoc|30|22.184|-97.835|9740
+ciudad de allende|19|25.281|-100.019|26065
+ciudad de armeria|08|18.938|-103.964|15923
+ciudad de chiautla de tapia|21|18.300|-98.604|10320
+ciudad de cuetzalan|21|20.019|-97.521|5957
+ciudad de huajuapan de leon|20|17.808|-97.780|53043
+ciudad de huitzuco|12|18.303|-99.334|17475
+ciudad de nanacamilpa|29|19.493|-98.537|12177
+ciudad de tlatlauquitepec|21|19.853|-97.495|9047
+ciudad de villa de alvarez|08|19.267|-103.738|117600
+ciudad del carmen|04|18.646|-91.830|191238
+ciudad del maiz|24|22.402|-99.605|10391
+ciudad delicias|06|28.190|-105.470|148045
+ciudad fernandez|24|21.940|-100.012|32006
+ciudad general escobedo|19|25.797|-100.318|454967
+ciudad general teran|19|25.259|-99.683|6333
+ciudad guadalupe victoria|02|32.289|-115.103|17119
+ciudad guerrero|06|28.549|-107.484|7751
+ciudad gustavo diaz ordaz|28|26.232|-98.596|11523
+ciudad guzman|14|19.704|-103.464|111975
+ciudad hidalgo|05|14.680|-92.152|14606
+ciudad hidalgo|16|19.690|-100.555|60542
+ciudad insurgentes|03|25.263|-111.774|8741
+ciudad juarez|06|31.720|-106.461|1512450
+ciudad lazaro cardenas|16|17.963|-102.199|196003
+ciudad lopez mateos|15|19.558|-99.257|489160
+ciudad madero|28|22.247|-97.837|197216
+ciudad mante|28|22.743|-98.972|84787
+ciudad manuel doblado|11|20.728|-101.953|13956
+ciudad melchor muzquiz|07|27.879|-101.516|35060
+ciudad mendoza|30|18.806|-97.179|35641
+ciudad miguel aleman|28|26.398|-99.029|19997
+ciudad nezahualcoyotl|15|19.401|-99.015|1077208
+ciudad obregon|26|27.486|-109.941|329404
+ciudad rio bravo|28|25.985|-98.090|95647
+ciudad sabinas hidalgo|19|26.502|-100.181|33068
+ciudad sahagun|13|19.776|-98.575|28609
+ciudad serdan|21|18.989|-97.446|23824
+ciudad tula|28|22.997|-99.712|10043
+ciudad valles|24|21.996|-99.011|124644
+ciudad victoria|28|23.741|-99.144|332100
+coacalco|15|19.629|-99.107|277959
+coacoatzintla|30|19.652|-96.940|6832
+coacotla|30|17.936|-94.664|6873
+coahuayana de hidalgo|16|18.704|-103.663|7307
+coalcoman de vazquez pallares|16|18.777|-103.160|18156
+coatepec|15|19.385|-98.845|8841
+coatepec|30|19.452|-96.961|53621
+coatepec harinas|15|18.895|-99.722|7243
+coatetelco|17|18.730|-99.326|9094
+coatzacoalcos|30|18.149|-94.445|310698
+coatzintla|30|20.487|-97.468|34036
+cocorit|26|27.576|-109.959|7752
+cocotitlan|15|19.233|-98.866|9365
+cocoyoc|17|18.884|-98.982|9663
+cocula|14|20.365|-103.822|29267
+cofradia|08|19.433|-103.550|6495
+cofradia de juarez|08|18.963|-103.955|6202
+cojumatlan de regules|16|20.118|-102.851|6763
+col bosques de las lomas|09|19.379|-99.266|15000
+colima|08|19.245|-103.713|146965
+colinas del roble|14|20.504|-103.398|5830
+colon|22|20.783|-100.050|7014
+colonia anahuac|06|28.484|-106.745|9952
+colonia del sol|03|22.913|-109.927|48032
+colonia del valle|09|19.386|-99.162|250000
+colonia emiliano zapata|06|28.371|-105.612|8161
+colonia lindavista|15|19.492|-99.125|100000
+colonia nativitas|09|19.381|-99.137|60000
+colonia rincon viejo|20|16.887|-95.047|8540
+colonia santa barbara|30|19.502|-96.878|8617
+colonia venustiano carranza|02|32.230|-115.168|6098
+colorines|15|19.178|-100.218|5543
+colotlan|14|22.113|-103.267|13256
+comala|08|19.327|-103.759|9442
+comalapa|05|15.660|-92.141|18704
+comalcalco|27|18.265|-93.224|41458
+comitan|05|16.240|-92.137|166178
+comoapan|30|18.407|-95.175|5009
+comonfort|11|20.720|-100.761|23683
+compostela|18|21.237|-104.901|17573
+concepcion del oro|32|24.613|-101.420|7210
+concepcion jolalpan|15|19.584|-98.846|5761
+concordia|07|25.780|-103.116|7858
+concordia|25|23.287|-106.064|8328
+conjunto habitacional villas del pedregal|16|19.684|-101.304|10934
+conjunto urbano la loma i|15|19.326|-99.732|6192
+conkal|31|21.075|-89.519|7173
+constancia|25|25.966|-108.903|6500
+contla|29|19.329|-98.166|27610
+copainala|05|17.093|-93.211|6550
+copala|12|16.608|-98.978|6619
+copalillo|12|18.034|-99.041|6910
+copoya|05|16.712|-93.121|8160
+coquimatlan|08|19.206|-103.810|13358
+cordoba|30|18.884|-96.926|204721
+cordoba santa leticia|30|18.909|-96.979|11720
+coronango|21|19.121|-98.306|14859
+cortazar|11|20.483|-100.964|61658
+cosala|25|24.411|-106.692|6577
+cosamaloapan|30|18.368|-95.799|30577
+coscomatepec de bravo|30|19.073|-97.047|15252
+cosolapa|20|18.601|-96.684|8320
+cosoleacaque|30|17.999|-94.636|22454
+costa rica|25|24.591|-107.390|24874
+cotija de la paz|16|19.810|-102.702|13560
+coxcatlan|21|18.267|-97.151|6300
+coyoacan|09|19.347|-99.162|614447
+coyotepec|15|19.777|-99.213|35677
+coyuca de benitez|12|17.009|-100.087|13566
+coyuca de catalan|12|18.326|-100.699|6857
+coyula|14|20.661|-103.228|29674
+coyutla|30|20.247|-97.658|8413
+cozumel|23|20.500|-86.943|77236
+creel|06|27.753|-107.635|5026
+crucecita|20|15.769|-96.135|15130
+cruz grande|12|16.722|-99.124|11783
+cuacnopalan|21|18.818|-97.511|8516
+cuajinicuilapa|12|16.473|-98.414|10282
+cuanala|21|19.109|-98.328|5728
+cuapiaxtla|29|19.296|-97.769|8398
+cuapiaxtla de madero|21|18.915|-97.824|7139
+cuatro cienegas de carranza|07|26.985|-102.064|10309
+cuauhtemoc|06|28.406|-106.867|168482
+cuauhtemoc|08|19.329|-103.603|8602
+cuauhtemoc|09|19.445|-99.146|531831
+cuauhtemoc|28|22.545|-98.151|5563
+cuautepec de hinojosa|13|20.036|-98.310|18835
+cuautitlan|15|19.671|-99.180|178847
+cuautitlan izcalli|15|19.644|-99.216|555163
+cuautla|17|18.811|-98.935|157336
+cuautlancingo|21|19.090|-98.273|25104
+cuautlapan|30|18.877|-97.023|7549
+cuencame de ceniceros|10|24.871|-103.697|9848
+cueramaro|11|20.626|-101.672|13948
+cuernavaca|17|18.926|-99.231|338650
+cuetzalan|21|20.018|-97.523|5785
+cuichapa|30|17.939|-94.280|7697
+cuilapam de guerrero|20|16.996|-96.780|12360
+cuitlahuac|30|18.814|-96.723|13651
+cuitzeo del porvenir|16|19.969|-101.141|10239
+cuitzeo la estancia|14|20.343|-102.784|5603
+culiacan|25|24.802|-107.394|808416
+cunduacan|27|18.066|-93.173|19824
+degollado|14|20.467|-102.150|10753
+delegacion cuajimalpa de morelos|09|19.369|-99.291|160491
+delta|02|32.355|-115.196|5180
+doctor alberto oviedo mota|02|32.228|-115.168|8064
+doctor arroyo|19|23.672|-100.182|10272
+doctor mora|11|21.142|-100.321|5140
+dolores hidalgo|11|21.156|-100.933|67101
+domingo arenas|21|19.140|-98.457|5864
+don antonio|13|19.874|-98.935|17736
+doxey|13|20.092|-99.244|7066
+duarte|11|21.087|-101.524|6261
+dulce grande|24|23.002|-102.174|5967
+dzidzantun|31|21.249|-89.042|7393
+dzilam gonzalez|31|21.281|-88.930|5875
+dzitbalche|04|20.320|-90.057|11686
+ebano|24|22.218|-98.377|24296
+ecatepec de morelos|15|19.605|-99.061|1645352
+ecatzingo de hidalgo|15|18.955|-98.752|7058
+ejido benito juarez|06|30.149|-106.884|5778
+ejido hermosillo|02|32.512|-114.923|5101
+ejido san lorenzo cuauhtenco|15|19.301|-99.750|8024
+el arenal|14|20.776|-103.694|11610
+el bosque|05|17.062|-92.721|5155
+el campanario y oradel|28|27.473|-99.620|6951
+el castillo|30|19.547|-96.865|5154
+el cerrillo vista hermosa|15|19.323|-99.543|8699
+el coacoyul|12|17.638|-101.476|6850
+el colomo|08|19.060|-104.257|10255
+el coporo|15|19.283|-99.835|6068
+el diez|25|24.724|-107.452|6939
+el espinal|20|16.486|-95.040|7823
+el fuerte|25|26.417|-108.618|12566
+el grullo|14|19.807|-104.216|20924
+el higo|30|21.767|-98.452|8459
+el llano|13|20.065|-99.320|14559
+el naranjito|30|18.002|-94.608|7574
+el naranjo|24|22.526|-99.330|10562
+el nino|02|32.508|-116.792|8999
+el ocotito|12|17.246|-99.515|6882
+el oro de hidalgo|15|19.803|-100.131|5776
+el parral|05|16.370|-93.004|10865
+el pino|15|19.351|-98.948|8332
+el porvenir|18|20.754|-105.242|6046
+el pueblito|22|20.540|-100.441|71254
+el pueblito|30|18.886|-96.969|8078
+el refugio|14|20.672|-103.738|6262
+el rincon citlaltepetl|21|19.156|-97.894|5326
+el rosario|20|17.043|-96.692|11707
+el rosario|25|22.990|-105.854|16001
+el salto|10|23.778|-105.360|24241
+el salto|14|20.333|-104.500|22550
+el sauz|22|20.478|-100.115|6569
+el sauzal de rodriguez|02|31.895|-116.693|8832
+el suchil|12|17.227|-100.639|6962
+el tejar|30|19.075|-96.161|11168
+el triunfo|05|16.202|-91.859|5478
+el triunfo|27|17.923|-91.171|5627
+eldorado|25|24.324|-107.367|13197
+emiliano zapata|02|30.754|-116.003|5756
+emiliano zapata|13|19.655|-98.545|8722
+emiliano zapata|15|19.344|-98.975|25309
+emiliano zapata|17|18.841|-99.185|49193
+emiliano zapata|19|25.910|-100.281|6174
+emiliano zapata|27|17.741|-91.766|20030
+emiliano zapata santo domingo|15|19.580|-99.788|7331
+empalme|26|27.962|-110.814|42516
+empalme escobedo|11|20.672|-100.749|13384
+encarnacion de diaz|14|21.526|-102.240|25010
+ensenada|02|31.871|-116.601|443807
+escarcega|04|18.609|-90.745|29477
+escuinapa de hidalgo|25|22.835|-105.778|30790
+escuintla|05|15.319|-92.658|9570
+esperanza|21|18.859|-97.376|7833
+esperanza|26|27.580|-109.931|38969
+espita|31|21.011|-88.307|11551
+esqueda|26|30.727|-109.588|6749
+estacion bamoa|25|25.707|-108.313|6733
+estacion huehuetan|05|15.011|-92.407|6314
+estacion manuel|28|22.729|-98.322|12077
+estacion naranjo|25|25.806|-108.481|6307
+estacion santa engracia|28|24.015|-99.202|6606
+etchojoa|26|26.911|-109.625|9710
+etzatlan|14|20.767|-104.079|13513
+ex hacienda de xalpa|15|19.822|-99.183|9105
+ex hacienda santa ines|15|19.707|-99.073|5013
+ex rancho san dimas|15|19.174|-99.565|8371
+ezequiel montes|22|20.666|-99.899|14053
+felipe carrillo puerto|16|19.161|-102.707|10217
+felipe carrillo puerto|23|19.578|-88.045|25744
+filomeno mata|30|20.200|-97.704|13304
+fortin de las flores|30|18.908|-97.000|21370
+fraccionamiento arboledas san ramon|30|19.094|-96.157|6050
+fraccionamiento ciudad olmeca|30|18.151|-94.552|16074
+fraccionamiento colinas del sol|15|19.372|-99.740|6640
+fraccionamiento galaxia tarimbaro|16|19.762|-101.194|5989
+fraccionamiento geovillas los pinos|30|19.217|-96.226|12840
+fraccionamiento la trinidad|15|19.829|-99.083|10230
+fraccionamiento lomas de ahuatlan|17|18.954|-99.257|8990
+fraccionamiento los angeles|25|23.188|-106.330|6282
+fraccionamiento metropolis ii|16|19.756|-101.204|5973
+fraccionamiento mision del valle|16|19.766|-101.122|8663
+fraccionamiento real palmas|19|25.904|-100.160|34636
+francisco i madero|07|25.773|-103.271|26632
+francisco i madero|18|21.582|-104.824|7091
+francisco javier mina|26|27.461|-110.109|6242
+fresnillo|32|23.175|-102.868|143281
+frontera|07|26.928|-101.452|69462
+frontera|27|18.543|-92.645|22795
+frontera corozal|05|16.815|-90.884|5184
+fuentes del valle|15|19.633|-99.139|74087
+gabriel leyva solano|25|25.662|-108.637|27536
+galaxia bonito jalisco|14|20.505|-103.205|9082
+galaxia la noria|14|20.457|-103.419|5681
+galeana|17|18.638|-99.212|10726
+galeana|19|24.825|-100.076|7024
+garcia|19|25.801|-100.586|93641
+general angel flores la palma|25|24.819|-107.657|9812
+general miguel aleman|30|18.892|-96.797|14287
+general zuazua|19|25.896|-100.108|9898
+gomez palacio|10|25.569|-103.500|257352
+gonzalez|28|22.828|-98.427|11212
+grajales|21|19.228|-97.803|10054
+granjas ampliacion santa rosa|15|19.593|-98.967|5821
+guachochi|06|26.820|-107.071|14513
+guadalajara|14|20.677|-103.347|1385629
+guadalupe|19|25.677|-100.259|673616
+guadalupe|32|22.747|-102.519|170029
+guadalupe victoria|10|24.447|-104.123|16506
+guadalupe victoria|21|19.291|-97.343|10035
+guadalupe victoria|30|19.555|-96.961|6114
+guadalupe y calvo|06|26.094|-106.964|5816
+guamuchil|25|25.459|-108.077|72500
+guanajuato|11|21.019|-101.259|72237
+guasave|25|25.568|-108.469|71196
+guerrero negro|03|27.960|-114.056|13054
+guillermo zuniga|28|24.020|-99.193|6961
+gustavo adolfo madero|09|19.494|-99.111|1185772
+gutierrez zamora|30|20.453|-97.086|13651
+hacienda blanca|20|17.140|-96.776|7758
+hacienda santa fe|14|20.518|-103.381|86935
+halacho|31|20.479|-90.082|9412
+hecelchakan|04|20.177|-90.134|10285
+hector caballero|19|25.636|-100.127|5812
+hermosillo|26|29.089|-110.967|812229
+heroica caborca|26|30.718|-112.158|59922
+heroica ciudad de ejutla de crespo|20|16.565|-96.732|9748
+heroica ciudad de juchitan de zaragoza|20|16.434|-95.022|88280
+heroica ciudad de tlaxiaco|20|17.269|-97.680|17543
+heroica guaymas|26|27.920|-110.899|117253
+heroica matamoros|28|25.880|-97.504|510739
+heroica villa de san blas atempa|20|16.326|-95.227|11959
+heroica zitacuaro|16|19.437|-100.356|84307
+hidalgo|19|25.972|-100.452|16524
+hidalgo del parral|06|26.930|-105.666|104836
+higuera de zaragoza|25|25.969|-109.302|9555
+homun|31|20.739|-89.285|6146
+hopelchen|04|19.747|-89.844|7295
+hualahuises|19|24.885|-99.674|5687
+huamantla|29|19.315|-97.925|51996
+huamuxtitlan|12|17.804|-98.564|6063
+huandacareo|16|19.989|-101.276|6736
+huanimaro|11|20.368|-101.499|5505
+huapinol|27|17.923|-92.911|5768
+huatabampo|26|26.826|-109.642|30475
+huatusco|30|19.149|-96.968|31305
+huauchinango|21|20.174|-98.055|56206
+huautla de jimenez|21|18.131|-96.841|10528
+huayacocotla|30|20.537|-98.481|5211
+huehuetan|05|15.019|-92.383|7755
+huehuetoca|15|19.828|-99.204|11948
+huejotzingo|21|19.159|-98.408|25684
+huejutla de reyes|13|21.140|-98.419|40015
+huetamo de nunez|16|18.626|-100.900|21864
+hueyapan|17|18.890|-98.682|6478
+hueyapan|21|19.883|-97.445|6227
+hueyotlipan|21|18.891|-97.866|5176
+hueytamalco|21|19.940|-97.288|5335
+huichapan|13|20.376|-99.649|9051
+huilango|15|19.681|-99.256|17399
+huimanguillo|27|17.835|-93.389|27344
+huitel|13|20.167|-99.279|5390
+huitzila|13|19.811|-98.956|5151
+huixcolotla|21|18.921|-97.772|12148
+huixquilucan|15|19.360|-99.350|124846
+huixquilucan de degollado|15|19.360|-99.350|9554
+huixtla|05|15.139|-92.463|32033
+hunucma|31|21.016|-89.877|24910
+ignacio zaragoza|29|19.292|-97.921|6916
+iguala de la independencia|12|18.345|-99.541|118468
+imuris|26|30.790|-110.846|6841
+indaparapeo|16|19.790|-100.969|6791
+independencia|17|18.877|-99.122|7282
+iramuco|11|19.962|-100.924|5954
+irapuato|11|20.671|-101.356|380941
+isla|30|18.028|-95.529|26287
+isla aguada|04|18.787|-91.490|6204
+isla del bosque|25|22.733|-105.846|5820
+isla mujeres|23|21.231|-86.731|12642
+isla soyaltepec|20|18.201|-96.483|8116
+ixhuatlan del cafe|30|19.051|-96.984|6649
+ixhuatlan del sureste|30|18.021|-94.389|10149
+ixmiquilpan|13|20.478|-99.217|34814
+ixtaczoquitlan|30|18.854|-97.062|26187
+ixtapa|05|16.803|-92.905|6086
+ixtapa|12|17.668|-101.642|8992
+ixtapa|14|20.716|-105.205|29036
+ixtapa zihuatanejo|12|17.643|-101.552|67408
+ixtapaluca|15|19.316|-98.883|322271
+ixtapan de la sal|15|18.844|-99.677|17640
+ixtenco|29|19.251|-97.894|6741
+ixtepec|20|16.561|-95.104|25381
+ixtlahuaca de rayon|15|19.569|-99.767|7114
+ixtlahuacan de los membrillos|14|20.349|-103.192|6137
+ixtlahuacan del rio|14|20.864|-103.239|6198
+ixtlan del rio|18|21.035|-104.369|23303
+izamal|31|20.933|-89.019|16195
+iztacalco|09|19.395|-99.098|384326
+iztapalapa|09|19.355|-99.062|1835486
+izucar de matamoros|21|18.602|-98.462|42936
+jacarandas|30|19.496|-96.853|8351
+jacona de plancarte|16|19.956|-102.306|53860
+jala|18|21.105|-104.438|5586
+jalacingo|30|19.803|-97.308|13310
+jalapilla|30|18.826|-97.089|8245
+jalostotitlan|14|21.168|-102.461|24423
+jalpa|32|21.632|-102.979|14199
+jalpa de mendez|27|18.177|-93.064|15695
+jalpan de serra|22|21.217|-99.472|11010
+jaltenango de la paz|05|15.873|-92.725|10427
+jaltenco|15|19.753|-99.094|11093
+jaltepec|13|20.116|-98.417|6431
+jaltepec|15|19.730|-98.635|5001
+jaltipan de morelos|30|17.965|-94.714|32778
+jaltocan|13|21.133|-98.539|6201
+jamay|14|20.295|-102.709|17204
+jaral del progreso|11|20.372|-101.064|20457
+jardines de la silla|19|25.629|-100.188|53742
+jaumave|28|23.406|-99.376|5633
+javier rojo gomez|13|20.070|-98.418|6186
+jerecuaro|11|20.151|-100.511|7748
+jerez de garcia salinas|32|22.650|-102.990|43064
+jesus del monte|15|19.375|-99.294|23150
+jesus gomez portugal|01|21.999|-102.291|8579
+jesus gomez portugal margaritas|01|21.999|-102.291|11589
+jesus maria|01|21.961|-102.343|43012
+jesus maria|14|20.607|-102.220|8249
+jesus maria garza|05|16.397|-93.294|6724
+jicaltepec autopan|15|19.372|-99.641|5228
+jilotepec de molina enriquez|15|19.952|-99.533|11828
+jilotzingo|15|19.869|-99.062|8523
+jiquilpan de juarez|16|19.992|-102.718|24233
+jiquipilas|05|16.668|-93.647|9894
+jiutepec|17|18.881|-99.178|215357
+jocotepec|14|20.286|-103.429|18852
+jocotitlan|15|19.710|-99.789|7575
+jojutla|17|18.615|-99.180|18867
+jolalpan|21|18.325|-98.845|7022
+jonacatepec|17|18.681|-98.803|8123
+jonuta|27|18.090|-92.138|6899
+jorge jimenez cantu|15|19.310|-98.847|9475
+jose cardel|30|19.368|-96.370|19092
+jose maria morelos|23|19.749|-88.709|11750
+jose mariano jimenez|06|27.131|-104.924|34281
+juan aldama|06|28.838|-105.912|18642
+juan aldama|32|24.291|-103.393|15431
+juan diaz covarrubias|30|18.160|-95.187|6091
+juan jose rios|25|25.757|-108.824|23553
+juan morales|17|18.811|-98.922|12756
+juan rodriguez clara|30|17.993|-95.401|14628
+juanacatlan|14|20.509|-103.168|9133
+juarez|05|17.607|-93.193|7286
+juchipila|32|21.411|-103.117|6035
+juchitepec|15|19.101|-98.879|16021
+jungapeo de juarez|16|19.459|-100.495|5073
+juriquilla|22|20.711|-100.457|13309
+juventino rosas|11|20.643|-100.995|42264
+kanasin|31|20.935|-89.558|77240
+kantunilkin|23|21.102|-87.486|7150
+kilometro 30|12|16.998|-99.780|6301
+kinchil|31|20.914|-89.950|6307
+la alameda|14|20.495|-103.248|9013
+la aldea|11|20.902|-101.479|5615
+la aldea|16|19.743|-101.135|6162
+la barca|14|20.290|-102.542|35219
+la cabecera|15|19.356|-99.748|6559
+la canada|22|20.606|-100.331|10506
+la candelaria tlapala|15|19.240|-98.848|5506
+la concepcion de los banos|15|19.682|-99.861|7207
+la concordia|05|16.118|-92.691|7641
+la constitucion toltepec|15|19.349|-99.549|6402
+la cruz|25|23.921|-106.892|15657
+la curva|27|17.868|-92.488|5651
+la ermita|11|21.152|-101.733|19703
+la estancia|22|20.422|-100.068|5992
+la huacana|16|18.962|-101.808|9395
+la huerta|14|19.484|-104.642|7891
+la isla|30|18.600|-96.150|24558
+la joya|02|32.444|-117.004|26860
+la joya|17|18.891|-99.123|13715
+la junta|06|28.479|-107.330|8930
+la lima|27|17.911|-92.934|5638
+la lira|22|20.476|-100.163|6394
+la llave|22|20.466|-99.994|5497
+la magdalena chichicaspa|15|19.412|-99.326|12193
+la magdalena tetela morelos|21|19.049|-97.941|6421
+la magdalena tlaltelulco|29|19.283|-98.196|16834
+la mira|16|18.037|-102.326|13415
+la negreta|22|20.527|-100.451|8100
+la orilla|16|17.996|-102.227|20126
+la pastoria|15|19.543|-98.911|5135
+la paz|03|24.142|-110.313|250141
+la penita de jaltemba|18|21.038|-105.250|9102
+la piedad de cabadas|16|20.341|-102.023|83323
+la pila|24|22.034|-100.868|6722
+la pradera|22|20.659|-100.342|6619
+la providencia siglo xxi|13|20.064|-98.717|16747
+la reforma|25|25.082|-108.056|6743
+la resolana|14|19.604|-104.434|11180
+la resurreccion|21|19.103|-98.130|9065
+la ribera|14|20.348|-102.279|7780
+la selva|27|18.023|-92.963|7690
+la tijera|14|20.582|-103.441|12425
+la trinitaria|05|16.119|-92.052|9042
+la valla|22|20.496|-100.028|5597
+la venta|27|18.098|-94.045|8821
+la venta del astillero|14|20.727|-103.546|5649
+lagos de moreno|14|21.359|-101.933|98206
+lampazos de naranjo|19|27.025|-100.504|5026
+las amapolas|30|19.152|-96.198|14553
+las choapas|30|17.912|-94.096|42693
+las delicias|02|32.409|-116.944|15486
+las guacamayas|16|18.019|-102.210|37980
+las jarretaderas|18|20.692|-105.274|6262
+las juntas|14|20.700|-105.243|9035
+las margaritas|05|16.313|-91.982|20786
+las palmas|03|22.937|-109.942|11562
+las pintas de arriba|14|20.576|-103.324|22838
+las pintitas|14|20.564|-103.302|26500
+las rosas|05|16.366|-92.371|18817
+las varas|18|21.180|-105.136|14419
+las veredas|03|23.150|-109.706|10478
+las vigas de ramirez|30|19.637|-97.098|9684
+lazaro cardenas|02|30.527|-115.931|16294
+lazaro cardenas|06|28.390|-105.624|8704
+leon de los aldama|11|21.122|-101.683|1579803
+leona vicario|23|20.990|-87.202|5731
+lerdo|10|25.536|-103.525|79669
+lerdo de tejada|30|18.629|-95.520|18715
+lerma|04|19.804|-90.601|8281
+lerma de villada|15|19.289|-99.512|22713
+libres|21|19.466|-97.687|15536
+licenciado benito juarez|25|24.657|-107.545|24185
+linares|19|24.858|-99.568|70378
+loma bonita|20|18.108|-95.881|40934
+loma la paz|19|25.711|-100.135|5629
+lomas de altavista|15|19.361|-98.945|5704
+lomas de barrillas|30|18.148|-94.526|8915
+lomas de san agustin|14|20.527|-103.468|11836
+lomas de san sebastian|15|19.382|-98.933|12372
+lomas de santa anita|02|32.543|-116.651|6604
+lomas del sur|14|20.492|-103.418|19413
+lomas verdes|30|19.504|-96.889|6583
+lombardia|16|19.158|-102.051|12610
+loreto|03|26.012|-111.349|14724
+loreto|32|22.272|-101.986|24260
+los arcos|17|18.887|-99.024|5446
+los mochis|25|25.791|-108.998|256613
+los olivos|14|20.439|-103.238|7647
+los reyes acaquilpan|15|19.364|-98.977|85359
+los reyes de juarez|21|18.949|-97.804|16683
+los reyes de salgado|16|19.589|-102.473|39209
+los ruisenores|14|20.711|-103.691|7493
+los tuzos|13|20.054|-98.756|5087
+los zacatones|24|22.961|-102.056|5913
+luis gil perez|27|17.876|-93.072|6083
+luis moya|32|22.432|-102.249|6335
+maclovio rojas|02|32.473|-116.803|7279
+macultepec|27|18.143|-92.860|6485
+macuspana|27|17.761|-92.595|32225
+madera|06|29.193|-108.143|15447
+magdalena|14|20.907|-103.977|16214
+magdalena atlicpac|15|19.369|-98.949|26429
+magdalena contreras|09|19.332|-99.211|238431
+magdalena cuayucatepec|21|18.550|-97.485|9227
+magdalena de kino|26|30.627|-110.962|26605
+malinalco|15|18.948|-99.496|8045
+maltrata|30|18.811|-97.275|11842
+manlio fabio altamirano|30|19.094|-96.334|5283
+manuel ojinaga|06|29.564|-104.416|22744
+manzanillo|08|19.117|-104.342|159853
+mapastepec|05|15.434|-92.900|17931
+mapimi|10|25.834|-103.848|5623
+maravatio de ocampo|16|19.892|-100.442|34381
+marfil|11|20.998|-101.285|29375
+marquelia|12|16.583|-98.817|6553
+marte r gomez tobarito|26|27.368|-109.886|8700
+martinez de la torre|30|20.071|-97.061|60074
+mascota|14|20.525|-104.785|8801
+matamoros|07|25.527|-103.228|52233
+matehuala|24|23.648|-100.643|77328
+matias romero avendano|20|16.877|-95.038|18944
+maxcanu|31|20.586|-90.002|12621
+mazamitla|14|19.916|-103.020|7865
+mazatan|05|14.863|-92.449|6838
+mazatecochco|29|19.179|-98.187|9671
+mazatlan|12|17.436|-99.465|5316
+mazatlan|25|23.222|-106.419|381583
+mecatlan|30|20.211|-97.682|5181
+mecayapan|30|18.220|-94.838|6068
+medellin y madero segunda seccion|27|18.114|-92.854|7825
+medina|11|21.150|-101.623|16166
+melchor ocampo|15|19.702|-99.145|38599
+merida|31|20.967|-89.623|1201000
+metepec|15|19.259|-99.602|28205
+mexicali|02|32.628|-115.454|1032686
+mexicaltzingo|15|19.211|-99.585|9693
+mexicanos|11|20.530|-101.072|5782
+mexico city|09|19.428|-99.128|12294193
+mezcala|14|20.336|-103.018|5005
+mezcales|18|20.730|-105.283|20092
+miacatlan|17|18.762|-99.359|7212
+miahuatlan|21|18.550|-97.440|13909
+miahuatlan de porfirio diaz|20|16.329|-96.596|23940
+miguel ahumada|06|30.619|-106.512|8575
+miguel aleman la doce|26|28.840|-111.478|30869
+miguel auza|32|24.294|-103.451|13551
+miguel hidalgo|09|19.434|-99.200|372889
+miguel hidalgo|27|18.255|-93.306|5397
+milpa alta|09|19.193|-99.023|18274
+minas de barroteran|07|27.652|-101.284|7842
+minatitlan|30|18.000|-94.557|112046
+mineral del monte|13|20.138|-98.674|11015
+miraflores|15|19.222|-98.807|9904
+miramar|28|22.361|-97.900|118614
+misantla|30|19.930|-96.852|26827
+mision de chichimecas|11|21.290|-100.492|6716
+mision san pablo|19|25.740|-100.144|8174
+mitras poniente|19|25.776|-100.426|18246
+mixquiahuala de juarez|13|20.230|-99.214|25510
+mochicahui|25|25.951|-108.930|5623
+mochitlan|12|17.472|-99.370|5269
+mocorito|25|25.482|-107.921|5426
+monclova|07|26.907|-101.421|215271
+monte blanco|30|18.966|-97.017|6911
+monte kristal|19|25.626|-100.157|5640
+montecillo|15|19.457|-98.908|7371
+montemorelos|19|25.189|-99.829|67428
+monterrey|19|25.684|-100.317|1135512
+moralillo|30|22.226|-97.913|10191
+morelia|16|19.701|-101.184|743275
+morelos|07|28.407|-100.889|6839
+morelos|16|19.649|-101.239|13565
+morelos|32|22.862|-102.610|6602
+moroleon|11|20.130|-101.191|43200
+motozintla|05|15.366|-92.247|23755
+motul|31|21.096|-89.283|23240
+moyotzingo|21|19.248|-98.405|27137
+muna|31|20.488|-89.714|11469
+mundo nuevo|30|18.088|-94.389|8420
+nacajuca|27|18.170|-93.018|11289
+naco|26|31.326|-109.946|6064
+nacozari de garcia|26|30.375|-109.688|11489
+nacozari viejo|26|30.400|-109.650|11872
+nahuatzen|16|19.654|-101.917|10283
+nanchital de lazaro cardenas del rio|30|18.071|-94.408|25289
+naolinco de victoria|30|19.655|-96.873|9233
+naranjos|30|21.351|-97.687|20073
+naucalpan de juarez|15|19.479|-99.240|834434
+nava|07|28.421|-100.766|22192
+navojoa|26|27.071|-109.443|113836
+navolato|25|24.767|-107.698|29153
+nazareno|10|25.399|-103.420|7515
+nealtican|21|19.050|-98.427|11517
+necaxa|21|20.213|-98.012|8375
+nicolas romero|15|19.642|-99.307|281799
+nieves|32|23.995|-103.020|5653
+nochistlan de mejia|32|21.364|-102.848|16562
+nogales|26|31.309|-110.942|264782
+nogales|30|18.828|-97.163|22085
+nombre de dios|10|23.849|-104.247|5302
+nopalucan|21|19.218|-97.823|6789
+nueva italia de ruiz|16|19.025|-102.093|32467
+nueva palestina|05|16.817|-91.260|10588
+nueva rosita|07|27.937|-101.217|38158
+nueva villa de padilla|28|24.048|-98.901|5517
+nuevo casas grandes|06|30.416|-107.912|55553
+nuevo ideal|10|24.888|-105.075|10876
+nuevo laredo|28|27.476|-99.516|416055
+nuevo mexico|14|20.756|-103.443|28135
+nuevo necaxa|21|20.210|-98.007|8203
+nuevo progreso|28|26.054|-97.951|10272
+nuevo san juan parangaricutiro|16|19.418|-102.131|14772
+nunkini|04|20.401|-90.149|5859
+oaxaca|20|17.060|-96.725|255029
+oaxtepec|17|18.918|-98.956|6939
+ocampo|11|21.648|-101.479|6499
+ocampo|28|22.846|-99.336|5095
+ocosingo|05|16.906|-92.093|41878
+ocotlan|14|20.351|-102.768|83769
+ocotlan de morelos|20|16.792|-96.675|15016
+ocoyoacac|15|19.271|-99.458|26015
+ocozocoautla de espinosa|05|16.761|-93.374|39180
+ojinaga|06|29.567|-104.545|28040
+ojo de agua|15|19.680|-99.010|386290
+ojocaliente|01|21.877|-102.675|6914
+ojuelos de jalisco|14|21.864|-101.593|11881
+olinala|12|17.779|-98.739|5792
+oluta|30|17.930|-94.897|12709
+ometepec|12|16.690|-98.408|24120
+opopeo|16|19.412|-101.607|10055
+oriental|21|19.376|-97.621|9957
+orizaba|30|18.852|-97.100|123182
+oteapan|30|18.002|-94.666|14925
+otumba|15|19.700|-98.756|10097
+oxchuc|05|16.787|-92.344|6675
+oxkutzkab|31|20.307|-89.418|23096
+ozumba de alzate|15|19.037|-98.795|16700
+pabellon de arteaga|01|22.148|-102.279|28633
+pachuca de soto|13|20.117|-98.733|256584
+pachuquilla|13|20.071|-98.696|6139
+pajacuaran|16|20.117|-102.564|10014
+pajapan|30|18.263|-94.692|8434
+palau|07|27.892|-101.423|16970
+palenque|05|17.509|-91.981|42947
+palmarito tochapan|21|18.901|-97.638|17213
+palmira|30|18.883|-97.111|14256
+palo alto|01|21.917|-101.963|5399
+panaba|31|21.297|-88.270|5232
+panindicuaro|16|19.984|-101.761|5565
+panotla|29|19.316|-98.270|7356
+pantelho|05|17.005|-92.471|6888
+panuco|30|22.054|-98.182|40754
+papalotla|29|19.169|-98.204|22969
+papantla de olarte|30|20.447|-97.325|53546
+paracho de verduzco|16|19.648|-102.048|37464
+paraiso|27|18.401|-93.214|86632
+paredon|05|16.051|-93.867|6126
+parque industrial ciudad mitras|19|25.789|-100.448|18312
+parque urbano napateco|13|20.143|-98.341|6172
+parras de la fuente|07|25.442|-102.178|33817
+parrilla|27|17.913|-92.918|9664
+parrilla ii|27|17.877|-92.925|10967
+paseos de itzincab|31|20.916|-89.698|5013
+paseos de san juan|15|19.782|-99.017|10050
+paso de ovejas|30|19.285|-96.440|7468
+paso del macho|30|18.971|-96.724|13413
+paso del toro|30|19.031|-96.136|5197
+pastor ortiz|16|20.303|-101.597|6630
+patzcuaro|16|19.513|-101.610|55298
+pedernales|16|19.141|-101.470|6131
+pedro amaro|17|18.596|-99.173|5551
+pedro escobedo|22|20.502|-100.145|9946
+pedro meoqui|06|28.268|-105.481|22574
+pemex|27|17.883|-92.479|5822
+penjamo|11|20.431|-101.724|40070
+penon blanco|10|24.792|-104.034|5271
+penuela|30|18.864|-96.894|5421
+periban de ramos|16|19.520|-102.415|15434
+pericos|25|25.081|-107.700|6341
+perote|30|19.562|-97.242|37516
+pesqueira|26|29.380|-110.896|5699
+pesqueria|19|25.786|-100.051|5465
+petalcingo|05|17.227|-92.415|6775
+petaquillas|12|17.486|-99.456|9801
+petatlan|12|17.538|-101.268|21659
+peto|31|20.126|-88.923|19821
+pichucalco|05|17.510|-93.116|14212
+piedras negras|07|28.700|-100.524|150178
+piedras negras|30|18.769|-96.173|8767
+pihuamo|14|19.250|-103.383|6838
+pijijiapan|05|15.686|-93.209|50079
+pilcaya|12|18.747|-99.675|5270
+pinos|32|22.299|-101.575|5611
+pinotepa de don luis|20|16.428|-97.977|5692
+pinotepa nacional|20|16.340|-98.053|29604
+piste|31|20.700|-88.589|5528
+pitiquito|26|30.677|-112.055|5410
+plan de ayala|11|21.071|-101.723|5134
+plan de ayala|30|20.547|-97.475|11657
+platon sanchez|30|21.272|-98.375|10758
+playa del carmen|23|20.627|-87.080|149923
+playa vicente|30|17.831|-95.812|9083
+playas del rosario|27|17.853|-92.932|21893
+pocitos|01|21.922|-102.335|5169
+polanco|09|19.433|-99.199|50000
+pomoca|27|18.050|-92.931|10864
+pomuch|04|20.137|-90.174|8694
+ponciano arriaga|24|22.262|-98.590|6665
+poncitlan|14|20.381|-102.924|13581
+porticos de san antonio|02|32.443|-117.034|34234
+potam|26|27.626|-110.418|7044
+poza rica de hidalgo|30|20.533|-97.459|185242
+pozo de gamboa|32|22.949|-102.571|5221
+prados de santa rosa|19|25.798|-100.227|9626
+presas|13|20.159|-99.252|6942
+primero de mayo|30|22.228|-97.820|5011
+profesor carlos hank gonzalez|15|19.372|-98.939|10416
+progreso|02|32.582|-115.584|12557
+progreso|17|18.880|-99.153|14525
+progreso|31|21.282|-89.663|37369
+progreso de alvaro obregon|13|20.249|-99.190|17486
+progreso industrial|15|19.636|-99.357|11289
+puebla|02|32.566|-115.354|15168
+puebla|21|19.048|-98.207|1692181
+pueblo nuevo|05|17.160|-92.899|10043
+pueblo nuevo|10|23.384|-105.371|19363
+pueblo yaqui|26|27.355|-110.034|14234
+puente de ixtla|17|18.615|-99.318|21098
+puente grande|14|20.568|-103.156|5664
+puerto aventuras|23|20.501|-87.226|5979
+puerto escondido|20|15.863|-97.068|29903
+puerto escondido tepeolulco puerto escondido|15|19.552|-99.098|10717
+puerto madero|05|14.721|-92.421|9557
+puerto palomas de villa|06|31.778|-107.635|5659
+puerto penasco|26|31.317|-113.538|62689
+puerto san carlos|03|24.789|-112.105|5538
+puerto vallarta|14|20.617|-105.230|224166
+purepero de echaiz|16|19.910|-102.007|23713
+purisima de bustos|11|21.030|-101.878|43512
+puruandiro|16|20.089|-101.516|30571
+puruaran|16|19.097|-101.522|7162
+putla villa de guerrero|20|17.026|-97.928|10925
+quecholac|21|18.955|-97.659|10216
+quechultenango|12|17.414|-99.242|5720
+querendaro|16|19.810|-100.885|9105
+queseria|08|19.387|-103.572|8611
+quila|25|24.423|-107.221|5793
+quinta del cedro|02|32.438|-117.066|5704
+quintin arauz|27|18.367|-93.214|5178
+quinto barrio ejido cahuacan|15|19.622|-99.418|5795
+quiroga|16|19.665|-101.523|14669
+rafael delgado|30|18.810|-97.072|9594
+ramos arizpe|07|25.539|-100.947|66554
+rancho alegre fraccionamiento|14|20.474|-103.258|8441
+raudales malpaso|05|17.188|-93.606|6817
+rayon|05|17.201|-93.011|5895
+rayon|24|21.843|-99.643|5928
+real del sol|19|25.938|-100.181|5983
+real del valle el paraiso fraccionamiento|14|20.546|-103.370|13949
+reforma|05|17.859|-93.154|26257
+revolucion mexicana|05|16.172|-93.077|7989
+reyes acozac|15|19.776|-98.981|21910
+reynosa|28|26.080|-98.285|589466
+rincon chamula|05|17.208|-92.939|5592
+rincon de nicolas romero cedros tercera manzana|16|19.414|-100.297|6213
+rincon de romos|01|22.229|-102.322|27988
+rincon de tamayo|11|20.423|-100.756|10324
+rinconada|30|19.357|-96.568|8173
+rio blanco|30|18.830|-97.156|40611
+rio de teapa|27|17.775|-92.902|26500
+rio frio de juarez|15|19.353|-98.671|5774
+rio grande|20|16.011|-97.436|12943
+rio grande|32|23.827|-103.034|32944
+rio viejo primera seccion|27|17.939|-92.980|6726
+rioverde|24|21.931|-99.995|53128
+rodolfo sanchez taboada|02|31.723|-116.572|22957
+romita|11|20.872|-101.517|21176
+rosarito|02|32.360|-117.046|100660
+ruiz|18|21.951|-105.145|14050
+sabancuy|04|18.971|-91.179|7286
+sabinas|07|27.856|-101.117|54905
+sahuayo de morelos|16|20.057|-102.716|64431
+sain alto|32|23.580|-103.248|5037
+salamanca|11|20.570|-101.198|160682
+saldarriaga|22|20.628|-100.291|5661
+salina cruz|20|16.175|-95.194|84438
+salinas de hidalgo|24|22.628|-101.714|16821
+salinas victoria|19|25.964|-100.292|8979
+salitrillo|15|19.829|-99.216|6231
+saltillo|07|25.426|-100.980|709671
+salto de agua|05|17.554|-92.340|5199
+salvatierra|11|20.216|-100.882|37203
+san agustin|14|20.548|-103.467|30424
+san agustin de las juntas|20|17.012|-96.712|6923
+san agustin tlaxco|21|19.056|-97.992|6163
+san agustin tlaxiaca|13|20.115|-98.886|10496
+san andres ahuashuatepec|29|19.378|-98.107|10114
+san andres azumiatla|21|18.904|-98.253|8509
+san andres calpan|21|19.104|-98.462|7161
+san andres cholula|21|19.051|-98.295|39964
+san andres cuexcontitlan|15|19.359|-99.622|18005
+san andres ixtlan|14|19.820|-103.470|5230
+san andres mixquic|09|19.225|-98.964|13310
+san andres ocotlan|15|19.193|-99.586|5388
+san andres tuxtla|30|18.449|-95.213|61769
+san antonino castillo velasco|20|16.801|-96.683|5354
+san antonio acahualco|15|19.274|-99.772|16442
+san antonio buenavista|15|19.261|-99.712|5937
+san antonio de la cal|20|17.029|-96.701|20198
+san antonio del coyote|07|25.697|-103.284|8856
+san antonio la isla|15|19.164|-99.567|12525
+san antonio mihuacan|21|19.153|-98.305|6826
+san antonio tecomitl|09|19.218|-98.988|24397
+san bartolo|15|19.833|-99.193|7951
+san bartolo cuautlalpan|15|19.815|-99.010|10989
+san bartolo de berrios|11|21.612|-101.068|5899
+san bartolo del llano|15|19.591|-99.741|12227
+san bartolo oxtotitlan|15|19.619|-99.613|5155
+san bartolo tlaxihuicalco|15|19.731|-99.160|6404
+san bartolome atlatlahuca|15|19.070|-99.610|6293
+san bartolome coatepec|15|19.398|-99.312|5021
+san bartolome tlaltelulco|15|19.227|-99.630|11141
+san benito xaltocan|29|19.406|-98.167|5367
+san bernardino|15|19.477|-98.896|5667
+san bernardino tlaxcalancingo|21|19.029|-98.277|54517
+san blas|18|21.541|-105.288|10187
+san blas|25|26.082|-108.761|6075
+san buenaventura|06|29.843|-107.461|6957
+san buenaventura|07|27.062|-101.549|20480
+san buenaventura|15|19.302|-98.863|44761
+san ciro de acosta|24|21.651|-99.819|7026
+san cristobal de las casas|05|16.730|-92.638|215874
+san cristobal nexquipayac|15|19.580|-98.931|6661
+san damian texoloc|29|19.278|-98.285|5033
+san diego de alejandria|14|20.993|-101.993|5312
+san diego de la union|11|21.468|-100.873|7116
+san dionisio ocotepec|20|16.797|-96.396|5459
+san esteban tizatlan|29|19.339|-98.214|6114
+san felipe|02|31.025|-114.842|16702
+san felipe|11|21.479|-101.216|28452
+san felipe jalapa de diaz|20|18.071|-96.536|6174
+san felipe orizatlan|13|21.171|-98.607|6686
+san felipe tlalmimilolpan|15|19.239|-99.642|9512
+san fernando|05|16.871|-93.207|9651
+san fernando|28|24.847|-98.149|29171
+san francisco acuautla|15|19.346|-98.860|27960
+san francisco chimalpa|15|19.443|-99.344|8953
+san francisco cuaxusco|15|19.268|-99.619|24900
+san francisco de asis|14|20.597|-102.564|5291
+san francisco de los romo|01|22.072|-102.272|16124
+san francisco del rincon|11|21.019|-101.858|71139
+san francisco ixhuatan|20|16.351|-94.484|5408
+san francisco ocotlan|21|19.134|-98.283|11636
+san francisco pujiltic|05|16.279|-92.453|7137
+san francisco tecoxpa|09|19.192|-99.006|11456
+san francisco telixtlahuaca|20|17.296|-96.905|10618
+san francisco tepeolulco|15|19.833|-99.988|6954
+san francisco tesistan|14|20.797|-103.477|62397
+san francisco tetlanohcan|29|19.260|-98.164|9858
+san francisco tlalcilalcalpan|15|19.295|-99.768|16509
+san francisco zacacalco|15|19.929|-98.983|7420
+san gabriel chilac|21|18.326|-97.347|12149
+san gabriel tetzoyocan|21|18.757|-97.703|6060
+san gaspar tlahuelilpan|15|19.243|-99.546|8456
+san gaspar tonatico|15|18.807|-99.669|7565
+san gregorio cuautzingo|15|19.260|-98.857|13138
+san hipolito|21|18.941|-97.873|8999
+san ignacio cerro gordo|14|20.743|-102.537|9774
+san ignacio rio muerto|26|27.416|-110.245|7718
+san isidro|15|19.340|-98.951|33737
+san isidro buen suceso|29|19.155|-98.105|8769
+san jacinto amilpas|20|17.102|-96.762|13860
+san jeronimito|12|17.568|-101.346|6830
+san jeronimo|15|19.283|-99.593|26281
+san jeronimo amanalco|15|19.518|-98.757|6519
+san jeronimo coyula|21|18.894|-98.517|6622
+san jeronimo cuatro vientos|15|19.293|-98.842|36778
+san jeronimo de juarez|12|17.139|-100.471|7200
+san joaquin coapango|15|19.540|-98.827|6774
+san jorge pueblo nuevo|15|19.254|-99.628|23107
+san jose agua azul|11|20.486|-100.656|5139
+san jose de gracia|14|20.675|-102.570|5190
+san jose de gracia|16|19.990|-103.021|9537
+san jose de los olvera|22|20.553|-100.415|18406
+san jose de lourdes|32|23.276|-103.010|5339
+san jose del cabo|03|23.054|-109.704|136285
+san jose del castillo|14|20.512|-103.237|39246
+san jose del quince|14|20.542|-103.284|17669
+san jose del valle|18|20.764|-105.228|22541
+san jose el alto|22|20.653|-100.382|14094
+san jose el verde|14|20.555|-103.278|7556
+san jose el vidrio|15|19.653|-99.384|5204
+san jose guadalupe otzacatipan|15|19.345|-99.592|31299
+san jose iturbide|11|21.000|-100.386|23471
+san jose ixtapa barrio viejo|12|17.702|-101.619|8698
+san jose las palmas|15|19.367|-98.934|8203
+san jose teacalco|29|19.336|-98.065|5381
+san jose temascatio|11|20.692|-101.260|5839
+san jose tetel|29|19.433|-98.159|5884
+san jose xicohtencatl|29|19.354|-97.831|5761
+san juan bautista valle nacional|20|17.775|-96.304|5488
+san juan cancuc|05|16.893|-92.370|6327
+san juan coajomulco|15|19.753|-99.969|5137
+san juan colorado|20|16.461|-97.954|5561
+san juan cosala|14|20.288|-103.341|6973
+san juan de abajo|18|20.815|-105.193|10442
+san juan de la vega|11|20.624|-100.761|9597
+san juan de las huertas|15|19.248|-99.758|12253
+san juan de los lagos|14|21.249|-102.330|48684
+san juan del rio|22|20.389|-99.996|138878
+san juan huactzinco|29|19.233|-98.253|6687
+san juan ixtayopan|09|19.232|-98.999|24120
+san juan tehuixtitlan|15|19.054|-98.767|6743
+san juan tepa|13|20.216|-99.066|5932
+san juan tepulco|21|19.117|-97.988|8232
+san juan tilapa|15|19.220|-99.660|8420
+san juan tuxco|21|19.259|-98.452|6170
+san juan xiutetelco|21|19.796|-97.326|8251
+san juan y san pedro tezompa|15|19.207|-98.961|11819
+san juan zitlaltepec|15|19.812|-99.145|19600
+san juanito|06|27.972|-107.601|10535
+san juanito de escobedo|14|20.798|-104.002|5373
+san julian|14|21.010|-102.180|12949
+san lorenzo acopilco|09|19.330|-99.327|23037
+san lorenzo axocomanitla|29|19.224|-98.249|5007
+san lorenzo cacaotepec|20|17.128|-96.802|7351
+san lorenzo chiautzingo|21|19.204|-98.467|7477
+san lorenzo oyamel|15|19.434|-99.578|5753
+san lorenzo tlacotepec|15|19.812|-99.912|7566
+san lorenzo tlalmimilolpan|15|19.667|-98.872|5386
+san lucas el grande|21|19.306|-98.478|8546
+san lucas ojitlan|20|18.058|-96.398|6289
+san luis|02|32.432|-116.954|8571
+san luis acatlan|12|16.809|-98.733|8276
+san luis apizaquito|29|19.425|-98.117|6099
+san luis de la loma|12|17.270|-100.894|5085
+san luis de la paz|11|21.298|-100.515|49914
+san luis potosi|24|22.152|-100.971|722772
+san luis rio colorado|26|32.456|-114.770|176685
+san luis tecuhautitlan|15|19.767|-98.889|5694
+san marcos|12|16.798|-99.389|13282
+san marcos|13|20.031|-99.335|12779
+san marcos de leon|30|19.423|-96.964|7256
+san marcos huixtoco|15|19.297|-98.864|12229
+san marcos tlacoyalco|21|18.674|-97.604|9881
+san marcos yachihuacaltepec|15|19.323|-99.679|5917
+san martin azcatepec|15|19.687|-98.973|35390
+san martin caltenco|21|18.885|-97.819|5003
+san martin cuautlalpan|15|19.276|-98.832|23501
+san martin de las piramides|15|19.706|-98.836|12812
+san martin hidalgo|14|20.435|-103.929|8092
+san martin texmelucan de labastida|21|19.284|-98.439|155738
+san mateo atarasquillo|15|19.323|-99.462|5273
+san mateo atenco|15|19.268|-99.532|67890
+san mateo del mar|20|16.211|-94.982|5734
+san mateo huitzilzingo|15|19.229|-98.925|15389
+san mateo ixtacalco|15|19.699|-99.172|5258
+san mateo otzacatipan|15|19.333|-99.603|22656
+san mateo xoloc|15|19.706|-99.248|8958
+san matias cuijingo|15|19.085|-98.853|6263
+san matias tlalancaleca|21|19.325|-98.499|11076
+san miguel ajusco|09|19.222|-99.202|29781
+san miguel ameyalco|15|19.307|-99.459|5387
+san miguel canoa|21|19.152|-98.103|14863
+san miguel coatlinchan|15|19.450|-98.873|22619
+san miguel contla|29|19.361|-98.132|5761
+san miguel cuyutlan|14|20.417|-103.389|7533
+san miguel de allende|11|20.915|-100.744|174615
+san miguel el alto|14|21.031|-102.402|23982
+san miguel octopan|11|20.574|-100.748|13303
+san miguel panixtlahuaca|20|16.260|-97.377|5682
+san miguel tenochtitlan|15|19.760|-99.922|5805
+san miguel tlaixpan|15|19.510|-98.811|7064
+san miguel topilejo|09|19.203|-99.142|34603
+san miguel totocuitlapilco|15|19.229|-99.594|8207
+san miguel totoltepec|15|19.324|-99.578|5471
+san miguel vindho|13|19.994|-99.318|7988
+san miguel xoxtla|21|19.168|-98.308|11269
+san miguel zapotitlan|25|25.948|-109.047|6048
+san nicolas|22|20.478|-99.940|5576
+san nicolas de los agustinos|11|20.246|-100.966|7148
+san nicolas de los garza|19|25.742|-100.302|412199
+san nicolas de los ranchos|21|19.071|-98.486|5685
+san nicolas guadalupe|15|19.614|-100.031|5905
+san nicolas tolentino|15|19.359|-99.572|6798
+san pablo atlazalpan|15|19.217|-98.908|11236
+san pablo autopan|15|19.356|-99.657|35141
+san pablo de las salinas|15|19.667|-99.095|156191
+san pablo huitzo|20|17.277|-96.885|5519
+san pablo huixtepec|20|16.822|-96.781|8786
+san pablo oztotepec|09|19.187|-99.074|15507
+san pablo tecalco|15|19.673|-98.958|5344
+san pablo villa de mitla|20|16.922|-96.363|8167
+san patricio|14|19.225|-104.704|7569
+san pedro|07|25.756|-102.984|48746
+san pedro abajo|15|19.481|-99.567|5581
+san pedro apatlaco|17|18.793|-98.960|12630
+san pedro arriba|15|19.486|-99.563|7040
+san pedro atocpan|09|19.202|-99.050|8283
+san pedro buenavista|05|16.083|-93.117|8390
+san pedro cahro|16|20.115|-102.653|11987
+san pedro chochula|15|19.264|-99.486|8798
+san pedro cholula|15|19.264|-99.486|8941
+san pedro de los banos|15|19.669|-99.835|12149
+san pedro garza garcia|19|25.662|-100.403|132128
+san pedro itzican|14|20.317|-102.954|5199
+san pedro los banos|15|19.625|-99.822|11886
+san pedro martir|22|20.618|-100.470|11552
+san pedro piedra gorda|32|22.450|-102.346|8297
+san pedro pochutla|20|15.746|-96.466|13685
+san pedro tapanatepec|20|16.371|-94.193|7441
+san pedro tlaltizapan|15|19.200|-99.500|11472
+san pedro tlanixco|15|19.063|-99.652|5307
+san pedro totoltepec|15|19.311|-99.572|21076
+san pedro tultepec|15|19.265|-99.509|13634
+san pedro zictepec|15|19.037|-99.578|5571
+san rafael|15|19.210|-98.756|20873
+san rafael|30|20.189|-96.867|6515
+san rafael tlanalapan|21|19.292|-98.468|15998
+san roque|11|20.599|-101.341|5563
+san salvador atenco|15|19.552|-98.919|17124
+san salvador cuauhtenco|09|19.193|-99.090|13856
+san salvador el seco|21|19.133|-97.642|17263
+san salvador tizatlalli|15|19.260|-99.591|61367
+san sebastian|15|19.784|-99.056|5904
+san sebastian chimalpa|15|19.382|-98.955|12951
+san sebastian de aparicio|21|19.103|-98.161|6644
+san sebastian el grande|14|20.533|-103.429|28138
+san sebastian xolalpa|15|19.677|-98.845|5383
+san vicente|18|20.749|-105.250|14324
+san vicente tancuayalab|24|21.719|-98.588|6444
+sanctorum|21|19.099|-98.254|27936
+santa ana|26|30.541|-111.119|11864
+santa ana chiautempan|29|19.307|-98.188|48030
+santa ana hueytlalpan|13|20.175|-98.312|5705
+santa ana ixtlahuatzingo santa ana|15|18.971|-99.624|6697
+santa ana jilotzingo|15|19.456|-99.488|6625
+santa ana maya|16|20.007|-101.021|7087
+santa ana nextlalpan|15|19.742|-99.075|14871
+santa ana nopalucan|29|19.298|-98.333|6848
+santa ana pacueco|11|20.347|-102.016|10052
+santa ana tlachiahualpa|15|19.769|-98.909|5781
+santa ana tlacotenco|09|19.176|-98.998|10593
+santa ana xalmimilulco|21|19.213|-98.382|16125
+santa anita|14|20.550|-103.444|20320
+santa anita huiloac|29|19.388|-98.144|7183
+santa barbara|06|26.803|-105.820|8765
+santa catarina|15|19.637|-98.927|5116
+santa catarina|19|25.673|-100.458|304052
+santa catarina ayometla|29|19.198|-98.214|7992
+santa catarina ayotzingo|15|19.209|-98.930|10702
+santa catarina del monte|15|19.484|-98.772|5599
+santa catarina juquila|20|16.238|-97.292|6220
+santa catarina yecahuizotl|09|19.312|-98.965|9563
+santa clara de valladares|16|19.639|-102.491|6917
+santa clara del cobre|16|19.407|-101.640|14359
+santa cruz amilpas|20|17.058|-96.683|10120
+santa cruz atizapan|15|19.177|-99.489|8062
+santa cruz cuauhtenco|15|19.249|-99.729|7460
+santa cruz de las flores|14|20.481|-103.503|11204
+santa cruz de rosales|06|28.187|-105.556|5570
+santa cruz del monte|15|19.767|-99.229|6703
+santa cruz del valle|14|20.533|-103.433|14637
+santa cruz xoxocotlan|20|17.030|-96.735|67086
+santa eulalia|06|28.595|-105.888|7135
+santa gertrudis|15|19.733|-99.367|5185
+santa isabel|02|32.631|-115.570|29311
+santa maria ajoloapan|15|19.764|-98.959|17784
+santa maria atzompa|20|17.102|-96.777|21788
+santa maria chimalhuacan|15|19.422|-98.950|70519
+santa maria citendeje|15|19.782|-99.929|6136
+santa maria coatepec|21|19.109|-97.593|5524
+santa maria del oro|10|25.949|-105.364|5878
+santa maria del rio|24|21.796|-100.738|13099
+santa maria del tule|20|17.047|-96.636|7636
+santa maria huatulco|20|15.833|-96.321|7409
+santa maria huexoculco|15|19.258|-98.820|12456
+santa maria ixtiyucan|21|19.187|-97.811|7298
+santa maria ixtulco|29|19.325|-98.208|5293
+santa maria jajalpa|15|19.112|-99.536|6755
+santa maria jalapa del marques|20|16.440|-95.444|8996
+santa maria la alta|21|18.600|-97.658|6626
+santa maria magdalena|22|20.598|-100.447|9099
+santa maria magdalena cahuacan|15|19.638|-99.413|5279
+santa maria magdalena ocotitlan|15|19.237|-99.624|6547
+santa maria nativitas|15|19.211|-99.629|6258
+santa maria rayon|15|19.148|-99.580|8590
+santa maria totoltepec|15|19.307|-99.593|18779
+santa maria xadani|20|16.362|-95.018|7613
+santa maria xonacatepec|21|19.089|-98.104|13673
+santa maria zacatepec|21|19.123|-98.365|12466
+santa maria zolotepec|15|19.417|-99.493|10656
+santa rita tlahuapan|21|19.332|-98.577|8412
+santa rosa|19|25.823|-100.220|9880
+santa rosa jauregui|22|20.742|-100.448|18508
+santa rosa treinta|17|18.700|-99.184|16691
+santa rosalia|03|27.340|-112.267|11765
+santa rosalia|27|18.089|-93.358|5528
+santa rosalia de camargo|06|27.679|-105.172|40221
+santa teresa|11|20.960|-101.317|6998
+santa teresa|15|19.845|-99.233|36845
+santander jimenez|28|24.216|-98.484|5504
+santiago|19|25.426|-100.154|36840
+santiago acatlan|21|18.993|-97.934|7601
+santiago acutzilapan|15|19.786|-99.766|5866
+santiago alseseca|21|18.845|-97.707|7744
+santiago cuautlalpan|15|19.432|-98.901|12336
+santiago de cuenda|11|20.599|-100.996|6524
+santiago de la pena|30|20.945|-97.407|8657
+santiago de queretaro|22|20.588|-100.388|1594212
+santiago ixcuintla|18|21.811|-105.208|18241
+santiago jamiltepec|20|16.281|-97.823|10107
+santiago juxtlahuaca|20|17.335|-98.011|9565
+santiago momoxpan|21|19.074|-98.267|17622
+santiago papasquiaro|10|25.044|-105.419|26121
+santiago suchilquitongo|20|17.248|-96.874|7276
+santiago tangamandapio|16|19.956|-102.435|10463
+santiago teyahualco|15|19.660|-99.125|53684
+santiago tianguistenco de galeana|15|19.180|-99.466|13106
+santiago tilapa|15|19.190|-99.421|10087
+santiago tlacotepec|15|19.227|-99.671|15853
+santiago tulantepec|13|20.036|-98.356|16078
+santiago tuxtla|30|18.466|-95.301|15459
+santiago yancuitlalpan|15|19.384|-99.305|10013
+santiaguito tlalcilalcalli|15|19.340|-99.727|8761
+santo domingo de guzman|15|19.593|-99.780|8008
+santo domingo petapa|20|16.818|-95.140|5429
+santo domingo tehuantepec|20|16.325|-95.241|67739
+santo domingo zanatepec|20|16.483|-94.348|7249
+santo tomas chiconautla|15|19.639|-99.008|7844
+santos reyes nopala|20|16.107|-97.144|5201
+sarabia|11|20.523|-101.061|5280
+saucillo|06|28.030|-105.293|11004
+sayula|14|19.884|-103.601|26789
+sayula de aleman|30|17.882|-94.960|13980
+seybaplaya|04|19.640|-90.686|8711
+seye|31|20.838|-89.372|8369
+silao de la victoria|11|20.944|-101.427|74242
+simojovel de allende|05|17.140|-92.714|10762
+sinaloa de leyva|25|25.822|-108.223|5240
+soconusco|30|17.963|-94.881|5825
+soledad de doblado|30|19.046|-96.421|12398
+soledad de graciano sanchez|24|22.189|-100.938|332072
+soltepec|21|19.121|-97.709|6547
+sombrerete|32|23.631|-103.641|21702
+sonoyta|26|31.863|-112.850|12849
+soteapan|30|18.234|-94.873|5118
+soto la marina|28|23.769|-98.205|10620
+sotuta|31|20.597|-89.008|5548
+suchiapa|05|16.625|-93.099|16637
+tabasco|32|21.863|-102.911|7317
+tacambaro de codallos|16|19.236|-101.458|25665
+tacoaleche|32|22.820|-102.403|8612
+tacotalpa|27|17.596|-92.826|8071
+tala|14|20.653|-103.701|35396
+talpa de allende|14|20.381|-104.822|8839
+tamalin|30|21.339|-97.812|5019
+tamazula de gordiano|14|19.680|-103.251|18787
+tamazulapam villa del progreso|20|17.677|-97.573|5028
+tamazunchale|24|21.260|-98.789|24562
+tamiahua|30|21.279|-97.446|5086
+tampico|28|22.285|-97.878|309003
+tamuin|24|22.006|-98.780|16318
+tamulte de las sabanas|27|18.160|-92.784|8824
+tancitaro|16|19.337|-102.363|6747
+tangancicuaro de arista|16|19.887|-102.207|15068
+tanhuato de guerrero|16|20.285|-102.328|9546
+tanquian de escobedo|24|21.606|-98.663|10127
+tantoyuca|30|21.351|-98.226|30587
+tapachula|05|14.905|-92.259|353706
+tapalpa|14|19.946|-103.759|5782
+tapilula|05|17.249|-93.017|7441
+tarandacuao|11|20.001|-100.518|6058
+tarecuato|16|19.844|-102.465|8863
+taretan|16|19.334|-101.918|6440
+tarimbaro|16|19.796|-101.178|6049
+tarimoro|11|20.287|-100.756|12188
+tatahuicapan|30|18.246|-94.761|8159
+taxco de alarcon|12|18.555|-99.606|50399
+tayoltita|10|24.103|-105.931|5124
+teabo|31|20.400|-89.283|6115
+teapa|27|17.556|-92.948|26548
+tecali|21|18.901|-97.971|5156
+tecalitlan|14|19.472|-103.307|12411
+tecamac|15|19.713|-98.969|15244
+tecamac de felipe villanueva|15|19.713|-98.968|15911
+tecamachalco|15|19.360|-98.960|6780
+tecamachalco|21|18.884|-97.733|28679
+tecate|02|32.566|-116.632|64764
+tecax|31|20.205|-89.285|25751
+tecolotes|02|32.567|-114.983|5259
+tecolotlan|14|20.201|-104.048|9189
+tecolutilla|27|18.283|-93.334|10637
+tecoman|08|18.916|-103.877|85689
+tecozautla|13|20.534|-99.634|5844
+tecpan de galeana|12|17.220|-100.630|15119
+tecuala|18|22.398|-105.457|14511
+tehuacan|21|18.464|-97.397|248716
+tehuitzingo|21|18.332|-98.276|5456
+tehuixtla|17|18.559|-99.271|6311
+tejupilco de hidalgo|15|18.905|-100.153|25631
+tekit|31|20.536|-89.334|9834
+tekoh|31|20.744|-89.474|9134
+teloloapan|12|18.367|-99.872|23549
+temamatla|15|19.203|-98.869|5633
+temascal|20|18.242|-96.403|6566
+temascalapa|15|19.828|-98.902|6314
+temascalcingo|15|19.916|-100.004|12698
+temax|31|21.151|-88.939|6239
+temixco|17|18.853|-99.225|97788
+temoac|17|18.772|-98.778|5799
+temozon|31|20.804|-88.202|6553
+tempoal de sanchez|30|21.520|-98.388|12526
+tenabo|04|20.040|-90.226|7543
+tenancingo|29|19.147|-98.201|11636
+tenancingo de degollado|15|18.961|-99.590|14174
+tenango de arista|15|19.104|-99.590|21765
+tenango de las flores|21|20.206|-97.988|7334
+tenango del aire|15|19.158|-98.857|5915
+tenextepango|17|18.729|-98.958|8083
+tenosique|27|17.473|-91.424|32579
+teocaltiche|14|21.434|-102.574|23726
+teocelo|30|19.386|-96.974|9967
+teolocholco|29|19.243|-98.191|16240
+teoloyucan|15|19.744|-99.181|51255
+teontepec|21|18.492|-97.530|5593
+teopisca|05|16.541|-92.473|16240
+teotihuacan de arista|15|19.690|-98.861|23325
+teotitlan de flores magon|20|18.131|-97.069|7598
+teotlaltzingo|21|19.231|-98.501|6166
+tepalcatepec|16|19.187|-102.847|15221
+tepalcingo|17|18.595|-98.845|12053
+tepatepec|13|20.246|-99.090|11084
+tepatitlan de morelos|14|20.817|-102.763|91959
+tepatlaxco de hidalgo|21|19.081|-97.973|16085
+tepeaca|21|18.967|-97.900|27449
+tepeapulco|13|19.788|-98.553|15244
+tepecoacuilco de trujano|12|18.288|-99.464|6298
+tepeji del rio de ocampo|13|19.905|-99.344|80612
+tepetitla|29|19.265|-98.376|8316
+tepetlaoxtoc de hidalgo|15|19.574|-98.818|6123
+tepetlixpa|15|19.029|-98.821|13239
+tepetzintla|30|21.164|-97.852|5166
+tepexpan|15|19.614|-98.936|102667
+tepic|18|21.507|-104.893|332863
+tepotzotlan|15|19.721|-99.224|38119
+tepoztlan|17|18.986|-99.101|14130
+tequexquinahuac|15|19.478|-98.825|5279
+tequila|14|20.882|-103.836|29203
+tequisistlan|15|19.596|-98.941|6532
+tequisistlan primero|15|19.600|-98.957|9640
+tequisquiapan|22|20.523|-99.892|29799
+tequixquiac|15|19.909|-99.145|22676
+terrazas del valle|02|32.487|-116.827|20421
+tesechoacan|30|18.137|-95.658|6783
+tetela del volcan|17|18.893|-98.730|10199
+tetepango|13|20.102|-99.151|8705
+tetla|29|19.442|-98.103|15161
+tetlanohcan|29|19.260|-98.164|9832
+texcalac|29|19.423|-98.087|6279
+texcoco de mora|15|19.512|-98.883|105165
+texistepec|30|17.895|-94.817|9655
+teziutlan|21|19.817|-97.360|103583
+tezonapa|30|18.607|-96.684|5376
+tezontepec|13|19.881|-98.820|5214
+tezoyuca|15|19.593|-98.911|16933
+tianguismanalco|21|18.976|-98.449|5187
+ticul|31|20.399|-89.535|32796
+tierra blanca|30|18.448|-96.359|47824
+tierra colorada|12|17.166|-99.528|11540
+tierra nueva|24|21.669|-100.573|5261
+tihuatlan|30|20.714|-97.533|14417
+tijuana|02|32.503|-117.004|1922523
+tila|05|17.300|-92.426|7164
+tingambato|16|19.502|-101.853|7771
+tinguindin|16|19.739|-102.482|6923
+tixkokob|31|21.001|-89.395|10968
+tixtla de guerrero|12|17.567|-99.398|22826
+tizapan el alto|14|20.159|-103.045|14877
+tizayuca|13|19.837|-98.976|43250
+tizimin|31|21.143|-88.152|46971
+tlachichuca|21|19.115|-97.419|7574
+tlacolula de matamoros|20|16.955|-96.478|13821
+tlacotalpan|30|18.613|-95.659|7600
+tlacotepec|12|17.790|-99.980|6848
+tlacotepec|17|18.814|-98.745|5087
+tlacotepec|21|18.682|-97.656|8908
+tlahuac|09|19.287|-99.005|305076
+tlahualilo de zaragoza|10|26.107|-103.443|9517
+tlahuelilpan|13|20.131|-99.231|8498
+tlaixpan|21|18.912|-97.738|10513
+tlajomulco de zuniga|14|20.474|-103.447|30273
+tlalixtac de cabrera|20|17.071|-96.647|8881
+tlalmanalco|15|19.205|-98.801|14786
+tlalnepantla|15|19.540|-99.195|653410
+tlalpan|09|19.295|-99.162|574577
+tlaltenango|21|19.172|-98.341|5995
+tlaltenango de sanchez roman|32|21.781|-103.304|16396
+tlaltizapan|17|18.686|-99.119|10563
+tlamacazapa|12|18.496|-99.500|6234
+tlanalapa|13|19.819|-98.604|7518
+tlanchinol|13|20.992|-98.657|5199
+tlapa de comonfort|12|17.545|-98.576|46975
+tlapacoyan|30|19.963|-97.211|35338
+tlapanaloya|15|19.936|-99.097|6466
+tlapehuala|12|18.241|-100.538|9331
+tlaquepaque|14|20.641|-103.293|650123
+tlaquiltenango|17|18.634|-99.163|18334
+tlatenchi|17|18.596|-99.186|5555
+tlatlauquitepec|21|19.848|-97.497|9720
+tlaxcala|29|19.318|-98.238|84670
+tlaxco|29|19.614|-98.120|14806
+tlaxcoapan|13|20.092|-99.220|14241
+tlayacapan|17|18.956|-98.981|7989
+tobarito|26|27.371|-109.896|9065
+tocatlan|29|19.389|-98.027|5564
+tochtepec|21|18.839|-97.823|6615
+todos santos|03|23.447|-110.223|5148
+tolcayuca|13|19.958|-98.919|6836
+toluca|15|19.288|-99.653|489333
+tomatlan|14|19.937|-105.250|9026
+tonala|05|16.090|-93.755|35322
+tonala|14|20.623|-103.242|408759
+tonanitla|15|19.688|-99.053|6774
+topolobampo|25|25.601|-109.050|6361
+torreon|07|25.544|-103.419|735340
+totolac|29|19.326|-98.258|6989
+totolapa|30|20.556|-97.476|8060
+totolapan|17|18.985|-98.921|6198
+tototlan|14|20.542|-102.791|12516
+trancoso|32|22.736|-102.366|14021
+tres de mayo|17|18.869|-99.208|17966
+tres marias|17|19.055|-99.243|6160
+tres palos|12|16.830|-99.778|5001
+tres valles|30|18.239|-96.136|17299
+tula de allende|13|20.052|-99.344|28577
+tulancingo|13|20.084|-98.363|102406
+tulantongo|15|19.532|-98.875|15584
+tulcingo de valle|21|18.044|-98.441|5249
+tultepec|15|19.685|-99.128|65338
+tultitlan de mariano escobedo|15|19.647|-99.168|28017
+tulum|23|20.212|-87.463|18233
+tuxpam de rodriguez cano|30|20.958|-97.408|84750
+tuxpan|14|19.556|-103.376|27523
+tuxpan|16|19.568|-100.464|9122
+tuxpan|18|21.942|-105.299|21709
+tuxtepec|20|18.088|-96.125|159452
+tuxtla|05|16.754|-93.116|604147
+tuxtla chico|05|14.940|-92.167|7026
+tuzamapan|30|19.404|-96.863|7522
+tuzantla|16|19.203|-100.567|15302
+tzimol|05|16.179|-92.185|5112
+tzucacab|31|20.072|-89.050|9967
+uman|31|20.881|-89.748|39611
+unidad habitacional jose maria morelos y pavon|17|18.820|-99.262|10625
+unidad minera 11 de julio|13|20.105|-98.723|5692
+union de san antonio|14|21.127|-102.006|7620
+union de tula|14|19.956|-104.268|9035
+union hidalgo|20|16.472|-94.830|13683
+union y progreso|30|18.873|-97.119|8181
+uriangato|11|20.142|-101.179|51382
+urireo|11|20.214|-100.843|8679
+ursulo galvan|30|19.405|-96.361|5259
+uruapan|16|19.417|-102.058|299523
+usmajac|14|19.875|-103.541|7269
+valente diaz|30|19.163|-96.216|25700
+valentin gomez farias|06|29.358|-107.739|5330
+valladolid|31|20.688|-88.199|48973
+valle de banderas|18|20.807|-105.248|7666
+valle de bravo|15|19.195|-100.131|25554
+valle de lincoln|19|25.793|-100.478|5759
+valle de santiago|11|20.391|-101.191|68058
+valle dorado inn|14|20.524|-103.362|9966
+valle hermoso|28|25.673|-97.813|48918
+valparaiso|32|22.771|-103.570|12919
+valtierrilla|11|20.532|-101.129|12713
+vega de alatorre|30|20.028|-96.648|7653
+veintidos de febrero|15|19.611|-99.347|13021
+venado|24|22.930|-101.095|5743
+venceremos|22|20.551|-100.398|15538
+venustiano carranza|05|16.339|-92.563|15496
+venustiano carranza|09|19.444|-99.105|430978
+venustiano carranza|21|20.507|-97.668|6263
+veracruz|30|19.181|-96.143|428323
+vicam|26|27.643|-110.295|8837
+vicente camalote|20|18.514|-96.528|7164
+vicente guerrero|02|30.731|-115.989|11455
+vicente guerrero|10|23.733|-103.982|15982
+vicente guerrero|20|16.933|-96.701|13794
+vicente guerrero|27|18.389|-92.895|8188
+victor rosales|32|22.949|-102.702|32721
+victoria de durango|10|24.020|-104.658|518709
+vida mejor i|05|14.870|-92.308|6460
+villa alberto andres alvarado aramburo|03|27.644|-113.385|6902
+villa alta|29|19.293|-98.401|5974
+villa avila camacho|21|20.386|-97.880|8780
+villa azueta|30|18.074|-95.712|6754
+villa comaltitlan|05|15.213|-92.576|7201
+villa corona|14|20.416|-103.664|7603
+villa corzo|05|16.185|-93.268|10841
+villa cuauhtemoc|15|19.417|-99.559|11241
+villa de arista|24|22.643|-100.848|7575
+villa de arriaga|24|21.909|-101.382|5426
+villa de cos|32|23.294|-102.347|5759
+villa de el carmen tequexquitla|29|19.324|-97.653|14249
+villa de etla|20|17.206|-96.799|7285
+villa de reyes|24|21.803|-100.934|10383
+villa de zaachila|20|16.950|-96.749|13959
+villa del campo|02|32.508|-116.738|13906
+villa del carbon|15|19.729|-99.464|8778
+villa del prado 2da seccion|02|32.424|-116.972|18226
+villa emilio carranza|30|19.970|-96.612|5727
+villa garcia|32|22.162|-101.955|6535
+villa gonzalez ortega|32|22.513|-101.914|6181
+villa guerrero|15|18.962|-99.641|9509
+villa hidalgo|14|21.676|-102.588|15182
+villa hidalgo|18|21.741|-105.231|9908
+villa independencia|30|20.055|-97.052|15297
+villa juarez|10|25.492|-103.594|7069
+villa juarez|26|27.130|-109.837|13770
+villa lazaro cardenas|21|20.462|-97.700|12253
+villa luvianos|15|18.920|-100.298|7546
+villa madero|16|19.392|-101.279|6577
+villa mariano matamoros|29|19.327|-98.378|6527
+villa progreso|22|20.642|-99.836|5604
+villa union|07|28.222|-100.726|5350
+villa union|10|23.975|-104.045|10753
+villa union|25|23.190|-106.219|13404
+villa vicente guerrero|29|19.121|-98.166|60001
+villa zaragoza|24|22.037|-100.731|9915
+villa zempoala|30|19.444|-96.408|9249
+villaflores|05|16.234|-93.270|37237
+villagran|11|20.514|-100.996|27079
+villahermosa|27|17.986|-92.939|353577
+villanueva|21|19.061|-97.719|6866
+villanueva|32|22.355|-102.884|12269
+villas de alcala|19|25.915|-100.185|5405
+villas de irapuato|11|20.687|-101.405|5199
+villas de la hacienda fraccionamiento|14|20.531|-103.383|11078
+vista hermosa|15|19.516|-99.223|6344
+vista hermosa de negrete|16|20.273|-102.474|10752
+x can|31|20.857|-87.669|5191
+xalapa de enriquez|30|19.531|-96.916|424755
+xalatlaco|15|19.183|-99.418|15043
+xalisco|18|21.445|-104.900|35702
+xaloztoc|29|19.408|-98.046|10191
+xaltepec|21|18.882|-97.608|8865
+xaltianguis|12|17.098|-99.716|6965
+xico|15|19.270|-98.951|384327
+xico|30|19.422|-97.008|18652
+xicohtzinco|29|19.174|-98.234|12255
+xicotencatl|28|22.998|-98.941|9593
+xicotepec de juarez|21|20.276|-97.961|39803
+xilitla|24|21.387|-98.990|6576
+xochimanca|15|19.491|-98.824|5239
+xochimilco|09|19.255|-99.104|442178
+xochitepec|17|18.781|-99.230|19164
+xochitlan todos santos|21|18.704|-97.776|5097
+xocotla|30|19.015|-97.101|7168
+xocotlan|15|19.516|-98.846|5082
+xonacatlan|15|19.405|-99.528|20680
+xoxocotla|17|18.684|-99.246|21074
+yahualica de gonzalez gallo|14|21.180|-102.886|13655
+yajalon|05|17.173|-92.334|16622
+yanga|30|18.833|-96.798|5598
+yautepec|17|18.882|-99.067|105780
+yecapixtla|17|18.883|-98.865|16811
+yehualtepec|21|18.795|-97.662|6903
+yerbabuena|11|20.963|-101.274|8399
+yurecuaro|16|20.340|-102.282|23843
+yuriria|11|20.211|-101.132|25216
+zacamulpa|15|19.356|-99.331|7097
+zacapechpan|21|19.054|-98.351|6959
+zacapoaxtla|21|19.873|-97.589|8384
+zacapu|16|19.815|-101.792|50112
+zacatecas|32|22.768|-102.581|129011
+zacatelco|29|19.216|-98.240|42150
+zacatepec|17|18.654|-99.190|21586
+zacatepec|21|19.266|-97.533|10204
+zacatlan|21|19.936|-97.961|33736
+zacoalco de torres|14|20.226|-103.570|18172
+zacualtipan|13|20.650|-98.656|23125
+zamora de hidalgo|16|19.984|-102.286|186102
+zapopan|14|20.721|-103.387|1476491
+zapotiltic|14|19.627|-103.418|22833
+zapotlanejo|14|20.623|-103.068|32376
+zaragoza|07|28.493|-100.922|10461
+zaragoza|15|19.148|-99.644|5393
+zaragoza|21|19.771|-97.555|16752
+zaragoza|30|17.958|-94.642|9639
+zempoala|13|19.916|-98.666|6798
+zimapan|13|20.738|-99.382|13243
+zimatepec|29|19.421|-98.165|7378
+zimatlan de alvarez|20|16.867|-96.785|10986
+zinacantepec|15|19.284|-99.734|54220
+zinacatepec|21|18.335|-97.246|15592
+zinapecuaro de figueroa|16|19.860|-100.827|15875
+zitlala|12|17.690|-99.186|6065
+zitlaltepec|29|19.204|-97.907|6280
+zongolica|30|18.667|-96.997|6874
+zumpango|15|19.797|-99.099|280455
+zumpango del rio|12|17.654|-99.527|24719

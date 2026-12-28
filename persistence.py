@@ -116,6 +116,8 @@ _PERSISTENCE_SCHEMA_KEY = (
     "push_devices_v2",
     "schools_v6",
     "recommendations_v1",
+    "offers_accessible_v1",
+    "travel_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -878,6 +880,7 @@ def init_persistence_tables() -> None:
         from services.schools import ensure_school_tables
         from services.talent_pool import ensure_pool_table
         from services.testimonials import ensure_testimonials_table
+        from services.travel import ensure_travel_table
         from services.two_factor import ensure_two_factor_table
         from services.video_rooms import ensure_room_tables
 
@@ -893,6 +896,7 @@ def init_persistence_tables() -> None:
         ensure_school_tables(conn)
         ensure_proposal_table(conn)
         ensure_recommendation_tables(conn)
+        ensure_travel_table(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)

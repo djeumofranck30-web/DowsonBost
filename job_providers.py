@@ -2084,6 +2084,7 @@ def search_jobs_direct_ats_boards(
     for job in collected:
         job.pop("_country", None)
         job.pop("_area", None)
+        job.pop("_accessible", None)
         job["description"] = job["description"] or job["title"]
     return collected
 

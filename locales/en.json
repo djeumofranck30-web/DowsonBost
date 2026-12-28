@@ -1191,6 +1191,7 @@
   "email.week_to_follow_up": "To follow up",
   "email.week_button": "Open my week",
   "recommendation.error.link": "This recommendation link no longer works. You can still create your account.",
+  "travel.error.city": "This town was not found. Check its name, its postcode and the country.",
   "company.mail.recommended_subject": "{company} joined DowsonBost thanks to you",
   "company.mail.recommended_text": "The account of {company} is approved. Thank you for your recommendation! Your link is still there to invite others.",
   "company.week.subject": "[DowsonBost] {company}: your recruitment this week",

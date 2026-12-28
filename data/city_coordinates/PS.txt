@@ -1,0 +1,127 @@
+abasan al jadidah|GZ|31.342|34.346|5984
+abasan al kabirah|GZ|31.319|34.340|18163
+abu dis|WE|31.762|35.262|11753
+ad dawhah|WE|31.699|35.180|9631
+al ayzariyah|WE|31.771|35.269|17455
+al birah|WE|31.910|35.216|38192
+al burayj|GZ|31.439|34.403|34951
+al fukhkhari|GZ|31.293|34.331|5464
+al khadir|WE|31.694|35.167|9003
+al mughraqah|GZ|31.466|34.412|6448
+al qararah|GZ|31.374|34.341|19500
+al ubaydiyah|WE|31.717|35.290|10618
+al yamun|WE|32.486|35.230|16164
+alfei menasheh|WE|32.173|35.012|8000
+an nasr|GZ|31.281|34.303|6211
+an nusayrat|GZ|31.449|34.392|36123
+anabta|WE|32.308|35.117|7106
+anata|WE|31.809|35.259|11946
+aqraba|WE|32.125|35.345|7707
+ar ram wa dahiyat al barid|WE|31.849|35.234|24838
+arrabah|WE|32.405|35.202|9703
+as samu|WE|31.397|35.066|19355
+ash shuyukh|WE|31.570|35.156|8151
+asirah ash shamaliyah|WE|32.251|35.267|7475
+atarut|WE|31.867|35.217|25595
+attil|WE|32.369|35.072|10100
+awarta|WE|32.161|35.284|5563
+az zahiriyah|WE|31.410|34.973|27616
+az zaytuniyah|WE|31.954|35.162|6107
+az zuwaydah|GZ|31.440|34.381|16688
+azzun|WE|32.175|35.058|7727
+bal a|WE|32.334|35.112|6545
+balatah|WE|32.212|35.286|17146
+bani na im|WE|31.516|35.164|19783
+bani suhayla|GZ|31.343|34.323|31272
+bani zayd|WE|32.039|35.103|5441
+bani zayd ash sharqiyah|WE|32.049|35.166|5015
+battir|WE|31.700|35.117|56746
+bayt awwa|WE|31.509|34.949|7943
+bayt fajjar|WE|31.624|35.155|10579
+bayt furik|WE|32.177|35.335|10108
+bayt hanina|WE|31.830|35.225|27000
+bayt hanun|GZ|31.535|34.536|37392
+bayt jala|WE|31.715|35.188|16183
+bayt kahil|WE|31.570|35.065|5663
+bayt lahya|GZ|31.546|34.495|56919
+bayt lid|WE|32.261|35.132|5740
+bayt liqya|WE|31.870|35.065|7795
+bayt sahur|WE|31.701|35.226|14921
+bayt ula|WE|31.596|35.030|9159
+bayt ummar|WE|31.623|35.104|12238
+bayta al fawqa|WE|32.143|35.288|8535
+baytunya|WE|31.897|35.170|12822
+beit el|WE|31.942|35.222|6042
+bet arye|WE|32.033|35.050|5139
+bethlehem|WE|31.705|35.204|29019
+biddu|WE|31.835|35.149|6180
+bidya|WE|32.115|35.080|8065
+bir zayt|WE|31.970|35.194|6398
+birqin|WE|32.455|35.261|5730
+dayr abu da if|WE|32.456|35.362|5506
+dayr al balah|GZ|31.418|34.349|59504
+dayr al ghusun|WE|32.352|35.077|9187
+dayr dibwan|WE|31.911|35.267|6692
+dayr samit|WE|31.521|34.974|6144
+dhannabah|WE|32.313|35.041|8193
+dura|WE|31.508|35.029|20835
+east jerusalem|WE|31.783|35.234|428304
+efrata|WE|31.653|35.150|10088
+gaza|GZ|31.502|34.467|410000
+geva binyamin|WE|31.850|35.274|5525
+givat zeev|WE|31.861|35.169|11764
+hablah|WE|32.165|34.977|5945
+halhul|WE|31.580|35.102|21076
+hebron|WE|31.529|35.094|160470
+hizma|WE|31.833|35.263|5916
+husan|WE|31.709|35.135|5535
+huwara|WE|32.152|35.257|5570
+huwwarah|WE|32.152|35.257|5633
+idhna|WE|31.559|34.974|18727
+illar|WE|32.370|35.107|6681
+jaba|WE|32.324|35.221|8391
+jabalya|GZ|31.527|34.483|168568
+jamma in|WE|32.132|35.204|6158
+janin|WE|32.459|35.301|34730
+jannatah|WE|31.670|35.220|5348
+jericho|WE|31.867|35.450|19783
+kafr ra i|WE|32.374|35.155|7276
+khan yunis|GZ|31.340|34.306|173183
+kharas|WE|31.615|35.042|6885
+kharbatha al misbah|WE|31.885|35.072|5141
+khuza ah|GZ|31.307|34.361|9023
+kokhav ya aqov|WE|31.881|35.244|8194
+ma ale adummim|WE|31.777|35.299|38193
+maythalun|WE|32.348|35.274|6804
+nablus|WE|32.221|35.254|130326
+nahhalin|WE|31.686|35.121|6215
+old city|WE|31.777|35.234|36000
+oranit|WE|32.132|34.991|8955
+qabalan|WE|32.102|35.289|7043
+qabatiyah|WE|32.410|35.281|19127
+qaffin|WE|32.433|35.083|8489
+qalqilyah|WE|32.190|34.971|43212
+qarne shomeron|WE|32.167|35.083|7713
+qatanah|WE|31.834|35.119|7274
+rafah|GZ|31.297|34.244|126305
+ramallah|WE|31.900|35.204|43880
+sa ir|WE|31.579|35.140|17775
+salfit|WE|32.084|35.181|11000
+shokat as sufi|GZ|31.259|34.282|15000
+shu fat|WE|31.817|35.227|35000
+shukat as sufi|GZ|31.260|34.283|10566
+silat al harithiyah|WE|32.508|35.228|9557
+silat az zahr|WE|32.319|35.184|6079
+silwad|WE|31.976|35.261|7006
+sinjil|WE|32.033|35.265|5371
+sur bahir|WE|31.737|35.233|15000
+surif city|WE|31.651|35.064|25242
+taffuh|WE|31.539|35.050|9480
+tammun|WE|32.283|35.384|10119
+tarqumya|WE|31.576|35.012|14202
+tubas|WE|32.321|35.370|15591
+tulkarm|WE|32.312|35.027|44169
+wadi al joz|WE|31.790|35.237|13000
+ya bad|WE|32.446|35.168|13477
+yatta|WE|31.446|35.094|41425
+za tarah|WE|31.674|35.257|6210

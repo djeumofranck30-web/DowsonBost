@@ -26,8 +26,9 @@ from constants import (
     OFFER_STORE_PREVIEW_ROWS,
     OFFER_STORE_UNUSED_SEARCH_DAYS,
 )
-from database import adapt_sql, connect
+from database import adapt_sql, connect, database_backend, existing_columns
 from observability import get_logger
+from services.accessibility import says_accessible
 
 logger = get_logger(__name__)
 
@@ -35,7 +36,7 @@ BOARD = "board"
 SEARCH = "search"
 _CHUNK = 400
 _JOB_FIELDS = ("title", "company", "location", "url", "contract_type", "source", "published_at")
-_LIST_COLUMNS = ", ".join(f"o.{name}" for name in (*_JOB_FIELDS, "country", "area", "details_url"))
+_LIST_COLUMNS = ", ".join(f"o.{name}" for name in (*_JOB_FIELDS, "country", "area", "details_url", "accessible"))
 
 
 def ensure_offer_tables(conn: Any) -> None:
@@ -65,7 +66,8 @@ def ensure_offer_tables(conn: Any) -> None:
             url TEXT NOT NULL,
             details_url TEXT NOT NULL,
             published_at TEXT NOT NULL,
-            description TEXT NOT NULL
+            description TEXT NOT NULL,
+            accessible INTEGER NOT NULL DEFAULT 0
         )
         """,
         """
@@ -88,6 +90,9 @@ def ensure_offer_tables(conn: Any) -> None:
         """,
     ):
         conn.execute(sql)
+    if "accessible" not in existing_columns(conn, "job_offers"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE job_offers ADD COLUMN {guard}accessible INTEGER NOT NULL DEFAULT 0")
 
 
 def store_enabled() -> bool:
@@ -141,8 +146,10 @@ def _offer_row(job: dict[str, Any]) -> tuple[Any, ...]:
         values["published_at"],
         _db_text(job.get("description") or ""),
     )
-    digest = hashlib.sha256("\x1f".join(row).encode("utf-8")).hexdigest()[:40]
-    return (_offer_key(values["url"]), digest, *row)
+    # Its text says that disabled people are welcome, or its site does.
+    accessible = int(bool(job.get("_accessible")) or says_accessible(row[0], row[-1]))
+    digest = hashlib.sha256("\x1f".join((*row, str(accessible))).encode("utf-8")).hexdigest()[:40]
+    return (_offer_key(values["url"]), digest, *row, accessible)
 
 
 def _job(row: Any) -> dict[str, Any]:
@@ -153,6 +160,7 @@ def _job(row: Any) -> dict[str, Any]:
     job["_country"] = row["country"]
     job["_area"] = row["area"]
     job["_details_url"] = row["details_url"]
+    job["_accessible"] = bool(row["accessible"])
     return job
 
 
@@ -183,8 +191,8 @@ def replace_offers(
                     f"""
                     INSERT INTO job_offers (
                         offer_key, content_hash, title, title_words, company, location, country,
-                        area, contract_type, source, url, details_url, published_at, description
-                    ) VALUES ({_marks(range(14))})
+                        area, contract_type, source, url, details_url, published_at, description, accessible
+                    ) VALUES ({_marks(range(15))})
                     ON CONFLICT (offer_key) DO UPDATE SET
                         content_hash = excluded.content_hash, title = excluded.title,
                         title_words = excluded.title_words, company = excluded.company,
@@ -192,7 +200,8 @@ def replace_offers(
                         area = excluded.area, contract_type = excluded.contract_type,
                         source = excluded.source, url = excluded.url,
                         details_url = excluded.details_url,
-                        published_at = excluded.published_at, description = excluded.description
+                        published_at = excluded.published_at, description = excluded.description,
+                        accessible = excluded.accessible
                     WHERE job_offers.content_hash <> excluded.content_hash
                     """
                 ),
@@ -520,15 +529,17 @@ def student_contract_offers(country: str = "FR") -> list[dict[str, Any]]:
     return _offers_of_contract(_WORK_STUDY_WORDS + _INTERNSHIP_WORDS + abroad, country)
 
 
-def offers_named(words: list[tuple[str, ...]], company: str = "") -> list[dict[str, Any]]:
+def offers_named(words: list[tuple[str, ...]], company: str = "", *, accessible: bool = False) -> list[dict[str, Any]]:
     """Newest offers of every fresh source whose title holds each word, or a synonym, without their text."""
-    if not store_enabled() or not (words or company):
+    if not store_enabled() or not (words or company or accessible):
         return []
     clauses = ["(" + " OR ".join("o.title_words LIKE ?" for _ in names) + ")" for names in words]
     params = [f"%{name}%" for names in words for name in names]
     if company:
         clauses.append("LOWER(o.company) LIKE ?")
         params.append(f"%{company}%")
+    if accessible:
+        clauses.append("o.accessible = 1")
     try:
         with connect() as conn:
             rows = conn.execute(

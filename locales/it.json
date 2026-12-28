@@ -812,6 +812,7 @@
   "email.week_to_follow_up": "Da sollecitare",
   "email.week_button": "Apri la mia settimana",
   "recommendation.error.link": "Questo link di raccomandazione non funziona più. Può comunque creare il suo account.",
+  "travel.error.city": "Questa città non è stata trovata. Controlli il nome, il codice postale e il paese.",
   "company.mail.recommended_subject": "{company} si è unito a DowsonBost grazie a lei",
   "company.mail.recommended_text": "L'account di {company} è approvato. Grazie per la raccomandazione! Il suo link resta disponibile per invitare altri.",
   "company.week.subject": "[DowsonBost] Le selezioni di {company} questa settimana",

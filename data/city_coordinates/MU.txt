@@ -1,0 +1,65 @@
+anse la raye||-19.991|57.632|6060
+baie du tombeau|16|-20.119|57.491|15301
+bambous|12|-20.257|57.406|17818
+beau bassin rose hill|17|-20.233|57.466|111355
+beau vallon|14|-20.423|57.704|7016
+bel air riviere seche|13|-20.258|57.750|18036
+belle vue harel|16|-20.066|57.594|7607
+belle vue maurel|19|-20.120|57.664|7607
+bon accueil|13|-20.175|57.672|6553
+brisee verdiere|13|-20.164|57.647|7696
+calodyne|19|-20.002|57.642|6252
+camp diable|20|-20.463|57.579|5082
+cargados carajos|22|-16.603|59.659|63
+centre de flacq|13|-20.190|57.714|17710
+chemin grenier|20|-20.487|57.466|12457
+curepipe|17|-20.316|57.526|78618
+dagotiere|15|-20.245|57.562|7468
+ecroignard|13|-20.226|57.736|5952
+fond du sac|16|-20.047|57.584|5796
+goodlands|19|-20.038|57.651|21063
+grand baie|19|-20.018|57.580|12173
+grand bois|20|-20.419|57.544|7804
+grand gaube|19|-20.006|57.661|7706
+l escalier|14|-20.470|57.612|7899
+lallmatie||-20.018|57.580|11910
+lalmatie|13|-20.190|57.661|10641
+laventure|13|-20.146|57.677|6171
+le hochet|16|-20.139|57.530|15662
+long mountain|16|-20.151|57.573|7775
+mahebourg|14|-20.408|57.700|17042
+moka|15|-20.219|57.511|9364
+montagne blanche|00|-20.285|57.659|9440
+morcellement saint andre|16|-20.072|57.568|6150
+new grove|14|-20.409|57.614|11023
+nouvelle france|14|-20.371|57.561|7238
+pailles|15|-20.193|57.488|10622
+pamplemousses|16|-20.104|57.570|9682
+petit raffray|19|-20.020|57.623|9410
+petite riviere|12|-20.196|57.446|5331
+piton|19|-20.090|57.630|5909
+plaine des papayes|16|-20.065|57.572|7925
+plaine magnien|14|-20.430|57.670|10778
+pointe aux piments|16|-20.065|57.523|7556
+port louis|18|-20.162|57.499|155226
+port mathurin|23|-19.683|63.417|8350
+poste de flacq|13|-20.163|57.731|8659
+quartier militaire|15|-20.248|57.597|6424
+quatre bornes|17|-20.264|57.479|77308
+quatre cocos|13|-20.202|57.774|5724
+richelieu|12|-20.193|57.460|9178
+riviere des anguilles|20|-20.493|57.563|9927
+riviere du rempart|19|-20.103|57.685|10825
+roches noire|19|-20.111|57.712|5733
+rose belle|14|-20.400|57.597|12619
+rouge terre|16|-20.043|57.568|10760
+saint pierre|15|-20.221|57.534|16704
+sebastopol|13|-20.291|57.688|5745
+souillac|20|-20.517|57.517|4434
+surinam|20|-20.510|57.505|10621
+tamarin|12|-20.326|57.371|4371
+terre rouge|16|-20.128|57.531|11210
+triolet|16|-20.058|57.550|24361
+trou aux biches|16|-20.033|57.550|14706
+vacoas|17|-20.298|57.478|115289
+vingt cinq|21|-10.388|56.618|250

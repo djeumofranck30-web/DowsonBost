@@ -1,0 +1,682 @@
+aalst|VLG|50.936|4.035|77534
+aalter|VLG|51.090|3.447|18802
+aarschot|VLG|50.987|4.837|27656
+aartselaar|VLG|51.134|4.387|14193
+achel|VLG|51.253|5.480|5365
+adegem|VLG|51.205|3.495|6473
+aiseau|WAL|50.412|4.587|10906
+alken|VLG|50.876|5.306|10933
+alleur|WAL|50.675|5.513|9768
+alsemberg|VLG|50.741|4.338|5943
+amay|WAL|50.548|5.310|13307
+ambleve|WAL|50.354|6.170|5221
+andenne|WAL|50.489|5.095|24055
+anderlecht|BRU|50.836|4.315|160553
+anderlues|WAL|50.407|4.271|11597
+andrimont|WAL|50.613|5.883|7064
+angleur|WAL|50.611|5.599|10647
+anhee|WAL|50.310|4.878|7125
+ans|WAL|50.662|5.520|27297
+antoing|WAL|50.568|3.449|7507
+antwerp|VLG|51.220|4.400|529247
+anzegem|VLG|50.837|3.478|13920
+ardooie|VLG|50.976|3.197|9161
+arendonk|VLG|51.323|5.083|12247
+arlon|WAL|49.683|5.817|26179
+as|VLG|51.008|5.585|7250
+asse|VLG|50.910|4.198|28985
+assebroek|VLG|51.194|3.262|19772
+assenede|VLG|51.226|3.751|13495
+assesse|WAL|50.369|5.022|6279
+ath|WAL|50.629|3.778|26681
+athus|WAL|49.565|5.837|8028
+aubange|WAL|49.567|5.805|14932
+auderghem|BRU|50.817|4.433|33984
+auvelais|WAL|50.450|4.632|8456
+avelgem|VLG|50.776|3.445|9106
+awans|WAL|50.668|5.463|8612
+aywaille|WAL|50.474|5.677|10636
+baal|VLG|50.995|4.753|5931
+baasrode|VLG|51.038|4.155|6352
+balen|VLG|51.168|5.170|19978
+basse lasne|WAL|50.695|4.492|13861
+bassenge|WAL|50.759|5.610|8151
+bastogne|WAL|50.003|5.718|14395
+battice|WAL|50.647|5.821|5691
+baudour|WAL|50.483|3.833|6137
+bazel|VLG|51.147|4.301|5687
+beaufays|WAL|50.559|5.639|5489
+beaumont|WAL|50.237|4.239|6645
+beauraing|WAL|50.110|4.956|8242
+beauvechain|WAL|50.782|4.772|6334
+beernem|VLG|51.140|3.339|14512
+beerse|VLG|51.319|4.853|16208
+beersel|VLG|50.766|4.300|23228
+beerzel|VLG|51.058|4.671|6077
+begijnendijk|VLG|51.019|4.784|9178
+bekkevoort|VLG|50.941|4.969|5714
+beloeil|WAL|50.550|3.735|13405
+belsele|VLG|51.146|4.089|10489
+berchem|VLG|51.190|4.433|43511
+berchem sainte agathe|BRU|50.866|4.296|25162
+beringen|VLG|51.050|5.226|40930
+berlaar|VLG|51.118|4.658|10370
+berlare|VLG|51.033|4.000|13853
+bernissart|WAL|50.475|3.650|11588
+bertem|VLG|50.864|4.629|9215
+bertrix|WAL|49.856|5.255|8063
+bevere|VLG|50.850|3.587|15311
+beveren|VLG|51.212|4.256|45179
+beveren leie|VLG|50.875|3.340|5331
+beverlo|VLG|51.086|5.219|8681
+beverst|VLG|50.891|5.475|5483
+beyne heusay|WAL|50.623|5.665|11608
+bierbeek|VLG|50.829|4.759|8994
+bilzen|VLG|50.873|5.518|29622
+binche|WAL|50.412|4.165|32030
+bissegem|VLG|50.824|3.228|5310
+blankenberge|VLG|51.313|3.132|18000
+blauwput|VLG|50.886|4.724|30215
+blegny|WAL|50.673|5.725|12745
+bocholt|VLG|51.173|5.580|12346
+boechout|VLG|51.160|4.492|12145
+boncelles|WAL|50.571|5.536|5578
+booischot|VLG|51.052|4.775|6973
+boom|VLG|51.092|4.372|15810
+boortmeerbeek|VLG|50.979|4.574|11570
+borgerhout|VLG|51.210|4.435|46087
+borgloon|VLG|50.805|5.344|9955
+bornem|VLG|51.097|4.244|19997
+borsbeek|VLG|51.197|4.485|10334
+bouillon|WAL|49.793|5.067|5347
+boussu|WAL|50.434|3.794|20058
+boutersem|VLG|50.841|4.834|7702
+bracquegnies|WAL|50.471|4.120|8880
+braine l alleud|WAL|50.684|4.368|37512
+braine le chateau|WAL|50.680|4.274|9627
+braine le comte|WAL|50.610|4.147|20133
+braives|WAL|50.628|5.148|5672
+brakel|VLG|50.801|3.763|6513
+brasschaat|VLG|51.291|4.492|37040
+brecht|VLG|51.350|4.638|14007
+bredene|VLG|51.235|2.976|14862
+bree|VLG|51.142|5.597|14363
+bressoux|WAL|50.640|5.606|12588
+brugge|VLG|51.209|3.224|118509
+brunehault|WAL|50.505|4.432|7592
+brussels|BRU|50.850|4.349|1019022
+buggenhout|VLG|51.016|4.202|13510
+buizingen|VLG|50.742|4.253|6369
+bullange|WAL|50.407|6.257|5340
+burcht|VLG|51.204|4.343|7494
+butgenbach|WAL|50.427|6.205|5516
+carnieres|WAL|50.444|4.255|8087
+ceroux mousty|WAL|50.661|4.521|5397
+champion|WAL|50.495|4.904|5031
+chapelle lez herlaimont|WAL|50.471|4.282|14353
+charleroi|WAL|50.411|4.444|200132
+chastre villeroux blanmont|WAL|50.609|4.642|6243
+chatelet|WAL|50.403|4.528|35238
+chatelineau|WAL|50.415|4.520|17166
+chaudfontaine|WAL|50.583|5.634|20960
+chaumont gistoux|WAL|50.678|4.721|10943
+chenee|WAL|50.612|5.614|9163
+chievres|WAL|50.588|3.807|6045
+chimay|WAL|50.049|4.317|9720
+ciney|WAL|50.294|5.100|14830
+colfontaine|WAL|50.414|3.856|19964
+comblain au pont|WAL|50.475|5.577|5308
+comines|WAL|50.775|3.001|7899
+couillet|WAL|50.391|4.459|11365
+courcelles|WAL|50.464|4.375|29473
+court saint etienne|WAL|50.634|4.569|9353
+couvin|WAL|50.053|4.495|13518
+cuesmes|WAL|50.436|3.923|9992
+dalhem|WAL|50.713|5.728|6391
+damme|VLG|51.251|3.281|10924
+dampremy|WAL|50.417|4.431|6716
+de haan|VLG|51.273|3.034|11766
+de panne|VLG|51.098|2.594|9799
+de pinte|VLG|50.993|3.647|10020
+deerlijk|VLG|50.853|3.354|11292
+deinze|VLG|50.982|3.531|29815
+denderhoutem|VLG|50.872|4.018|6000
+denderleeuw|VLG|50.885|4.076|16969
+dendermonde|VLG|51.029|4.101|45673
+desselgem|VLG|50.886|3.360|5234
+destelbergen|VLG|51.060|3.799|16853
+deurne|VLG|51.221|4.466|78747
+diegem|VLG|50.897|4.434|5001
+diepenbeek|VLG|50.908|5.419|17699
+diest|VLG|50.989|5.051|22516
+diksmuide|VLG|51.032|2.864|15515
+dilbeek|VLG|50.848|4.260|39482
+dilsen|VLG|51.037|5.721|6099
+dinant|WAL|50.258|4.912|12875
+dison|WAL|50.610|5.853|13642
+dottignies|WAL|50.733|3.300|8299
+dour|WAL|50.396|3.778|16861
+drongen|VLG|51.051|3.656|13016
+duffel|VLG|51.096|4.509|16011
+durbuy|WAL|50.353|5.456|10251
+dworp|VLG|50.730|4.301|5470
+ecaussinnes d enghien|WAL|50.568|4.166|9802
+edegem|VLG|51.157|4.445|21839
+eeklo|VLG|51.187|3.557|19116
+eernegem|VLG|51.133|3.026|7040
+eghezee|WAL|50.591|4.912|14352
+eisden|VLG|50.985|5.714|10152
+eke|VLG|50.959|3.640|5168
+ekeren|VLG|51.281|4.418|23300
+eksaarde|VLG|51.149|3.968|6005
+eksel|VLG|51.152|5.391|5804
+elewijt|VLG|50.960|4.497|5172
+ellezelles|WAL|50.735|3.680|5566
+embourg|WAL|50.590|5.607|6124
+enghien|WAL|50.694|4.038|11367
+engis|WAL|50.582|5.399|5737
+erembodegem|VLG|50.919|4.050|12152
+erpe|VLG|50.936|3.972|5056
+erps kwerps|VLG|50.901|4.560|6213
+erquelinnes|WAL|50.307|4.111|9396
+ertvelde|VLG|51.179|3.747|10730
+esneux|WAL|50.536|5.568|13497
+essen|VLG|51.468|4.469|10000
+estaimpuis|WAL|50.705|3.268|9340
+estinnes au val|WAL|50.410|4.105|7573
+etalle|WAL|49.674|5.600|5228
+etterbeek|BRU|50.833|4.388|48344
+eupen|WAL|50.628|6.036|18029
+evere|BRU|50.874|4.399|41667
+evergem|VLG|51.113|3.710|31615
+farciennes|WAL|50.430|4.542|11488
+fayt lez manage|WAL|50.487|4.230|6040
+flemalle grande|WAL|50.609|5.477|13738
+flemalle haute|WAL|50.600|5.445|25144
+flenu|WAL|50.437|3.886|5704
+fleron|WAL|50.615|5.681|15994
+fleurus|WAL|50.484|4.550|22080
+floreffe|WAL|50.435|4.760|7480
+florennes|WAL|50.251|4.606|10723
+florenville|WAL|49.700|5.307|5464
+fontaine l eveque|WAL|50.409|4.324|8730
+forchies la marche|WAL|50.437|4.321|5649
+forest|BRU|50.817|4.328|56254
+foret|WAL|50.584|5.700|5240
+fosses la ville|WAL|50.395|4.696|9062
+frameries|WAL|50.406|3.896|20598
+frasnes lez buissenal|WAL|50.668|3.620|10936
+galmaarden|VLG|50.754|3.971|7939
+ganshoren|BRU|50.871|4.315|24859
+gavere|VLG|50.929|3.662|11888
+geel|VLG|51.166|4.989|34697
+geetbets|VLG|50.894|5.112|5813
+geluwe|VLG|50.810|3.077|6757
+gembloux|WAL|50.561|4.699|21676
+genappe|WAL|50.612|4.452|14266
+genk|VLG|50.965|5.501|63666
+gent|VLG|51.050|3.717|265086
+gentbrugge|VLG|51.037|3.765|15885
+genval|WAL|50.722|4.494|8253
+geraardsbergen|VLG|50.773|3.882|30807
+gesves|WAL|50.401|5.075|6150
+ghlin|WAL|50.473|3.903|8485
+gilly|WAL|50.424|4.479|20043
+gingelom|VLG|50.748|5.134|7930
+gistel|VLG|51.156|2.964|11084
+glabbeek|VLG|50.873|4.956|5070
+gooik|VLG|50.794|4.114|8957
+gosselies|WAL|50.469|4.433|11017
+grace berleur|WAL|50.640|5.503|10758
+grembergen|VLG|51.054|4.105|7080
+grez doiceau|WAL|50.739|4.698|12367
+grimbergen|VLG|50.934|4.372|37000
+grivegnee|WAL|50.621|5.611|21057
+grobbendonk|VLG|51.190|4.736|10724
+groot bijgaarden|VLG|50.872|4.250|8145
+gullegem|VLG|50.843|3.205|8888
+haaltert|VLG|50.906|4.001|17129
+habay la vieille|WAL|49.723|5.620|7704
+haine saint paul|WAL|50.455|4.189|7268
+haine saint pierre|WAL|50.457|4.207|7662
+halen|VLG|50.948|5.111|8548
+halle|VLG|50.734|4.235|34479
+hamme|VLG|51.098|4.137|22891
+hamois|WAL|50.340|5.156|6662
+hamont|VLG|51.253|5.547|9001
+hannut|WAL|50.671|5.079|14129
+harelbeke|VLG|50.853|3.309|25978
+hasselt|VLG|50.931|5.338|77651
+hastiere lavaux|WAL|50.218|4.824|5147
+havre|WAL|50.464|4.047|6219
+hechtel|VLG|51.125|5.368|6605
+heers|VLG|50.754|5.302|6689
+heinsch|WAL|49.700|5.747|5470
+heist|VLG|51.339|3.239|12951
+heist op den berg|VLG|51.075|4.728|37873
+hekelgem|VLG|50.906|4.108|5258
+helchteren|VLG|51.056|5.382|30050
+hemiksem|VLG|51.145|4.339|9504
+hensies|WAL|50.433|3.684|6390
+herent|VLG|50.909|4.671|19218
+herentals|VLG|51.177|4.832|25912
+herk de stad|VLG|50.940|5.166|11566
+herne|VLG|50.724|4.035|6459
+herseaux|WAL|50.717|3.217|9048
+herselt|VLG|51.052|4.882|13493
+herstal|WAL|50.664|5.623|36503
+herve|WAL|50.641|5.794|16544
+herzele|VLG|50.887|3.890|16523
+heule|VLG|50.838|3.238|11873
+heusden|VLG|51.037|5.280|31017
+heusy|WAL|50.575|5.866|15420
+hever|VLG|50.995|4.551|6426
+heverlee|VLG|50.864|4.696|23278
+hingene|VLG|51.103|4.269|5047
+hoboken|VLG|51.176|4.348|34443
+hoeilaart|VLG|50.767|4.468|10272
+hoeselt|VLG|50.847|5.488|9265
+hoevenen|VLG|51.306|4.402|8473
+hofstade|VLG|50.961|4.027|5927
+hollogne aux pierres|WAL|50.641|5.472|14944
+holsbeek|VLG|50.921|4.757|9094
+hooglede|VLG|50.983|3.083|9900
+hoogstraten|VLG|51.400|4.760|18524
+hornu|WAL|50.433|3.827|8793
+houdeng aimeries|WAL|50.481|4.145|7534
+houdeng goegnies|WAL|50.490|4.175|14312
+houthalen|VLG|51.034|5.374|30050
+houthulst|VLG|50.978|2.950|8951
+hove|VLG|51.154|4.471|7968
+huldenberg|VLG|50.789|4.583|9137
+huy|WAL|50.519|5.233|19973
+ichtegem|VLG|51.096|3.015|13582
+ieper|VLG|50.851|2.886|35089
+ingelmunster|VLG|50.921|3.256|10603
+itegem|VLG|51.103|4.729|5911
+ittre|WAL|50.644|4.265|6014
+ivoz ramet|WAL|50.588|5.466|5672
+ixelles|BRU|50.833|4.367|86671
+izegem|VLG|50.914|3.214|26382
+jabbeke|VLG|51.182|3.089|13488
+jalhay|WAL|50.559|5.968|7688
+jambes|WAL|50.456|4.872|19658
+jemappes|WAL|50.449|3.891|10809
+jemeppe sur meuse|WAL|50.617|5.498|11312
+jemeppe sur sambre|WAL|50.465|4.665|6127
+jette|BRU|50.873|4.334|52490
+jodoigne|WAL|50.724|4.869|11930
+jumet|WAL|50.442|4.437|24510
+jupille sur meuse|WAL|50.646|5.633|10604
+juprelle|WAL|50.708|5.531|8354
+jurbise|WAL|50.531|3.909|9483
+kain|WAL|50.639|3.397|7412
+kalken|VLG|51.038|3.919|5782
+kalmthout|VLG|51.384|4.476|17485
+kapelle op den bos|VLG|51.010|4.363|8859
+kapellen|VLG|51.314|4.435|26410
+kaprijke|VLG|51.217|3.615|6114
+kasterlee|VLG|51.241|4.967|17765
+kessel|VLG|51.139|4.630|7591
+kessel lo|VLG|50.885|4.737|30215
+kinrooi|VLG|51.145|5.742|11946
+klemskerke|VLG|51.242|3.024|6447
+knesselare|VLG|51.139|3.413|7889
+knokke|VLG|51.351|3.287|14449
+knokke heist|VLG|51.350|3.267|33781
+koekelare|VLG|51.090|2.978|8317
+koekelberg|BRU|50.861|4.331|21984
+koersel|VLG|51.059|5.271|18076
+koksijde|VLG|51.116|2.638|21957
+kontich|VLG|51.132|4.447|20290
+kortemark|VLG|51.030|3.041|11937
+kortenaken|VLG|50.909|5.060|7374
+kortenberg|VLG|50.890|4.544|17774
+kortessem|VLG|50.859|5.390|8042
+kortrijk|VLG|50.828|3.265|73879
+kraainem|VLG|50.862|4.469|12815
+kruibeke|VLG|51.170|4.314|14815
+kruishoutem|VLG|50.902|3.526|8179
+kuringen|VLG|50.944|5.299|11409
+kuurne|VLG|50.851|3.282|12638
+kwaadmechelen|VLG|51.101|5.145|5574
+la bouverie|WAL|50.405|3.874|7169
+la bruyere|WAL|50.395|4.614|8194
+la calamine|WAL|50.718|6.011|10232
+la hulpe|WAL|50.731|4.486|7415
+la louviere|WAL|50.487|4.188|76668
+laarne|VLG|51.031|3.851|11600
+lanaken|VLG|50.893|5.647|24771
+landen|VLG|50.753|5.082|14458
+langdorp|VLG|50.996|4.872|7492
+langemark|VLG|50.913|2.920|5079
+lauwe|VLG|50.795|3.187|8392
+le roeulx|WAL|50.504|4.112|7968
+lebbeke|VLG|51.005|4.135|17372
+lede|VLG|50.966|3.986|16813
+ledeberg|VLG|51.039|3.745|8454
+lembeek|VLG|50.716|4.218|7689
+lemberge|VLG|50.976|3.771|6726
+lendelede|VLG|50.886|3.237|5393
+leopoldsburg|VLG|51.117|5.250|14149
+lessines|WAL|50.711|3.836|17687
+lettelingen|WAL|50.683|4.083|6611
+leuven|VLG|50.880|4.701|101032
+leuze|WAL|50.600|3.600|7095
+leval trahegnies|WAL|50.421|4.226|6473
+lichtaart|VLG|51.225|4.917|6212
+lichtervelde|VLG|51.033|3.150|8169
+liedekerke|VLG|50.869|4.087|11980
+liege|WAL|50.634|5.567|195278
+lier|VLG|51.131|4.570|33272
+lille|VLG|51.242|4.823|15466
+limal|WAL|50.695|4.575|9443
+limbourg|WAL|50.612|5.941|5612
+limelette|WAL|50.684|4.572|5416
+linden|VLG|50.895|4.770|5042
+lissewege|VLG|51.294|3.193|7699
+lobbes|WAL|50.353|4.267|5467
+lochristi|VLG|51.096|3.832|19696
+lodelinsart|WAL|50.431|4.449|8489
+lokeren|VLG|51.104|3.993|41438
+lommel|VLG|51.231|5.313|31993
+louvain la neuve|WAL|50.668|4.614|29521
+lovendegem|VLG|51.102|3.613|9272
+lubbeek|VLG|50.883|4.839|13574
+lummen|VLG|50.988|5.191|13689
+maaseik|VLG|51.098|5.784|25201
+maasmechelen|VLG|50.965|5.695|36251
+machelen|VLG|50.911|4.442|12252
+maldegem|VLG|51.207|3.445|22092
+malmedy|WAL|50.427|6.028|12654
+malonne|WAL|50.440|4.796|5467
+manage|WAL|50.503|4.236|22196
+marche en famenne|WAL|50.227|5.344|16856
+marchienne au pont|WAL|50.406|4.395|15154
+marchin|WAL|50.467|5.243|5063
+marcinelle|WAL|50.392|4.444|23696
+mariakerke|VLG|51.075|3.683|17062
+marke|VLG|50.807|3.233|7575
+maurage|WAL|50.457|4.097|5098
+mechelen|VLG|51.026|4.478|77530
+mechelen aan de maas|VLG|50.966|5.691|15374
+meerbeke|VLG|50.824|4.037|5866
+meerhout|VLG|51.132|5.078|9346
+meeuwen|VLG|51.099|5.521|5668
+meise|VLG|50.939|4.327|18497
+melle|VLG|51.002|3.805|10687
+melsele|VLG|51.223|4.282|10941
+menen|VLG|50.797|3.122|31916
+merchtem|VLG|50.951|4.232|14660
+mere|VLG|50.923|3.971|5335
+merelbeke|VLG|50.994|3.746|16684
+merksem|VLG|51.246|4.449|44435
+merksplas|VLG|51.359|4.865|7963
+messancy|WAL|49.592|5.819|7144
+mettet|WAL|50.321|4.662|12014
+meulebeke|VLG|50.951|3.288|10948
+middelkerke|VLG|51.185|2.821|17789
+moerbeke|VLG|51.174|3.930|5855
+mol|VLG|51.192|5.117|32659
+molenbeek saint jean|BRU|50.850|4.312|97037
+momignies|WAL|50.027|4.165|5183
+monceau sur sambre|WAL|50.417|4.377|9812
+mons|WAL|50.454|3.952|95299
+mont saint guibert|WAL|50.634|4.611|6557
+mont sur marchienne|WAL|50.390|4.407|12761
+montegnee|WAL|50.646|5.514|11417
+montignies sur sambre|WAL|50.411|4.491|18765
+montigny le tilleul|WAL|50.381|4.376|8938
+moorsel|VLG|50.947|4.098|5103
+moorsele|VLG|50.841|3.160|6102
+moorslede|VLG|50.892|3.061|10720
+morlanwelz mariemont|WAL|50.455|4.245|18233
+mortsel|VLG|51.167|4.451|24525
+mouscron|WAL|50.745|3.206|52069
+muizen|VLG|51.011|4.514|5386
+nalinnes|WAL|50.324|4.446|5785
+namur|WAL|50.467|4.867|110939
+nassogne|WAL|50.128|5.343|5081
+nazareth|VLG|50.957|3.594|10890
+neeroeteren|VLG|51.092|5.699|9759
+neerpelt|VLG|51.228|5.443|16122
+negenmanneke|VLG|50.805|4.285|6915
+neufchateau|WAL|49.841|5.435|6416
+nevele|VLG|51.035|3.546|11153
+niel|VLG|51.111|4.334|8656
+nieuwerkerken|VLG|50.864|5.195|6466
+nieuwkerken waas|VLG|51.194|4.178|6082
+nieuwpoort|VLG|51.130|2.751|10845
+nijlen|VLG|51.161|4.670|20792
+ninove|VLG|50.828|4.027|34795
+nivelles|WAL|50.598|4.328|24149
+noorderwijk|VLG|51.141|4.841|5166
+oedelem|VLG|51.170|3.338|6360
+ohain|WAL|50.699|4.470|5977
+onze lieve vrouw waver|VLG|51.063|4.579|5621
+oostakker|VLG|51.101|3.769|7885
+oostduinkerke|VLG|51.116|2.682|8534
+oosterzele|VLG|50.953|3.798|13151
+oostham|VLG|51.104|5.179|5320
+oostkamp|VLG|51.154|3.231|21489
+oostmalle|VLG|51.300|4.733|7034
+oostrozebeke|VLG|50.921|3.338|7489
+opglabbeek|VLG|51.043|5.583|9452
+opwijk|VLG|50.967|4.184|12045
+ostend|VLG|51.216|2.927|69011
+ottignies|WAL|50.665|4.567|9557
+oud heverlee|VLG|50.835|4.664|10533
+oud turnhout|VLG|51.320|4.984|12354
+oudenaarde|VLG|50.852|3.609|31866
+oudenburg|VLG|51.185|3.000|8752
+ougree|WAL|50.601|5.544|11975
+oupeye|WAL|50.712|5.647|23594
+overijse|VLG|50.774|4.535|23486
+overpelt|VLG|51.210|5.416|13344
+paal|VLG|51.040|5.172|11935
+paliseul|WAL|49.904|5.135|5037
+pamel|VLG|50.845|4.071|9241
+paturages|WAL|50.407|3.855|8106
+peer|VLG|51.130|5.460|15551
+pepinster|WAL|50.566|5.804|9530
+peruwelz|WAL|50.508|3.594|16647
+petegem aan de leie|VLG|50.967|3.533|10332
+philippeville|WAL|50.196|4.544|8051
+pittem|VLG|50.993|3.263|6589
+plombieres|WAL|50.737|5.959|9596
+pont a celles|WAL|50.505|4.369|15909
+poperinge|VLG|50.854|2.727|19537
+prayon|WAL|50.578|5.675|5240
+profondeville|WAL|50.376|4.865|11401
+putte|VLG|51.053|4.633|15276
+puurs|VLG|51.074|4.288|15944
+quaregnon|WAL|50.441|3.865|18491
+quevy le petit|WAL|50.369|3.936|7689
+quievrain|WAL|50.407|3.684|6560
+raeren|WAL|50.667|6.115|9925
+ramillies|WAL|50.634|4.901|5749
+ransart|WAL|50.462|4.476|8813
+ranst|VLG|51.190|4.565|17405
+ravels|VLG|51.373|4.992|13560
+rebecq rognon|WAL|50.651|4.107|10049
+reet|VLG|51.102|4.413|6865
+remicourt|WAL|50.681|5.328|5050
+retie|VLG|51.267|5.082|8000
+riemst|VLG|50.810|5.601|15809
+rijkevorsel|VLG|51.348|4.761|10606
+rijmenam|VLG|51.002|4.584|5755
+rillaar|VLG|50.974|4.892|5518
+rixensart|WAL|50.712|4.525|21616
+rochefort|WAL|50.163|5.222|11978
+rocourt|WAL|50.676|5.546|7010
+roeselare|VLG|50.947|3.123|56016
+ronse|VLG|50.746|3.600|24204
+rotselaar|VLG|50.953|4.717|15007
+roux|WAL|50.441|4.392|8983
+ruddervoorde|VLG|51.096|3.207|5832
+ruisbroek|VLG|50.790|4.298|7041
+ruiselede|VLG|51.040|3.394|5129
+rumbeke|VLG|50.932|3.167|14265
+rumst|VLG|51.082|4.422|14521
+s gravenwezel|VLG|51.263|4.561|6379
+saint georges sur meuse|WAL|50.600|5.357|6803
+saint ghislain|WAL|50.448|3.819|22500
+saint gilles|BRU|50.828|4.344|50221
+saint hubert|WAL|50.027|5.374|5538
+saint josse ten noode|BRU|50.854|4.373|27366
+saint nicolas|WAL|50.628|5.532|22586
+saint servais|WAL|50.476|4.837|9516
+saint vaast|WAL|50.454|4.160|6351
+saint vith|WAL|50.281|6.127|9135
+sauveniere|WAL|50.582|4.725|5029
+schaerbeek|BRU|50.869|4.377|132761
+schelle|VLG|51.126|4.341|7675
+schepdaal|VLG|50.838|4.196|6004
+scherpenheuvel|VLG|50.981|4.976|7162
+schilde|VLG|51.241|4.583|20373
+schoten|VLG|51.253|4.503|33622
+schriek|VLG|51.028|4.694|5062
+seilles|WAL|50.501|5.093|5826
+seneffe|WAL|50.531|4.263|11025
+seraing|WAL|50.584|5.501|60737
+sijsele|VLG|51.208|3.317|5348
+silly|WAL|50.649|3.924|7887
+sinaai|VLG|51.158|4.041|6319
+sint amands|VLG|51.056|4.210|7653
+sint amandsberg|VLG|51.059|3.749|32115
+sint andries|VLG|51.197|3.179|19336
+sint denijs westrem|VLG|51.021|3.672|6419
+sint genesius rode|VLG|50.746|4.358|17990
+sint gillis bij dendermonde|VLG|51.019|4.111|12953
+sint gillis waas|VLG|51.219|4.124|17658
+sint job in t goor|VLG|51.299|4.573|8515
+sint katelijne waver|VLG|51.067|4.535|19487
+sint katherina lombeek|VLG|50.873|4.154|6607
+sint kruis|VLG|51.214|3.249|16000
+sint kwintens lennik|VLG|50.804|4.155|5856
+sint laureins|VLG|51.242|3.524|6657
+sint lenaarts|VLG|51.349|4.680|6685
+sint lievens houtem|VLG|50.920|3.862|9146
+sint maria lierde|VLG|50.819|3.844|6449
+sint martens latem|VLG|51.015|3.638|8303
+sint martens lennik|VLG|50.812|4.170|8818
+sint michiels|VLG|51.188|3.211|12297
+sint niklaas|VLG|51.165|4.144|69010
+sint pieters leeuw|VLG|50.779|4.244|30446
+sint stevens woluwe|VLG|50.868|4.452|9038
+sint truiden|VLG|50.817|5.186|37859
+sleidinge|VLG|51.134|3.674|7640
+soignies|WAL|50.579|4.071|24869
+sombreffe|WAL|50.529|4.601|7452
+soumagne|WAL|50.614|5.747|15237
+spa|WAL|50.484|5.867|10756
+sprimont|WAL|50.509|5.660|12945
+stabroek|VLG|51.332|4.371|17294
+staden|VLG|50.975|3.015|10786
+stavelot|WAL|50.395|5.931|6646
+steenokkerzeel|VLG|50.919|4.510|10566
+stekene|VLG|51.210|4.037|16989
+stembert|WAL|50.591|5.894|8696
+stene|VLG|51.204|2.913|6310
+sterrebeek|VLG|50.862|4.494|8357
+strepy bracquegnies|WAL|50.473|4.120|8880
+strombeek bever|VLG|50.910|4.356|13727
+tamines|WAL|50.434|4.607|7526
+temse|VLG|51.128|4.214|26054
+ternat|VLG|50.867|4.167|14569
+tervuren|VLG|50.824|4.514|20623
+tessenderlo|VLG|51.065|5.089|16574
+theux|WAL|50.533|5.812|11587
+thuin|WAL|50.339|4.286|14682
+tielt|VLG|50.999|3.327|19299
+tielt winge|VLG|50.917|4.884|10707
+tienen|VLG|50.807|4.938|31743
+tilff|WAL|50.564|5.576|5455
+tongeren|VLG|50.781|5.465|29816
+tongerlo|VLG|51.106|4.916|7404
+torhout|VLG|51.066|3.101|18933
+tournai|WAL|50.607|3.389|69554
+trazegnies|WAL|50.464|4.333|6798
+tremelo|VLG|50.992|4.708|13721
+trooz|WAL|50.570|5.695|7559
+tubize|WAL|50.691|4.201|18000
+turnhout|VLG|51.323|4.945|44000
+uccle|BRU|50.802|4.339|82929
+uitkerke|VLG|51.307|3.137|7863
+varsenare|VLG|51.190|3.139|5081
+vaux sous chevremont|WAL|50.603|5.633|6503
+vedrin|WAL|50.503|4.876|7308
+veerle|VLG|51.070|4.988|5748
+veldegem|VLG|51.105|3.159|5189
+verviers|WAL|50.589|5.862|52824
+veurne|VLG|51.073|2.668|11983
+vielsalm|WAL|50.284|5.915|7291
+villers la ville|WAL|50.580|4.534|9592
+villers le bouillet|WAL|50.577|5.259|6059
+vilvoorde|VLG|50.928|4.429|36955
+virton|WAL|49.568|5.533|11259
+vise|WAL|50.738|5.699|17054
+vorst|VLG|51.080|5.020|6824
+vosselaar|VLG|51.309|4.890|10317
+vottem|WAL|50.672|5.577|7478
+waarschoot|VLG|51.153|3.605|7762
+waasmunster|VLG|51.106|4.086|10460
+wachtebeke|VLG|51.169|3.872|6911
+waimes|WAL|50.415|6.112|6661
+walcourt|WAL|50.254|4.438|17501
+walhain saint paul|WAL|50.626|4.698|5992
+wandre|WAL|50.668|5.660|6076
+wanfercee baulet|WAL|50.473|4.587|7246
+wanze|WAL|50.539|5.208|12918
+waregem|VLG|50.889|3.428|35896
+waremme|WAL|50.698|5.255|13737
+wasmes|WAL|50.415|3.847|11731
+waterloo|WAL|50.715|4.399|29778
+watermael boitsfort|BRU|50.802|4.414|25157
+wavre|WAL|50.717|4.601|34305
+welkenraedt|WAL|50.660|5.970|9006
+wellen|VLG|50.841|5.339|6804
+wemmel|VLG|50.908|4.306|14406
+wepion|WAL|50.422|4.864|6586
+wervik|VLG|50.781|3.039|17340
+westende|VLG|51.160|2.769|5522
+westerlo|VLG|51.090|4.915|22579
+westmalle|VLG|51.298|4.690|8173
+wetteren|VLG|51.005|3.883|22930
+wevelgem|VLG|50.800|3.167|30954
+wezembeek oppem|VLG|50.840|4.494|13245
+wichelen|VLG|51.005|3.977|11014
+wielsbeke|VLG|50.900|3.367|8828
+wijnegem|VLG|51.228|4.519|8932
+willebroek|VLG|51.060|4.360|22808
+wilrijk|VLG|51.167|4.395|41403
+wilsele|VLG|50.892|4.698|9845
+wingene|VLG|51.058|3.274|12887
+woluwe saint lambert|BRU|50.844|4.429|56584
+wolvertem|VLG|50.952|4.310|8045
+wommelgem|VLG|51.205|4.522|11917
+wondelgem|VLG|51.087|3.709|23546
+wuustwezel|VLG|51.392|4.595|15000
+yvoir|WAL|50.328|4.881|8169
+zandhoven|VLG|51.215|4.662|12306
+zaventem|VLG|50.884|4.473|28188
+zedelgem|VLG|51.142|3.137|21968
+zele|VLG|51.066|4.040|20236
+zellik|VLG|50.884|4.273|10874
+zelzate|VLG|51.190|3.808|11901
+zemst|VLG|50.983|4.461|21096
+zichem|VLG|51.002|4.983|6497
+zingem|VLG|50.904|3.653|6588
+zoersel|VLG|51.268|4.713|10000
+zolder|VLG|51.025|5.310|17289
+zomergem|VLG|51.120|3.565|8158
+zonhoven|VLG|50.991|5.368|19922
+zonnebeke|VLG|50.873|2.987|11581
+zottegem|VLG|50.870|3.811|24434
+zoutleeuw|VLG|50.833|5.104|7897
+zulte|VLG|50.920|3.449|14670
+zutendaal|VLG|50.933|5.575|6962
+zwevegem|VLG|50.813|3.338|23358
+zwevezele|VLG|51.037|3.212|5873
+zwijnaarde|VLG|51.001|3.707|7379
+zwijndrecht|VLG|51.220|4.327|18249

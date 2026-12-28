@@ -31,6 +31,7 @@ from services.school_shares import shares_of
 from services.school_events import events_of_person
 from services.schools import get_school, school_of_student
 from services.talent_pool import companies_keeping, list_pool
+from services.travel import read_home
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
@@ -175,6 +176,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),
+        "travel": read_home(user_id),
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
         if user.get("school_id") == user_id
         else school_of_student(user_id),

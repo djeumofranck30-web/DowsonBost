@@ -1027,6 +1027,16 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
 @media (max-width: 35em) { .contract-steps li { grid-template-columns: 1fr; } }
 
 /* Pay and skills */
+.tag .icon, .chip-icon .icon { flex: none; }
+.travel, .welcome { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; animation: rise .35s var(--ease) backwards; }
+.travel:hover { text-decoration: underline; }
+.travel-near { background: var(--success-soft); color: var(--success-ink); }
+.welcome { background: var(--primary-soft); color: var(--primary-ink); }
+.chip-icon { display: inline-flex; align-items: center; gap: .4rem; }
+.travel-form { margin-top: .8rem; padding: 1rem 1.2rem; border-radius: 14px; background: var(--well); }
+.accommodations { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.accommodations li { display: flex; align-items: center; gap: .6rem; }
+.accommodations .icon { flex: none; color: var(--primary-ink); }
 .salary-main { display: grid; margin: 0; }
 .salary-main strong { font: 750 2rem/1.15 var(--title); font-variant-numeric: tabular-nums; }
 .salary-scale { position: relative; height: 14px; border-radius: 999px; background: var(--bg); }

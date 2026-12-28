@@ -72,6 +72,7 @@ from services.live_results import analysis_status
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 from services.my_week import MAX_GOAL, read_week, save_week
 from services.support import user_support_unread
+from services.travel import journeys
 
 router = APIRouter(tags=["candidate"])
 
@@ -524,6 +525,9 @@ def read_analysis_dashboard(
         analysis_id=int(analysis_id),
         limit=max(1, min(int(limit), 400)),
     )
+    travel_to = journeys(int(user["id"]))
+    for row in rows:
+        row["travel"] = travel_to(row["job"]) if "location" in row["job"] else None
     # Read before the offers: with « completed », they are the final ones.
     return {"results": rows, "status": status}
 

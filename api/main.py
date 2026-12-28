@@ -50,6 +50,7 @@ from api.student_life import router as student_life_router
 from api.recruitment_link import router as recruitment_router
 from api.reports import router as reports_router
 from api.recommendations import router as recommendations_router
+from api.career import router as career_router
 from api.schools import router as schools_router
 from api.support import router as support_router
 from api.two_factor import router as two_factor_router
@@ -106,6 +107,7 @@ app.include_router(schools_router)
 app.include_router(student_life_router)
 app.include_router(follow_up_router)
 app.include_router(recommendations_router)
+app.include_router(career_router)
 
 
 @app.exception_handler(CompanyError)

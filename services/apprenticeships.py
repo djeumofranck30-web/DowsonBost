@@ -17,6 +17,7 @@ from job_filters import normalize_text, parse_job_published_at
 from services.company_offers import open_offers
 from services.offer_browse import collected_views, one_page, place_fits, recent_enough, title_fits
 from services.offer_store import work_study_offers
+from services.travel import journeys
 
 CONTRACT = "Alternance"
 
@@ -63,6 +64,7 @@ def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
     ]
     jobs = [job for job in work_study_offers() if in_domain(str(job["title"]), filters.domain)]
     elsewhere = collected_views(
-        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=[CONTRACT]
+        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=[CONTRACT],
+        travel_to=journeys(int(user["id"])),
     )
     return one_page(ours, elsewhere, filters.page, user)

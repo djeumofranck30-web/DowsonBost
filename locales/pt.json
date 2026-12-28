@@ -812,6 +812,7 @@
   "email.week_to_follow_up": "A acompanhar",
   "email.week_button": "Abrir minha semana",
   "recommendation.error.link": "Esta ligação de recomendação já não funciona. Pode criar a sua conta na mesma.",
+  "travel.error.city": "Esta cidade não foi encontrada. Verifique o nome, o código postal e o país.",
   "company.mail.recommended_subject": "{company} aderiu ao DowsonBost graças a si",
   "company.mail.recommended_text": "A conta de {company} está validada. Obrigado pela sua recomendação! A sua ligação continua disponível para convidar outros.",
   "company.week.subject": "[DowsonBost] Os recrutamentos de {company} esta semana",
