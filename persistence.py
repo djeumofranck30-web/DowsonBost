@@ -886,6 +886,7 @@ def init_persistence_tables() -> None:
         from services.new_job import ensure_new_job_table
         from services.push import ensure_push_table
         from services.recommendations import ensure_recommendation_tables
+        from services.recruitment_reviews import ensure_review_table
         from services.referrals import ensure_referral_tables
         from services.reports import ensure_report_table
         from services.offer_proposals import ensure_proposal_table
@@ -915,6 +916,7 @@ def init_persistence_tables() -> None:
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)
+        ensure_review_table(conn)
         ensure_two_factor_table(conn)
         ensure_push_table(conn)
         ensure_admin_team_table(conn)
@@ -993,7 +995,8 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
 
         admin_journal.forget_account(conn, user_id)
     if _table_exists(conn, "school_students"):
-        conn.execute(adapt_sql("DELETE FROM school_students WHERE school_id = ?"), (user_id,))
+        for table in ("school_students", "school_visits", "school_placements", "school_outcomes"):
+            conn.execute(adapt_sql(f"DELETE FROM {table} WHERE school_id = ?"), (user_id,))
     if _table_exists(conn, "referrals"):
         conn.execute(adapt_sql("DELETE FROM referrals WHERE referrer_id = ?"), (user_id,))
     if _table_exists(conn, "recommendations"):

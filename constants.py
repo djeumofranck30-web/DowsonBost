@@ -62,6 +62,8 @@ ANALYSIS_RETENTION_MONTHS = 3
 COMPANY_RETENTION_MONTHS = 24
 # A student stops being counted by their school this long after joining it.
 SCHOOL_RETENTION_MONTHS = 24
+# Or, if it is later, this long after the end of their training: they are asked about their work at 6 and 12 months.
+SCHOOL_OUTCOME_MONTHS = 16
 # Reports about a content, after the decision: time to complain or to go to court.
 REPORT_RETENTION_MONTHS = 12
 # What the administrators did (CNIL: six months to one year for this kind of log).

@@ -21,7 +21,7 @@ from auth import EMAIL_PATTERN, get_user_by_id, set_account_blocked
 from database import adapt_sql, connect, database_backend
 from i18n import get_locale, t
 from observability import get_logger
-from services import company_images
+from services import company_images, recruitment_reviews
 from services.companies import (
     STATUS_APPROVED,
     STATUS_REFUSED,
@@ -317,6 +317,28 @@ def _restore_post(target_id: str, _before: str) -> None:
     set_post_removed(_number(target_id), False)
 
 
+# --- Reviews of a recruitment ---------------------------------------------
+
+
+def _read_review(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+    row = recruitment_reviews.shown(_number(target_id))
+    return {
+        "author_id": row["user_id"], "author_name": row["full_name"], "title": row["name"], "excerpt": row["comment"],
+        "path": f"/entreprises/{row['company_id']}",
+    } if row else None
+
+
+def _remove_review(target_id: str) -> str:
+    if not recruitment_reviews.set_removed(_number(target_id), True):
+        raise CompanyError("Cet avis n'existe plus ou est déjà retiré.", status=404)
+    return ""
+
+
+def _restore_review(target_id: str, _before: str) -> None:
+    if not recruitment_reviews.set_removed(_number(target_id), False):
+        raise CompanyError("Cet avis n'existe plus.", status=404)
+
+
 # --- Pictures -------------------------------------------------------------
 
 
@@ -420,6 +442,7 @@ TARGETS: dict[str, Target] = {
     ),
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
     "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
+    "review": Target(_read_review, {"review": Measure(_remove_review, _restore_review)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),
     CANDIDATE: Target(_read_candidate, {"block": Measure(_block_candidate, _unblock_candidate)}, reportable=False),
 }

@@ -49,6 +49,7 @@ const CompanyProfilePage = page(() => import("./pages/company/CompanyProfilePage
 const CompanyStatsPage = page(() => import("./pages/company/CompanyStatsPage").then((file) => file.CompanyStatsPage));
 const JoinCompanyPage = page(() => import("./pages/company/JoinCompanyPage").then((file) => file.JoinCompanyPage));
 const OfferFormPage = page(() => import("./pages/company/OfferFormPage").then((file) => file.OfferFormPage));
+const ComparePage = page(() => import("./pages/company/ComparePage").then((file) => file.ComparePage));
 const OfferPage = page(() => import("./pages/company/OfferPage").then((file) => file.OfferPage));
 const RegisterCompanyPage = page(() => import("./pages/company/RegisterCompanyPage").then((file) => file.RegisterCompanyPage));
 const ContractsPage = page(() => import("./pages/ContractsPage").then((file) => file.ContractsPage));
@@ -189,6 +190,7 @@ const COMPANY_ROUTES = (
     <Route path="offres/importer" element={<ImportOffersPage />} />
     <Route path="offres/:id" element={<OfferPage />} />
     <Route path="offres/:id/modifier" element={<OfferFormPage />} />
+    <Route path="offres/:id/comparer" element={<ComparePage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="ecoles/:id" element={<SchoolPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />

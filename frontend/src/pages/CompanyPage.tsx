@@ -6,6 +6,7 @@ import { get } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Collapse } from "../components/Collapse";
 import { PhotoGallery, ShareButton } from "../components/CompanyPublic";
+import { CompanyReviews } from "../components/CompanyReviews";
 import { Commitments, CompanyVideo, JobSheets, News, Testimonials } from "../components/CompanyShowcase";
 import { Empty } from "../components/Empty";
 import { FollowButton } from "../components/FollowCompany";
@@ -132,6 +133,7 @@ export function CompanyPage() {
       ) : (
         <Empty picture="offers" title={t("Aucune offre en cours pour le moment.")} />
       )}
+      {online ? <CompanyReviews id={company.id} name={company.name} owner={owner} /> : null}
       <JobSheets posts={posts("job_sheet")} canReport={!owner} />
       <Testimonials posts={posts("testimonial")} canReport={!owner} />
       <News posts={posts("news")} canReport={!owner} />

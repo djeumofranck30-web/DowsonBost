@@ -17,6 +17,7 @@ from constants import (
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
     REPORT_RETENTION_MONTHS,
+    SCHOOL_OUTCOME_MONTHS,
     SCHOOL_RETENTION_MONTHS,
 )
 from services import features
@@ -125,6 +126,7 @@ def privacy_facts() -> dict[str, Any]:
         "company_retention_months": COMPANY_RETENTION_MONTHS,
         "report_retention_months": REPORT_RETENTION_MONTHS,
         "school_retention_months": SCHOOL_RETENTION_MONTHS,
+        "school_outcome_months": SCHOOL_OUTCOME_MONTHS,
         "ai_cache_days": AI_CACHE_DAYS,
         "backup_days": _backup_keep_days(),
     }

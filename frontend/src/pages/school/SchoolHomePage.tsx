@@ -104,12 +104,30 @@ function WeekCard() {
     onSuccess: (change) => queryClient.setQueryData<SchoolWeek>(WEEK, (old) => old && { ...old, ...change }),
   });
   if (!data) return null;
-  const { region, joined, found, offers, followers, proposals, abroad } = data;
+  const { region, joined, found, offers, followers, proposals, abroad, help, visits } = data;
   const search = new URLSearchParams({ days: "7", ...(region && !abroad ? { place: region } : {}) });
   return (
     <Card title={t("Cette semaine")}>
       <div className="stack">
         <ul className="week-tasks">
+          {help ? (
+            <li>
+              <Icon name="bell" />
+              <strong>{t("Élèves qui ont besoin d'aide : {count}", { count: help })}</strong>
+              <Link className="btn btn-primary btn-small" to="/eleves">
+                {t("Voir ces élèves")}
+              </Link>
+            </li>
+          ) : null}
+          {visits ? (
+            <li>
+              <Icon name="calendar" />
+              <strong>{t("Visites en retard ou sans compte rendu : {count}", { count: visits })}</strong>
+              <Link className="btn btn-primary btn-small" to="/eleves">
+                {t("Voir les visites")}
+              </Link>
+            </li>
+          ) : null}
           {proposals ? (
             <li>
               <Icon name="building" />

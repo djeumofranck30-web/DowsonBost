@@ -280,7 +280,7 @@ def admin_reports(user: dict[str, Any] = Depends(current_admin)) -> dict[str, An
 _STATUS_NAMES = {"approved": "validée", "refused": "refusée ou suspendue", "pending": "remise en attente"}
 _CONTENT_NAMES = {
     "offer": "Offre", "company": "Page d’entreprise", "school": "Page d’école", "school_account": "École",
-    "message": "Message", "post": "Publication", "image": "Image", "candidate": "Compte",
+    "message": "Message", "post": "Publication", "review": "Avis", "image": "Image", "candidate": "Compte",
 }
 
 

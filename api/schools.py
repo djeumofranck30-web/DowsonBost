@@ -20,10 +20,12 @@ from services import (
     offer_proposals,
     recommendations,
     school_emails,
+    school_outcomes,
     school_pages,
     school_report,
     school_requests,
     school_shares,
+    school_visits,
     school_week,
     schools,
     student_offers,
@@ -92,6 +94,23 @@ class StudentBody(BaseModel):
     found: bool | None = None
     # The school sees their progress: a choice of its own.
     follow: bool | None = None
+
+
+class PlacementBody(BaseModel):
+    """Where the student works, and who follows them there."""
+
+    company: str = Field(max_length=400)
+    city: str = Field(default="", max_length=300)
+    tutor_name: str = Field(max_length=300)
+    tutor_role: str = Field(default="", max_length=300)
+    tutor_contact: str = Field(default="", max_length=400)
+    starts_on: str = Field(max_length=20)
+    ends_on: str = Field(default="", max_length=20)
+
+
+class OutcomeBody(BaseModel):
+    stage: int
+    situation: str = Field(max_length=20)
 
 
 class SchoolPageBody(BaseModel):
@@ -362,6 +381,26 @@ def take_request_back(user: dict[str, Any] = Depends(current_candidate)) -> dict
 def patch_my_school(body: StudentBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
     schools.update_student(int(user["id"]), show_name=body.show_name, found=body.found, follow=body.follow)
     return _mine(user)
+
+
+@router.put("/me/school/placement")
+def share_placement(body: PlacementBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    school_visits.share(int(user["id"]), body.model_dump())
+    return _mine(user)
+
+
+@router.delete("/me/school/placement")
+def take_placement_back(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    """The visits and their reports are deleted too."""
+    school_visits.take_back(int(user["id"]))
+    return _mine(user)
+
+
+@router.post("/me/school/outcome")
+def answer_outcome(body: OutcomeBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    """Six or twelve months after the training. The school reads numbers only."""
+    school_outcomes.answer(int(user["id"]), body.stage, body.situation)
+    return {"ok": True}
 
 
 @router.delete("/me/school")

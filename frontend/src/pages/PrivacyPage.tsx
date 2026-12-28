@@ -64,6 +64,9 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous postulez à une offre partagée par votre école, l'entreprise vous compte parmi les candidatures venues d'écoles. Elle ne voit pas le nom de votre école.")}</li>
         <li>{t("Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles. Si l'école ouvre sa page publique, tout le monde y voit son nom, sa ville, sa présentation, ses formations, son site et ses articles.")}</li>
         <li>{t("Si votre école vous invite par son fichier d'élèves : votre nom, votre e-mail et votre groupe, jusqu'à votre réponse ou 90 jours. Si vous acceptez un suivi individuel : les notes et les rendez-vous de vos conseillers, que vous lisez dans votre profil.")}</li>
+        <li>{t("Si vous le choisissez aussi : l'entreprise où vous travaillez, le nom, le poste et le contact professionnel de votre tuteur, et les comptes rendus des visites de votre école. Vous les effacez quand vous voulez. Vous êtes tuteur ? Vous pouvez demander leur suppression à la même adresse.")}</li>
+        <li>{t("6 et 12 mois après votre formation : si vous travaillez, étudiez ou cherchez un emploi, seulement si vous répondez.")}</li>
+        <li>{t("Votre avis sur le recrutement d'une entreprise, si vous en donnez un : trois notes et un commentaire.")}</li>
         <li>{t("Vos réponses aux questions et au test de compétences d'une entreprise, avec votre candidature. Si vous demandez un tiers de temps en plus, l'entreprise ne le sait pas.")}</li>
         <li>{t("Vos inscriptions aux forums et rencontres. Un candidat y donne seulement son nom à l'école ; une entreprise donne aussi son contact.")}</li>
         <li>{t("Votre témoignage, si vous en écrivez un et acceptez qu'il paraisse avec votre nom. Vous pouvez le retirer à tout moment.")}</li>
@@ -99,6 +102,9 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Pendant un entretien vidéo, l'image et le son vont d'un appareil à l'autre et ne sont pas enregistrés. L'autre appareil et le serveur qui les met en relation voient votre adresse internet.")}</li>
         <li>{t("Si vous synchronisez votre agenda : Google, Microsoft ou Apple lisent le titre, la date et le lieu de vos rendez-vous. Arrêter la synchronisation coupe cet accès.")}</li>
         <li>{t("Si vous rejoignez votre école avec son lien, elle voit combien de ses élèves ont trouvé un contrat, et votre nom seulement si vous choisissez de le montrer. Avec un suivi individuel, ses conseillers voient aussi le métier que vous cherchez et combien vous avez de candidatures et d'entretiens. Vous pouvez retirer cet accord à tout moment.")}</li>
+        <li>{t("Avec ce suivi, vos conseillers sont prévenus si votre recherche dure, pour vous aider. L'entreprise où vous travaillez et votre tuteur ne leur sont montrés que si vous les donnez.")}</li>
+        <li>{t("De vos réponses sur votre situation, l'école ne lit que des totaux, à partir de cinq réponses.")}</li>
+        <li>{t("Votre avis sur une entreprise paraît sur sa page sans votre nom et avec le mois seulement, à partir de trois avis. L'administrateur voit qui l'a écrit si quelqu'un le signale.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}
@@ -135,10 +141,12 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
           })}
         </li>
         <li>
-          {t("Lien avec votre école : {months} mois après votre accord, ou dès que vous le retirez.", {
+          {t("Lien avec votre école, visites et réponses comprises : {months} mois après votre accord, ou {later} mois après la fin de votre formation si c'est plus tard. Tout est effacé dès que vous retirez votre accord.", {
             months: facts.school_retention_months,
+            later: facts.school_outcome_months,
           })}
         </li>
+        <li>{t("Avis sur un recrutement : {months} mois, ou dès que vous l'effacez.", { months: facts.company_retention_months })}</li>
         <li>{t("Profil gardé dans le vivier d'une entreprise : deux ans au plus.")}</li>
         <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>
         <li>{t("Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.")}</li>

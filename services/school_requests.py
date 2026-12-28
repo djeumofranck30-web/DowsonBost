@@ -109,8 +109,25 @@ def answer(school_id: int, student_ids: list[int], accept: bool) -> list[int]:
 
 def enter(conn: Any, user_id: int, school_id: int, show_name: bool, email_key: str = "") -> None:
     """The student is now one of the school; the previous one is left."""
+    from services import school_outcomes, school_visits
     from services.schools import follow_hires
 
+    before = conn.execute(
+        adapt_sql("SELECT school_id FROM school_students WHERE user_id = ?"), (int(user_id),)
+    ).fetchone()
+    if before and int(before["school_id"]) != int(school_id):
+        # What was shared with the previous school is not for the next one.
+        school_visits.forget(conn, user_id)
+        school_outcomes.forget(conn, user_id)
+        conn.execute(
+            adapt_sql(
+                """
+                UPDATE school_students SET searching_since = '', help_after = '', placement_asked_at = '', outcome_asked = 0
+                WHERE user_id = ?
+                """
+            ),
+            (int(user_id),),
+        )
     conn.execute(
         adapt_sql(
             """

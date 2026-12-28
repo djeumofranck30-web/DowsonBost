@@ -12,7 +12,16 @@ from api.slow_routes import waits
 from api.throttle import check_public_form_limit
 from i18n import get_locale, t
 from latex_engine import LatexError
-from services import companies, company_team, school_events, school_students, schools, student_contracts
+from services import (
+    companies,
+    company_team,
+    school_alerts,
+    school_events,
+    school_students,
+    school_visits,
+    schools,
+    student_contracts,
+)
 from services.companies import STATUS_APPROVED, CompanyError
 from services.offer_import import MAX_BYTES
 
@@ -21,6 +30,22 @@ router = APIRouter(tags=["students"])
 
 class GroupBody(BaseModel):
     name: str = Field(max_length=300)
+    # Last day of the training; empty: not known; left out: as it was.
+    ends_on: str | None = Field(default=None, max_length=20)
+
+
+class AlertBody(BaseModel):
+    weeks: int
+
+
+class VisitBody(BaseModel):
+    mode: str = Field(max_length=20)
+    visits_at: str = Field(max_length=60)
+
+
+class VisitReportBody(BaseModel):
+    level: str = Field(max_length=20)
+    report: str = Field(default="", max_length=school_visits.MAX_REPORT)
 
 
 class MoveBody(BaseModel):
@@ -106,17 +131,19 @@ def read_students(user: dict[str, Any] = Depends(approved_school)) -> dict[str, 
         "groups": school_students.list_groups(school_id),
         "invitations": school_students.waiting_invitations(school_id),
         "followed": school_students.followed(school_id, int(user["id"])),
+        "alone": school_alerts.alone(school_id),
+        "alert_weeks": int((schools.get_school(school_id) or {}).get("alert_weeks") or 0),
     }
 
 
 @router.post("/school/groups")
 def add_group(body: GroupBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, int]:
-    return {"id": school_students.save_group(_school(user), body.name)}
+    return {"id": school_students.save_group(_school(user), body.name, ends_on=body.ends_on)}
 
 
 @router.put("/school/groups/{group_id}")
 def rename_group(group_id: int, body: GroupBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, int]:
-    return {"id": school_students.save_group(_school(user), body.name, group_id)}
+    return {"id": school_students.save_group(_school(user), body.name, group_id, body.ends_on)}
 
 
 @router.delete("/school/groups/{group_id}")
@@ -177,6 +204,78 @@ def put_meeting(
     kind = "student_meeting" if meets_at else "student_meeting_cancelled"
     background.add_task(companies.notify, student_id, kind, "/profil", company=name)
     return {"meets_at": meets_at}
+
+
+def _name_of(school_id: int) -> str:
+    return str((schools.get_school(school_id) or {}).get("name") or "")
+
+
+# --- Those who search for long --------------------------------------------
+
+
+@router.put("/school/alerts")
+def put_alerts(body: AlertBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, int]:
+    school_alerts.set_weeks(_school(user), body.weeks)
+    return {"weeks": body.weeks}
+
+
+@router.post("/school/students/{student_id}/helped")
+def student_helped(student_id: int, user: dict[str, Any] = Depends(approved_school)) -> dict[str, bool]:
+    school_alerts.helped(_school(user), student_id)
+    return {"ok": True}
+
+
+@router.post("/school/offer-follow-up")
+def offer_follow_up(background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)) -> dict[str, int]:
+    """The school never learns who is written to."""
+    school_id = _school(user)
+    students = school_alerts.offer_follow_up(school_id)
+    background.add_task(school_alerts.write, _name_of(school_id), students)
+    return {"asked": len(students)}
+
+
+# --- Companies, tutors and visits -----------------------------------------
+
+
+@router.post("/school/students/{student_id}/ask-placement")
+def ask_placement(
+    student_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)
+) -> dict[str, bool]:
+    school_id = _school(user)
+    asked = school_visits.ask(school_id, student_id)
+    if asked:
+        background.add_task(companies.notify, student_id, "student_placement", "/profil", company=_name_of(school_id))
+    return {"asked": asked}
+
+
+@router.post("/school/students/{student_id}/visits")
+def plan_visit(
+    student_id: int, body: VisitBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)
+) -> dict[str, str]:
+    school_id = _school(user)
+    moment = school_visits.plan(school_id, int(user["id"]), student_id, body.mode, body.visits_at)
+    if moment > companies.now_iso():
+        background.add_task(companies.notify, student_id, "student_visit", "/profil", company=_name_of(school_id))
+    return {"visits_at": moment}
+
+
+@router.put("/school/visits/{visit_id}")
+def report_visit(visit_id: int, body: VisitReportBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, bool]:
+    school_visits.report(_school(user), int(user["id"]), visit_id, body.level, body.report)
+    return {"ok": True}
+
+
+@router.delete("/school/visits/{visit_id}")
+def cancel_visit(
+    visit_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)
+) -> dict[str, bool]:
+    school_id = _school(user)
+    student_id, to_come = school_visits.cancel(school_id, visit_id)
+    if to_come:
+        background.add_task(
+            companies.notify, student_id, "student_visit_cancelled", "/profil", company=_name_of(school_id)
+        )
+    return {"ok": True}
 
 
 # --- Events ---------------------------------------------------------------

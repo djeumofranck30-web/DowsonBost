@@ -562,7 +562,7 @@
           <div class="toolbar">
             <input id="activity-search" placeholder="Rechercher un nom, un e-mail, un type d’action…" />
           </div>
-          <div class="table-wrap activity-wrap" tabindex="0" role="region" aria-label="Activité récente">
+          <div class="table-wrap activity-wrap" tabindex="0" role="region" aria-label="Activité des candidats">
             <table class="event-table">
               <thead><tr><th>Quand</th><th>Type</th><th>Candidat</th><th>Détail</th></tr></thead>
               <tbody id="activity-body"></tbody>
@@ -2083,7 +2083,7 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", review: "Avis sur un recrutement", image: "Image", candidate: "Compte candidat" };
     const SUSPEND_SCHOOL = "Suspendre l’école : sa page et son lien d’invitation ne sont plus en ligne";
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
@@ -2100,6 +2100,7 @@
       school_account: [["suspend_school", SUSPEND_SCHOOL]],
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
+      review: [["review", "Retirer l’avis"]],
       image: [["image", "Retirer l’image", true]],
       candidate: [["block", "Bloquer le compte : le candidat ne peut plus se connecter"]],
     };
