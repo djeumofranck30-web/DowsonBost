@@ -618,14 +618,34 @@ def _aliases_pattern(aliases: tuple[str, ...]) -> re.Pattern[str]:
     return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(word) for word in words) + r")(?!\w)")
 
 
-_CONTRACT_IN_TITLE = {
+_CONTRACT_IN_BOTH = {
     contract: _aliases_pattern((*aliases, "intern") if contract == "Stage" else aliases)
     for contract, aliases in CONTRACT_ALIASES.items()
+}
+# The same contracts under their names abroad. Read in titles only: most German offers
+# ask for « eine abgeschlossene Ausbildung » in their text, whatever the contract.
+_ABROAD_IN_TITLE = {
+    "Alternance": (
+        # Not the people who run the apprenticeships: « Leiter Ausbildung », « Apprenticeship Manager ».
+        r"^(?!.*(?<!\w)(?:leiter|leitung|ausbilder|referent|koordinator|recruiter)(?:in)?(?!\w))"
+        r".*(?<!\w)(?:azubis?|auszubildende[nr]?|lehrstellen?|lehrlinge?|lernende[nr]?|duale[srn]? studium|duale[rn]? student(?:in)?"
+        r"|(?<!abgeschlossener )(?<!abgeschlossene )(?<!mit )(?<!ohne )(?<!nach )ausbildung"
+        r"|apprentices?|apprenticeships?(?! (?:manager|coordinator|officer|assessor|tutor|lead|advisor|specialist))"
+        r"|apprendist[aie]|apprendistato|aprendiz(?:es)?|formacion dual|leerwerkplek|leerwerktraject|larling|lærling)(?!\w)"
+    ),
+    "Stage": (
+        r"(?<!\w)(?:praktikum|praktika|praktikant(?:in|en)?|tirocinio|tirocinant[ei]"
+        r"|becari[oa]|en practicas|practicas|estagio|estagiari[oa])(?!\w)"
+    ),
+}
+_CONTRACT_IN_TITLE = {
+    contract: re.compile(f"(?:{pattern.pattern})|(?:{_ABROAD_IN_TITLE[contract]})") if contract in _ABROAD_IN_TITLE else pattern
+    for contract, pattern in _CONTRACT_IN_BOTH.items()
 }
 # In the text of an offer, « stage » and « contract » are also everyday English
 # words, and past work placements are often mentioned as experience.
 _CONTRACT_IN_TEXT = {
-    **_CONTRACT_IN_TITLE,
+    **_CONTRACT_IN_BOTH,
     "Stage": re.compile(
         r"(?<!\w)(?:(?:offre|convention|sujet|duree|type de contrat ?:?|contrat ?:) ?(?:de |du )?stage"
         r"|stage (?:de fin|conventionne|pfe|de \d|\d)|en stage|stagiaire|this internship|internship program)(?!\w)"

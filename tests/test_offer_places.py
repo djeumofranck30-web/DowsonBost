@@ -157,6 +157,35 @@ def test_contract_named_by_the_source(label, title, contract):
     assert infer_job_contract({"title": title, "contract_type": label, "description": ""}) == contract
 
 
+@pytest.mark.parametrize(
+    ("title", "contract"),
+    [
+        ("Ausbildung zum Kaufmann (m/w/d) 2027", "Alternance"),
+        ("Auszubildende Pflegefachkraft", "Alternance"),
+        ("Azubi Mechatroniker", "Alternance"),
+        ("Duales Studium Informatik", "Alternance"),
+        ("Apprentice Electrician", "Alternance"),
+        ("Apprendista cuoco", "Alternance"),
+        ("Aprendiz de cocina", "Alternance"),
+        ("Leiter Ausbildung (m/w/d)", ""),
+        ("Ausbilder Metall", ""),
+        ("Elektriker mit abgeschlossener Ausbildung", ""),
+        ("Apprenticeship Manager", ""),
+        ("Praktikum Marketing", "Stage"),
+        ("Ingeniero en prácticas", "Stage"),
+        ("Tirocinio risorse umane", "Stage"),
+        ("Estágio em contabilidade", "Stage"),
+    ],
+)
+def test_work_study_and_internships_under_their_names_abroad(title, contract):
+    assert infer_job_contract({"title": title, "contract_type": "", "description": ""}) == contract
+
+
+def test_a_german_offer_asking_for_a_finished_training_is_not_work_study():
+    offer = {"title": "Buchhalter", "contract_type": "", "description": "Sie haben eine abgeschlossene Ausbildung."}
+    assert infer_job_contract(offer) == ""
+
+
 def test_the_text_does_not_change_a_contract_named_by_the_source():
     offer = {"title": "Comptable", "contract_type": "CDI", "description": "Vous encadrez un alternant."}
     assert infer_job_contract(offer) == "CDI"
