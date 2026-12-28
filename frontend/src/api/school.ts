@@ -11,6 +11,8 @@ export interface SchoolDetails {
   registration_number: string;
   postal_code: string;
   city: string;
+  /** Any country, by its French name. */
+  country: string;
 }
 
 export interface SchoolHome {
@@ -34,7 +36,7 @@ export interface SchoolHome {
 
 /** The public page of a school: nothing about its students. */
 export interface SchoolPageData {
-  school: { id: number; name: string; city: string; region: string; website: string; description: string; trainings: string; posts?: CompanyPost[] };
+  school: { id: number; name: string; city: string; region: string; country?: string; website: string; description: string; trainings: string; posts?: CompanyPost[] };
   /** False while the school, alone, prepares its page. */
   online: boolean;
   /** For the school alone: it asked to show the page, even if it is not approved yet. */
@@ -62,6 +64,83 @@ export interface MySchool {
   /** "hire" when a company of DowsonBost hired the student, "student" when they said so. */
   found_by: "" | "hire" | "student";
   joined_at: string;
+  /** Class or training, or empty. */
+  group?: string;
+  /** The student agreed that the advisers follow their search. */
+  follow?: boolean;
+  progress?: Progress;
+  notes?: SchoolNote[];
+}
+
+/** What the advisers see of a student who agreed: numbers, never the companies nor the CV. */
+export interface Progress {
+  id: number;
+  name: string;
+  title: string;
+  search_status: string;
+  last_seen_at: string;
+  found: boolean;
+  group_id: number;
+  meets_at: string;
+  meets_place: string;
+  cv: boolean;
+  analyses: number;
+  applications: number;
+  interviews: number;
+}
+
+export interface SchoolNote {
+  id: number;
+  body: string;
+  created_at: string;
+  author: string;
+  mine?: boolean;
+}
+
+export interface SchoolGroup {
+  id: number;
+  name: string;
+  /** End of its own invitation link. */
+  code: string;
+  students: number;
+  /** Null when the group is too small for a figure. */
+  found: number | null;
+}
+
+export interface SchoolStudents {
+  groups: SchoolGroup[];
+  /** Invited by name, not arrived yet. `code`: only while the site sends no e-mail. */
+  invitations: Array<{ id: number; email: string; name: string; sent_at: string; group: string; code: string }>;
+  followed: Array<Progress & { notes: SchoolNote[] }>;
+}
+
+export const STUDENTS = ["school", "students"];
+export const useStudents = (enabled = true) =>
+  useQuery({ queryKey: STUDENTS, queryFn: () => get<SchoolStudents>("/school/students"), enabled });
+
+export interface SchoolEvent {
+  id: number;
+  title: string;
+  description: string;
+  starts_at: string;
+  /** In minutes. */
+  duration: number;
+  place: string;
+  audience: "mine" | "all";
+  companies: boolean;
+  /** 0: no limit. */
+  seats: number;
+  school: string;
+  school_id: number;
+  city: string;
+  firms: number;
+  students: number;
+  full: boolean;
+  /** For the school. */
+  over?: boolean;
+  /** Who comes, for the school; whether this account comes, for the others. */
+  coming?: boolean | Array<{ company: string; name: string; message: string; email: string; phone: string }>;
+  message?: string;
 }
 
 /** What the server answers about the school of a student. */
@@ -102,6 +181,8 @@ export interface SchoolWeek {
   proposals?: number;
   /** New ones, of its public page. */
   followers?: number;
+  /** Outside France: `region` is then a country. */
+  abroad?: boolean;
   /** The school wants the e-mail of Monday. */
   summary: boolean;
   /** The site can send e-mails. */
@@ -119,13 +200,14 @@ export const EMPTY_SCHOOL: SchoolDetails = {
   registration_number: "",
   postal_code: "",
   city: "",
+  country: "France",
 };
 
 /** After "#": browsers do not send this part to the servers. */
 export const invitationPath = (code: string) => `/ecole#${code}`;
 
-export const useSchoolHome = () =>
-  useQuery({ queryKey: ["school", "home"], queryFn: () => get<SchoolHome>("/school"), refetchInterval: 60_000 });
+export const useSchoolHome = (enabled = true) =>
+  useQuery({ queryKey: ["school", "home"], queryFn: () => get<SchoolHome>("/school"), refetchInterval: 60_000, enabled });
 
 const MINE = ["my-school"];
 

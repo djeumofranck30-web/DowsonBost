@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { del, post, put } from "../api/client";
 import type { Application, ApplicationNote } from "../api/company";
+import { useReadOnly } from "../auth/readOnly";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { Collapse } from "./Collapse";
@@ -94,8 +95,10 @@ function NoteRow({ application, note }: { application: Application; note: Applic
 
 /** Private notes of the company on one application. */
 export function ApplicationNotes({ application }: { application: Application }) {
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const notes = application.notes ?? [];
+  if (readOnly && !notes.length) return null;
   return (
     <div className="stack">
       <div className="row links">
@@ -112,7 +115,7 @@ export function ApplicationNotes({ application }: { application: Application }) 
               ))}
             </ul>
           ) : null}
-          <NoteForm application={application} />
+          {readOnly ? null : <NoteForm application={application} />}
         </div>
       </Collapse>
     </div>

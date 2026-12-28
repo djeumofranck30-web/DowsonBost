@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
+  CHECK_REASONS,
   offerPath,
   offerStatus,
   useCompanyHome,
@@ -13,6 +14,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, post, put } from "../../api/client";
+import { useReadOnly } from "../../auth/readOnly";
 import { Icon } from "../../components/Icon";
 import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
@@ -22,7 +24,9 @@ import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { FinishOffer } from "../../components/FinishOffer";
+import { AnswersView, TestResult } from "../../components/HiringAnswers";
 import { CompanyInterview } from "../../components/Interview";
+import { KeepInPool } from "../../components/KeepInPool";
 import { ProposeToSchools } from "../../components/ProposeToSchools";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { canReject, MAX_TOGETHER, RejectApplications } from "../../components/RejectApplications";
@@ -70,6 +74,8 @@ function ApplicationDetail({ id }: { id: number }) {
           <p className="pre">{data.message}</p>
         </div>
       ) : null}
+      <AnswersView answers={data.answers} />
+      <TestResult test={data.test} />
       <MatchSummary match={data.match} />
       <BackgroundView value={data.background} />
       {data.cv_text.trim() ? (
@@ -85,6 +91,7 @@ function ApplicationDetail({ id }: { id: number }) {
 /** `choice`: box to tick while several applications are being chosen. */
 function ApplicationCard({ application, choice }: { application: Application; choice?: ReactNode }) {
   const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const change = useMutation({
     mutationFn: (status: string) => patch(`/company/applications/${application.id}`, { status }),
@@ -99,6 +106,13 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           <h3>
             {application.name}
             {application.seen ? null : <span className="tag">{t("À lire")}</span>}
+            {application.unexpected ? (
+              <span className="tag tag-warn">{t("Réponses à vérifier : {count}", { count: application.unexpected })}</span>
+            ) : null}
+            {application.test?.status === "done" ? (
+              <span className="tag">{t("Test : {score} sur {total}", { score: application.test.score ?? 0, total: application.test.total })}</span>
+            ) : null}
+            {application.asked_review ? <span className="tag tag-warn">{t("Demande un avis humain")}</span> : null}
           </h3>
           <p className="muted">{t("Reçue le {date}", { date: formatDate(application.created_at, false) })}</p>
         </div>
@@ -108,11 +122,12 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           {open ? t("Masquer le dossier") : t("Voir le CV et les coordonnées")}
         </button>
         <WriteButton candidateId={application.candidate_id} offerId={application.offer_id} label={t("Écrire")} />
+        <KeepInPool candidateId={application.candidate_id} name={application.name} />
         <div className="job-status">
           <Select
             aria-label={t("Statut de la candidature")}
             value={application.status}
-            disabled={change.isPending}
+            disabled={change.isPending || readOnly}
             onChange={(e) => change.mutate(e.target.value)}
           >
             {Object.entries(APPLICATION_STATUSES).map(([status, label]) => (
@@ -202,6 +217,7 @@ export function OfferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = useCompanyHome().data?.company.status;
+  const readOnly = useReadOnly();
   const [step, setStep] = useState("");
   // Applications ticked to be rejected together; null outside of that choice.
   const [chosen, setChosen] = useState<number[] | null>(null);
@@ -270,9 +286,11 @@ export function OfferPage() {
                 date: formatDate(offer.auto_closes_on, false),
               })}
             </p>
-            <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
-              {t("Garder en ligne")}
-            </Button>
+            {readOnly ? null : (
+              <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
+                {t("Garder en ligne")}
+              </Button>
+            )}
           </Alert>
         ) : (
           <p className="muted small">
@@ -282,6 +300,17 @@ export function OfferPage() {
           </p>
         )
       ) : null}
+      {offer.status === "checking" ? (
+        <Alert kind="info">
+          <p>{t("Une personne relit cette offre avant sa mise en ligne, en général sous un jour ouvré. Voici pourquoi :")}</p>
+          <ul>
+            {offer.check_reasons?.map((reason) => (
+              <li key={reason}>{t(CHECK_REASONS[reason] ?? reason)}</li>
+            ))}
+          </ul>
+          <p>{t("Si vous corrigez le texte, l'offre est relue tout de suite.")}</p>
+        </Alert>
+      ) : null}
       {offer.status === "removed" ? (
         <Alert>
           {t("L'administrateur a retiré cette offre. Lisez ses raisons et répondez-lui dans la page Support.")}{" "}
@@ -289,13 +318,15 @@ export function OfferPage() {
         </Alert>
       ) : (
         <div className="row" data-voice="actions">
+          {readOnly ? null : (
+          <>
           <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
             {offer.expired ? t("Prolonger") : t("Modifier")}
           </Link>
           <Link className="btn btn-secondary" to={`/offres/nouvelle?copie=${id}`}>
             {t("Dupliquer")}
           </Link>
-          {offer.status === "published" ? (
+          {["published", "checking"].includes(offer.status) ? (
             <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
               {t("Fermer l'offre")}
             </Button>
@@ -309,6 +340,8 @@ export function OfferPage() {
               {t("Supprimer")}
             </Button>
           ) : null}
+          </>
+          )}
           {status === "approved" && offer.status === "published" && !offer.expired ? (
             <>
               <Link className="btn btn-secondary" to={offerPath(offer)}>
@@ -321,8 +354,8 @@ export function OfferPage() {
       )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
-      {status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
-      {status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
+      {!readOnly && status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
+      {!readOnly && status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
       <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>
@@ -349,7 +382,7 @@ export function OfferPage() {
           </Empty>
         ) : null}
         {received.length > 0 ? <StepFilter applications={received} value={step} onChange={chooseStep} /> : null}
-        {received.length > 0 ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
+        {received.length > 0 && !readOnly ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
         {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
           {shown.map((application) => (

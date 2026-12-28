@@ -1,4 +1,4 @@
-import { INTERVIEW_MODES, type AgendaItem, type Interview, type MyApplication } from "../api/company";
+import { IN_SITE, INTERVIEW_MODES, roomPath, type AgendaItem, type Interview, type MyApplication } from "../api/company";
 import { t } from "../i18n";
 
 export interface CalendarEvent {
@@ -14,7 +14,8 @@ export interface CalendarEvent {
 function confirmed(id: number, interview: Interview | null | undefined, title: string, path: string): CalendarEvent | null {
   if (interview?.status !== "accepted" || !interview.starts_at) return null;
   const start = new Date(interview.starts_at);
-  const { mode, place, note } = interview;
+  const { mode, note } = interview;
+  const place = interview.place === IN_SITE ? `${window.location.origin}${roomPath(id)}` : interview.place;
   return {
     uid: `interview-${id}@dowsonbost`,
     title,

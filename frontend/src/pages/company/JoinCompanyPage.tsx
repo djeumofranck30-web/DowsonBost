@@ -17,7 +17,7 @@ export function JoinCompanyPage() {
   const [password, setPassword] = useState("");
   const invitation = useQuery({
     queryKey: ["team-invitation", token],
-    queryFn: () => post<{ company: string; email: string }>("/auth/team-invitation", { token }),
+    queryFn: () => post<{ company: string; email: string; kind?: "company" | "school" }>("/auth/team-invitation", { token }),
     // Asked once: the link no longer works after the account is created.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -58,7 +58,11 @@ export function JoinCompanyPage() {
   return (
     <AuthLayout
       title={t("Rejoindre {company}", { company: invitation.data.company })}
-      subtitle={t("Créez votre accès : vous partagerez les offres et les candidatures avec vos collègues.")}
+      subtitle={
+        invitation.data.kind === "school"
+          ? t("Créez votre accès : vous accompagnerez les élèves avec vos collègues.")
+          : t("Créez votre accès : vous partagerez les offres et les candidatures avec vos collègues.")
+      }
     >
       {user ? <Alert kind="info">{t("Vous êtes connecté avec un autre compte. Il sera déconnecté sur cet appareil.")}</Alert> : null}
       <form className="stack" onSubmit={submit}>

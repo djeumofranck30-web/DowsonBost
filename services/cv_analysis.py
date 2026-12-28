@@ -5,6 +5,7 @@ Extracted from ``app.py``; ``app`` re-exports these names for compatibility.
 
 from __future__ import annotations
 
+from services.blind_cv import without_identity
 from services.runtime import cache_data
 import json
 import re
@@ -549,7 +550,9 @@ def build_cv_match_context(
         if exp_lines:
             sections.append("Expériences professionnelles :\n" + "\n".join(exp_lines))
 
-    sections.append(f"Texte intégral du CV :\n{cv_text[:CV_MATCH_TEXT_LIMIT_WITH_PROFILE if cv_profile else 9000]}")
+    # Name, age, sex, address… stay out of the comparison, see ``services.blind_cv``.
+    cv_text = without_identity(cv_text, user_profile)
+    sections.append(f"Texte du CV :\n{cv_text[:CV_MATCH_TEXT_LIMIT_WITH_PROFILE if cv_profile else 9000]}")
     return "\n\n".join(sections)
 
 
@@ -615,8 +618,8 @@ def match_cache_key(
 
     profile = user_profile or {}
     return ai_cache_key(
-        "match_v1",
-        cv_text,
+        "match_v2",
+        without_identity(cv_text, profile),
         target_job_title.strip(),
         str(profile.get("skills_text") or "").strip(),
         format_profile_geo_summary(profile) if profile else "",

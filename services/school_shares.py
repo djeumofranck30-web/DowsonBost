@@ -19,6 +19,7 @@ from services.companies import STATUS_APPROVED, CompanyError, now_iso
 from services.company_offers import open_offers
 from services.offer_browse import collected_views, contract_of, one_page, title_matches
 from services.offer_store import stored_offers
+from services.school_students import list_groups
 
 logger = get_logger(__name__)
 
@@ -70,28 +71,43 @@ def share(school_id: int, *, offer_id: int | None = None, url: str = "") -> str:
     return now
 
 
-def send(school_id: int, *, offer_id: int | None = None, url: str = "") -> dict[str, Any]:
+def _group_text(school_id: int, groups: list[int] | None) -> str:
+    """« ,3,5, »: only these groups. Empty: every student."""
+    if not groups:
+        return ""
+    known = {group["id"] for group in list_groups(school_id)}
+    if not set(groups) <= known:
+        raise CompanyError("school.error.group", status=404)
+    return "," + ",".join(str(number) for number in sorted(set(groups))) + ","
+
+
+def send(
+    school_id: int, *, offer_id: int | None = None, url: str = "", groups: list[int] | None = None
+) -> dict[str, Any]:
     """Puts the offer on the home page of the students who still search. Returns what to tell them, see ``tell``."""
     offer = next(iter(open_offers(offer_id) if offer_id is not None else stored_offers([url])), None)
     if not offer:
         raise CompanyError("api.offer_not_found", status=404)
+    group_text = _group_text(school_id, groups)
     with connect() as conn:
         school = conn.execute(
             adapt_sql(
                 """
-                SELECT name, (SELECT COUNT(*) FROM school_students s WHERE s.school_id = c.user_id AND s.found_at = '')
-                    AS students FROM schools c WHERE user_id = ? AND status = ?
+                SELECT name, (
+                    SELECT COUNT(*) FROM school_students s WHERE s.school_id = c.user_id AND s.found_at = ''
+                        AND (? = '' OR REPLACE(?, ',' || s.group_id || ',', '') <> ?)
+                ) AS students FROM schools c WHERE user_id = ? AND status = ?
                 """
             ),
-            (int(school_id), STATUS_APPROVED),
+            (group_text, group_text, group_text, int(school_id), STATUS_APPROVED),
         ).fetchone()
     if not school:
         raise CompanyError("company.error.not_approved", status=403)
     now = share(school_id, offer_id=offer_id, url=url)
     with connect() as conn:
         conn.execute(
-            adapt_sql("UPDATE school_shares SET sent_at = ? WHERE user_id = ? AND offer_ref = ?"),
-            (now, int(school_id), url or _ref({"id": offer_id})),
+            adapt_sql("UPDATE school_shares SET sent_at = ?, group_ids = ? WHERE user_id = ? AND offer_ref = ?"),
+            (now, group_text, int(school_id), url or _ref({"id": offer_id})),
         )
     return {"shared_at": now, "sent_at": now, "students": int(school["students"]), "offer": offer, "name": school["name"]}
 
@@ -110,21 +126,23 @@ def _fits(offer: dict[str, Any], user: dict[str, Any]) -> bool:
     return (not wanted or title_matches(title, wanted)) and contract_of(title, contract) in wanted_contracts(user)
 
 
-def tell(school_id: int, name: str, offer: dict[str, Any]) -> None:
+def tell(school_id: int, name: str, offer: dict[str, Any], groups: list[int] | None = None) -> None:
     """On the phone of the students who asked for the offers and whose search it fits, once a day at most.
 
     Run in background: never raises.
     """
     try:
+        group_text = _group_text(school_id, groups)
         with connect() as conn:
             rows = conn.execute(
                 adapt_sql(
                     """
                     SELECT user_id FROM school_students s WHERE school_id = ? AND found_at = '' AND told_at < ?
+                        AND (? = '' OR REPLACE(?, ',' || s.group_id || ',', '') <> ?)
                         AND EXISTS (SELECT 1 FROM push_devices p WHERE p.user_id = s.user_id AND p.offers = 1)
                     """
                 ),
-                (int(school_id), _since(days=1)),
+                (int(school_id), _since(days=1), group_text, group_text, group_text),
             ).fetchall()
         for row in rows:
             user = get_user_by_id(int(row["user_id"]))
@@ -152,6 +170,7 @@ def sent_to(user: dict[str, Any]) -> dict[str, Any] | None:
                 FROM school_students s
                 JOIN schools c ON c.user_id = s.school_id AND c.status = ?
                 JOIN school_shares h ON h.user_id = s.school_id AND h.sent_at >= ?
+                    AND (h.group_ids = '' OR REPLACE(h.group_ids, ',' || s.group_id || ',', '') <> h.group_ids)
                 WHERE s.user_id = ? AND s.found_at = '' ORDER BY h.sent_at DESC
                 """
             ),

@@ -1,9 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
+import { useReadOnly } from "../../auth/readOnly";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
+import { QuestionsCard, TestCard } from "../../components/HiringFields";
 import { ImagePicker } from "../../components/ImagePicker";
 import { placeLine } from "../../components/Match";
 import { OfferBanner } from "../../components/OfferImage";
@@ -13,7 +15,7 @@ import { t } from "../../i18n";
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
   const approved = useCompanyHome().data?.company.status === "approved";
-  const { description: _description, closes_on: _closesOn, image: _image, ...filters } = offer;
+  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, ...filters } = offer;
   const typed = JSON.stringify(filters);
   const [settled, setSettled] = useState(typed);
   useEffect(() => {
@@ -90,6 +92,8 @@ const plan = () =>
     t("Comment se passe le recrutement :"),
     "…",
   ].join("\n");
+
+const NO_TEST = { minutes: 0, questions: [] };
 
 /** Lines of the plan still empty: candidates must not read them. */
 const isUnfinished = (text: string) => /^\s*(- )?…\s*$/m.test(text);
@@ -172,6 +176,9 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
         </div>
       </Card>
 
+      <QuestionsCard value={value.questions ?? []} onChange={(questions) => set({ questions })} />
+      <TestCard value={value.test ?? NO_TEST} onChange={(test) => set({ test })} />
+
       <p className="muted small">{t("Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.")}</p>
       <Alert>{unfinished && isUnfinished(value.description) ? t("Complétez ou effacez les lignes « … » de la description avant de publier.") : ""}</Alert>
       <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
@@ -190,6 +197,7 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
 }
 
 export function OfferFormPage() {
+  const readOnly = useReadOnly();
   const { id } = useParams();
   const copied = useSearchParams()[0].get("copie");
   const source = id ?? copied;
@@ -198,6 +206,7 @@ export function OfferFormPage() {
     queryFn: () => get<CompanyOffer>(`/company/offers/${source}`),
     enabled: Boolean(source),
   });
+  if (readOnly) return <Navigate to={source ? `/offres/${source}` : "/"} replace />;
   return (
     <div className="page">
       <Link to={source ? `/offres/${source}` : "/"}>{t("Retour")}</Link>

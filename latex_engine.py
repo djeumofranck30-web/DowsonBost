@@ -402,6 +402,17 @@ def fitted_page(attempts: list[str], *, height_mm: float) -> str:
     )
 
 
+def flowing_document(body: str, *, footer: str = "") -> str:
+    """Source of a document of several pages, written as ordinary paragraphs."""
+    preamble = _world_preamble(body, right_to_left=False) if _needs_world_fonts(body) else _PREAMBLE + _DIRECTION[False]
+    return (
+        f"{preamble}\\makeatletter\\def\\ps@flow{{\\def\\@oddfoot{{\\footnotesize {footer}\\hfil\\thepage}}}}\\makeatother\n"
+        "\\begin{document}\n\\newgeometry{margin=20mm,bottom=22mm}\\pagestyle{flow}\n"
+        "\\parindent=0pt \\parskip=5pt plus 1pt \\sloppy\n"
+        f"{body}\n\\end{{document}}\n"
+    )
+
+
 def compile_latex(source: str) -> bytes:
     """PDF of a LaTeX source, compiled alone in a temporary folder."""
     name, packages = (

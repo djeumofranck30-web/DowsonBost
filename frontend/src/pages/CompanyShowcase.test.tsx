@@ -89,6 +89,7 @@ it("lets a company fill in its page, without counting its own visits", async () 
       offers: [], unread: 0, support_unread: 0,
     },
     "/api/company/team": { members: [], invitations: [] },
+    "/api/company/software": { keys: [], webhook: null },
     "/api/company/page": PAGE,
     "/api/company/posts": { ok: true },
   });

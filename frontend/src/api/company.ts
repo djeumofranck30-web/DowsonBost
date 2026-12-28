@@ -45,9 +45,39 @@ export interface OfferContent extends Criteria {
   closes_on: string;
   /** Token of its picture, or empty. */
   image: string;
+  /** Asked when somebody applies. Only told to the company with what it expects. */
+  questions?: HiringQuestion[];
+  /** Short multiple-choice test, after the application. */
+  test?: SkillsTest;
 }
 
-export type OfferStatus = "draft" | "published" | "closed" | "removed";
+export type QuestionKind = "yesno" | "text" | "choice";
+
+export interface HiringQuestion {
+  id?: number;
+  text: string;
+  kind: QuestionKind;
+  options: string[];
+  /** What the company hopes to read; empty when any answer will do. */
+  expected: string[];
+  required: boolean;
+}
+
+export interface SkillsTest {
+  /** 0: as long as they want. */
+  minutes: number;
+  questions: Array<{ text: string; options: string[]; answer: string }>;
+}
+
+export interface TestState {
+  status: "todo" | "started" | "done";
+  /** Once done. */
+  score?: number;
+  total: number;
+  minutes?: number;
+}
+
+export type OfferStatus = "draft" | "published" | "closed" | "removed" | "checking";
 
 export interface CompanyOffer extends OfferContent {
   id: number;
@@ -71,6 +101,8 @@ export interface CompanyOffer extends OfferContent {
   auto_closes_on?: string;
   /** Its company was told so by e-mail. */
   closing_soon?: boolean;
+  /** Why a person reads it before it goes online: see CHECK_REASONS. */
+  check_reasons?: string[];
 }
 
 export interface CompanyDetails {
@@ -137,6 +169,8 @@ export interface CompanyHome {
   offers: CompanyOffer[];
   unread: number;
   support_unread: number;
+  /** Interviews can take place in DowsonBost. */
+  video?: boolean;
 }
 
 export interface OfferMatch {
@@ -188,6 +222,10 @@ export interface Interview {
   answer: string;
 }
 
+/** Place of a video interview that takes place in the site. */
+export const IN_SITE = "dowsonbost";
+export const roomPath = (applicationId: number) => `/entretien/${applicationId}`;
+
 export const INTERVIEW_MODES: Record<Interview["mode"], string> = {
   onsite: msg("Sur place"),
   video: msg("En visio"),
@@ -207,6 +245,8 @@ export interface ApplicationNote {
 }
 
 export interface Application {
+  /** Its score was too low: the candidate asked that a person reads it. */
+  asked_review?: boolean;
   id: number;
   offer_id: number;
   offer_title: string;
@@ -218,6 +258,10 @@ export interface Application {
   created_at: string;
   interview?: Interview | null;
   notes?: ApplicationNote[];
+  /** Null when the offer has no test. */
+  test?: TestState | null;
+  /** Answers that are not those the company hoped for. */
+  unexpected?: number;
 }
 
 export interface ApplicationFile extends Application {
@@ -231,6 +275,8 @@ export interface ApplicationFile extends Application {
   /** Kind of the file sent; empty when only the text was. */
   cv_file: "" | "pdf" | "docx";
   match: OfferMatch;
+  answers?: Array<{ text: string; kind: QuestionKind; answer: string; ok: boolean | null }>;
+  test?: (TestState & { answers?: Array<{ text: string; answer: string; expected: string }> }) | null;
 }
 
 /** Something that waits for the company this week. */
@@ -352,7 +398,8 @@ export interface ElsewhereOffer {
 }
 
 /** An offer as the candidate sees it. */
-export interface MatchingOffer extends PublicOffer {
+export interface MatchingOffer extends Omit<PublicOffer, "questions" | "test"> {
+  test?: { questions: number; minutes: number };
   company: CompanyCard;
   match: OfferMatch;
   application_status?: string;
@@ -361,6 +408,8 @@ export interface MatchingOffer extends PublicOffer {
   /** Told for one offer: false when the profile does not meet what the company asks for. */
   can_apply?: boolean;
   profile_ready?: boolean;
+  /** Told for one offer: what to answer when applying, and the test that follows. */
+  questions?: Array<Omit<HiringQuestion, "expected"> & { id: number }>;
 }
 
 /** Where a candidate stands; empty until they say it. */
@@ -388,6 +437,7 @@ export interface MyApplication {
   title: string;
   company: string;
   interview?: Interview | null;
+  test?: TestState | null;
 }
 
 export interface MatchingOffers {
@@ -418,10 +468,53 @@ export interface Conversation {
 
 /** Everyone who recruits for a company. */
 export interface Team {
-  members: { id: number; full_name: string; email: string; owner: boolean }[];
+  members: { id: number; full_name: string; email: string; owner: boolean; role?: TeamRole; offers?: number[] }[];
   /** Colleagues who have not answered yet. */
-  invitations: { id: number; email: string; expired: boolean }[];
+  invitations: { id: number; email: string; expired: boolean; role?: TeamRole }[];
 }
+
+export type TeamRole = "owner" | "full" | "offers" | "read";
+
+export const TEAM_ROLES: Record<Exclude<TeamRole, "owner">, string> = {
+  full: msg("Accès complet"),
+  offers: msg("Certaines offres"),
+  read: msg("Lecture seule"),
+};
+
+/** A profile kept for later. */
+export interface PoolPerson {
+  id: number;
+  name: string;
+  title: string;
+  search_status: string;
+  note: string;
+  tags: string[];
+  remind_on: string;
+  due: boolean;
+  author: string;
+  added_at: string;
+  conversation_id: number | null;
+  application_id: number | null;
+  offer_id: number | null;
+  last_message_at: string;
+  /** False: nobody can write to them any more. */
+  reachable: boolean;
+}
+
+export const usePool = (enabled = true) =>
+  useQuery({ queryKey: ["company", "pool"], queryFn: () => get<{ people: PoolPerson[] }>("/company/pool").then((r) => r.people), enabled });
+
+/** Why an offer waits for the administrator. */
+export const CHECK_REASONS: Record<string, string> = {
+  money: msg("Le texte parle d'argent à verser ou à recevoir avant l'embauche."),
+  documents: msg("Le texte demande une pièce d'identité ou des coordonnées bancaires."),
+  outside_chat: msg("Le texte invite à écrire hors du site : WhatsApp, Telegram ou une adresse personnelle."),
+  short_link: msg("Le texte contient un lien raccourci."),
+  easy_money: msg("Le texte promet un gain rapide ou facile."),
+  discrimination: msg("Le texte semble écarter des personnes : âge, sexe, origine, santé ou famille."),
+  salary: msg("Le salaire annoncé est très élevé."),
+  copied: msg("Le même texte est déjà publié par une autre entreprise."),
+};
 
 /** The account that created the company alone manages its details, its page and its team. */
 export const isOwner = (user: User | null) => user?.company_id === undefined || user.company_id === user.id;
@@ -438,8 +531,8 @@ export interface ChatMessage {
   mine?: boolean;
 }
 
-export const useCompanyHome = () =>
-  useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company"), refetchInterval: 60_000 });
+export const useCompanyHome = (enabled = true) =>
+  useQuery({ queryKey: ["company", "home"], queryFn: () => get<CompanyHome>("/company"), refetchInterval: 60_000, enabled });
 
 export const useMatchingOffers = (enabled = true) =>
   useQuery({ queryKey: ["company-offers"], queryFn: () => get<MatchingOffers>("/company-offers"), enabled });
@@ -520,6 +613,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 
 export const OFFER_STATUSES: Record<string, string> = {
   draft: msg("Brouillon"),
+  checking: msg("En vérification"),
   published: msg("Publiée"),
   closed: msg("Fermée"),
   removed: msg("Retirée par l'administrateur"),

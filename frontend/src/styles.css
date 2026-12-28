@@ -485,6 +485,7 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Easy to aim at: 24 pixels at least. */
 .links > a:not(.btn), .links > .link-button, .card-head .link-button, .auth-links a, .welcome-foot a { display: inline-flex; align-items: center; min-height: 24px; }
 .links a:hover, .links .link-button:hover { text-decoration: underline; }
+.links > .confirm { flex: 1 1 100%; order: 1; }
 .links .job-status { width: 150px; margin-left: auto; }
 .links .job-status .input, .btn-small { padding: .3rem .7rem; font-size: .9rem; }
 .notes-editor { flex: 1 1 100%; }
@@ -986,6 +987,63 @@ nav.switch { align-self: flex-start; }
   .week-tasks .btn { grid-column: 2; justify-self: start; }
 }
 
+/* Questions and tests of an offer, and the answers */
+.question-form { margin: 0; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 14px; min-width: 0; }
+.question-form legend { padding: 0 .4rem; font-weight: 700; }
+.answers { display: grid; gap: .7rem; margin: 0; }
+.answers dt { font-weight: 600; }
+.answers dd { margin: .1rem 0 0; }
+
+/* Lines of a file, before they are kept */
+.table-scroll { overflow-x: auto; }
+table.lines { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.lines th { font-size: .85rem; color: var(--muted); }
+table.lines th, table.lines td { padding: .55rem .7rem .55rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(--well); overflow-x: auto; font-size: .85rem; }
+
+/* Interview by video */
+.call { position: relative; display: grid; gap: .75rem; min-height: min(26rem, 60vh); padding: .75rem; border-radius: var(--radius); background: #0c1030; color: #fff; }
+.call-2 { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.call-3 { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.call-person { position: relative; margin: 0; overflow: hidden; border-radius: 12px; background: #1a2052; }
+.call-person video { display: block; width: 100%; height: 100%; max-height: 70vh; object-fit: contain; }
+.call-person figcaption { position: absolute; left: .6rem; bottom: .6rem; padding: .15rem .6rem; border-radius: 8px; background: rgb(12 16 48 / .8); font-size: .85rem; }
+.call-me { position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 1; width: min(12rem, 32%); aspect-ratio: 4 / 3; border: 2px solid #fff; }
+.call-me video { object-fit: cover; }
+.call-wait { align-self: center; justify-self: center; max-width: 30rem; margin: 0; text-align: center; }
+.call-tools { justify-content: center; }
+
+/* Classes of a school */
+.group-row { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+.group-row .app-row { padding: 0; border: 0; }
+.group-row h3 { margin: 0; }
+
+/* Internship and apprenticeship */
+.contract-steps { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.contract-steps li { display: grid; grid-template-columns: 9rem 1fr; gap: .2rem 1rem; }
+@media (max-width: 35em) { .contract-steps li { grid-template-columns: 1fr; } }
+
+/* Pay and skills */
+.salary-main { display: grid; margin: 0; }
+.salary-main strong { font: 750 2rem/1.15 var(--title); font-variant-numeric: tabular-nums; }
+.salary-scale { position: relative; height: 14px; border-radius: 999px; background: var(--bg); }
+.salary-range { position: absolute; inset-block: 0; border-radius: inherit; background: var(--primary); }
+.salary-mark { position: absolute; top: -4px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: var(--sun); box-shadow: 0 0 0 2px var(--surface); }
+.salary-places { display: grid; gap: .6rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.salary-places li { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr auto; align-items: center; gap: .3rem 1rem; }
+.salary-places .meter-fill, .skills-to-learn .meter-fill { display: block; background: var(--primary); }
+.meter { display: block; }
+@media (max-width: 35em) { .salary-places li { grid-template-columns: 1fr auto; } .salary-places .meter { grid-column: 1 / -1; grid-row: 2; } }
+.skills-to-learn li { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+.skills-to-learn li:last-child { border: 0; }
+
+/* Words of the people who use the site */
+.testimonials { padding-block: 3rem; }
+.testimonials ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1.25rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.testimonials li { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+.testimonials blockquote { margin: 0; font-size: 1.05rem; }
+.testimonials p { display: grid; margin: 0; }
+
 /* The report of a school, on paper or as a PDF. */
 @media print {
   .sidebar, .skip-link, .voice-launchers, .no-print, .content > footer { display: none; }
@@ -993,3 +1051,4 @@ nav.switch { align-self: flex-start; }
   .content { padding: 0; }
   .card, .stat { box-shadow: none; break-inside: avoid; }
 }
+.week-tasks li > div > .btn { justify-self: start; }

@@ -58,6 +58,10 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous rejoignez votre école ou votre CFA : son nom, la date de votre accord, si vous montrez votre nom et si vous avez trouvé un contrat. Votre adresse e-mail de l'école sert seulement à vérifier que vous en faites partie : nous en gardons une empreinte, pas l'adresse. Sans cette adresse, l'école voit votre nom pour accepter ou refuser votre demande.")}</li>
         <li>{t("Si vous postulez à une offre partagée par votre école, l'entreprise vous compte parmi les candidatures venues d'écoles. Elle ne voit pas le nom de votre école.")}</li>
         <li>{t("Pour un compte école : l'école, son SIRET, sa ville, la personne à contacter et les offres partagées avec ses élèves. Une entreprise voit combien d'écoles ont partagé son offre, jamais lesquelles. Si l'école ouvre sa page publique, tout le monde y voit son nom, sa ville, sa présentation, ses formations, son site et ses articles.")}</li>
+        <li>{t("Si votre école vous invite par son fichier d'élèves : votre nom, votre e-mail et votre groupe, jusqu'à votre réponse ou 90 jours. Si vous acceptez un suivi individuel : les notes et les rendez-vous de vos conseillers, que vous lisez dans votre profil.")}</li>
+        <li>{t("Vos réponses aux questions et au test de compétences d'une entreprise, avec votre candidature. Si vous demandez un tiers de temps en plus, l'entreprise ne le sait pas.")}</li>
+        <li>{t("Vos inscriptions aux forums et rencontres. Un candidat y donne seulement son nom à l'école ; une entreprise donne aussi son contact.")}</li>
+        <li>{t("Votre témoignage, si vous en écrivez un et acceptez qu'il paraisse avec votre nom. Vous pouvez le retirer à tout moment.")}</li>
         <li>{t("Si une entreprise ou une école vous a recommandé DowsonBost et que vous créez un compte avec son lien : elle voit le nom de votre organisation, la date de votre inscription et si votre compte est validé.")}</li>
         <li>{t("Les entreprises et les écoles que vous suivez, pour vous écrire quand une entreprise publie une offre et montrer leurs actualités en premier. Elles voient leur nombre d'abonnés, jamais votre nom.")}</li>
         <li>{t("Si vous activez les notifications : l'adresse que votre navigateur nous donne pour cet appareil et vos choix. Les désactiver ou vous déconnecter les coupe.")}</li>
@@ -85,7 +89,11 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, niveau, compétences, langues, disponibilité et les rubriques que vous choisissez de montrer) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
         <li>{t("Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.")}</li>
         <li>{t("L'entreprise peut écrire des notes sur votre candidature. Vous les recevez quand vous téléchargez vos données, et elles sont effacées avec la candidature.")}</li>
-        <li>{t("Si vous rejoignez votre école avec son lien, elle voit combien de ses élèves ont trouvé un contrat, et votre nom seulement si vous choisissez de le montrer. Vous pouvez retirer cet accord à tout moment.")}</li>
+        <li>{t("Une entreprise peut garder votre profil dans son vivier pour une prochaine offre. Vous êtes prévenu, vous lisez ce qu'elle a noté, et vous pouvez vous retirer.")}</li>
+        <li>{t("Une entreprise peut relier son logiciel de recrutement à DowsonBost : il reçoit alors les candidatures à ses offres, avec les CV. Elle en est responsable.")}</li>
+        <li>{t("Pendant un entretien vidéo, l'image et le son vont d'un appareil à l'autre et ne sont pas enregistrés. L'autre appareil et le serveur qui les met en relation voient votre adresse internet.")}</li>
+        <li>{t("Si vous synchronisez votre agenda : Google, Microsoft ou Apple lisent le titre, la date et le lieu de vos rendez-vous. Arrêter la synchronisation coupe cet accès.")}</li>
+        <li>{t("Si vous rejoignez votre école avec son lien, elle voit combien de ses élèves ont trouvé un contrat, et votre nom seulement si vous choisissez de le montrer. Avec un suivi individuel, ses conseillers voient aussi le métier que vous cherchez et combien vous avez de candidatures et d'entretiens. Vous pouvez retirer cet accord à tout moment.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}
@@ -95,7 +103,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>
       <p>
-        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
+        {t("Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
       </p>
 
       <h2>{t("Combien de temps")}</h2>
@@ -126,6 +134,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
             months: facts.school_retention_months,
           })}
         </li>
+        <li>{t("Profil gardé dans le vivier d'une entreprise : deux ans au plus.")}</li>
         <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>
         <li>{t("Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.")}</li>
         <li>{t("Copies de sauvegarde : {days} jours de plus.", { days: facts.backup_days })}</li>

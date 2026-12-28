@@ -4,10 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { availabilityText } from "../api/background";
 import { DIPLOMAS, LANGUAGE_NAMES, SEARCH_STATUSES, WORK_MODES, useCompanyHome, type CandidateCard, type CompanyOffer } from "../api/company";
 import { post } from "../api/client";
+import { useReadOnly } from "../auth/readOnly";
 import { t } from "../i18n";
 import { BackgroundView, hasBackground } from "./BackgroundView";
 import { Collapse } from "./Collapse";
 import { Empty } from "./Empty";
+import { KeepInPool } from "./KeepInPool";
 import { MatchSummary } from "./Match";
 import { ScoreBadge } from "./Score";
 import { useFormOptions } from "./SearchFields";
@@ -15,11 +17,13 @@ import { Alert, Button, Field, Select, TextArea } from "./ui";
 
 /** Opens the conversation with a candidate, created the first time. */
 export function WriteButton({ candidateId, offerId, label }: { candidateId: number; offerId?: number; label: string }) {
+  const readOnly = useReadOnly();
   const navigate = useNavigate();
   const start = useMutation({
     mutationFn: () => post<{ id: number }>("/company/conversations", { candidate_id: candidateId, offer_id: offerId ?? null }),
     onSuccess: ({ id }) => navigate(`/messages?c=${id}`),
   });
+  if (readOnly) return null;
   return (
     <>
       <Button type="button" className="btn btn-primary btn-small" busy={start.isPending} onClick={() => start.mutate()}>
@@ -99,6 +103,7 @@ export function CandidateList({ candidates, offerId }: { candidates: CandidateCa
 function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?: number }) {
   const levels = useFormOptions().data?.experience_levels ?? [];
   const [open, setOpen] = useState(false);
+  const readOnly = useReadOnly();
   const [inviting, setInviting] = useState(false);
   const [sent, setSent] = useState<number[]>([]);
   const offers = (useCompanyHome().data?.offers ?? []).filter(
@@ -152,7 +157,8 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
           offerId={offerId}
           label={candidate.conversation_id || sent.length > 0 ? t("Reprendre la conversation") : t("Écrire")}
         />
-        {free.length > 0 ? (
+        <KeepInPool candidateId={candidate.id} name={candidate.name} />
+        {free.length > 0 && !readOnly ? (
           <Button type="button" className="btn btn-secondary btn-small" aria-expanded={inviting} onClick={() => setInviting((v) => !v)}>
             {inviting ? t("Annuler") : t("Inviter à postuler")}
           </Button>

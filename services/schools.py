@@ -1,4 +1,4 @@
-"""Schools and work-study training centres (CFA), in France: they invite their students with one link.
+"""Schools and work-study training centres (CFA): they invite their students with one link.
 
 A school signs in with its own account (``users.account_type = 'school'``) and the administrator approves it.
 A student joins from the link, after reading what the school will see: how many students found a
@@ -12,12 +12,13 @@ import re
 import secrets
 from typing import Any
 
-from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
+from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db, remember_signup
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
 from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
 from job_filters import CONTRACT_TYPES, wanted_contracts
-from services import companies, school_emails, school_requests
+from services import companies, school_emails, school_events, school_requests, school_students
+from world_geo import COUNTRY_OPTIONS, normalize_country_name
 from services.companies import (
     STATUS_APPROVED,
     STATUS_PENDING,
@@ -29,9 +30,12 @@ from services.companies import (
 )
 
 # Column -> longest text accepted.
-_TEXT_FIELDS = {"name": 160, "registration_number": 40, "postal_code": 16, "city": 100, "contact_role": 100}
+_TEXT_FIELDS = {"name": 160, "registration_number": 40, "postal_code": 16, "city": 100, "country": 80, "contact_role": 100}
 # Changing one of these after approval sends the account back to the administrator.
-_CHECKED_FIELDS = ("name", "registration_number")
+_CHECKED_FIELDS = ("name", "registration_number", "country")
+
+# Its schools have a SIRET, and its law gives the rules of the internships and of the apprentices.
+COUNTRY = "France"
 
 # How we know that a student found a contract.
 BY_STUDENT = "student"
@@ -88,6 +92,7 @@ def ensure_school_tables(conn: Any) -> None:
         ("refusal_reason", "TEXT NOT NULL DEFAULT ''"),
         # End of the addresses of the students, see ``services.school_emails``. Commas between them.
         ("email_domains", "TEXT NOT NULL DEFAULT ''"),
+        ("country", "TEXT NOT NULL DEFAULT 'France'"),
     ):
         if column not in columns:
             conn.execute(f"ALTER TABLE schools ADD COLUMN {guard}{column} {typedef}")
@@ -101,6 +106,8 @@ def ensure_school_tables(conn: Any) -> None:
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} TEXT NOT NULL DEFAULT ''")
     school_emails.ensure_join_table(conn)
+    school_events.ensure_event_tables(conn)
+    school_students.ensure_student_tables(conn)
     school_requests.ensure_request_table(conn)
 
 
@@ -114,9 +121,15 @@ def _clean_details(details: dict[str, Any]) -> dict[str, str]:
     }
     if len(clean["name"]) < 2:
         raise CompanyError("school.error.name")
-    clean["registration_number"] = re.sub(r"\D", "", clean["registration_number"])
-    if not valid_siret(clean["registration_number"]):
-        raise CompanyError("company.error.siret")
+    clean["country"] = normalize_country_name(clean["country"] or COUNTRY)
+    if clean["country"] not in COUNTRY_OPTIONS:
+        raise CompanyError("company.error.country")
+    if clean["country"] == COUNTRY:
+        clean["registration_number"] = re.sub(r"\D", "", clean["registration_number"])
+        if not valid_siret(clean["registration_number"]):
+            raise CompanyError("company.error.siret")
+    elif len(clean["registration_number"]) < 3:  # the national number of the school: the administrator checks it
+        raise CompanyError("school.error.registration")
     if not (clean["postal_code"] and clean["city"]):
         raise CompanyError("school.error.place")
     return clean
@@ -156,10 +169,10 @@ def register_school(
                     INSERT INTO users (
                         full_name, email, password_hash, created_at, country, preferred_language,
                         phone, email_verified, account_type
-                    ) VALUES (?, ?, ?, ?, 'France', ?, ?, ?, 'school')
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'school')
                     """
                 ),
-                (contact_name, email, _hash_password(password), now, language, phone, 0 if confirm_needed else 1),
+                (contact_name, email, _hash_password(password), now, clean["country"], language, phone, 0 if confirm_needed else 1),
             )
             user_id = int(conn.execute(adapt_sql("SELECT id FROM users WHERE email = ?"), (email,)).fetchone()["id"])
             marks = ", ".join("?" for _ in clean)
@@ -172,6 +185,8 @@ def register_school(
             )
     except Exception as exc:  # noqa: BLE001
         if is_unique_violation(exc):
+            if remember_signup(email, password, language):
+                return t("auth.register.confirm_needed", locale=language)
             raise CompanyError("auth.register.email_exists") from exc
         raise
     record_admin_event(
@@ -262,6 +277,11 @@ def region_of(postal_code: str) -> str:
     return find_region_for_department_code(code[: 3 if code.startswith("97") else 2])
 
 
+def place_of(school: Any) -> str:
+    """Where to look for offers around the school: its region in France, its country elsewhere."""
+    return region_of(school["postal_code"]) if school["country"] == COUNTRY else str(school["country"])
+
+
 def update_school(school_id: int, *, contact_name: str, phone: str, details: dict[str, Any]) -> dict[str, Any]:
     current = _known_school(school_id)
     contact_name, phone = companies._clean_contact(contact_name, phone)
@@ -277,7 +297,8 @@ def update_school(school_id: int, *, contact_name: str, phone: str, details: dic
             (*clean.values(), status, now_iso(), int(school_id)),
         )
         conn.execute(
-            adapt_sql("UPDATE users SET full_name = ?, phone = ? WHERE id = ?"), (contact_name, phone, int(school_id))
+            adapt_sql("UPDATE users SET full_name = ?, phone = ?, country = ? WHERE id = ?"),
+            (contact_name, phone, clean["country"], int(school_id)),
         )
     return _known_school(school_id)
 
@@ -300,7 +321,7 @@ def list_schools() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             """
-            SELECT s.user_id, s.name, s.registration_number, s.postal_code, s.city, s.contact_role, s.status,
+            SELECT s.user_id, s.name, s.registration_number, s.postal_code, s.city, s.country, s.contact_role, s.status,
                 s.refusal_reason, s.created_at, u.full_name AS contact_name, u.email, u.phone, u.email_verified,
                 CASE WHEN s.status = 'approved' AND s.page_online = 1 AND s.description <> ''
                     THEN 1 ELSE 0 END AS page_shown,
@@ -331,13 +352,21 @@ def set_school_status(school_id: int, status: str, reason: str = "") -> tuple[di
 
 
 def _by_code(conn: Any, code: str) -> dict[str, Any]:
+    """The link of the school, of one of its groups, or sent to one student (``invited``: their address is proven)."""
+    if behind := school_students.behind_code(conn, code):
+        school = conn.execute(
+            adapt_sql("SELECT user_id, name, city, email_domains FROM schools WHERE user_id = ? AND status = ?"),
+            (behind.pop("school_id"), STATUS_APPROVED),
+        ).fetchone()
+        if school:
+            return {**dict(school), **behind}
     row = conn.execute(
         adapt_sql("SELECT user_id, name, city, email_domains FROM schools WHERE invite_code = ? AND status = ?"),
         (code, STATUS_APPROVED),
     ).fetchone()
     if not row:
         raise CompanyError("school.error.invitation", status=404)
-    return dict(row)
+    return {**dict(row), "group_id": 0, "group": "", "invited": 0}
 
 
 def invited_by(code: str) -> dict[str, Any]:
@@ -347,7 +376,12 @@ def invited_by(code: str) -> dict[str, Any]:
 
 def read_invitation(code: str) -> dict[str, Any]:
     school = invited_by(code)
-    return {"name": school["name"], "city": school["city"], "domains": school_emails.read_domains(school["email_domains"])}
+    return {
+        "name": school["name"], "city": school["city"], "domains": school_emails.read_domains(school["email_domains"]),
+        "group": school["group"],
+        # Sent to this student by name: the school will know that they accepted.
+        "personal": bool(school["invited"]),
+    }
 
 
 def school_of_student(user_id: int) -> dict[str, Any] | None:
@@ -355,7 +389,7 @@ def school_of_student(user_id: int) -> dict[str, Any] | None:
         row = conn.execute(
             adapt_sql(
                 """
-                SELECT c.name, c.city, s.show_name, s.found_at, s.found_by, s.joined_at
+                SELECT c.user_id AS school_id, c.name, c.city, s.follow, s.group_id, s.show_name, s.found_at, s.found_by, s.joined_at
                 FROM school_students s JOIN schools c ON c.user_id = s.school_id WHERE s.user_id = ?
                 """
             ),
@@ -370,6 +404,7 @@ def school_of_student(user_id: int) -> dict[str, Any] | None:
         "found": bool(row["found_at"]),
         "found_by": row["found_by"],
         "joined_at": row["joined_at"],
+        **school_students.seen_by_student(user_id, dict(row)),
     }
 
 
@@ -393,8 +428,9 @@ def join(
         raise CompanyError("auth.validation.contract")
     school = invited_by(code)
     school_id, tell = int(school["user_id"]), None
-    ask = ask and not school_emails.owns_one(user, school)
-    email_key = "" if ask else school_emails.confirmed(user, school, email, email_code)
+    personal = bool(school["invited"])
+    ask = ask and not personal and not school_emails.owns_one(user, school)
+    email_key = "" if ask or personal else school_emails.confirmed(user, school, email, email_code)
     with connect() as conn:
         if ask:
             member = conn.execute(
@@ -402,9 +438,10 @@ def join(
             ).fetchone()
             if member:
                 raise CompanyError("school.error.already_in")
-            tell = school_id if school_requests.ask(conn, user_id, school_id, show_name) else None
+            tell = school_id if school_requests.ask(conn, user_id, school_id, show_name, int(school["group_id"])) else None
         else:
             school_requests.enter(conn, user_id, school_id, show_name, email_key)
+            school_students.arrived(conn, user_id, school)
             for table in ("school_join_codes", "school_requests"):
                 conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ?"), (user_id,))
         # A new account searches permanent contracts by default. A search already chosen is left alone.
@@ -419,7 +456,14 @@ def join(
     return tell
 
 
-def update_student(user_id: int, *, show_name: bool | None = None, found: bool | None = None) -> None:
+def update_student(
+    user_id: int, *, show_name: bool | None = None, found: bool | None = None, follow: bool | None = None
+) -> None:
+    if follow is not None:
+        school_students.set_follow(user_id, follow)
+        show_name = True if follow else show_name
+    elif show_name is False:
+        school_students.set_follow(user_id, False)  # a follow-up without a name makes no sense
     with connect() as conn:
         if show_name is not None:
             conn.execute(
@@ -433,6 +477,7 @@ def update_student(user_id: int, *, show_name: bool | None = None, found: bool |
 
 
 def leave(user_id: int) -> None:
+    school_students.set_follow(user_id, False)
     with connect() as conn:
         conn.execute(adapt_sql("DELETE FROM school_students WHERE user_id = ?"), (int(user_id),))
 

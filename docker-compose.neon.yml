@@ -87,6 +87,22 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Relais des entretiens vidéo (facultatif) : COMPOSE_PROFILES=video dans .env. Voir deploy/README.md.
+  turn:
+    image: coturn/coturn:4.19-alpine
+    profiles: ["video"]
+    network_mode: host
+    environment:
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_REALM: ${APP_DOMAIN}
+      # Adresse publique, seulement si le serveur est derrière un routeur ou chez Oracle, AWS ou Google.
+      TURN_EXTERNAL_IP: ${TURN_EXTERNAL_IP:-}
+    volumes:
+      - ./deploy/turn.sh:/turn.sh:ro
+    entrypoint: ["sh", "/turn.sh"]
+    restart: unless-stopped
+    logging: *logging
+
   caddy:
     image: caddy:2-alpine
     environment:

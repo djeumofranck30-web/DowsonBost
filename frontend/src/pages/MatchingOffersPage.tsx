@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { companyPath, SEARCH_STATUSES, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
@@ -13,6 +13,7 @@ import { OfferBanner } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
 import { SaveOffer } from "../components/SaveOffer";
 import { ScoreBadge } from "../components/Score";
+import { QuestionFields } from "../components/SkillsTest";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
 import { celebrate } from "../lib/confetti";
@@ -108,8 +109,16 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const [Title, Part] = startOpen ? (["h1", "h2"] as const) : (["h3", "h3"] as const);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // The list does not carry the questions: they are read when the form opens.
+  const asked = useQuery({
+    queryKey: ["company-offers", String(offer.id)],
+    queryFn: () => get<MatchingOffer>(`/company-offers/${offer.id}`),
+    enabled: confirming && !offer.questions,
+  });
+  const { questions, test } = offer.questions ? offer : (asked.data ?? {});
   const apply = useMutation({
-    mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message }),
+    mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message, review: refused, answers }),
     onSuccess: () => {
       celebrate();
       setConfirming(false);
@@ -156,30 +165,44 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       ) : refused ? (
         <Alert kind="info">
           {t("L'entreprise demande des critères que votre profil ne montre pas encore. S'il manque quelque chose, ajoutez-le :")} <Link to="/profil">{t("Compléter mon profil")}</Link>
+          <p>
+            {t("Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.")}{" "}
+            <button type="button" className="link-button" onClick={() => setConfirming(true)}>
+              {t("Demander un avis humain")}
+            </button>
+          </p>
         </Alert>
       ) : null}
       {confirming && !applied ? (
-        <div className="confirm stack">
+        <form
+          className="confirm stack"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            apply.mutate();
+          }}
+        >
           <p>
             {t("{company} recevra votre nom, votre e-mail, votre téléphone, votre parcours, votre CV et votre score. Vous pourrez retirer votre candidature.", {
               company: company.name,
             })}
           </p>
           <MyCvFile />
+          {questions ? <QuestionFields questions={questions} value={answers} onChange={setAnswers} /> : asked.isLoading ? <Loading rows={1} /> : null}
+          {test?.questions ? <p className="muted small">{t("Un court test de compétences suit la candidature : {count} questions, quand vous voulez.", { count: test.questions })}</p> : null}
           <Field label={t("Message à l'entreprise")} hint={t("Facultatif : pourquoi ce poste, votre date de disponibilité.")}>
             <TextArea rows={4} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
           </Field>
           <div className="row">
-            <Button type="button" busy={apply.isPending} onClick={() => apply.mutate()}>
+            <Button type="submit" busy={apply.isPending} disabled={!questions}>
               {t("Envoyer ma candidature")}
             </Button>
             <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
               {t("Annuler")}
             </Button>
           </div>
-        </div>
+        </form>
       ) : null}
-      <Alert>{apply.error instanceof Error ? apply.error.message : ""}</Alert>
+      <Alert>{[asked.error, apply.error].map((error) => (error instanceof Error ? error.message : "")).join("")}</Alert>
       <Collapse open={open}>
         <div className="detail stack">
           <div>

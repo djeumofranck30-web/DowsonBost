@@ -1,6 +1,6 @@
 """A company proposes its offer to the schools; each school sends it to its students, or puts it aside.
 
-Every school of France, never a choice of places: where a student lives must not decide who hears of a job.
+Every school of the country of the offer, never a choice of places: where a student lives must not decide who hears of a job.
 One click for all of them: the company reads how many schools there are, never which ones. A school receives
 nothing by e-mail for it, only a line in its summary of Monday.
 """
@@ -15,7 +15,6 @@ from services.companies import STATUS_APPROVED, CompanyError, now_iso
 from services.company_offers import open_offers, public_view
 from services.schools import region_of
 
-COUNTRY = "France"
 # Offers a company may propose in seven days: the schools must keep the wish to read them.
 MAX_A_WEEK = 5
 MAX_SHOWN = 20
@@ -41,12 +40,12 @@ def _week_ago() -> str:
 
 
 def _online(company_id: int, offer_id: int) -> dict[str, Any] | None:
-    return next((offer for offer in open_offers(offer_id, company_id) if offer["country"] == COUNTRY), None)
+    return next(iter(open_offers(offer_id, company_id)), None)
 
 
 def reach(company_id: int, offer_id: int) -> dict[str, int]:
-    """Schools not asked yet, and how many were. Nobody to ask for an offer that is not online, or abroad."""
-    if not _online(company_id, offer_id):
+    """Schools not asked yet, and how many were. Nobody to ask for an offer that is not online."""
+    if not (offer := _online(company_id, offer_id)):
         return {"schools": 0, "proposed": 0}
     with connect() as conn:
         row = conn.execute(
@@ -54,16 +53,16 @@ def reach(company_id: int, offer_id: int) -> dict[str, int]:
                 """
                 SELECT COUNT(*) AS n, COUNT(p.school_id) AS proposed FROM schools s JOIN users u ON u.id = s.user_id
                 LEFT JOIN offer_proposals p ON p.school_id = s.user_id AND p.offer_id = ?
-                WHERE s.status = ? AND u.blocked_at = ''
+                WHERE s.status = ? AND s.country = ? AND u.blocked_at = ''
                 """
             ),
-            (int(offer_id), STATUS_APPROVED),
+            (int(offer_id), STATUS_APPROVED, offer["country"]),
         ).fetchone()
     return {"schools": int(row["n"]) - int(row["proposed"]), "proposed": int(row["proposed"])}
 
 
 def propose(company_id: int, offer_id: int) -> dict[str, int]:
-    if not _online(company_id, offer_id):
+    if not (offer := _online(company_id, offer_id)):
         raise CompanyError("api.offer_not_found", status=404)
     with connect() as conn:
         others = conn.execute(
@@ -83,11 +82,11 @@ def propose(company_id: int, offer_id: int) -> dict[str, int]:
                 """
                 INSERT INTO offer_proposals (offer_id, school_id, proposed_at)
                 SELECT CAST(? AS INTEGER), s.user_id, CAST(? AS TEXT) FROM schools s JOIN users u ON u.id = s.user_id
-                WHERE s.status = ? AND u.blocked_at = ''
+                WHERE s.status = ? AND s.country = ? AND u.blocked_at = ''
                 ON CONFLICT (offer_id, school_id) DO NOTHING
                 """
             ),
-            (int(offer_id), now_iso(), STATUS_APPROVED),
+            (int(offer_id), now_iso(), STATUS_APPROVED, offer["country"]),
         )
     return reach(company_id, offer_id)
 

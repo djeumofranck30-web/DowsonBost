@@ -12,13 +12,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from config import get_app_base_url
 from database import adapt_sql, connect
 from email_layout import Item
 from email_service import email_configured
 from i18n import t
 from observability import get_logger
 from persistence import init_persistence_tables
-from services import companies
+from services import companies, video_rooms
 from services.companies import CompanyError, now_iso
 from services.company_team import notify_team
 
@@ -201,7 +202,11 @@ def propose(company_id: int, application_id: int, data: dict[str, Any]) -> dict[
     place = " ".join(str(data["place"]).replace("\x00", "").split())[:MAX_PLACE]
     if mode not in MODES or (mode == "onsite" and not place):
         raise CompanyError("company.error.interview_place")
-    if mode == "video" and not place.lower().startswith(("https://", "http://")):
+    if mode == "video" and data.get("in_site"):
+        if not video_rooms.available():
+            raise CompanyError("company.error.no_video")
+        place = video_rooms.IN_SITE
+    elif mode == "video" and not place.lower().startswith(("https://", "http://")):
         raise CompanyError("company.error.interview_link")
     values = {
         "status": "proposed",
@@ -303,6 +308,12 @@ def agreed(user_id: int, application_id: int) -> dict[str, Any] | None:
     return interview if interview["status"] == "accepted" and interview["starts_at"] > now_iso() else None
 
 
+def _place(interview: dict[str, Any]) -> str:
+    if interview["mode"] == "video" and interview["place"] == video_rooms.IN_SITE:
+        return f"{get_app_base_url()}/entretien/{interview['id']}"
+    return str(interview["place"])
+
+
 def _details(interview: dict[str, Any], kind: str) -> Callable[[str], list[Item]]:
     """Dates and place, in the language of the person who reads the e-mail."""
 
@@ -317,7 +328,7 @@ def _details(interview: dict[str, Any], kind: str) -> Callable[[str], list[Item]
                 " · ".join(
                     filter(
                         None,
-                        (t("interview.minutes", locale=locale, count=interview["duration"]), where, interview["place"]),
+                        (t("interview.minutes", locale=locale, count=interview["duration"]), where, _place(interview)),
                     )
                 ),
             )
@@ -336,12 +347,14 @@ def tell(side: str, interview: dict[str, Any], kind: str) -> bool:
     """E-mail to one side about its interview. Never raises: run in background."""
     owner, path = _SIDES[side]
     # Every recruiter of the company hears about it.
+    concerned = {"offers": {int(interview["offer_id"])}} if side == "company" else {}
     write = notify_team if side == "company" else companies.notify
     return write(
         interview[owner],
         f"interview_{kind}",
         path.format(offer_id=interview["offer_id"]),
         details=_details(interview, kind),
+        **concerned,
         sender=interview["company" if side == "candidate" else "candidate"],
         title=interview["title"],
     )

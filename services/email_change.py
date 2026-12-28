@@ -9,6 +9,7 @@ relies on the number of the Google account, not on the address.
 from __future__ import annotations
 
 import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -39,16 +40,16 @@ def _digest(new_email: str, code: str, current_code: str) -> str:
 def request_change(user: dict[str, Any], new_email: str, password: str) -> tuple[bool, str]:
     """Send the code(s). Nothing changes on the account until ``confirm_change``."""
     from email_service import email_configured, send_email_change_code
+    from services.companies import send_mail
 
     user_id, new_email = int(user["id"]), new_email.strip().lower()
     if user["has_password"] and not user_password_matches(user_id, password):
         return False, t("auth.password.current_wrong")
     if new_email == str(user["email"]).lower():
         return False, t("auth.email_change.same")
-    if get_user_by_email(new_email):
-        return False, t("auth.register.email_exists")
     if not email_configured():
         return False, t("email.service_not_configured")
+    taken = bool(get_user_by_email(new_email))
     now = datetime.now(timezone.utc)
     with connect() as conn:
         row = conn.execute(
@@ -64,6 +65,11 @@ def request_change(user: dict[str, Any], new_email: str, password: str) -> tuple
     code, current_code = _generate_reset_code(), "" if user["has_password"] else _generate_reset_code()
     for address, value in ((new_email, code), (str(user["email"]), current_code)):
         if not value:
+            continue
+        if taken and address == new_email:
+            # The same answer as for a free address: only the owner of the mailbox learns that it is taken.
+            send_mail(address, "", user["preferred_language"], "account_exists", "/mot-de-passe-oublie", {})
+            code = secrets.token_hex(16)  # nobody receives it, so no code will be right
             continue
         sent, detail = send_email_change_code(address, value, locale=user["preferred_language"])
         if not sent:

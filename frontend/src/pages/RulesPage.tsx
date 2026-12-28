@@ -35,12 +35,18 @@ export function RulesPage() {
 
         <h2>{t("Comment nous décidons")}</h2>
         <p>{t("Une personne lit chaque signalement et décide. Aucun outil automatique ne retire un contenu.")}</p>
+        <p>{t("Avant sa mise en ligne, un programme compare chaque offre à des signes d'arnaque ou de discrimination : argent demandé, pièces d'identité, contact hors du site, salaire irréaliste, texte copié. S'il en trouve, l'offre attend qu'une personne la lise. L'entreprise voit pourquoi et peut corriger.")}</p>
         <p>{t("Selon la gravité, nous pouvons laisser le contenu en ligne, retirer une offre, un message, un texte, une image ou une vidéo, ou suspendre une entreprise.")}</p>
         <p>{t("L'auteur reçoit nos raisons par e-mail et dans sa page Support. Nous ne lui disons pas qui a signalé.")}</p>
 
         <h2>{t("Contester une décision")}</h2>
         <p>
           {rich("L'auteur peut répondre dans sa page Support. La personne qui a signalé peut écrire à {contact}. Nous examinons de nouveau le contenu et pouvons le remettre en ligne. Chacun peut aussi saisir la justice.", { contact })}
+        </p>
+
+        <h2 id="securite">{t("Signaler une faille de sécurité")}</h2>
+        <p>
+          {rich("Écrivez à {contact} en décrivant les étapes pour la reproduire. Nous répondons sous trois jours ouvrés. Restez sur vos propres comptes de test, n'ouvrez pas les données d'autres personnes et ne ralentissez pas le site : nous n'engagerons alors aucune poursuite. Laissez-nous le temps de corriger avant d'en parler.", { contact })}
         </p>
 
         <h2>{t("Nous contacter")}</h2>

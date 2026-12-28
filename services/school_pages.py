@@ -7,7 +7,7 @@ from typing import Any
 from database import adapt_sql, connect
 from services.companies import STATUS_APPROVED, CompanyError, clean_website, now_iso
 from services.company_showcase import count_followers, list_posts
-from services.schools import _known_school, get_school, region_of
+from services.schools import COUNTRY, _known_school, get_school, region_of
 
 PAGE_TEXTS = ("description", "trainings")
 MAX_TEXT = 3000
@@ -39,7 +39,8 @@ def _view(school: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": int(school["user_id"]),
         **{name: school[name] for name in ("name", "city", "website", *PAGE_TEXTS)},
-        "region": region_of(school["postal_code"]),
+        "region": region_of(school["postal_code"]) if school["country"] == COUNTRY else "",
+        "country": school["country"],
     }
 
 

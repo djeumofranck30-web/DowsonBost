@@ -10,7 +10,9 @@ import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Checkbox, Loading, TextInput } from "../../components/ui";
+import { useAuth } from "../../auth/AuthContext";
 import { t } from "../../i18n";
+import { isSchoolOwner } from "./SchoolTeamCard";
 import { SchoolDomains, SchoolRequests } from "./SchoolEntry";
 import { RefusalReason } from "../company/CompanyHomePage";
 
@@ -37,6 +39,7 @@ function InvitationCard({ home }: { home: SchoolHome }) {
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [renewing, setRenewing] = useState(false);
+  const owner = isSchoolOwner(useAuth().user);
   const link = `${window.location.origin}${invitationPath(code)}`;
   useEffect(() => {
     if (!copied) return;
@@ -79,13 +82,13 @@ function InvitationCard({ home }: { home: SchoolHome }) {
               </Button>
             </div>
           </div>
-        ) : (
+        ) : owner ? (
           <div>
             <button type="button" className="link-button" onClick={() => setRenewing(true)}>
               {t("Le lien circule trop ? Changez-le")}
             </button>
           </div>
-        )}
+        ) : null}
         <Alert>{renew.error instanceof Error ? renew.error.message : ""}</Alert>
       </div>
     </Card>
@@ -101,8 +104,8 @@ function WeekCard() {
     onSuccess: (change) => queryClient.setQueryData<SchoolWeek>(WEEK, (old) => old && { ...old, ...change }),
   });
   if (!data) return null;
-  const { region, joined, found, offers, followers, proposals } = data;
-  const search = new URLSearchParams({ days: "7", ...(region ? { place: region } : {}) });
+  const { region, joined, found, offers, followers, proposals, abroad } = data;
+  const search = new URLSearchParams({ days: "7", ...(region && !abroad ? { place: region } : {}) });
   return (
     <Card title={t("Cette semaine")}>
       <div className="stack">
@@ -120,7 +123,7 @@ function WeekCard() {
             <Icon name="briefcase" />
             <div>
               <strong>{t("Nouvelles offres pour vos élèves : {count}", { count: offers })}</strong>
-              {region ? <span className="muted small">{region}</span> : null}
+              {region ? <span className="muted small">{t(region)}</span> : null}
             </div>
             <Link className="btn btn-primary btn-small" to={offers ? `/offres?${search}` : "/offres"}>
               {offers ? t("Envoyer à mes élèves") : t("Voir toutes les offres")}
@@ -193,6 +196,22 @@ function StudentsCard({ home }: { home: SchoolHome }) {
   );
 }
 
+/** Groups, invitations by name and follow-up are on their own page. */
+function StudentsLink() {
+  return (
+    <Card title={t("Classes, liste d'élèves et suivi")}>
+      <div className="stack">
+        <p>{t("Invitez toute une classe avec votre fichier, rangez vos élèves par groupe, et accompagnez ceux qui le souhaitent.")}</p>
+        <div>
+          <Link className="btn btn-secondary" to="/eleves">
+            {t("Ouvrir la page des élèves")}
+          </Link>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function schoolSteps({ school, students, shared }: SchoolHome): FirstStep[] {
   return [
     {
@@ -243,6 +262,7 @@ export function SchoolHomePage() {
           <SchoolRequests requests={data.requests} />
           <WeekCard />
           <InvitationCard home={data} />
+          <StudentsLink />
           <StudentsCard home={data} />
           <RecommendInvite />
         </>

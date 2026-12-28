@@ -18,6 +18,7 @@ from auth import (
     get_user_by_id,
     init_db,
     preserve_person_name,
+    remember_signup,
 )
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
 from email_layout import Item, Link, render_email
@@ -126,6 +127,7 @@ def ensure_company_tables(conn: Any) -> None:
             message TEXT NOT NULL DEFAULT '',
             cv_file_id INTEGER,
             from_school INTEGER NOT NULL DEFAULT 0,
+            asked_review INTEGER NOT NULL DEFAULT 0,
             UNIQUE (user_id, offer_id)
         )
         """,
@@ -236,6 +238,8 @@ def ensure_company_tables(conn: Any) -> None:
         ("company_applications", "cv_file_id", "INTEGER"),
         # Sent by a student whose school had shared the offer. The company reads their number, nothing on each one.
         ("company_applications", "from_school", "INTEGER NOT NULL DEFAULT 0"),
+        # Its score was too low: the candidate asked that a person reads it.
+        ("company_applications", "asked_review", "INTEGER NOT NULL DEFAULT 0"),
         ("company_offers", "announced_at", "TEXT"),
         # Taken down by the administrator, see ``reports``.
         ("company_messages", "removed", "INTEGER NOT NULL DEFAULT 0"),
@@ -256,6 +260,11 @@ def ensure_company_tables(conn: Any) -> None:
     ):
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} {typedef}")
+    from services.offer_checks import ensure_check_columns
+    from services.offer_questions import ensure_question_tables
+
+    ensure_question_tables(conn)
+    ensure_check_columns(conn)
 
 
 def delete_company_links(conn: Any, user_id: int) -> None:
@@ -273,7 +282,7 @@ def delete_company_links(conn: Any, user_id: int) -> None:
         (user_id, user_id),
     )
     for table in (
-        "company_conversations", "company_interviews", "company_application_notes",
+        "company_conversations", "company_tests", "company_interviews", "company_application_notes",
         "company_applications", "company_invitations", "company_follows",
         "company_saved_offers",
     ):
@@ -409,6 +418,8 @@ def register_company(
             )
     except Exception as exc:  # noqa: BLE001
         if is_unique_violation(exc):
+            if remember_signup(email, password, language):
+                return t("auth.register.confirm_needed", locale=language)
             raise CompanyError("auth.register.email_exists") from exc
         raise
 
@@ -536,6 +547,8 @@ def company_names() -> dict[int, str]:
             UNION ALL
             SELECT m.user_id, c.name FROM company_members m JOIN companies c ON c.user_id = m.company_id
             UNION ALL
+            SELECT m.user_id, s.name FROM company_members m JOIN schools s ON s.user_id = m.company_id
+            UNION ALL
             SELECT user_id, name FROM schools
             """
         ).fetchall()
@@ -583,17 +596,17 @@ def _push(
 
 def notify_admins(company_name: str, kind: str = "to_approve") -> None:
     """A company or a school waits for approval. Never raises: run in background."""
-    from config import get_admin_emails
+    from services.admin_team import MODERATION, emails_for
 
-    for email in sorted(get_admin_emails()):
+    for email in emails_for(MODERATION):
         send_mail(email, "", "fr", kind, "/dashboard", {"company": company_name})
 
 
 def tell_admins_of_support_message(user_id: int) -> None:
     """The first message someone waits an answer for, not the next ones. Never raises: run in background."""
     from auth import get_user_by_id
-    from config import get_admin_emails
     from persistence import count_unread_support_messages
+    from services.admin_team import SUPPORT, emails_for
 
     try:
         user = get_user_by_id(int(user_id))
@@ -608,7 +621,7 @@ def tell_admins_of_support_message(user_id: int) -> None:
     except Exception:  # noqa: BLE001
         logger.exception("Support message of user %s not announced", user_id)
         return
-    for email in sorted(get_admin_emails()):
+    for email in emails_for(SUPPORT):
         send_mail(email, "", "fr", "support", "/dashboard", {"sender": sender})
 
 

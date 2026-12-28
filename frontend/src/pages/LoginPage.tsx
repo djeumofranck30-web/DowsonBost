@@ -50,7 +50,7 @@ export function LoginPage() {
   if (codeAsked) {
     return (
       <AuthLayout title={t("Double authentification")}>
-        <AuthCode email={email.trim()} password={password} onBack={() => setCodeAsked(false)} />
+        <AuthCode send={(code) => login(email.trim(), password, undefined, code)} onBack={() => setCodeAsked(false)} />
       </AuthLayout>
     );
   }

@@ -50,7 +50,7 @@ def test_nothing_changes_before_the_code(candidate, client, outbox):  # noqa: F8
 def test_refused_requests(candidate, company, outbox):  # noqa: F811
     ask(candidate, password="wrong-one", code=400)
     ask(candidate, CANDIDATE["email"], code=400)
-    ask(candidate, company.user["email"].upper(), code=400)
+    ask(candidate, company.user["email"].upper())  # taken: the same answer, and no code leaves
     ask(candidate, "not an address", code=422)
     company("POST", ASK, {"email": NEW, "password": "Secret123!"}, code=403)
     candidate("POST", CONFIRM, {"code": "ABCD2345"}, code=400)

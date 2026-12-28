@@ -11,6 +11,7 @@ from api.deps import current_admin
 from api.security import create_admin_token
 from api.throttle import LoginAttempt
 from auth import authenticate_admin, get_user_by_id, require_code
+from services.admin_team import TABS, only_open
 from services.admin import (
     admin_delete_user,
     list_candidates,
@@ -25,6 +26,7 @@ from services.admin_events import (
     record_two_factor_change,
 )
 from services.organisation_stats import organisation_statistics
+from services.fairness import check_fairness
 from services.offer_collection import collection_report
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
@@ -37,7 +39,8 @@ from services.companies import (
     set_company_status,
     tell_refusal,
 )
-from services import recommendations, reports
+from services import offer_checks, recommendations, reports
+from services.company_team import notify_team
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
 from services.schools import get_school, list_schools, set_school_status
@@ -113,11 +116,14 @@ def admin_login(body: AdminLoginRequest, request: Request) -> AdminTokenResponse
 
 @router.get("/overview")
 def admin_overview(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    payload = platform_overview()
+    role = str(user["admin_role"])
+    payload = only_open(platform_overview(), role)
     payload["viewer"] = {
         "id": int(user.get("id") or 0),
         "email": user.get("email") or "",
         "full_name": user.get("full_name") or "",
+        "role": role,
+        "tabs": TABS[role],
     }
     return payload
 
@@ -130,6 +136,12 @@ def admin_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str,
 @router.get("/organisations/statistics")
 def admin_organisation_statistics(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     return organisation_statistics()
+
+
+@router.get("/fairness")
+def admin_fairness(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """The same CV with another name, age, origin…: does the score move?"""
+    return check_fairness()
 
 
 @router.get("/collection")
@@ -175,6 +187,14 @@ def admin_unblock_user(
     if decision:
         background.add_task(reports.tell_decision, decision)
     return _after_decision()
+
+
+@router.post("/users/{user_id}/two-factor/reset")
+def admin_reset_user_two_factor(
+    user_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, bool]:
+    _reset_two_factor(get_user_by_id(int(user_id)), int(user_id), background)
+    return {"ok": True}
 
 
 @router.delete("/users/{user_id}")
@@ -276,6 +296,24 @@ def admin_restore_content(
     return _after_decision()
 
 
+@router.get("/offers/checking")
+def admin_offers_to_check(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """Offers that look like a fraud: they wait for a person before going online."""
+    return {"offers": offer_checks.waiting_offers()}
+
+
+@router.post("/offers/{offer_id}/accept")
+def admin_accept_offer(
+    offer_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    """To refuse it: the same measure as after a report, with its reasons (``/restrictions``)."""
+    offer = offer_checks.accept(offer_id)
+    background.add_task(
+        notify_team, offer["company_id"], "offer_accepted", f"/offres/{offer_id}", offers={offer_id}, title=offer["title"]
+    )
+    return {"offers": offer_checks.waiting_offers()}
+
+
 @router.post("/restrictions")
 def admin_restrict_content(
     body: Restriction, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
@@ -308,7 +346,7 @@ def admin_reset_school_two_factor(
 
 
 def _reset_two_factor(owner: dict[str, Any] | None, user_id: int, background: BackgroundTasks) -> None:
-    """The company or the school lost its phone and its recovery codes."""
+    """The person lost their phone and their recovery codes."""
     if not owner or not disable(user_account(user_id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
     account = get_user_by_id(user_id) or {}

@@ -24,6 +24,7 @@ def main() -> int:
     from observability import setup_logging
     from services.admin_week import run_due_admin_week
     from services.analysis_digest import run_due_analysis_digests
+    from services.company_api import run_due_webhook_calls
     from services.company_offer_alerts import run_due_company_offer_alerts
     from services.company_offer_closing import run_due_company_offer_closings
     from services.company_week import run_due_company_weeks
@@ -34,7 +35,10 @@ def main() -> int:
     from services.my_week import run_due_week_summaries
     from services.offer_watch import run_due_offer_watches
     from services.refused_applications import run_due_refused_applications
+    from services.ai_costs import run_budget_alert
+    from services.school_events import run_due_event_reminders
     from services.school_week import run_due_school_weeks
+    from services.talent_pool import run_due_pool_reminders
 
     setup_logging()
     configure_database(
@@ -53,6 +57,10 @@ def main() -> int:
     print(f"Weeks of the companies: {run_due_company_weeks()}", flush=True)
     print(f"Weeks of the schools: {run_due_school_weeks()}", flush=True)
     print(f"Week of the administrators: {run_due_admin_week()}", flush=True)
+    print(f"People to write to again: {run_due_pool_reminders()}", flush=True)
+    print(f"Calls to the recruitment software: {run_due_webhook_calls()}", flush=True)
+    print(f"Budget of the AI: {run_budget_alert()}", flush=True)
+    print(f"Reminders of the events: {run_due_event_reminders()}", flush=True)
     print(f"Interview reminders: {run_due_interview_reminders()}", flush=True)
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)

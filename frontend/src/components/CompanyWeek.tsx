@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { get, put } from "../api/client";
 import type { CompanyTask, CompanyWeekData } from "../api/company";
+import { useReadOnly } from "../auth/readOnly";
 import { t } from "../i18n";
 import { CompanyAgenda } from "./CompanyAgenda";
 import { Icon, type IconName } from "./Icon";
@@ -42,6 +43,7 @@ function describe({ kind, count, days, offer_id }: CompanyTask): { icon: IconNam
 
 /** The home page of a company: what waits for it. */
 export function CompanyWeek() {
+  const readOnly = useReadOnly();
   const queryClient = useQueryClient();
   const { data, error } = useQuery({ queryKey: KEY, queryFn: () => get<CompanyWeekData>("/company/week") });
   const save = useMutation({
@@ -67,7 +69,9 @@ export function CompanyWeek() {
           {tasks.length ? (
             <ul className="week-tasks">
               {tasks.map((task) => {
-                const { icon, text, to, action } = describe(task);
+                const { icon, text, action, to } = describe(task);
+                // Somebody who only reads looks at the offer.
+                const [label, path] = readOnly ? [t("Voir"), to.replace("/modifier", "")] : [action, to];
                 return (
                   <li key={`${task.kind} ${task.offer_id}`}>
                     <Icon name={icon} />
@@ -75,8 +79,8 @@ export function CompanyWeek() {
                       <strong>{text}</strong>
                       {task.title ? <span className="muted small">{task.title}</span> : null}
                     </div>
-                    <Link className="btn btn-secondary btn-small" to={to} aria-label={task.title ? `${action} : ${task.title}` : undefined}>
-                      {action}
+                    <Link className="btn btn-secondary btn-small" to={path} aria-label={task.title ? `${label} : ${task.title}` : undefined}>
+                      {label}
                     </Link>
                   </li>
                 );

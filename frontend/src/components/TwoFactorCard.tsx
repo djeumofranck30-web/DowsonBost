@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { get, post, setToken } from "../api/client";
 import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { downloadText } from "../lib/download";
 import { Alert, Button, Field, FoldCard, TextInput } from "./ui";
-import { t } from "../i18n";
+import { rich, t } from "../i18n";
 import "../auth/auth.css";
 
 interface Status {
@@ -23,11 +24,11 @@ const PATH = "/me/two-factor";
 const text = (error: unknown) => (error instanceof Error ? error.message : "");
 const groups = (secret: string) => secret.replace(/(.{4})(?=.)/g, "$1 ");
 
-/** Turn two-factor authentication on or off (companies). */
+/** Turn two-factor authentication on or off. */
 export function TwoFactorCard() {
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ["two-factor"], queryFn: () => get<Status>(PATH) });
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const [key, setKey] = useState<Key | null>(null);
   const [codes, setCodes] = useState<string[]>([]);
 
@@ -57,8 +58,14 @@ export function TwoFactorCard() {
             void refresh();
           }}
         />
+      ) : user?.has_password === false ? (
+        <p>
+          {rich("Votre compte n'a pas de mot de passe. Avant d'activer cette protection, {link}.", {
+            link: <Link to="/mot-de-passe-oublie">{t("créez un mot de passe")}</Link>,
+          })}
+        </p>
       ) : (
-        <Start onKey={setKey} />
+        <Start candidate={user?.account_type === "candidate"} onKey={setKey} />
       )}
     </FoldCard>
   );
@@ -85,13 +92,15 @@ const onSubmit = (run: () => void) => (event: FormEvent) => {
   run();
 };
 
-function Start({ onKey }: { onKey: (key: Key) => void }) {
+function Start({ candidate, onKey }: { candidate: boolean; onKey: (key: Key) => void }) {
   const [password, setPassword] = useState("");
   const start = useMutation({ mutationFn: () => post<Key>(`${PATH}/setup`, { password }), onSuccess: onKey });
   return (
     <form className="stack" onSubmit={onSubmit(() => start.mutate())}>
       <p>
-        {t("À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Les CV des candidats restent protégés même si votre mot de passe est volé.")}
+        {candidate
+          ? t("À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Votre CV et vos candidatures restent protégés même si votre mot de passe est volé.")
+          : t("À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Les CV des candidats restent protégés même si votre mot de passe est volé.")}
       </p>
       <p className="muted small">
         {t("Il faut une application de codes gratuite, par exemple Google Authenticator, Microsoft Authenticator ou 2FAS.")}

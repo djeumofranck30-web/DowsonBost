@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { ChatMessage, Conversation } from "../api/company";
 import { get, post, put } from "../api/client";
 import { t } from "../i18n";
+import { useReadOnly } from "../auth/readOnly";
 import { formatDate } from "../lib/format";
 import { Empty } from "./Empty";
 import { ReadyReplies } from "./ReadyReplies";
@@ -58,6 +59,8 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
     mutationFn: (blocked: boolean) => put(`${base}/${current?.id}/block`, { blocked }),
     onSuccess: refresh,
   });
+
+  const readOnly = useReadOnly();
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -153,7 +156,7 @@ export function Chat({ side }: { side: ChatMessage["sender"] }) {
         <Alert>{error instanceof Error ? error.message : ""}</Alert>
         {current.blocked ? (
           <p className="muted">{t("Cette conversation est bloquée.")}</p>
-        ) : (
+        ) : side === "company" && readOnly ? null : (
           <form className="stack composer" data-voice="composer" onSubmit={onSubmit}>
             {side === "company" ? <ReadyReplies key={current.id} candidate={current.name} text={body} onPick={setBody} /> : null}
             <TextArea

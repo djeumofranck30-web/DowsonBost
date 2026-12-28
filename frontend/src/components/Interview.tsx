@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { del, post, put } from "../api/client";
-import { INTERVIEW_MODES, useCompanyHome, type Application, type Interview, type MyApplication } from "../api/company";
+import { IN_SITE, INTERVIEW_MODES, roomPath, useCompanyHome, type Application, type Interview, type MyApplication } from "../api/company";
+import { useReadOnly } from "../auth/readOnly";
 import { t } from "../i18n";
 import { googleCalendarLink, interviewEvent, interviewFile, type CalendarEvent } from "../lib/calendar";
 import { downloadText } from "../lib/download";
 import { formatMoment } from "../lib/format";
-import { Alert, Button, Field, Select, TextArea, TextInput } from "./ui";
+import { Alert, Button, Checkbox, Field, Select, TextArea, TextInput } from "./ui";
 
 const MAX_SLOTS = 3;
 const DURATIONS = [15, 30, 45, 60, 90, 120];
@@ -19,8 +21,23 @@ function localInput(date: Date): string {
 }
 
 /** How long, how and where. */
-export function Practical({ interview }: { interview: Interview }) {
+export function Practical({ interview, id }: { interview: Interview; /** Of the application. */ id: number }) {
   const { mode, place, note } = interview;
+  if (place === IN_SITE) {
+    return (
+      <>
+        <p className="muted small">
+          {t("{count} minutes", { count: interview.duration })} · {t("En visio dans DowsonBost, sans rien installer")}
+        </p>
+        {interview.status === "accepted" ? (
+          <Link className="btn btn-primary btn-small" to={roomPath(id)}>
+            {t("Rejoindre l'entretien vidéo")}
+          </Link>
+        ) : null}
+        {note ? <p className="pre small">{note}</p> : null}
+      </>
+    );
+  }
   return (
     <>
       <p className="muted small">
@@ -40,14 +57,17 @@ export function Practical({ interview }: { interview: Interview }) {
 }
 
 export function ProposalForm({ application, onDone }: { application: Pick<Application, "id" | "interview">; onDone: () => void }) {
-  const company = useCompanyHome().data?.company;
+  const home = useCompanyHome().data;
+  const company = home?.company;
   const address = company ? [company.address, [company.postal_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
   const before = application.interview;
   const [slots, setSlots] = useState([""]);
   const [duration, setDuration] = useState(before?.duration ?? 30);
   const [mode, setMode] = useState<Interview["mode"]>(before?.mode ?? "onsite");
-  const [place, setPlace] = useState(before?.place ?? address);
+  const [place, setPlace] = useState(before && before.place !== IN_SITE ? before.place : before ? "" : address);
   const [note, setNote] = useState(before?.note ?? "");
+  const [inSite, setInSite] = useState(!before || before.place === IN_SITE);
+  const here = mode === "video" && Boolean(home?.video) && inSite;
   const queryClient = useQueryClient();
   const send = useMutation({
     mutationFn: () =>
@@ -55,7 +75,8 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
         slots: slots.filter(Boolean).map((slot) => new Date(slot).toISOString()),
         duration,
         mode,
-        place,
+        place: here ? "" : place,
+        in_site: here,
         note,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
@@ -122,6 +143,10 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
           </Select>
         </Field>
       </div>
+      {mode === "video" && home?.video ? (
+        <Checkbox label={t("Dans DowsonBost : le candidat rejoint l'appel depuis le site, sans rien installer")} checked={inSite} onChange={(e) => setInSite(e.target.checked)} />
+      ) : null}
+      {here ? null : (
       <Field label={placeLabels[mode]}>
         <TextInput
           type={mode === "video" ? "url" : "text"}
@@ -132,6 +157,7 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
           onChange={(e) => setPlace(e.target.value)}
         />
       </Field>
+      )}
       <Field label={t("Informations pour le candidat (facultatif)")}>
         <TextArea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
@@ -153,6 +179,7 @@ export function CompanyInterview({ application }: { application: Application }) 
   const interview = application.interview;
   const queryClient = useQueryClient();
   const [proposing, setProposing] = useState(false);
+  const readOnly = useReadOnly();
   const [asking, setAsking] = useState(false);
   const cancel = useMutation({
     mutationFn: () => del(`/company/applications/${application.id}/interview`),
@@ -162,7 +189,7 @@ export function CompanyInterview({ application }: { application: Application }) 
     },
   });
   const over = ["hired", "rejected"].includes(application.status);
-  if (over && !interview) return null;
+  if ((over || readOnly) && !interview) return null;
   const upcoming =
     interview?.status === "accepted" ? !isPast(interview.starts_at!) : interview?.status === "proposed" && !interview.slots.every(isPast);
   return (
@@ -192,13 +219,13 @@ export function CompanyInterview({ application }: { application: Application }) 
             </p>
           ) : null}
           {interview.status === "cancelled" ? <p className="muted">{t("Entretien annulé")}</p> : null}
-          {["accepted", "proposed"].includes(interview.status) ? <Practical interview={interview} /> : null}
+          {["accepted", "proposed"].includes(interview.status) ? <Practical interview={interview} id={application.id} /> : null}
           {interview.answer ? <p className="pre small">{t("Message du candidat : {text}", { text: interview.answer })}</p> : null}
         </div>
       ) : null}
       {proposing && !over ? (
         <ProposalForm application={application} onDone={() => setProposing(false)} />
-      ) : (
+      ) : readOnly ? null : (
         <div className="row links">
           {over ? null : (
             <Button type="button" className="btn btn-secondary btn-small" onClick={() => setProposing(true)}>
@@ -233,7 +260,7 @@ export function AddToCalendar({ event }: { event: CalendarEvent | null }) {
 }
 
 export function CalendarNote() {
-  return <p className="muted small">{t("L'agenda ne suit pas les changements : si la date change, ajoutez-la de nouveau.")}</p>;
+  return <p className="muted small">{t("Cette copie ne suit pas les changements de date. Pour un agenda toujours à jour, activez la synchronisation dans votre profil.")}</p>;
 }
 
 /** Candidate side: pick a date, or say that none suits. */
@@ -278,7 +305,7 @@ export function CandidateInterview({ application }: { application: MyApplication
       {interview.status === "cancelled" ? <p className="muted">{t("Entretien annulé")}</p> : null}
       {accepted || waiting ? (
         <div>
-          <Practical interview={interview} />
+          <Practical interview={interview} id={application.id} />
         </div>
       ) : null}
       {accepted && !isPast(interview.starts_at!) ? (

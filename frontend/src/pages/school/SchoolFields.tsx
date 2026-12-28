@@ -1,15 +1,30 @@
 import type { SchoolDetails } from "../../api/school";
-import { Field, TextInput } from "../../components/ui";
+import { useFormOptions } from "../../components/SearchFields";
+import { Field, Select, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
 
 export function SchoolFields({ value, onChange }: { value: SchoolDetails; onChange: (value: SchoolDetails) => void }) {
   const set = (change: Partial<SchoolDetails>) => onChange({ ...value, ...change });
+  const countries = useFormOptions().data?.countries ?? [value.country];
+  const france = value.country === "France";
   return (
     <>
       <Field label={t("Nom de l'école ou du CFA")}>
         <TextInput required minLength={2} autoComplete="organization" value={value.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
-      <Field label={t("Numéro SIRET")} hint={t("14 chiffres")}>
+      <Field label={t("Pays")}>
+        <Select value={value.country} onChange={(e) => set({ country: e.target.value })}>
+          {countries.map((country) => (
+            <option key={country} value={country}>
+              {t(country)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label={france ? t("Numéro SIRET") : t("Numéro officiel de l'école")}
+        hint={france ? t("14 chiffres") : t("Celui de votre pays : registre des écoles, ministère ou registre des entreprises.")}
+      >
         <TextInput required value={value.registration_number} onChange={(e) => set({ registration_number: e.target.value })} />
       </Field>
       <div className="grid-2">

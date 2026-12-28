@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../auth/AuthContext";
 import type { Application } from "../api/company";
 import { mockApi, renderPage } from "../test/utils";
 import { ApplicationNotes } from "./ApplicationNotes";
@@ -16,7 +17,7 @@ const sent = (fetchMock: ReturnType<typeof mockApi>, method: string) => fetchMoc
 
 it("adds a note after telling the recruiter who may read it", async () => {
   const fetchMock = mockApi({ "/api/company/applications/4/notes": { ok: true } });
-  renderPage(<ApplicationNotes application={{ ...application, notes: [] }} />);
+  renderPage(<AuthProvider><ApplicationNotes application={{ ...application, notes: [] }} /></AuthProvider>);
   await userEvent.click(screen.getByRole("button", { name: "Ajouter une note" }));
   expect(screen.getByText(/Restez professionnel/)).toBeInTheDocument();
   const field = screen.getByLabelText(/Nouvelle note/);
@@ -29,7 +30,7 @@ it("adds a note after telling the recruiter who may read it", async () => {
 
 it("lets only the author change or delete a note", async () => {
   const fetchMock = mockApi({ "/api/company/notes/5": { ok: true } });
-  renderPage(<ApplicationNotes application={application} />);
+  renderPage(<AuthProvider><ApplicationNotes application={application} /></AuthProvider>);
   await userEvent.click(screen.getByRole("button", { name: "Notes privées (2)" }));
   expect(screen.getByText(/Paul Roy/)).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Modifier" })).toHaveLength(1);

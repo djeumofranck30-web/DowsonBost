@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../auth/AuthContext";
 import { formatMoment } from "../lib/format";
 import { mockApi, renderPage } from "../test/utils";
 import { CompanyWeek } from "./CompanyWeek";
@@ -16,7 +17,7 @@ it("lists what waits for the company, each with its page, and stops the e-mail o
       results: { applications: 3, from_schools: 1, followers: 0, schools: 2 }, summary: true, email: true, agenda: [],
     },
   });
-  renderPage(<CompanyWeek />);
+  renderPage(<AuthProvider><CompanyWeek /></AuthProvider>);
   expect(await screen.findByText("Candidatures sans réponse : 2, la plus ancienne depuis 5 j")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Répondre : Vendeur" })).toHaveAttribute("href", "/offres/4");
   expect(screen.getByRole("link", { name: "Lire" })).toHaveAttribute("href", "/messages");
@@ -30,7 +31,7 @@ it("lists what waits for the company, each with its page, and stops the e-mail o
 
 it("says when nothing waits", async () => {
   mockApi({ "/api/company/week": { tasks: [], results: { applications: 0, from_schools: 0, followers: 0, schools: 0 }, summary: false, email: false, agenda: [] } });
-  renderPage(<CompanyWeek />);
+  renderPage(<AuthProvider><CompanyWeek /></AuthProvider>);
   expect(await screen.findByText("Rien ne vous attend. Tout est à jour.")).toBeInTheDocument();
   expect(screen.queryByText("Vos résultats des 7 derniers jours")).not.toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -47,7 +48,7 @@ it("gathers the interviews of every offer, without saying them twice", async () 
       ],
     },
   });
-  renderPage(<CompanyWeek />);
+  renderPage(<AuthProvider><CompanyWeek /></AuthProvider>);
   expect(await screen.findByText(formatMoment(interview.starts_at))).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Voir la candidature : Léa Petit" })).toHaveAttribute("href", "/offres/4");
   expect(screen.getByRole("link", { name: "Ouvrir le lien de la visio" })).toHaveAttribute("href", interview.place);
@@ -69,7 +70,7 @@ it("asks what comes next after an interview, and confirms before telling the can
     },
     "/api/company/week": () => ({ ...done, agenda }),
   });
-  renderPage(<CompanyWeek />);
+  renderPage(<AuthProvider><CompanyWeek /></AuthProvider>);
   expect(await screen.findByText("Comment s'est passé l'entretien ?")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Recruter : Léa Petit" }));
   expect(mock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);

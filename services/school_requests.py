@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from database import adapt_sql, connect
+from database import adapt_sql, connect, database_backend, existing_columns
 from services.companies import CompanyError, now_iso
 
 MAX_SHOWN = 200
@@ -26,10 +26,13 @@ def ensure_request_table(conn: Any) -> None:
         )
         """
     )
+    if "group_id" not in existing_columns(conn, "school_requests"):
+        guard = "IF NOT EXISTS " if database_backend() == "postgres" else ""
+        conn.execute(f"ALTER TABLE school_requests ADD COLUMN {guard}group_id INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE INDEX IF NOT EXISTS school_requests_school_idx ON school_requests (school_id)")
 
 
-def ask(conn: Any, user_id: int, school_id: int, show_name: bool) -> bool:
+def ask(conn: Any, user_id: int, school_id: int, show_name: bool, group_id: int = 0) -> bool:
     """True when it is the only one waiting: the school is told then, not at each student of a class."""
     known = conn.execute(
         adapt_sql("SELECT school_id, refused_at FROM school_requests WHERE user_id = ?"), (int(user_id),)
@@ -39,12 +42,12 @@ def ask(conn: Any, user_id: int, school_id: int, show_name: bool) -> bool:
     conn.execute(
         adapt_sql(
             """
-            INSERT INTO school_requests (user_id, school_id, show_name, asked_at) VALUES (?, ?, ?, ?)
+            INSERT INTO school_requests (user_id, school_id, show_name, asked_at, group_id) VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (user_id) DO UPDATE SET school_id = excluded.school_id, show_name = excluded.show_name,
-                asked_at = excluded.asked_at, refused_at = ''
+                asked_at = excluded.asked_at, group_id = excluded.group_id, refused_at = ''
             """
         ),
-        (int(user_id), int(school_id), int(show_name), now_iso()),
+        (int(user_id), int(school_id), int(show_name), now_iso(), int(group_id)),
     )
     waiting = conn.execute(
         adapt_sql("SELECT COUNT(*) AS n FROM school_requests WHERE school_id = ? AND refused_at = ''"),
@@ -75,7 +78,7 @@ def answer(school_id: int, student_ids: list[int], accept: bool) -> list[int]:
             key = (student_id, int(school_id))
             row = conn.execute(
                 adapt_sql(
-                    "SELECT show_name FROM school_requests WHERE user_id = ? AND school_id = ? AND refused_at = ''"
+                    "SELECT show_name, group_id FROM school_requests WHERE user_id = ? AND school_id = ? AND refused_at = ''"
                 ),
                 key,
             ).fetchone()
@@ -97,6 +100,9 @@ def answer(school_id: int, student_ids: list[int], accept: bool) -> list[int]:
                 continue
             if accept:
                 enter(conn, student_id, school_id, bool(row["show_name"]))
+                conn.execute(
+                    adapt_sql("UPDATE school_students SET group_id = ? WHERE user_id = ?"), (row["group_id"], student_id)
+                )
             done.append(student_id)
     return done
 
@@ -110,7 +116,9 @@ def enter(conn: Any, user_id: int, school_id: int, show_name: bool, email_key: s
             """
             INSERT INTO school_students (user_id, school_id, show_name, joined_at, email_key) VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (user_id) DO UPDATE SET school_id = excluded.school_id, show_name = excluded.show_name,
-                joined_at = excluded.joined_at, email_key = excluded.email_key
+                joined_at = excluded.joined_at, email_key = excluded.email_key,
+                group_id = CASE WHEN school_students.school_id = excluded.school_id THEN school_students.group_id ELSE 0 END,
+                follow = CASE WHEN school_students.school_id = excluded.school_id THEN school_students.follow ELSE 0 END
             """
         ),
         (int(user_id), int(school_id), int(show_name), now_iso(), email_key),

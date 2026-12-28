@@ -47,7 +47,7 @@ it.each(LANGUAGES.map(({ value }) => value).filter((value) => value !== "fr"))("
 });
 
 it("leaves no French text outside t()", () => {
-  const same = new Set(["Français", "DowsonBost", "CV", "E-mail", "Langue / Language"]); // in both languages
+  const same = new Set(["Français", "DowsonBost", "CV", "E-mail", "Langue / Language", "https://", "service-public.gouv.fr ↗", "\\ufeffNom;Prénom;E-mail;Classe\\r\\n"]); // in both languages
   const untranslated = sources.flatMap(({ file, code }) => {
     const accents = [...literals].filter((s) => /[À-ÿ]/.test(s) && !(s in en) && code.includes(`"${s}"`));
     // Text written directly between two tags, or as a visible attribute.

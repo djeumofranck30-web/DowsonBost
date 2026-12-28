@@ -103,15 +103,18 @@ _PERSISTENCE_SCHEMA_KEY = (
     "support_conversations_v1",
     "user_profile_photos_v1",
     "analysis_jobs_v1",
-    "notification_settings_v5",
+    "notification_settings_v6",
     "admin_events_v2",
     "ai_cache_v1",
-    "companies_v7",
+    "companies_v9",
     "two_factor_v1",
+    "admin_members_v1",
+    "admin_settings_v1",
+    "testimonials_v1",
     "application_sendings_v1",
     "application_emails_v1",
     "push_devices_v2",
-    "schools_v4",
+    "schools_v6",
     "recommendations_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
@@ -347,6 +350,10 @@ def _migrate_notification_settings_columns(conn: Any) -> None:
         ("last_week_summary_at", "TEXT"),
         # Recruiters and schools, see services/company_week.py and services/school_week.py.
         ("company_week_off", "INTEGER NOT NULL DEFAULT 0"),
+        # Last day a recruiter was reminded of the people to write to again, see ``talent_pool``.
+        ("pool_told_on", "TEXT NOT NULL DEFAULT ''"),
+        # The secret address of the calendar, see ``calendar_feed``. 0: turned off.
+        ("calendar_version", "INTEGER NOT NULL DEFAULT 0"),
     )
     for column, typedef in extras:
         if column in cols:
@@ -855,9 +862,12 @@ def init_persistence_tables() -> None:
         _create_ai_cache_table(conn)
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
+        from services.admin_team import ensure_admin_team_table
+        from services.ai_costs import ensure_admin_settings_table
         from services.companies import ensure_company_tables
         from services.company_images import ensure_company_image_table
         from services.company_showcase import ensure_showcase_tables
+        from services.company_api import ensure_api_tables
         from services.company_team import ensure_team_tables
         from services.cv_files import ensure_cv_file_table
         from services.offer_store import ensure_offer_tables
@@ -866,7 +876,10 @@ def init_persistence_tables() -> None:
         from services.reports import ensure_report_table
         from services.offer_proposals import ensure_proposal_table
         from services.schools import ensure_school_tables
+        from services.talent_pool import ensure_pool_table
+        from services.testimonials import ensure_testimonials_table
         from services.two_factor import ensure_two_factor_table
+        from services.video_rooms import ensure_room_tables
 
         ensure_llm_usage_table(conn)
         ensure_admin_events_table(conn)
@@ -874,6 +887,9 @@ def init_persistence_tables() -> None:
         ensure_company_image_table(conn)
         ensure_showcase_tables(conn)
         ensure_team_tables(conn)
+        ensure_api_tables(conn)
+        ensure_pool_table(conn)
+        ensure_room_tables(conn)
         ensure_school_tables(conn)
         ensure_proposal_table(conn)
         ensure_recommendation_tables(conn)
@@ -882,6 +898,9 @@ def init_persistence_tables() -> None:
         ensure_report_table(conn)
         ensure_two_factor_table(conn)
         ensure_push_table(conn)
+        ensure_admin_team_table(conn)
+        ensure_admin_settings_table(conn)
+        ensure_testimonials_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 

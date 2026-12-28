@@ -90,8 +90,9 @@ def test_an_unconfirmed_address_can_be_registered_by_its_owner(client, codes):
     assert _login(client, password="Squatter1!", code=codes[0][1]).status_code == 401
     _login(client)
     assert _login(client, code=codes[-1][1]).status_code == 200
-    # A confirmed account cannot be replaced.
-    assert client.post("/auth/register", json=ACCOUNT).status_code == 400
+    # A confirmed account cannot be replaced, and its password stays.
+    _register(client, password="Squatter1!")
+    assert _login(client).status_code == 200
 
 
 def test_account_opens_directly_without_email_service(client, monkeypatch):

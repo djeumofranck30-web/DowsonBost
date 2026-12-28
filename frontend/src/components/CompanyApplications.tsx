@@ -5,6 +5,7 @@ import { APPLICATION_STATUSES, type MyApplication } from "../api/company";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import { CandidateInterview } from "./Interview";
+import { SkillsTest } from "./SkillsTest";
 import { Alert, Button, Card } from "./ui";
 
 function ApplicationRow({ application }: { application: MyApplication }) {
@@ -29,6 +30,7 @@ function ApplicationRow({ application }: { application: MyApplication }) {
           {application.company} · {formatDate(application.created_at, false)}
         </p>
         <CandidateInterview application={application} />
+        <SkillsTest offerId={application.offer_id} test={application.test} company={application.company} />
         <Alert>{withdraw.error instanceof Error ? withdraw.error.message : ""}</Alert>
       </div>
       <Button

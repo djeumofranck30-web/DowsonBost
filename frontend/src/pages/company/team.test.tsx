@@ -12,8 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const OWNER = { id: 1, full_name: "Marie Leroy", email: "marie@acme.fr", owner: true };
-const PAUL = { id: 2, full_name: "Paul Roy", email: "paul@acme.fr", owner: false };
+const OWNER = { id: 1, full_name: "Marie Leroy", email: "marie@acme.fr", owner: true, role: "owner", offers: [] };
+const PAUL = { id: 2, full_name: "Paul Roy", email: "paul@acme.fr", owner: false, role: "full", offers: [] };
 
 function open(me: typeof OWNER, path: string, routes: Record<string, unknown> = {}) {
   setToken("tok");
@@ -26,7 +26,8 @@ function open(me: typeof OWNER, path: string, routes: Record<string, unknown> = 
       },
       offers: [], unread: 0, support_unread: 0,
     },
-    "/api/company/team": { members: [OWNER, PAUL], invitations: [{ id: 9, email: "lea@acme.fr", expired: true }] },
+    "/api/company/team": { members: [OWNER, PAUL], invitations: [{ id: 9, email: "lea@acme.fr", expired: true, role: "read", offers: [] }] },
+    "/api/company/software": { keys: [], webhook: null },
     "/api/me/two-factor": { enabled: true, recovery_left: 3 },
     "/api/meta/company": { sizes: [], vat_prefixes: {}, diplomas: [], languages: [] },
     "/api/meta/options": { countries: ["France"], sectors: [], contract_types: [], experience_levels: [] },
@@ -53,7 +54,7 @@ it("lets the owner invite and remove colleagues", async () => {
   await userEvent.type(card.getByLabelText(/E-mail de votre collègue/), "tom@acme.fr");
   await userEvent.click(card.getByRole("button", { name: "Inviter" }));
   expect(await card.findByText("Invitation envoyée à tom@acme.fr.")).toBeInTheDocument();
-  expect(JSON.parse(called(fetchMock, "POST", "/api/company/team/invitations")![1]!.body as string)).toEqual({ email: "tom@acme.fr" });
+  expect(JSON.parse(called(fetchMock, "POST", "/api/company/team/invitations")![1]!.body as string)).toEqual({ email: "tom@acme.fr", role: "full", offers: [] });
 
   expect(card.queryByRole("button", { name: "Retirer Marie Leroy" })).not.toBeInTheDocument();
   await userEvent.click(card.getByRole("button", { name: "Retirer Paul Roy" }));
@@ -127,4 +128,24 @@ it("says when an invitation is over", async () => {
   );
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Rejoindre l'équipe" })).not.toBeInTheDocument();
+});
+
+it("shows a recruiter who only reads nothing they cannot do", async () => {
+  const offer = {
+    id: 7, title: "Comptable", description: "Tenue des comptes", status: "published", expired: false, published_at: "2026-12-01", country: "France",
+    city: "Lyon", region: "", contract_type: "CDI", work_mode: "", required_skills: [], preferred_skills: [], languages: [], certifications: [],
+    min_score: 0, applications: 1, new_applications: 0,
+  };
+  open({ ...PAUL, role: "read", company_role: "read" } as typeof OWNER, "/offres/7", {
+    "/api/company/offers/7": offer,
+    "/api/company/offers/7/applications": {
+      applications: [{ id: 3, offer_id: 7, candidate_id: 5, name: "Léa Petit", status: "received", score: 80, seen: true, created_at: "2026-12-02", notes: [], interview: null, test: null }],
+    },
+    "/api/company/offers/7/candidates": { candidates: [] },
+  });
+  expect(await screen.findByRole("heading", { name: "Léa Petit" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Statut de la candidature")).toBeDisabled();
+  for (const name of ["Écrire", "Fermer l'offre", "Refuser plusieurs candidatures", "Proposer un entretien", "Ajouter une note"])
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Modifier" })).not.toBeInTheDocument();
 });

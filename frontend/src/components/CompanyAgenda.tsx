@@ -8,6 +8,7 @@ import { agendaEvent } from "../lib/calendar";
 import { formatMoment } from "../lib/format";
 import { FinishOffer } from "./FinishOffer";
 import { Icon } from "./Icon";
+import { useReadOnly } from "../auth/readOnly";
 import { AddToCalendar, CalendarNote, Practical, ProposalForm } from "./Interview";
 import { Alert, Button, Card } from "./ui";
 
@@ -67,6 +68,7 @@ function headline({ over, interview }: AgendaItem): string {
 
 /** Every interview of the company in one place, whatever the offer, and what to do after each. */
 export function CompanyAgenda({ agenda }: { agenda: AgendaItem[] }) {
+  const readOnly = useReadOnly();
   const [hired, setHired] = useState<AgendaItem | null>(null);
   if (!agenda.length && !hired) return null;
   const isPlanned = ({ over, interview }: AgendaItem) => !over && interview.status === "accepted";
@@ -91,9 +93,9 @@ export function CompanyAgenda({ agenda }: { agenda: AgendaItem[] }) {
                   {candidate} · {title}
                 </span>
                 {over ? <p className="muted small">{formatMoment(interview.starts_at!)}</p> : null}
-                {planned ? <Practical interview={interview} /> : null}
+                {planned ? <Practical interview={interview} id={item.id} /> : null}
                 {interview.answer ? <p className="pre small">{t("Message du candidat : {text}", { text: interview.answer })}</p> : null}
-                {planned ? <AddToCalendar event={agendaEvent(item)} /> : <NextStep item={item} onHired={setHired} />}
+                {planned ? <AddToCalendar event={agendaEvent(item)} /> : readOnly ? null : <NextStep item={item} onHired={setHired} />}
               </div>
               <Link className="btn btn-secondary btn-small" to={`/offres/${offer_id}`} aria-label={`${t("Voir la candidature")} : ${candidate}`}>
                 {t("Voir la candidature")}

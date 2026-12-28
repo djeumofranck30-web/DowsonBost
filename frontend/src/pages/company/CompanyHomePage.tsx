@@ -111,16 +111,23 @@ export function CompanyHomePage() {
     <div className="page">
       <Hero title={data.company.name}>
         <div className="row">
-          <Link className="btn btn-primary" to="/offres/nouvelle">
-            {t("Déposer une offre")}
-          </Link>
+          {user?.company_role === "read" ? null : (
+            <Link className="btn btn-primary" to="/offres/nouvelle">
+              {t("Déposer une offre")}
+            </Link>
+          )}
+          {["offers", "read"].includes(user?.company_role ?? "") ? null : (
+            <Link className="btn btn-secondary" to="/offres/importer">
+              {t("Importer plusieurs offres")}
+            </Link>
+          )}
           <Link className="btn btn-secondary" to={companyPath({ id: data.company.user_id, name: data.company.name })}>
             {t("Voir ma page publique")}
           </Link>
         </div>
       </Hero>
       <StatusNotice status={data.company.status} owner={isOwner(user)} reason={data.company.refusal_reason} />
-      {data.company.status === "refused" ? null : (
+      {data.company.status === "refused" || user?.company_role === "read" ? null : (
         <FirstSteps account={user?.id ?? 0} steps={companySteps(data, isOwner(user))} />
       )}
       {data.company.status === "approved" && user?.two_factor === false ? (

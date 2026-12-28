@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import companyPoster from "../assets/guide-entreprise.jpg";
@@ -6,6 +7,7 @@ import companySubtitles from "../assets/guide-entreprise.vtt?no-inline";
 import candidatePoster from "../assets/guide-candidat.jpg";
 import candidateFilm from "../assets/guide-candidat.mp4";
 import candidateSubtitles from "../assets/guide-candidat.vtt?no-inline";
+import { get } from "../api/client";
 import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { Logo } from "../components/Logo";
@@ -99,6 +101,40 @@ function Films() {
   );
 }
 
+interface Testimonial {
+  body: string;
+  job: string;
+  locale: string;
+  organisation: string;
+  city: string;
+  name: string;
+  kind: "candidate" | "company" | "school";
+}
+
+/** Written by real accounts, who agreed, and read by the administrator. Nothing is shown without any. */
+function Testimonials() {
+  const { data } = useQuery({ queryKey: ["testimonials"], queryFn: () => get<{ testimonials: Testimonial[] }>("/testimonials").then((answer) => answer.testimonials), staleTime: 300_000, retry: false });
+  if (!data?.length) return null;
+  return (
+    <section>
+      <div className="welcome-wrap testimonials">
+        <h2>{t("Ce qu'ils en disent")}</h2>
+        <ul>
+          {data.map((one, index) => (
+            <li className="card" key={index}>
+              <blockquote lang={one.locale}>{one.body}</blockquote>
+              <p>
+                <strong>{one.name}</strong>
+                <span className="muted small">{[one.job, one.organisation, one.city].filter(Boolean).join(" · ")}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /** What a visitor sees at the address of the site, before signing in. */
 export function HomePage() {
   return (
@@ -150,6 +186,8 @@ export function HomePage() {
         </section>
 
         <Films />
+
+        <Testimonials />
 
         <section className="hiring">
           <div className="welcome-wrap" data-voice="hiring">

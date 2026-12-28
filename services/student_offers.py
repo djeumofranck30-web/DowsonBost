@@ -36,23 +36,26 @@ class Filters(apprenticeships.Filters):
     contract: list[str] = Query(default_factory=list, max_length=10)
 
 
-def browse(filters: Filters) -> dict[str, Any]:
-    """One page, the offers of DowsonBost first."""
+def browse(filters: Filters, country: str = COUNTRY) -> dict[str, Any]:
+    """One page, the offers of DowsonBost first, in the country of the school."""
+    from job_providers import known_country_codes
+
     ours = [
         offer
         for offer in open_offers()
-        if offer["country"] == COUNTRY
+        if offer["country"] == country
         and (not filters.contract or offer["contract_type"] in filters.contract)
         and in_domain(offer["title"], filters.domain)
         and recent_enough(parse_job_published_at(offer), filters.days)
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
         and (not filters.title.strip() or title_fits(offer, filters.title))
     ]
-    jobs = titled_offers(filters.title, [COUNTRY])
+    jobs = titled_offers(filters.title, [country])
     if not filters.contract or set(filters.contract) & set(STUDENT_CONTRACTS):
         jobs += [
             job
-            for job in student_contract_offers()
+            for code in known_country_codes([country])
+            for job in student_contract_offers(code.upper())
             if contract_of(str(job["title"]), str(job["contract_type"])) in STUDENT_CONTRACTS
         ]
     elsewhere = collected_views(

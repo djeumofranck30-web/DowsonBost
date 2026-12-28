@@ -696,6 +696,83 @@ def verify_password_reset_code(email: str, code: str) -> tuple[bool, str, str | 
     return True, t("auth.reset.code_ok"), token
 
 
+def _create_signup_echoes_table(conn: Any) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS signup_echoes (
+            email TEXT PRIMARY KEY,
+            password_hash TEXT NOT NULL,
+            language TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            sent_at TEXT NOT NULL DEFAULT '',
+            attempts INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+
+
+def account_exists(email: str) -> bool:
+    """With an address already proven, or blocked: a new sign-up does not replace it."""
+    init_db()
+    with _connect() as conn:
+        row = conn.execute(
+            adapt_sql("SELECT 1 FROM users WHERE LOWER(email) = ? AND (email_verified = 1 OR blocked_at <> '')"),
+            (email.strip().lower(),),
+        ).fetchone()
+    return bool(row)
+
+
+def remember_signup(email: str, password: str, language: str) -> bool:
+    """Somebody signs up with the address of an existing account.
+
+    The site answers as for a new account, up to the code: nobody learns who is registered. Only the owner
+    of the mailbox is told, see ``_answer_echo``. False when no e-mail can be sent: the account is then named.
+    """
+    from email_service import email_configured
+
+    if not email_configured():
+        return False
+    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    with _connect() as conn:
+        conn.execute(
+            adapt_sql(
+                """
+                INSERT INTO signup_echoes (email, password_hash, language, created_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash,
+                    language = excluded.language, created_at = excluded.created_at, attempts = 0
+                """
+            ),
+            (email.strip().lower(), _hash_password(password.strip()), language, now),
+        )
+    return True
+
+
+def _answer_echo(email: str, password: str, code: str) -> str:
+    """The words of ``_confirm_email`` for somebody who signed up with an address already taken, or ""."""
+    now = datetime.now(timezone.utc)
+    with _connect() as conn:
+        row = conn.execute(adapt_sql("SELECT * FROM signup_echoes WHERE email = ?"), (email,)).fetchone()
+        if not row or not _verify_password(password, str(row["password_hash"])):
+            return ""
+        locale = str(row["language"])
+        waited = (now - _parse_iso_datetime(row["sent_at"])).total_seconds() if row["sent_at"] else None
+        if _normalize_reset_code(code):
+            if waited is None or waited >= EMAIL_CONFIRM_CODE_TTL_SECONDS:
+                return t("auth.reset.code_expired", locale=locale)
+            if int(row["attempts"]) >= PASSWORD_RESET_CODE_MAX_ATTEMPTS:
+                return t("auth.reset.code_locked", locale=locale)
+            conn.execute(adapt_sql("UPDATE signup_echoes SET attempts = attempts + 1 WHERE email = ?"), (email,))
+            return t("auth.reset.code_invalid", locale=locale)
+        if waited is None or waited >= PASSWORD_RESET_CODE_RESEND_COOLDOWN_SECONDS:
+            from services.companies import send_mail
+
+            send_mail(email, "", locale, "account_exists", "/mot-de-passe-oublie", {})
+            conn.execute(
+                adapt_sql("UPDATE signup_echoes SET sent_at = ?, attempts = 0 WHERE email = ?"), (now.isoformat(), email)
+            )
+    return t("auth.confirm.sent", locale=locale, email=email)
+
+
 def _confirm_email(conn: Any, row: Any, code: str, locale: str) -> str:
     """Check the code typed at login, or e-mail one. Returns "" once the address is proven."""
     from email_service import send_email_confirmation_code
@@ -759,6 +836,7 @@ def init_db() -> None:
         _migrate_users(conn)
         _create_password_reset_tokens_table(conn)
         _create_password_reset_codes_table(conn)
+        _create_signup_echoes_table(conn)
     from persistence import init_persistence_tables
 
     init_persistence_tables()
@@ -906,7 +984,8 @@ _ACCOUNT_SELECT_SQL = f"""
     CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
     CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
     (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor,
-    (SELECT company_id FROM company_members WHERE company_members.user_id = users.id) AS member_of
+    (SELECT company_id FROM company_members WHERE company_members.user_id = users.id) AS member_of,
+    (SELECT role FROM company_members WHERE company_members.user_id = users.id) AS member_role
 """
 
 
@@ -1057,6 +1136,9 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
     if user["account_type"] == "company" and _row_has(row, "member_of"):
         # Its own number for the account that created the company, see ``services.company_team``.
         user["company_id"] = int(row["member_of"] or user["id"])
+        user["company_role"] = row["member_role"] or "owner"
+    if user["account_type"] == "school" and _row_has(row, "member_of"):
+        user["school_id"] = int(row["member_of"] or user["id"])
     if include_created:
         user["created_at"] = row["created_at"]
     return user
@@ -1144,11 +1226,15 @@ def admin_password_mark(email: str) -> str | None:
 
     # The same address can be set twice, with two passwords.
     passwords = [password for account, password in get_admin_accounts() if account == email]
-    return _password_mark("\n".join(passwords)) if passwords else None
+    if passwords:
+        return _password_mark("\n".join(passwords))
+    from services.admin_team import password_mark
+
+    return password_mark(email)
 
 
 def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | None]:
-    """Authenticate against ADMIN_EMAIL / ADMIN_PASSWORD secrets only."""
+    """Against ADMIN_EMAIL / ADMIN_PASSWORD, then the administrators that this owner invited."""
     email = (email or "").strip().lower()
     password = (password or "").strip()
     if not email or not password:
@@ -1170,7 +1256,15 @@ def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | Non
             matched = True
             break
     if not matched:
-        return False, "E-mail ou mot de passe administrateur incorrect.", None
+        from services.admin_team import sign_in
+
+        if email in {account for account, _ in accounts} or not (member := sign_in(email, password)):
+            return False, "E-mail ou mot de passe administrateur incorrect.", None
+        # Never the number of a candidate account with the same address.
+        return True, "Connexion administrateur réussie.", {
+            "id": 0, "email": email, "full_name": member["full_name"] or "Administrateur",
+            "is_admin": True, "admin_authenticated": True,
+        }
 
     existing = get_user_by_email(email)
     profile = {
@@ -1362,6 +1456,8 @@ def register_user(
             )
     except Exception as exc:  # noqa: BLE001
         if is_unique_violation(exc):
+            if not google_sub and remember_signup(email, password, language):
+                return True, t("auth.register.confirm_needed", locale=language)
             return False, t("auth.register.email_exists")
         raise
 
@@ -1448,6 +1544,8 @@ def authenticate_user(
         return False, _login_refused(), None
     if not matches:
         _login_failed(email, "Mot de passe incorrect")
+        if answer := _answer_echo(email, password, code):
+            raise EmailNotConfirmed(answer)
         return False, _login_refused(), None
 
     if row["blocked_at"]:

@@ -22,12 +22,15 @@ from services.company_showcase import followed_companies, list_posts
 from services.company_team import data_of_member
 from services.cv_files import current_cv_file
 from services.offer_browse import saved_offers
+from services.offer_questions import answers_of
 from services.push import devices_of
 from services.reports import reports_of
 from services.recommendations import recommendation_data
 from services.school_requests import request_of
 from services.school_shares import shares_of
+from services.school_events import events_of_person
 from services.schools import get_school, school_of_student
+from services.talent_pool import companies_keeping, list_pool
 
 
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
@@ -49,6 +52,7 @@ def _company_data(user_id: int, side: str) -> dict[str, Any]:
         data["company_offers"] = list_offers(user_id)
         data["company_photos"] = list_photos(user_id)
         data["company_application_notes"] = [] if candidates_closed else notes_of_company(user_id)
+        data["company_pool"] = [] if candidates_closed else list_pool(user_id)
         data["company_replies"] = list_replies(user_id)
         data["company_posts"] = list_posts(user_id, removed=True)
     return data
@@ -56,9 +60,12 @@ def _company_data(user_id: int, side: str) -> dict[str, Any]:
 
 def _company_applications(user_id: int) -> list[dict[str, Any]]:
     """With what the companies wrote about the candidate: these notes are personal data too."""
-    notes = notes_about_candidate(user_id)
+    notes, answers = notes_about_candidate(user_id), answers_of(user_id)
     return [
-        {**application, "company_notes": notes.get(int(application["id"]), [])}
+        {
+            **application, "company_notes": notes.get(int(application["id"]), []),
+            "answers": answers.get(int(application["id"]), []),
+        }
         for application in applications_of_candidate(user_id)
     ]
 
@@ -162,18 +169,20 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "applications": applications,
         "visible_to_companies": bool(user.get("visible_to_companies")),
         "company_applications": _company_applications(user_id),
+        "kept_by_companies": companies_keeping(user_id),
         "company_invitations": invitations_of_candidate(user_id),
         "reports": reports_of(user_id),
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
-        if user.get("account_type") == "school"
+        if user.get("school_id") == user_id
         else school_of_student(user_id),
         "school_request": request_of(user_id),
+        "school_events": events_of_person(user),
         **(
             data_of_member(user_id, company_id)
-            if (company_id := int(user.get("company_id") or user_id)) != user_id
+            if (company_id := int(user.get("company_id") or user.get("school_id") or user_id)) != user_id
             else _company_data(user_id, str(user.get("account_type") or "candidate"))
         ),
     }
