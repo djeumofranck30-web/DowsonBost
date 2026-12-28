@@ -149,7 +149,7 @@
   "auth.account.deleted": "Your account and all of your data have been deleted. Create a new account with the same e-mail to sign in again.",
   "auth.account.delete_failed": "Could not delete the account. Please try again.",
   "auth.validation.job_title": "Indicate the title of the position concerned (at least 2 characters).",
-  "auth.validation.postal": "Invalid postal code (4 or 5 digits).",
+  "auth.validation.postal": "Invalid postal code.",
   "auth.validation.home_city": "Home city must contain at least 2 characters.",
   "auth.validation.dept_fr": "Select at least one department (France).",
   "auth.validation.region_fr": "Select at least one region (France).",

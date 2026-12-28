@@ -25,6 +25,7 @@ from constants import (
     PASSWORD_RESET_TOKEN_TTL_HOURS,
     PASSWORD_RESET_VERIFIED_TTL_SECONDS,
 )
+from currencies import clean_pay, known_currency
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation, lock_schema_changes
 from i18n import normalize_locale, t
 from services.candidate_profile import clean_background, load_background, text_fields
@@ -70,7 +71,8 @@ from world_geo import (
 )
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-POSTAL_CODE_PATTERN = re.compile(r"^\d{4,5}$")
+# Of any country: letters in some.
+POSTAL_CODE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$")
 MIN_PASSWORD_LENGTH = 8
 
 _USER_COLUMNS = [
@@ -99,7 +101,10 @@ _USER_COLUMNS = [
     ("is_admin", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
     ("last_login_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("work_mode", "TEXT NOT NULL DEFAULT 'tous'", "TEXT NOT NULL DEFAULT 'tous'"),
+    # In euros per year. The next two: as the candidate wrote it, in another currency.
     ("salary_min", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    ("pay_min", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
+    ("pay_currency", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("skills_text", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("diplomas_text", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("experiences_text", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
@@ -920,9 +925,10 @@ def _validate_profile_fields(
         if str(c).strip()
     ]
     geo_map = geo_by_country or {}
-    no_place = countries in ([], ["France"]) and not (
+    no_place = not (
         admin_regions or admin_region.strip() or selected_departments or department_code.strip()
         or selected_cities or home_city.strip() or all_cities
+        or any(any(places.values()) for places in geo_map.values() if isinstance(places, dict))
     )
     if no_place:
         pass
@@ -972,7 +978,7 @@ _USER_SELECT_SQL = """
     admin_regions, selected_departments, selected_cities, all_cities,
     selected_countries, geo_by_country,
     target_job_title, job_max_age_days, preferred_language, phone,
-    is_admin, last_login_at, work_mode, salary_min, skills_text,
+    is_admin, last_login_at, work_mode, salary_min, pay_min, pay_currency, skills_text,
     diplomas_text, experiences_text, daily_rate, portfolio_url,
     account_type, visible_to_companies, background_json, cv_template, cv_color,
     other_contracts, search_status
@@ -1116,6 +1122,8 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
         "last_login_at": _row_text(row, "last_login_at"),
         "work_mode": _row_text(row, "work_mode") or "tous",
         "salary_min": int(row["salary_min"] or 0) if _row_has(row, "salary_min") else 0,
+        "pay_min": int(row["pay_min"] or 0) if _row_has(row, "pay_min") else 0,
+        "pay_currency": _row_text(row, "pay_currency"),
         "skills_text": _row_text(row, "skills_text"),
         "diplomas_text": _row_text(row, "diplomas_text"),
         "experiences_text": _row_text(row, "experiences_text"),
@@ -1661,6 +1669,8 @@ def update_user_profile(
     daily_rate: int = 0,
     background: dict[str, Any] | None = None,
     contract_types: list[str] | None = None,
+    pay_min: int = 0,
+    pay_currency: str = "",
 ) -> tuple[bool, str, dict | None]:
     """Update user profile and job-matching preferences. Without ``background``, the detailed profile stays.
 
@@ -1812,17 +1822,21 @@ def update_user_profile(
         if cursor.rowcount == 0:
             return False, t("auth.profile.not_found"), None
 
+        currency = known_currency(pay_currency)
+        pay_min, in_euros = clean_pay(pay_min, currency)
         conn.execute(
             adapt_sql(
                 """
                 UPDATE users
-                SET work_mode = ?, salary_min = ?, daily_rate = ?, other_contracts = ?
+                SET work_mode = ?, salary_min = ?, pay_min = ?, pay_currency = ?, daily_rate = ?, other_contracts = ?
                 WHERE id = ?
                 """
             ),
             (
                 normalize_work_mode(work_mode),
-                normalize_salary_min(salary_min),
+                normalize_salary_min(in_euros if currency not in ("", "EUR") else salary_min),
+                pay_min,
+                currency,
                 max(0, min(5000, int(daily_rate or 0))),
                 json.dumps(contracts[1:], ensure_ascii=False),
                 user_id,

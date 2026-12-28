@@ -351,7 +351,7 @@ def withdraw(event_id: int, user: dict[str, Any] = Depends(visitor)) -> dict[str
 class InternshipDates(BaseModel):
     starts_on: str = Field(max_length=20)
     ends_on: str = Field(max_length=20)
-    weekly_hours: float = Field(default=35, ge=1, le=48)
+    weekly_hours: float = Field(default=35, ge=1, le=60)
 
 
 class ApprenticeshipDates(InternshipDates):
@@ -369,7 +369,7 @@ class ContractBody(BaseModel):
     kind: str
     starts_on: str = Field(max_length=20)
     ends_on: str = Field(max_length=20)
-    weekly_hours: float = Field(default=35, ge=1, le=48)
+    weekly_hours: float = Field(default=35, ge=1, le=60)
     born_on: str = Field(default="", max_length=20)
     first_year: int = Field(default=1, ge=1, le=3)
     school: str = _LINE
@@ -394,6 +394,8 @@ class ContractBody(BaseModel):
     skills: str = _BLOCK
     special_hours: str = _LINE
     follow_up: str = _BLOCK
+    # Outside France: "50 000 F CFA par mois".
+    pay: str = _LINE
     pay_hour: str = Field(default="", max_length=10, pattern=r"^(\d{1,3}([.,]\d{1,2})?)?$")
     benefits: str = _BLOCK
     insurance: str = _LINE
@@ -409,12 +411,21 @@ def organisation(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]
     return user
 
 
+def _country(user: dict[str, Any]) -> str:
+    """The rules of France are only for its schools and its companies."""
+    if user["account_type"] == "school":
+        found = schools.get_school(int(user["school_id"]))
+    else:
+        found = companies.get_company(int(user["company_id"]))
+    return str((found or {}).get("country") or "France")
+
+
 @router.post("/contracts/internship")
 def estimate_internship(body: InternshipDates, user: dict[str, Any] = Depends(organisation)) -> dict[str, Any]:
-    del user
+    french = _country(user) == "France"
     return {
-        **student_contracts.internship(body.starts_on, body.ends_on, body.weekly_hours),
-        "steps": student_contracts.steps("internship", body.starts_on),
+        **student_contracts.internship(body.starts_on, body.ends_on, body.weekly_hours, french=french),
+        "steps": student_contracts.steps("internship" if french else "internship_abroad", body.starts_on),
     }
 
 
@@ -431,10 +442,13 @@ def estimate_apprenticeship(body: ApprenticeshipDates, user: dict[str, Any] = De
 @waits
 def print_contract(body: ContractBody, user: dict[str, Any] = Depends(organisation)) -> Response:
     """Nothing is kept: neither the paper nor what was typed."""
-    del user
+    country = _country(user)
     data = body.texts()
     try:
-        if body.kind == "internship":
+        if country != "France":  # the official form of the apprenticeship is French
+            figures = student_contracts.internship(body.starts_on, body.ends_on, body.weekly_hours, french=False)
+            name, pdf = "convention-de-stage", student_contracts.agreement_abroad(data, figures, country)
+        elif body.kind == "internship":
             figures = student_contracts.internship(body.starts_on, body.ends_on, body.weekly_hours)
             name, pdf = "convention-de-stage", student_contracts.internship_agreement(data, figures)
         else:

@@ -39,7 +39,7 @@ it("creates an account with a name, an e-mail and a password only", async () => 
   await userEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
   await waitFor(() => expect(login).toHaveBeenCalledWith(EMAIL, "Secret123!"));
   const sent = fetchMock.mock.calls.find(([url]) => url === "/api/auth/register")![1]!.body as string;
-  expect(JSON.parse(sent)).toEqual({ full_name: "Jane Doe", email: EMAIL, password: "Secret123!", preferred_language: "fr" });
+  expect(JSON.parse(sent)).toEqual({ full_name: "Jane Doe", email: EMAIL, password: "Secret123!", preferred_language: "fr", country: "France" });
 });
 
 const PARIS = {

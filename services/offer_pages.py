@@ -68,9 +68,19 @@ def find_offer(slug: str) -> dict[str, Any] | None:
     return offers[0] if offers else None
 
 
+_MONEY = {"EUR": "€", "XAF": "F CFA", "XOF": "F CFA"}
+
+
+def _pay(offer: dict[str, Any]) -> tuple[int, int, str, str]:
+    """As the company wrote it: lowest, highest, currency, period."""
+    if offer["pay_min"] or offer["pay_max"]:
+        return offer["pay_min"], offer["pay_max"], offer["pay_currency"], offer["pay_period"]
+    return offer["salary_min"], offer["salary_max"], "EUR", "year"
+
+
 def _facts(offer: dict[str, Any]) -> list[tuple[str, str]]:
     """What the page lists under the description."""
-    low, high = offer["salary_min"], offer["salary_max"]
+    low, high, currency, period = _pay(offer)
     amounts = [f"{value:,}".replace(",", " ") for value in dict.fromkeys((low, high)) if value]
     level = "langue maternelle" if offer["language_level"] == "native" else offer["language_level"]
     languages = ", ".join(offer["languages"])
@@ -78,7 +88,7 @@ def _facts(offer: dict[str, Any]) -> list[tuple[str, str]]:
     facts = (
         ("Contrat", offer["contract_type"]),
         ("Mode de travail", _WORK_MODES.get(offer["work_mode"], "")),
-        ("Salaire", f"{' – '.join(amounts)} € brut par an" if amounts else ""),
+        ("Salaire", f"{' – '.join(amounts)} {_MONEY.get(currency, currency)} brut par {'mois' if period == 'month' else 'an'}" if amounts else ""),
         ("Compétences obligatoires", ", ".join(offer["required_skills"])),
         ("Atouts", ", ".join(offer["preferred_skills"])),
         ("Expérience", f"{years} an(s) minimum" if years else ""),
@@ -129,13 +139,13 @@ def job_posting(offer: dict[str, Any]) -> dict[str, Any]:
         }
     if offer["contract_type"] in _EMPLOYMENT_TYPES:
         data["employmentType"] = _EMPLOYMENT_TYPES[offer["contract_type"]]
-    low, high = offer["salary_min"], offer["salary_max"]
+    low, high, currency, period = _pay(offer)
     if low or high:
         amount = {"minValue": low, "maxValue": high} if low and high and low != high else {"value": low or high}
         data["baseSalary"] = {
             "@type": "MonetaryAmount",
-            "currency": "EUR",
-            "value": {"@type": "QuantitativeValue", **amount, "unitText": "YEAR"},
+            "currency": currency,
+            "value": {"@type": "QuantitativeValue", **amount, "unitText": period.upper()},
         }
     if offer["required_skills"]:
         data["skills"] = ", ".join(offer["required_skills"])

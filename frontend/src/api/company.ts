@@ -38,7 +38,16 @@ export interface CandidateSearch extends Criteria {
   available_only: boolean;
 }
 
-export interface OfferContent extends Criteria {
+/** As the company wrote it, in another currency than the euro. */
+export interface Pay {
+  pay_min: number;
+  pay_max: number;
+  /** Empty: in euros per year, in `salary_min` and `salary_max`. */
+  pay_currency: string;
+  pay_period: "month" | "year";
+}
+
+export interface OfferContent extends Criteria, Partial<Pay> {
   description: string;
   salary_min: number;
   salary_max: number;

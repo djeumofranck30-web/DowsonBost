@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 import re
 import unicodedata
 from pathlib import Path
@@ -216,6 +217,7 @@ FRENCH_COUNTRY_SPELLINGS = {
     "Papouasie-Nouvelle-Guinee": "Papouasie-Nouvelle-Guinée",
     "Perou": "Pérou",
     "Polynesie francaise": "Polynésie française",
+    "Republique centrafricaine": "République centrafricaine",
     "Republique democratique du Congo": "République démocratique du Congo",
     "Sao Tome-et-Principe": "Sao Tomé-et-Principe",
     "Senegal": "Sénégal",
@@ -230,6 +232,16 @@ FRENCH_COUNTRY_SPELLINGS = {
 }
 
 
+@lru_cache(maxsize=1)
+def _names_without_accents() -> dict[str, str]:
+    return {_plain_name(name): name for name in (*COUNTRY_OPTIONS, *COUNTRY_ALIASES.values()) if name in COUNTRY_NAME_TO_CODE}
+
+
+def _plain_name(name: str) -> str:
+    text = unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()
+    return " ".join(re.findall(r"[a-z]+", text))
+
+
 def normalize_country_name(value: str) -> str:
     raw = (value or "").strip()
     if not raw:
@@ -242,7 +254,8 @@ def normalize_country_name(value: str) -> str:
     upper = raw.upper()
     if upper in COUNTRY_CODE_TO_NAME:
         return COUNTRY_CODE_TO_NAME[upper]
-    return raw
+    # « Sénégal », « Côte d'Ivoire »: written with their accents in a spreadsheet.
+    return _names_without_accents().get(_plain_name(raw.replace("\u2019", " ").replace("'", " ")), raw)
 
 
 def parse_selected_countries(raw: Any, *, fallback_country: str = "France") -> list[str]:

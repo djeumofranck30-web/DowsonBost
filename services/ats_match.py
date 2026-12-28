@@ -28,11 +28,11 @@ from world_geo import normalize_country_name, profile_countries
 # Highest first. Applied to normalized text (lowercase, no accents).
 _DIPLOMA_PATTERNS = (
     ("bac8", r"\bdoctorat\b|\bphd\b|\bph\.d|\bbac ?\+ ?8"),
-    ("bac5", r"(?<!scrum )\bmaster\b|\bmaster'?s degree\b|\bmba\b|\bmsc\b|\bbac ?\+ ?[56]|(?:diplome|ecole) d.ingenieur"),
-    ("bac3", r"\blicence\b|\bbachelor\b|\bbac ?\+ ?[34]"),
-    ("bac2", r"\bbts\b|\bdut\b|\bdeug\b|\bdeust\b|\bbac ?\+ ?2"),
-    ("bac", r"\bbaccalaureat\b|\bbac\b(?! ?\+)|\babitur\b|\ba-levels?\b"),
-    ("cap", r"\bcap\b|\bbep\b"),
+    ("bac5", r"(?<!scrum )\bmaster\b|\bdess\b|\bdea\b|\bmaster'?s degree\b|\bmba\b|\bmsc\b|\bbac ?\+ ?[56]|(?:diplome|ecole) d.ingenieur"),
+    ("bac3", r"\blicence\b|\bdegree in\b|\bb\.?sc\b|\bbachelor\b|\bbac ?\+ ?[34]"),
+    ("bac2", r"\bbts\b|\bdts\b|\bhigher national diploma\b|\bhnd\b|\bdut\b|\bdeug\b|\bdeust\b|\bbac ?\+ ?2"),
+    ("bac", r"\bbaccalaureat\b|\bbac\b(?! ?\+)|\babitur\b|\ba-levels?\b|\bwassce\b|\bwaec\b|\bkcse\b"),
+    ("cap", r"\bcap\b|\bbepc\b|\bbfem\b|\bbep\b"),
 )
 
 _YEARS = re.compile(r"(\d{1,2}) ?\+? ?(?:ans|annees|years?|anos|jahre|anni) (?:d.|de |of |di )?(?:experience|experiencia|esperienza|berufserfahrung)")

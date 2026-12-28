@@ -1,0 +1,11 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Ouham-Pendé",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bocaranga",
+    "Bossemtélé",
+    "Bozoum"
+  ]
+}

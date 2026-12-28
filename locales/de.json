@@ -97,7 +97,7 @@
   "auth.account.deleted": "Ihr Konto wurde endgültig gelöscht.",
   "auth.validation.dept_fr": "Wählen Sie mindestens ein Département (Frankreich).",
   "auth.validation.region_fr": "Wählen Sie mindestens eine Region (Frankreich) aus.",
-  "auth.validation.postal": "Ungültige Postleitzahl (4 oder 5 Ziffern).",
+  "auth.validation.postal": "Ungültige Postleitzahl.",
   "auth.validation.city_fr": "Wählen Sie mindestens eine Stadt aus oder aktivieren Sie „Alle Städte“.",
   "auth.validation.contract": "Ungültiger Vertragstyp.",
   "auth.validation.radius": "Der Radius muss zwischen 5 und 200 km liegen.",

@@ -30,6 +30,8 @@ from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
 logger = get_logger(__name__)
 
+# Everyone has a postal code there. Many countries have none, or hardly use it: elsewhere it may be left out.
+POSTAL_COUNTRIES = frozenset({"France", *VAT_PREFIXES})
 STATUS_PENDING = "pending"
 STATUS_APPROVED = "approved"
 STATUS_REFUSED = "refused"
@@ -330,7 +332,7 @@ def _clean_details(details: dict[str, Any]) -> dict[str, str]:
             raise CompanyError("company.error.vat_or_registration")
     elif len(clean["registration_number"]) < 3:
         raise CompanyError("company.error.registration")
-    if not (clean["address"] and clean["postal_code"] and clean["city"]):
+    if not (clean["address"] and clean["city"] and (clean["postal_code"] or clean["country"] not in POSTAL_COUNTRIES)):
         raise CompanyError("company.error.address")
     if clean["sector"] not in SECTOR_OPTIONS:
         raise CompanyError("company.error.sector")

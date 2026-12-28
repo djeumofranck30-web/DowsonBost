@@ -222,3 +222,17 @@ it("asks a former student once, in one touch", async () => {
   expect(await screen.findByText(/sans votre nom/)).toBeInTheDocument();
   expect(sent(fetchMock, "POST", "/api/me/school/outcome")).toBe(JSON.stringify({ stage: 6, situation: "job" }));
 });
+
+it("outside France, helps with an internship and leaves out the French contract", async () => {
+  const fetchMock = open("/contrats", {
+    "/api/school": { ...HOME, school: { ...HOME.school, country: "Senegal", postal_code: "", city: "Dakar" } },
+    "/api/contracts/internship": { abroad: true, hours: 704, steps: [{ key: "local_rules", on: "2027-02-22" }] },
+  });
+  await userEvent.type(await screen.findByLabelText("Début"), "2027-03-01");
+  await userEvent.type(screen.getByLabelText("Fin"), "2027-06-30");
+  expect(screen.queryByRole("button", { name: "Contrat d'apprentissage" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Voir les étapes et leurs dates" }));
+  expect(await screen.findByText(/Vérifier les règles du pays/)).toBeInTheDocument();
+  expect(screen.queryByText(/SIRET|SMIC|euros/)).not.toBeInTheDocument();
+  expect(sent(fetchMock, "POST", "/api/contracts/internship")).toBeTruthy();
+});

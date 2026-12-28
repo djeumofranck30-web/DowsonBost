@@ -8,6 +8,7 @@ import { AccommodationChoice } from "../../components/Accessibility";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
 import { QuestionsCard, TestCard } from "../../components/HiringFields";
 import { ImagePicker } from "../../components/ImagePicker";
+import { OfferPayFields } from "../../components/PayFields";
 import { placeLine } from "../../components/Match";
 import { OfferBanner } from "../../components/OfferImage";
 import { openPanelOf, Panel, usePanel } from "../../components/Panels";
@@ -106,10 +107,10 @@ const STEPS = ["poste", "profil", "publication"] as const;
 type Step = (typeof STEPS)[number];
 
 /** `offer`: the one to change. `model`: the one to start from, for a new offer. */
-function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffer }) {
+function OfferForm({ offer, model, country }: { offer?: CompanyOffer; model?: CompanyOffer; country?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [value, setValue] = useState<OfferContent>(offer ?? (model ? { ...model, closes_on: "" } : EMPTY_OFFER));
+  const [value, setValue] = useState<OfferContent>(offer ?? (model ? { ...model, closes_on: "" } : { ...EMPTY_OFFER, country: country || EMPTY_OFFER.country }));
   const set = (change: Partial<OfferContent>) => setValue((current) => ({ ...current, ...change }));
   const [unfinished, setUnfinished] = useState(false);
   const save = useMutation({
@@ -220,12 +221,7 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
               </div>
               <PlaceFields value={value} onChange={set} />
               <div className="grid-2">
-                <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif")}>
-                  <TextInput type="number" min={0} value={value.salary_min || ""} onChange={(e) => set({ salary_min: Number(e.target.value) || 0 })} />
-                </Field>
-                <Field label={t("Salaire maximum (€ brut par an)")} hint={t("Facultatif")}>
-                  <TextInput type="number" min={0} value={value.salary_max || ""} onChange={(e) => set({ salary_max: Number(e.target.value) || 0 })} />
-                </Field>
+                <OfferPayFields value={value} onChange={set} />
                 <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
                   <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
                 </Field>
@@ -277,6 +273,7 @@ export function OfferFormPage() {
     queryFn: () => get<CompanyOffer>(`/company/offers/${source}`),
     enabled: Boolean(source),
   });
+  const home = useCompanyHome(!source);
   if (readOnly) return <Navigate to={source ? `/offres/${source}` : "/"} replace />;
   return (
     <div className="page">
@@ -288,7 +285,9 @@ export function OfferFormPage() {
           {t("Copie de « {title} ». Changez ce qui est différent, puis publiez. L'offre d'origine reste telle quelle.", { title: data.title })}
         </Alert>
       ) : null}
-      {!source || data ? <OfferForm key={source ?? "new"} offer={id ? data : undefined} model={data} /> : null}
+      {(source ? data : !home.isPending) ? (
+        <OfferForm key={source ?? "new"} offer={id ? data : undefined} model={data} country={home.data?.company.country} />
+      ) : null}
     </div>
   );
 }

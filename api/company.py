@@ -133,6 +133,10 @@ class OfferBody(Criteria):
     description: str = Field(default="", max_length=20000)
     salary_min: int = 0
     salary_max: int = 0
+    # Instead of the two above, in another currency than the euro: by month or by year, as in the country.
+    pay_min: int = 0
+    pay_max: int = 0
+    pay_currency: str = Field(default="", max_length=3)
     closes_on: str = ""
     # What it arranges for disabled people, see ``services.accessibility``.
     accommodations: list[str] = Field(default_factory=list, max_length=20)

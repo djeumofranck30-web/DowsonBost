@@ -1,0 +1,12 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Lobaye",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bobangui",
+    "Boda",
+    "Mbaïki",
+    "Mongoumba"
+  ]
+}

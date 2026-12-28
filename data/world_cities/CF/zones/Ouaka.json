@@ -1,0 +1,12 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Ouaka",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bambari",
+    "Grimari",
+    "Ippy",
+    "Kouango"
+  ]
+}

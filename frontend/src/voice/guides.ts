@@ -174,7 +174,6 @@ const CANDIDATE: Guides = [
   [
     /^\/alternance$/,
     [
-      { target: "title", text: msg("Cette page réunit les offres en alternance en France. C'est gratuit pour les candidats.") },
       { target: "school", text: msg("Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.") },
       { target: "filters", text: msg("Cherchez par métier, et par ville ou région. La liste se met à jour toute seule.") },
       { target: "offers", text: msg("Les offres déposées sur DowsonBost arrivent en premier. Les autres s'ouvrent sur le site de l'entreprise, où vous postulez directement.") },

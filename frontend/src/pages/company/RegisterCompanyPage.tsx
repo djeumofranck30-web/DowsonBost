@@ -8,6 +8,7 @@ import { ConfirmEmail, needsEmailCode } from "../../components/ConfirmEmail";
 import { RecommendedBy } from "../../components/Recommend";
 import { Alert, Button, Field, TextInput } from "../../components/ui";
 import { getLanguage, rich, t } from "../../i18n";
+import { localCountry } from "../../lib/country";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 
 export function RegisterCompanyPage() {
@@ -17,7 +18,7 @@ export function RegisterCompanyPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [details, setDetails] = useState<CompanyDetails>(EMPTY_COMPANY);
+  const [details, setDetails] = useState<CompanyDetails>({ ...EMPTY_COMPANY, country: localCountry() });
   const [error, setError] = useState("");
   const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);

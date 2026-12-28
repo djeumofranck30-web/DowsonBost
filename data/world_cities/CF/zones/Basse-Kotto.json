@@ -1,0 +1,11 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Basse-Kotto",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Alindao",
+    "Kembé",
+    "Mobaye"
+  ]
+}

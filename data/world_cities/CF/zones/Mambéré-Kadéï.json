@@ -1,0 +1,10 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Mambéré-Kadéï",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Berbérati",
+    "Gamboula"
+  ]
+}

@@ -81,7 +81,7 @@ it("asks companies of the European Union for their VAT number", async () => {
 });
 
 it("publishes an offer with its own ATS filters", async () => {
-  const fetchMock = mockApi({ ...META, "/api/company/offers": { id: 9 } });
+  const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offers": { id: 9 } });
   renderPage(<AuthProvider><OfferFormPage /></AuthProvider>);
   await screen.findByRole("option", { name: "75 · Paris" });
   type("Intitulé du poste", "Développeur Python");

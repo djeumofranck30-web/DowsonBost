@@ -1,3 +1,4 @@
+import { useAuth } from "../auth/AuthContext";
 import { MySchoolCard } from "../components/MySchool";
 import { OfferSearch } from "../components/OfferSearch";
 import { msg, t } from "../i18n";
@@ -18,11 +19,15 @@ export const DOMAINS = {
 
 /** Work-study offers. */
 export function ApprenticeshipsPage() {
+  const country = useAuth().user?.country || "France";
+  const abroad = country !== "France"; // the server adds the internships, see services/apprenticeships.py
   return (
     <div className="page">
-      <h1 data-voice="title">{t("Spécial alternance")}</h1>
+      <h1 data-voice="title">{abroad ? t("Alternance et stages") : t("Spécial alternance")}</h1>
       <p className="muted">
-        {t("Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.")}
+        {abroad
+          ? t("Pays : {country}. Les offres en alternance et les stages réunis au même endroit : d'abord ceux déposés sur DowsonBost, puis ceux des sites carrières des entreprises. C'est gratuit pour les candidats.", { country: t(country) })
+          : t("Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.")}
       </p>
       <MySchoolCard />
       <OfferSearch

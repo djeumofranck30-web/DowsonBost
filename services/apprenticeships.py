@@ -1,4 +1,4 @@
-"""Work-study offers in France: those of the companies of DowsonBost, then those collected in advance.
+"""Work-study offers of the country of the candidate: those of the companies of DowsonBost, then those collected in advance.
 
 Free for every candidate. Only the sources of ``services.offer_store`` are read, because their terms
 allow it. « La bonne alternance » is left out on purpose: its API is refused to services with a paid
@@ -69,7 +69,13 @@ def _collected(title: str, domain: str) -> list[Ready]:
 
 
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
-    """One page, the offers of DowsonBost first."""
+    """One page, the offers of DowsonBost first. Outside France the internships are there too: work-study is rarer."""
+    country = str(user.get("country") or "France")
+    if country != "France":
+        from services import student_offers
+
+        abroad = student_offers.Filters(**vars(filters), contract=list(student_offers.STUDENT_CONTRACTS))
+        return student_offers.browse(abroad, country, user)
     ours = [
         offer
         for offer in open_offers()

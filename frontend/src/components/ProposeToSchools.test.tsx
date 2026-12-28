@@ -10,7 +10,7 @@ it("proposes an offer to every school in one click", async () => {
       init?.method === "POST" ? { schools: 0, proposed: 4 } : { schools: 4, proposed: 0 },
   });
   renderPage(<ProposeToSchools offerId={3} />);
-  expect(await screen.findByText(/^Écoles et CFA à qui la proposer, dans toute la France : 4\./)).toBeInTheDocument();
+  expect(await screen.findByText(/^Écoles et CFA du pays de l'offre à qui la proposer : 4\./)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Proposer aux écoles" }));
   expect(await screen.findByText(/^Offre proposée à 4 école/)).toBeInTheDocument();
 });

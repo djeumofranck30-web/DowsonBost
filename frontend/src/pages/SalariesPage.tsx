@@ -9,7 +9,7 @@ import { Icon } from "../components/Icon";
 import { useFormOptions } from "../components/SearchFields";
 import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
 import { getLanguage, t } from "../i18n";
-import { euros } from "../lib/format";
+import { byPeriod, usePay } from "../lib/pay";
 
 interface Salaries {
   scope: "" | "place" | "region" | "country";
@@ -40,6 +40,7 @@ interface Search {
 
 function SalaryResult({ data, search }: { data: Salaries; search: Search }) {
   const { figures } = data;
+  const pay = usePay(data.country);
   if (!figures) {
     return (
       <Empty picture="search" title={t("Pas encore assez d'offres avec un salaire.")}>
@@ -56,14 +57,14 @@ function SalaryResult({ data, search }: { data: Salaries; search: Search }) {
     <div className="stack">
       {data.scope !== "place" && search.place ? <Alert kind="info">{t("Trop peu d'offres à {place} : voici les chiffres de {where}.", { place: search.place, where })}</Alert> : null}
       <p className="salary-main">
-        <strong>{t("{amount} par an", { amount: euros(figures.median) })}</strong>
+        <strong>{byPeriod(pay.fromEuros(figures.median), pay.period)}</strong>
         <span className="muted">{t("salaire brut du milieu pour {title}, {where}", { title: search.title, where })}</span>
       </p>
       <div className="salary-scale" aria-hidden="true">
         <span className="salary-range" style={{ left: at(figures.low), right: `calc(100% - ${at(figures.high)})` }} />
         <span className="salary-mark" style={{ left: at(figures.median) }} />
       </div>
-      <p>{t("Une offre sur deux propose entre {low} et {high}.", { low: euros(figures.low), high: euros(figures.high) })}</p>
+      <p>{t("Une offre sur deux propose entre {low} et {high}.", { low: pay.fromEuros(figures.low), high: pay.fromEuros(figures.high) })}</p>
       <p className="muted small">{t("Calculé sur {count} offres du site qui affichent un salaire, hors alternance, stage et missions en indépendant.", { count: figures.offers })}</p>
       {data.cities.length > 1 ? (
         <div>
@@ -76,7 +77,7 @@ function SalaryResult({ data, search }: { data: Salaries; search: Search }) {
                   <span className="meter-fill" style={{ width: `${Math.round((city.median / best) * 100)}%` }} />
                 </span>
                 <span>
-                  {euros(city.median)} <span className="muted small">{t("offres : {count}", { count: city.offers })}</span>
+                  {pay.fromEuros(city.median)} <span className="muted small">{t("offres : {count}", { count: city.offers })}</span>
                 </span>
               </li>
             ))}

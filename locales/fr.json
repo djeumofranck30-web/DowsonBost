@@ -151,7 +151,7 @@
   "auth.account.delete_failed": "Impossible de supprimer le compte. Réessayez.",
   "auth.validation.job_title": "Indiquez l'intitulé du poste visé (au moins 2 caractères).",
   "auth.validation.home_city": "La ville de domicile doit contenir au moins 2 caractères.",
-  "auth.validation.postal": "Code postal invalide (4 ou 5 chiffres).",
+  "auth.validation.postal": "Code postal invalide.",
   "auth.validation.region_fr": "Sélectionnez au moins une région (France).",
   "auth.validation.dept_fr": "Sélectionnez au moins un département (France).",
   "auth.validation.city_fr": "Sélectionnez au moins une ville ou cochez « Toutes les villes ».",

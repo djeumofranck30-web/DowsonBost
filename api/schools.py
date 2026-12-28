@@ -41,7 +41,7 @@ class SchoolDetails(BaseModel):
     contact_role: str = Field(default="", max_length=200)
     name: str = Field(max_length=300)
     registration_number: str = Field(default="", max_length=60)
-    postal_code: str = Field(max_length=40)
+    postal_code: str = Field(default="", max_length=40)
     city: str = Field(max_length=200)
     country: str = Field(default="France", max_length=80)
 

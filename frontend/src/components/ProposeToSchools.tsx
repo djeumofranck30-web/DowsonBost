@@ -9,7 +9,7 @@ interface Reach {
   proposed: number;
 }
 
-/** One click for all the schools of France. Nothing while there are none. */
+/** One click for all the schools of the country. Nothing while there are none. */
 export function ProposeToSchools({ offerId }: { offerId: number }) {
   const queryClient = useQueryClient();
   const key = ["company", "schools", offerId];
@@ -24,7 +24,7 @@ export function ProposeToSchools({ offerId }: { offerId: number }) {
       <div className="stack">
         {data.schools ? (
           <>
-            <p>{t("Écoles et CFA à qui la proposer, dans toute la France : {count}. Chaque école choisit de l'envoyer ou non à ses élèves.", { count: data.schools })}</p>
+            <p>{t("Écoles et CFA du pays de l'offre à qui la proposer : {count}. Chaque école choisit de l'envoyer ou non à ses élèves.", { count: data.schools })}</p>
             <div>
               <Button type="button" busy={propose.isPending} onClick={() => propose.mutate()}>
                 {t("Proposer aux écoles")}

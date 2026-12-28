@@ -1,0 +1,14 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Ombella-M'Poko",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bimbo",
+    "Boali",
+    "Bossembélé",
+    "Bégoua",
+    "Damara",
+    "Yaloké"
+  ]
+}

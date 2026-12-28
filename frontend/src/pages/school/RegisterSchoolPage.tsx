@@ -9,6 +9,7 @@ import { ConfirmEmail, needsEmailCode } from "../../components/ConfirmEmail";
 import { RecommendedBy } from "../../components/Recommend";
 import { Alert, Button, Field, TextInput } from "../../components/ui";
 import { getLanguage, rich, t } from "../../i18n";
+import { localCountry } from "../../lib/country";
 import { SchoolFields } from "./SchoolFields";
 
 export function RegisterSchoolPage() {
@@ -17,7 +18,7 @@ export function RegisterSchoolPage() {
   const recommended_by = useLocation().hash.slice(1); // see RecommendationPage
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [details, setDetails] = useState<SchoolDetails>(EMPTY_SCHOOL);
+  const [details, setDetails] = useState<SchoolDetails>({ ...EMPTY_SCHOOL, country: localCountry() });
   const register = useMutation({
     mutationFn: async () => {
       await post("/auth/register-school", { ...details, email: email.trim(), password, preferred_language: getLanguage(), recommended_by });

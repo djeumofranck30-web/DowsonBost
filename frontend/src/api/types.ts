@@ -87,6 +87,9 @@ export interface User {
   cv_color?: string;
   work_mode?: string;
   salary_min?: number;
+  /** The same in the currency the candidate chose, when it is not the euro. */
+  pay_min?: number;
+  pay_currency?: string;
   daily_rate?: number;
   /** Detailed profile of a candidate. */
   background?: Background;
@@ -150,6 +153,14 @@ export interface FormOptions {
   sectors: Option[];
   job_max_age_days: Array<{ value: number; label: string }>;
   countries: string[];
+  /** Where everyone has a postal code. */
+  postal_countries?: string[];
+  pay?: {
+    /** `rate`: units for one euro. `period`: how pays are said in this currency. */
+    currencies: Record<string, { rate: number; period: "month" | "year" }>;
+    /** Only the countries where the money is not the euro. */
+    of_countries: Record<string, string>;
+  };
   /** Countries that few of the configured job sites cover. */
   countries_with_few_offers: string[];
   languages: Option[];

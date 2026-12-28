@@ -5,8 +5,11 @@ import { t } from "../../i18n";
 
 export function SchoolFields({ value, onChange }: { value: SchoolDetails; onChange: (value: SchoolDetails) => void }) {
   const set = (change: Partial<SchoolDetails>) => onChange({ ...value, ...change });
-  const countries = useFormOptions().data?.countries ?? [value.country];
+  const options = useFormOptions().data;
+  const countries = options?.countries ?? [value.country];
   const france = value.country === "France";
+  // Many countries have no postal codes.
+  const postal = options?.postal_countries?.includes(value.country) ?? france;
   return (
     <>
       <Field label={t("Nom de l'école ou du CFA")}>
@@ -28,8 +31,8 @@ export function SchoolFields({ value, onChange }: { value: SchoolDetails; onChan
         <TextInput required value={value.registration_number} onChange={(e) => set({ registration_number: e.target.value })} />
       </Field>
       <div className="grid-2">
-        <Field label={t("Code postal")}>
-          <TextInput required autoComplete="postal-code" value={value.postal_code} onChange={(e) => set({ postal_code: e.target.value })} />
+        <Field label={postal ? t("Code postal") : t("Code postal (facultatif)")}>
+          <TextInput required={postal} autoComplete="postal-code" value={value.postal_code} onChange={(e) => set({ postal_code: e.target.value })} />
         </Field>
         <Field label={t("Ville")}>
           <TextInput required autoComplete="address-level2" value={value.city} onChange={(e) => set({ city: e.target.value })} />

@@ -29,7 +29,9 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
   const [area, setArea] = useState(() => {
     const saved = searchAreaFromUser(user);
     // A department is enough to start; cities can still be picked.
-    return areaIsBlank(saved) ? { ...saved, france: { ...saved.france, all_cities: true } } : saved;
+    if (!areaIsBlank(saved)) return saved;
+    const intl = Object.fromEntries(Object.entries(saved.intl).map(([country, geo]) => [country, { ...geo, all_cities: true }]));
+    return { ...saved, france: { ...saved.france, all_cities: true }, intl };
   });
   const schemas = useCountrySchemas(area.countries);
   const [error, setError] = useState("");

@@ -1358,27 +1358,6 @@
   ],
   "end": 3.14
  },
- "Cette page réunit les offres en alternance en France. C'est gratuit pour les candidats.": {
-  "file": "283c41a75490",
-  "text": "This page brings together the apprenticeship offers in France. It is free for candidates.",
-  "at": [
-   0.11,
-   0.36,
-   0.76,
-   1.085,
-   1.435,
-   1.56,
-   2.21,
-   2.635,
-   2.785,
-   3.61,
-   3.76,
-   3.935,
-   4.21,
-   4.335
-  ],
-  "end": 5.09
- },
  "Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.": {
   "file": "b2b429b540ec",
   "text": "This card links you to your school. Once you have signed your contract, say so here.",
