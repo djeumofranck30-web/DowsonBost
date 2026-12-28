@@ -57,3 +57,12 @@ def test_neon_compose_has_no_local_database_and_lets_neon_sleep():
     assert "POSTGRES_PASSWORD" not in env_example
     script = (ROOT / "deploy/migrate_to_neon.sh").read_text(encoding="utf-8")
     assert "déjà $EXISTING tables" in script
+
+
+def test_video_relay_is_optional_and_never_open_to_everyone():
+    for name in ("docker-compose.yml", "docker-compose.neon.yml"):
+        block = (ROOT / name).read_text(encoding="utf-8").split("\n  turn:", 1)[1].split("\n  caddy:", 1)[0]
+        assert 'profiles: ["video"]' in block
+    script = (ROOT / "deploy" / "turn.sh").read_text(encoding="utf-8")
+    assert "--use-auth-secret" in script
+    assert "127.0.0.0-127.255.255.255" in script

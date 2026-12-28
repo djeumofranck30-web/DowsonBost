@@ -154,6 +154,8 @@ def test_several_offers_from_a_spreadsheet(approved):  # noqa: F811
         "Auvergne-Rhône-Alpes", "69", "hybrid", "bac2", "2027-12-31",
     )
     assert offer["required_skills"] == ["Comptabilité", "Excel"] and offer["salary_max"] == 34000
+    [named] = _upload(approved, "Titre;Compétences obligatoires;Compétences appréciées\nVendeur;Caisse;Anglais\n".encode())["lines"]
+    assert "compétence" not in named["problem"]  # the words of the form of an offer
     _upload(approved, b"PK\x03\x04\x00\x00", code=400)
     _upload(approved, b"", code=400)
     _upload(approved, b"Titre;Description\r\n" + b"a;b\r\n" * 101, code=400)

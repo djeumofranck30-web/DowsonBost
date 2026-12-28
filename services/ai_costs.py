@@ -20,6 +20,7 @@ DEFAULT_PRICES: dict[str, tuple[float, float]] = {
     "gemini-3-flash-preview": (0.50, 3.00),
     "gemini-3.5-flash": (1.50, 9.00),
     "gemini-3.6-flash": (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "openai/gpt-oss-20b": (0.17, 0.36),
     "openai/gpt-oss-120b": (0.33, 0.71),
     "gpt-4o-mini": (0.15, 0.60),

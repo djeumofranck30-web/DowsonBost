@@ -126,10 +126,11 @@
     .title-bar .meta { color: var(--muted); font-size: .75rem; }
     .title-track { grid-column: 1 / -1; height: 10px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
     .title-track i { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
+    #tab-follow > .card + .card { margin-top: 1.2rem; }
     .funnel { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
     .funnel li { display: grid; grid-template-columns: 11rem 1fr 13rem; gap: .2rem 1rem; align-items: center; }
     .funnel .bar { height: 26px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
-    .funnel .bar i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--violet); }
+    .funnel .bar i { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
     .funnel li.weak .bar i { background: var(--sun); }
     .funnel small { display: block; color: var(--muted); }
     .prices { display: grid; grid-template-columns: 1fr 8rem 8rem; gap: .5rem .8rem; align-items: center; margin: .8rem 0; }
@@ -2136,7 +2137,7 @@
     // --- Suivi : parcours, coût de l'IA, équité ---
 
     const STEP_NAMES = {
-      signed_up: "Inscription", profile: "Profil ou CV rempli", analysis: "Première analyse",
+      signed_up: "Inscription", profile: "CV importé", analysis: "Première analyse",
       application: "Candidature", interview: "Entretien", hired: "Embauche",
     };
     const STEP_ADVICE = {
@@ -2314,7 +2315,7 @@
           btn.type = "button";
           btn.className = kind;
           btn.textContent = label;
-          btn.addEventListener("click", () => api("/api/admin/testimonials/" + Number(one.user_id), { method: "POST", body: JSON.stringify({ accepted }) })
+          btn.addEventListener("click", () => api("/api/admin/testimonials/" + Number(one.id), { method: "POST", body: JSON.stringify({ accepted }) })
             .then((answer) => drawTestimonials(answer.testimonials)).catch((err) => alert(err.message)));
           card.lastElementChild.appendChild(btn);
         };

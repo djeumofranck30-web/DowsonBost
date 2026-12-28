@@ -115,6 +115,27 @@ dans **Branding** avec l'adresse du site et celle de `/confidentialite`. Le bout
 Google transmet seulement le nom, l'e-mail et un numéro de compte. Les entreprises gardent
 l'e-mail et le mot de passe.
 
+### Entretiens vidéo dans le site
+
+Facultatif et gratuit. Tant que `TURN_URL` est vide, l'entreprise donne son propre lien de visio
+(Meet, Teams…) et l'option « Dans DowsonBost » n'apparaît pas.
+
+L'image et le son vont directement d'un appareil à l'autre. Certains réseaux d'entreprise ou
+d'école l'empêchent : un petit relais, installé sur votre serveur, prend alors la suite.
+
+1. Dans `.env`, décommentez `COMPOSE_PROFILES`, `TURN_URL` et `TURN_SECRET`, avec votre domaine.
+2. Ouvrez les ports du relais, ici et dans le pare-feu de votre hébergeur s'il en a un :
+   `ufw allow 3478 && ufw allow 49160:49260/udp`
+3. `docker compose up -d`, puis faites un essai entre un ordinateur et un téléphone en 4G.
+
+Un entretien qui passe par le relais utilise environ 1 Go par heure de trafic. Render gratuit ne peut
+pas faire tourner ce relais : il faut un serveur.
+
+### Équipe d'administration
+
+Le compte de `ADMIN_EMAIL` est le propriétaire. Il invite les autres dans `/dashboard`, onglet **Équipe**,
+avec un rôle : gestion, modération, support ou lecture des chiffres. L'invitation arrive par e-mail.
+
 ## 4. Copier les données depuis Supabase (une seule fois)
 
 ```bash

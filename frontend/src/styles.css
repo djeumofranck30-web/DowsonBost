@@ -485,6 +485,7 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Easy to aim at: 24 pixels at least. */
 .links > a:not(.btn), .links > .link-button, .card-head .link-button, .auth-links a, .welcome-foot a { display: inline-flex; align-items: center; min-height: 24px; }
 .links a:hover, .links .link-button:hover { text-decoration: underline; }
+.links > .confirm { flex: 1 1 100%; order: 1; }
 .links .job-status { width: 150px; margin-left: auto; }
 .links .job-status .input, .btn-small { padding: .3rem .7rem; font-size: .9rem; }
 .notes-editor { flex: 1 1 100%; }
