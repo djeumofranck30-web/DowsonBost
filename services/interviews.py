@@ -36,6 +36,8 @@ _QUIET_HOURS = 3
 # Still shown after its start: the link of the video call is needed when someone is late.
 _AGENDA_HOURS = 2
 _AGENDA_LIMIT = 20
+# How long the company is asked what comes next after an interview.
+_OUTCOME_DAYS = 30
 
 _OPEN = ("proposed", "accepted")
 _SIDES = {"candidate": ("user_id", "/candidatures"), "company": ("company_id", "/offres/{offer_id}")}
@@ -99,9 +101,34 @@ def attach_interviews(owner: str, owner_id: int, applications: list[dict[str, An
     return [{**application, "interview": found.get(int(application["id"]))} for application in applications]
 
 
+def _over_between(now: datetime) -> tuple[str, str]:
+    """An interview is over when it started before the first moment; it is forgotten before the second."""
+    now = now.astimezone(timezone.utc).replace(microsecond=0)
+    return (now - timedelta(hours=_AGENDA_HOURS)).isoformat(), (now - timedelta(days=_OUTCOME_DAYS)).isoformat()
+
+
+def count_to_decide(company_id: int, now: datetime) -> int:
+    """Interviews that took place, for candidates the company has not decided about."""
+    since, oldest = _over_between(now)
+    with connect() as conn:
+        row = conn.execute(
+            adapt_sql(
+                """
+                SELECT COUNT(*) AS n
+                FROM company_interviews i JOIN company_applications a ON a.id = i.application_id
+                WHERE i.company_id = ? AND i.status = 'accepted' AND a.status = 'interview'
+                    AND i.starts_at <= ? AND i.starts_at > ?
+                """
+            ),
+            (int(company_id), since, oldest),
+        ).fetchone()
+    return int(row["n"])
+
+
 def agenda(company_id: int) -> list[dict[str, Any]]:
-    """Interviews to come for all the offers, then the candidates to whom new dates must be proposed."""
-    since = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=_AGENDA_HOURS)
+    """For all the offers: interviews that are ``over`` and wait for a decision, those to come, then the
+    candidates to whom new dates must be proposed."""
+    since, oldest = _over_between(datetime.now(timezone.utc))
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
@@ -112,12 +139,13 @@ def agenda(company_id: int) -> list[dict[str, Any]]:
                 JOIN company_offers o ON o.id = a.offer_id
                 JOIN users u ON u.id = a.user_id
                 WHERE i.company_id = ? AND ((i.status = 'accepted' AND i.starts_at > ?)
+                    OR (i.status = 'accepted' AND i.starts_at > ? AND a.status = 'interview')
                     OR (i.status = 'declined' AND a.status NOT IN ('hired', 'rejected')))
                 ORDER BY CASE WHEN i.status = 'accepted' THEN 0 ELSE 1 END, i.starts_at, i.application_id
                 LIMIT ?
                 """
             ),
-            (int(company_id), since.isoformat(), _AGENDA_LIMIT),
+            (int(company_id), since, oldest, _AGENDA_LIMIT),
         ).fetchall()
     return [
         {
@@ -125,6 +153,7 @@ def agenda(company_id: int) -> list[dict[str, Any]]:
             "offer_id": int(row["offer_id"]),
             "title": row["title"],
             "candidate": row["candidate"],
+            "over": row["status"] == "accepted" and row["starts_at"] <= since,
             "interview": _view(row),
         }
         for row in rows

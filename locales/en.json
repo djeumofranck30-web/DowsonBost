@@ -1229,5 +1229,6 @@
   "admin.reminder.schools_start": "Hello {contact},\n\nNo student of {name} is registered on DowsonBost yet. In your space, copy your invitation link and send it to your students.\n\nIs something in your way? Answer us in your DowsonBost space, we will help you.\n\nThe DowsonBost team",
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Give this reply a name and a text.",
-  "company.error.reply_limit": "You already have 20 ready replies. Delete one."
+  "company.error.reply_limit": "You already have 20 ready replies. Delete one.",
+  "company.week.decide": "{count} interview(s) over: decide what comes next"
 }

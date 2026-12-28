@@ -42,8 +42,8 @@ it("gathers the interviews of every offer, without saying them twice", async () 
     "/api/company/week": {
       tasks: [{ ...task, kind: "interviews" }], results: { applications: 0, followers: 0, schools: 0 }, summary: false, email: false,
       agenda: [
-        { id: 5, offer_id: 4, title: "Vendeur", candidate: "Léa Petit", interview },
-        { id: 6, offer_id: 7, title: "Caissier", candidate: "Karim Benali", interview: { ...interview, status: "declined", starts_at: null, answer: "Plutôt jeudi" } },
+        { id: 5, offer_id: 4, title: "Vendeur", candidate: "Léa Petit", over: false, interview },
+        { id: 6, offer_id: 7, title: "Caissier", candidate: "Karim Benali", over: false, interview: { ...interview, status: "declined", starts_at: null, answer: "Plutôt jeudi" } },
       ],
     },
   });
@@ -52,7 +52,29 @@ it("gathers the interviews of every offer, without saying them twice", async () 
   expect(screen.getByRole("link", { name: "Voir la candidature : Léa Petit" })).toHaveAttribute("href", "/offres/4");
   expect(screen.getByRole("link", { name: "Ouvrir le lien de la visio" })).toHaveAttribute("href", interview.place);
   expect(screen.getAllByRole("button", { name: "Ajouter à mon agenda" })).toHaveLength(1);
-  expect(screen.getByRole("link", { name: "Proposer d'autres dates : Karim Benali" })).toHaveAttribute("href", "/offres/7");
+  await userEvent.click(screen.getByRole("button", { name: "Proposer d'autres dates : Karim Benali" }));
+  expect(screen.getByLabelText("Date 1")).toBeInTheDocument();
   expect(screen.getByText("Message du candidat : Plutôt jeudi")).toBeInTheDocument();
   expect(screen.getByText("Rien ne vous attend. Tout est à jour.")).toBeInTheDocument();
+});
+
+it("asks what comes next after an interview, and confirms before telling the candidate", async () => {
+  const interview = { status: "accepted", slots: [], starts_at: "2026-01-08T09:00:00+00:00", duration: 45, mode: "phone", place: "", note: "", answer: "" };
+  const done = { tasks: [], results: { applications: 0, followers: 0, schools: 0 }, summary: false, email: false };
+  let agenda: object[] = [{ id: 5, offer_id: 4, title: "Vendeur", candidate: "Léa Petit", over: true, interview }];
+  const mock = mockApi({
+    "/api/company/applications/5": () => {
+      agenda = [];
+      return { ok: true };
+    },
+    "/api/company/week": () => ({ ...done, agenda }),
+  });
+  renderPage(<CompanyWeek />);
+  expect(await screen.findByText("Comment s'est passé l'entretien ?")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Recruter : Léa Petit" }));
+  expect(mock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+  expect(await screen.findByText(/Léa Petit rejoint votre équipe/)).toBeInTheDocument();
+  expect(mock.mock.calls.find(([, init]) => init?.method === "PATCH")?.[1]?.body).toBe('{"status":"hired"}');
+  await waitFor(() => expect(screen.queryByText("Comment s'est passé l'entretien ?")).not.toBeInTheDocument());
 });

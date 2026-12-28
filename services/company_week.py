@@ -15,7 +15,7 @@ from persistence import init_persistence_tables
 from services.companies import STATUS_APPROVED
 from services.company_chat import COMPANY, unread_count
 from services.company_offers import count_to_invite, list_offers
-from services.interviews import agenda
+from services.interviews import agenda, count_to_decide
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
 
 logger = get_logger(__name__)
@@ -71,6 +71,8 @@ def read_tasks(company_id: int, now: datetime | None = None) -> list[dict[str, A
         return {"kind": kind, "count": int(count), "offer_id": number, "title": offer["title"] if offer else "", "days": days}
 
     tasks = [task("interviews", row["n"], row) for row in interviews]
+    if decisions := count_to_decide(company_id, now):
+        tasks.append(task("decide", decisions))
     tasks += [
         task("waiting", row["n"], row, max(0, (now - datetime.fromisoformat(row["oldest"])).days)) for row in waiting
     ]

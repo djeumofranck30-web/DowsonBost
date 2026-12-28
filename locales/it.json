@@ -849,5 +849,6 @@
   "admin.reminder.schools_start": "Buongiorno {contact},\n\nnessuno studente di {name} è ancora iscritto a DowsonBost. Nel suo spazio, copi il link d'invito e lo invii ai suoi studenti.\n\nQualcosa la blocca? Ci risponda nel suo spazio DowsonBost, la aiuteremo.\n\nIl team DowsonBost",
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Dia un nome e un testo a questa risposta.",
-  "company.error.reply_limit": "Ha già 20 risposte pronte. Ne elimini una."
+  "company.error.reply_limit": "Ha già 20 risposte pronte. Ne elimini una.",
+  "company.week.decide": "{count} colloquio/i fatto/i: decida come proseguire"
 }

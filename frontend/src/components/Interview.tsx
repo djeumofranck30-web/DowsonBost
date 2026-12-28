@@ -39,7 +39,7 @@ export function Practical({ interview }: { interview: Interview }) {
   );
 }
 
-function ProposalForm({ application, onDone }: { application: Application; onDone: () => void }) {
+export function ProposalForm({ application, onDone }: { application: Pick<Application, "id" | "interview">; onDone: () => void }) {
   const company = useCompanyHome().data?.company;
   const address = company ? [company.address, [company.postal_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
   const before = application.interview;

@@ -15,6 +15,8 @@ function describe({ kind, count, days, offer_id }: CompanyTask): { icon: IconNam
   switch (kind) {
     case "interviews":
       return { icon: "clock", text: t("Entretiens dans les 7 prochains jours : {count}", { count }), to: offer, action: t("Voir l'offre") };
+    case "decide":
+      return { icon: "check", text: t("Entretiens passés, décision à prendre : {count}", { count }), to: "/", action: t("Voir") };
     case "waiting":
       return {
         icon: "user",
@@ -49,8 +51,8 @@ export function CompanyWeek() {
   if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
   if (!data) return <Loading rows={1} />;
   const { results, agenda } = data;
-  // The agenda already says when they are.
-  const tasks = agenda.length ? data.tasks.filter((task) => task.kind !== "interviews") : data.tasks;
+  // The agenda already says it.
+  const tasks = data.tasks.filter((task) => !agenda.length || !["interviews", "decide"].includes(task.kind));
   const got: Array<[IconName, string]> = [
     ...(results.applications ? [["user", t("Candidatures reçues : {count}", { count: results.applications })] as [IconName, string]] : []),
     ...(results.followers ? [["bookmark", t("Nouveaux abonnés : {count}", { count: results.followers })] as [IconName, string]] : []),

@@ -849,5 +849,6 @@
   "admin.reminder.schools_start": "Guten Tag {contact},\n\nnoch ist kein Schüler von {name} auf DowsonBost angemeldet. Kopieren Sie in Ihrem Bereich den Einladungslink und senden Sie ihn Ihren Schülern.\n\nHindert Sie etwas? Antworten Sie uns in Ihrem DowsonBost-Bereich, wir helfen Ihnen.\n\nDas DowsonBost-Team",
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Geben Sie dieser Antwort einen Namen und einen Text.",
-  "company.error.reply_limit": "Sie haben bereits 20 fertige Antworten. Löschen Sie eine."
+  "company.error.reply_limit": "Sie haben bereits 20 fertige Antworten. Löschen Sie eine.",
+  "company.week.decide": "{count} Gespräch(e) vorbei: Entscheiden Sie, wie es weitergeht"
 }

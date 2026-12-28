@@ -233,22 +233,24 @@ export interface ApplicationFile extends Application {
 
 /** Something that waits for the company this week. */
 export interface CompanyTask {
-  kind: "interviews" | "waiting" | "messages" | "closing" | "invite" | "restart";
+  kind: "interviews" | "decide" | "waiting" | "messages" | "closing" | "invite" | "restart";
   count: number;
-  /** Null for the messages. */
+  /** Null for the messages and the decisions. */
   offer_id: number | null;
   title: string;
   /** Age of the oldest application without an answer. */
   days: number;
 }
 
-/** An interview to come, or one the candidate declined: new dates are needed. */
+/** An interview to come, one that took place, or one the candidate declined: new dates are needed. */
 export interface AgendaItem {
   /** Of the application. */
   id: number;
   offer_id: number;
   title: string;
   candidate: string;
+  /** It took place, and the company has not decided yet. */
+  over: boolean;
   interview: Interview;
 }
 
