@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg import DataError
@@ -55,6 +55,7 @@ from api.support import router as support_router
 from api.two_factor import router as two_factor_router
 from services.admin import ADMIN_INDEX_PATH
 from services.companies import CompanyError
+from services.site_health import site_problems
 from services.two_factor import TwoFactorError
 
 setup_logging()
@@ -163,6 +164,15 @@ def _startup() -> None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/health/full")
+def full_health(response: Response) -> dict[str, Any]:
+    """For the check from outside (.github/workflows/watch-site.yml): 503 when something is stopped."""
+    problems = site_problems()
+    if problems:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return {"status": "down" if problems else "ok", "problems": problems}
 
 
 @app.get("/dashboard", include_in_schema=False)

@@ -1,0 +1,93 @@
+name: Watch the site
+
+# A server that is down cannot send an e-mail: GitHub looks at the site from outside.
+# One issue is opened when something stops, and closed when everything works again,
+# so GitHub writes once per outage. See deploy/README.md.
+#
+# Turned on by the repository variable SITE_URL (Settings → Secrets and variables →
+# Actions → Variables), e.g. https://dowsonbost.example.fr. Empty: nothing happens.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: watch-site
+
+jobs:
+  watch:
+    if: ${{ vars.SITE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Look at the site and tell the owner
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PAUSE: "30"
+        run: |
+          site="${SITE_URL%/}"
+
+          # Prints one line per problem.
+          look() {
+            code="$(curl --silent --location --max-time 30 --output /dev/null --write-out '%{http_code}' "$site/")" || true
+            [ "$code" = 200 ] || echo "- La page d'accueil ne s'ouvre pas (réponse $code)."
+            code="$(curl --silent --max-time 30 --output health.json --write-out '%{http_code}' "$site/api/health/full")" || true
+            if [ "$code" = 503 ] && jq -e '.problems | length > 0' health.json > /dev/null 2>&1; then
+              jq -r '.problems[]' health.json | while read -r name; do
+                case "$name" in
+                  database) echo "- La base de données ne répond pas." ;;
+                  analyses) echo "- Les analyses restent en attente : le conteneur worker est sans doute arrêté." ;;
+                  planned_tasks) echo "- Les tâches planifiées (alertes, rappels) ne tournent plus : voir le conteneur scheduler." ;;
+                  backups) echo "- Les sauvegardes sont en échec : voir les conteneurs backup et offsite." ;;
+                  *) echo "- Un contrôle du site est en échec." ;;
+                esac
+              done
+            elif [ "$code" != 200 ]; then
+              echo "- Le serveur de DowsonBost ne répond pas (réponse $code)."
+            fi
+          }
+
+          # A short cut is not an outage: three looks before writing.
+          for try in 1 2 3; do
+            problems="$(look)"
+            [ -n "$problems" ] || break
+            [ "$try" = 3 ] || sleep "$PAUSE"
+          done
+
+          case "$site" in
+            https://*)
+              host="${site#https://}"; host="${host%%/*}"
+              if timeout 30 openssl s_client -connect "$host:443" -servername "$host" < /dev/null 2> /dev/null > cert.pem \
+                && ! openssl x509 -in cert.pem -noout -checkend 864000 > /dev/null 2>&1; then
+                problems="${problems:+$problems
+          }- Le certificat HTTPS expire dans moins de 10 jours : voir le conteneur caddy."
+              fi ;;
+          esac
+
+          title="Le site ne répond plus"
+          open="$(gh api -X GET "repos/$REPO/issues" -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+
+          if [ -n "$problems" ]; then
+            echo "$problems"
+            if [ -z "$open" ]; then
+              gh api "repos/$REPO/issues" -f title="$title" -f "assignees[]=$OWNER" --silent \
+                -f body="$problems
+
+          Sur le serveur : \`docker compose ps\`, puis \`docker compose logs --tail 100\`.
+          Ce ticket se fermera seul quand tout remarchera."
+            fi
+          else
+            echo "Tout marche."
+            if [ -n "$open" ]; then
+              gh api "repos/$REPO/issues/$open/comments" --silent -f body="Tout remarche."
+              gh api -X PATCH "repos/$REPO/issues/$open" --silent -f state=closed
+            fi
+          fi

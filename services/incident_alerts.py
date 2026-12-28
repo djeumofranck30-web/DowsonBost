@@ -45,10 +45,18 @@ def _hours_ago(hours: int) -> str:
     return moment.replace(microsecond=0).isoformat()
 
 
-def _backup_problem(folder: Path) -> str:
+def backup_problem() -> str:
     """What is wrong with the files of deploy/backup.sh, or "". A new server has none yet."""
+    named = os.getenv("BACKUP_DIR", "").strip()
+    if not named:
+        return ""
+    folder = Path(named)
     if (folder / "ECHEC").exists():
         return "La dernière sauvegarde de la base a échoué. Détail : docker compose logs backup"
+    if (folder / "ECHEC_RESTAURATION").exists():
+        return "La dernière sauvegarde de la base ne peut pas être restaurée. Détail : docker compose logs backup"
+    if (folder / "ECHEC_COPIE").exists():
+        return "Les sauvegardes ne partent plus hors du serveur. Détail : docker compose logs offsite"
     times = [path.stat().st_mtime for path in folder.glob("dowsonbost-*.sql.gz")]
     if times and time.time() - max(times) > BACKUP_MAX_AGE_HOURS * 3600:
         return f"Aucune sauvegarde de la base depuis plus de {BACKUP_MAX_AGE_HOURS} heures."
@@ -57,8 +65,7 @@ def _backup_problem(folder: Path) -> str:
 
 def record_backup_incident() -> bool:
     """One incident per day while the backups fail. True when one was recorded."""
-    folder = os.getenv("BACKUP_DIR", "").strip()
-    problem = _backup_problem(Path(folder)) if folder else ""
+    problem = backup_problem()
     if not problem:
         return False
     with connect() as conn:

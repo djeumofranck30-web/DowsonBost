@@ -1,6 +1,9 @@
 """Self-hosted Docker deployment: no Streamlit, Fly.io or Supabase."""
 
+import subprocess
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -66,3 +69,17 @@ def test_video_relay_is_optional_and_never_open_to_everyone():
     script = (ROOT / "deploy" / "turn.sh").read_text(encoding="utf-8")
     assert "--use-auth-secret" in script
     assert "127.0.0.0-127.255.255.255" in script
+
+
+def test_backups_are_read_again_and_can_leave_the_server():
+    for name in ("docker-compose.yml", "docker-compose.neon.yml"):
+        services = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))["services"]
+        assert services["offsite"]["profiles"] == ["offsite"]
+        assert "./deploy/offsite.sh:/offsite.sh:ro" in services["offsite"]["volumes"]
+        assert "BACKUP_PASSPHRASE" in services["offsite"]["environment"]
+    script = (ROOT / "deploy/backup.sh").read_text(encoding="utf-8")
+    # Old copies are deleted only once the new one has been restored.
+    backup = script.split("\nbackup() {", 1)[1].split("\n}\n", 1)[0]
+    assert backup.index('check "$FILE"') < backup.index("-delete")
+    for script_name in ("backup.sh", "offsite.sh"):
+        subprocess.run(["sh", "-n", str(ROOT / "deploy" / script_name)], check=True)

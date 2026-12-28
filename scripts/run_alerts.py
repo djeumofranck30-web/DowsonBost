@@ -38,6 +38,7 @@ def main() -> int:
     from services.ai_costs import run_budget_alert
     from services.school_events import run_due_event_reminders
     from services.school_week import run_due_school_weeks
+    from services.site_health import record_tasks_done
     from services.talent_pool import run_due_pool_reminders
 
     setup_logging()
@@ -65,6 +66,7 @@ def main() -> int:
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)
     print(f"Old data deleted: {purge_old_data()}", flush=True)
+    record_tasks_done()  # last: a task that fails above must be seen
     return 0
 
 
