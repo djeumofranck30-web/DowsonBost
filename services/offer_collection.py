@@ -24,6 +24,7 @@ from job_providers import (
 from observability import get_logger
 from persistence import init_persistence_tables
 from services.admin_events import record_collection_stopped
+from services.career_sites import added_sources
 from services.offer_store import (
     BOARD,
     SEARCH,
@@ -61,6 +62,12 @@ def _max_offers() -> int:
         return int(os.getenv("OFFER_STORE_MAX_OFFERS", "") or OFFER_STORE_MAX_OFFERS)
     except ValueError:
         return OFFER_STORE_MAX_OFFERS
+
+
+def collect_board(source: str) -> None:
+    """A career site just added, without waiting for the next pass."""
+    if store_enabled():
+        _collect_boards({board[0] for board in whole_boards() if board[0] != source})
 
 
 def _collect_boards(recent: set[str]) -> int:
@@ -168,8 +175,9 @@ def collection_report() -> dict[str, Any]:
     init_persistence_tables()
     tries = collections()
     found = sources_by_kind(BOARD)
+    added = added_sources()
     boards = [
-        {"company": company, "offers": found.get(source, {}).get("offers", 0), **_state(tries, source)}
+        {"source": source, "added": source in added, "company": company, "offers": found.get(source, {}).get("offers", 0), **_state(tries, source)}
         for source, company, _fetch in whole_boards()
     ]
     boards.sort(key=lambda board: (not board["error"], -board["offers"], board["company"].lower()))

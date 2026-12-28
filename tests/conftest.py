@@ -33,6 +33,7 @@ def _reset_request_state():
     """Refused logins and the current language must not leak between tests."""
     from api.throttle import reset_login_attempts
     from i18n import _current_locale
+    from services import career_sites, features
     from services.ai_turns import forget_turns
     from services.candidate_index import clear_candidate_index
     from services.company_offers import clear_read_offers
@@ -41,6 +42,8 @@ def _reset_request_state():
     _current_locale.set(None)
     clear_candidate_index()
     clear_read_offers()
+    career_sites.forget()
+    features.forget()
     forget_turns()
     bind_usage_user_id(None)
 

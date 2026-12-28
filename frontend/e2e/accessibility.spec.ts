@@ -23,7 +23,7 @@ const PAGES = {
   company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER", "/offres/OFFER/comparer?COMPARED", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil"],
   school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil"],
 };
-const ADMIN_TABS = ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "team"];
+const ADMIN_TABS = ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "team"];
 
 const tokens = { visitor: "", candidate: "", company: "", school: "" };
 let offer = 0;
@@ -37,6 +37,7 @@ test.beforeAll(async ({ request }) => {
   ];
   offer = (await firm.call<{ id: number }>("POST", "/company/offers", { ...OFFER, title: "Assistante de gestion" })).id;
   await camille.call("POST", `/company-offers/${offer}/apply`, { message: "Bonjour" });
+  await camille.call("POST", "/api/api/support/requests", { subject: "Mon score a changé", category: "cv", body: "Pourquoi ?" });
   const other = await candidate(request, "Karim Haddad", "karim@example.com");
   await other.call("POST", `/company-offers/${offer}/apply`, { message: "Bonjour" });
   const { applications } = await firm.call<{ applications: { id: number }[] }>("GET", `/company/offers/${offer}/applications`);
@@ -85,6 +86,7 @@ test("pages of the administrator", async ({ browser }) => {
   await page.keyboard.press("Enter");
   for (const tab of ADMIN_TABS) {
     await page.locator(`[data-tab=${tab}]`).click();
+    if (tab === "support") await page.getByRole("button", { name: /Mon score a changé/ }).click();
     await check(page, tab);
   }
 });

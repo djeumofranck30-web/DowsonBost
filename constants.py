@@ -66,6 +66,8 @@ SCHOOL_RETENTION_MONTHS = 24
 SCHOOL_OUTCOME_MONTHS = 16
 # Reports about a content, after the decision: time to complain or to go to court.
 REPORT_RETENTION_MONTHS = 12
+# What the administrators did (CNIL: six months to one year for this kind of log).
+JOURNAL_RETENTION_MONTHS = 12
 # Administration: candidates on one page, and accounts listed at once in the support chat.
 CANDIDATES_PER_PAGE = 50
 SUPPORT_INBOX_SIZE = 100

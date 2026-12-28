@@ -32,6 +32,7 @@ def main() -> int:
         log_scheduled_run,
         postpone_auto_search,
     )
+    from services.features import is_open
     from services.analysis_queue import enqueue_analysis_job, get_active_analysis_job
 
     setup_logging()
@@ -41,6 +42,9 @@ def main() -> int:
     )
     init_db()
 
+    if not is_open("analysis"):
+        print("Analyses closed by the administrators: nothing queued.")
+        return 0
     due_users = get_users_due_for_auto_search()
     if not due_users:
         print("No users due for auto search.")

@@ -10,9 +10,11 @@ from pydantic import BaseModel, Field
 from api.deps import current_user
 from i18n import t
 from services.companies import tell_admins_of_support_message
+from services.help_desk import close_by_user
 from services.support import (
     get_support_conversation,
     mark_user_support_read,
+    open_request,
     public_support_message,
     send_user_support_message,
     start_user_support_conversation,
@@ -28,6 +30,16 @@ class SupportMessageRequest(BaseModel):
     conversation_id: int | None = None
 
 
+class NewRequest(BaseModel):
+    subject: str = Field(default="", max_length=200)
+    category: str = "other"
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class SolvedBody(BaseModel):
+    solved: bool
+
+
 @router.get("/conversations")
 def read_my_support_conversations(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     return {"conversations": user_support_conversations(int(user["id"]))}
@@ -39,6 +51,22 @@ def create_my_support_conversation(user: dict[str, Any] = Depends(current_user))
     if not created:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("api.conversation_failed"))
     return {"conversation": created}
+
+
+@router.post("/requests")
+def open_my_request(
+    body: NewRequest, background: BackgroundTasks, user: dict[str, Any] = Depends(current_user)
+) -> dict[str, Any]:
+    request = open_request(int(user["id"]), body.subject, body.category, body.body)
+    background.add_task(tell_admins_of_support_message, int(user["id"]))
+    return {"conversation": request}
+
+
+@router.post("/requests/{conversation_id}/solved")
+def close_my_request(
+    conversation_id: int, body: SolvedBody, user: dict[str, Any] = Depends(current_user)
+) -> dict[str, Any]:
+    return {"conversation": close_by_user(int(user["id"]), conversation_id, body.solved)}
 
 
 @router.get("/messages")

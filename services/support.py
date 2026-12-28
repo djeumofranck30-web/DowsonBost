@@ -8,7 +8,8 @@ from typing import Any
 from auth import get_user_by_id
 from constants import SUPPORT_MESSAGE_MAX_LEN
 from i18n import t
-from services.companies import company_names
+from services import help_desk
+from services.companies import CompanyError, company_names
 from persistence import (
     count_admin_unread_support,
     count_unread_support_messages,
@@ -23,6 +24,8 @@ from persistence import (
 
 SENDER_USER = "user"
 SENDER_ADMIN = "admin"
+# Requests of one person that wait for the team at the same time.
+MAX_WAITING = 10
 
 
 def _clean_body(body: str) -> tuple[bool, str]:
@@ -67,6 +70,7 @@ def send_user_support_message(
         text,
         conversation_id=int(conversation_id) if conversation_id else None,
     )
+    help_desk.after_user_message(int(message["conversation_id"]))
     try:
         from services.admin_events import record_support_message_event
 
@@ -101,6 +105,7 @@ def send_admin_support_reply(
         admin_email=(admin_email or "").strip(),
         conversation_id=int(conversation_id) if conversation_id else None,
     )
+    help_desk.after_admin_message(int(message["conversation_id"]), message["admin_email"])
     return True, "Réponse envoyée.", message
 
 
@@ -158,10 +163,25 @@ def admin_support_unread() -> int:
     return count_admin_unread_support()
 
 
-def admin_support_conversations(query: str = "") -> list[dict[str, Any]]:
+def open_request(user_id: int, subject: str, category: str, body: str) -> dict[str, Any]:
+    """A new request with its first message."""
+    ok, text = _clean_body(body)
+    if not ok:
+        raise CompanyError("support.error.empty")
+    if sum(one["status"] in help_desk.TO_DO and one["has_messages"] for one in user_support_conversations(user_id)) >= MAX_WAITING:
+        raise CompanyError("support.error.too_many")
+    conversation = create_support_conversation(int(user_id), created_by="user")
+    help_desk.describe(conversation["id"], subject, category)
+    send_user_support_message(user_id, text, conversation_id=conversation["id"])
+    return get_support_conversation(conversation["id"], user_id=int(user_id)) or conversation
+
+
+def admin_support_conversations(
+    query: str = "", *, statuses: tuple[str, ...] = (), assigned_to: str = ""
+) -> list[dict[str, Any]]:
     """Inbox rows: real conversations, then accounts without one. The search reads every account."""
     names = company_names()
-    rows = list_support_conversations(query)
+    rows = list_support_conversations(query, statuses=statuses, assigned_to=assigned_to)
     for row in rows:
         if row["user_id"] in names:
             row["full_name"] = f"{names[row['user_id']]} ({row['full_name']})"

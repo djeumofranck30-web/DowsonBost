@@ -57,19 +57,22 @@ def read_team(_: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
 
 
 @router.post("/api/admin/team")
-def invite(body: AdminBody, _: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+def invite(body: AdminBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["target"], admin["detail"] = str(body.email), f"rôle : {admin_team.ROLE_NAMES.get(body.role, body.role)}"
     link = admin_team.invite(str(body.email), body.full_name, body.role)
     return {"link": link, "members": admin_team.list_members()}
 
 
 @router.put("/api/admin/team")
-def change_role(body: RoleBody, _: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+def change_role(body: RoleBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["target"], admin["detail"] = str(body.email), f"rôle : {admin_team.ROLE_NAMES.get(body.role, body.role)}"
     admin_team.set_role(str(body.email), body.role)
     return {"members": admin_team.list_members()}
 
 
 @router.post("/api/admin/team/remove")
-def remove(body: AddressBody, _: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+def remove(body: AddressBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["target"] = str(body.email)
     admin_team.remove(str(body.email))
     return {"members": admin_team.list_members()}
 
@@ -86,7 +89,8 @@ def read_costs(_: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
 
 
 @router.put("/api/admin/costs")
-def save_costs(body: CostBody, _: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+def save_costs(body: CostBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["detail"] = f"alerte : {body.budget:g} € par mois"
     ai_costs.save_settings(body.prices, body.dollars, body.budget)
     return ai_costs.costs()
 
@@ -102,7 +106,8 @@ def read_testimonials(_: dict[str, Any] = Depends(current_admin)) -> dict[str, A
 
 
 @router.post("/api/admin/testimonials/{user_id}")
-def decide(user_id: int, body: DecisionBody, _: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+def decide(user_id: int, body: DecisionBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["detail"] = "publié" if body.accepted else "refusé"
     testimonials.decide(user_id, body.accepted)
     return {"testimonials": testimonials.to_look_at()}
 

@@ -49,7 +49,7 @@ it("can be skipped, and leaves an account already in use alone", async () => {
   page.unmount();
 
   open("/support", [{ id: 1, created_at: "2026-12-20T10:00:00Z" }], 8);
-  await screen.findByText("Écrivez votre premier message.");
+  await screen.findByText("Aucune demande pour le moment.");
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

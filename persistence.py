@@ -110,6 +110,9 @@ _PERSISTENCE_SCHEMA_KEY = (
     "two_factor_v1",
     "admin_members_v1",
     "admin_settings_v1",
+    "admin_journal_v1",
+    "career_sites_v1",
+    "help_desk_v1",
     "testimonials_v1",
     "application_sendings_v1",
     "application_emails_v1",
@@ -867,14 +870,17 @@ def init_persistence_tables() -> None:
         _create_ai_cache_table(conn)
         from services.llm_usage import ensure_llm_usage_table
         from services.admin_events import ensure_admin_events_table
+        from services.admin_journal import ensure_journal_table
         from services.admin_team import ensure_admin_team_table
         from services.ai_costs import ensure_admin_settings_table
+        from services.career_sites import ensure_career_sites_table
         from services.companies import ensure_company_tables
         from services.company_images import ensure_company_image_table
         from services.company_showcase import ensure_showcase_tables
         from services.company_api import ensure_api_tables
         from services.company_team import ensure_team_tables
         from services.cv_files import ensure_cv_file_table
+        from services.help_desk import ensure_help_desk_tables
         from services.offer_store import ensure_offer_tables
         from services.interview_practice import ensure_practice_table
         from services.new_job import ensure_new_job_table
@@ -915,6 +921,9 @@ def init_persistence_tables() -> None:
         ensure_push_table(conn)
         ensure_admin_team_table(conn)
         ensure_admin_settings_table(conn)
+        ensure_journal_table(conn)
+        ensure_career_sites_table(conn)
+        ensure_help_desk_tables(conn)
         ensure_testimonials_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
@@ -981,6 +990,10 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
         delete_company_links(conn, user_id)
     if _table_exists(conn, "content_reports"):
         forget_account(conn, user_id)
+    if _table_exists(conn, "admin_journal"):
+        from services import admin_journal
+
+        admin_journal.forget_account(conn, user_id)
     if _table_exists(conn, "school_students"):
         for table in ("school_students", "school_visits", "school_placements", "school_outcomes"):
             conn.execute(adapt_sql(f"DELETE FROM {table} WHERE school_id = ?"), (user_id,))
@@ -3107,6 +3120,11 @@ def _support_message_from_row(row: Any) -> dict[str, Any]:
     }
 
 
+# See services/help_desk.py.
+_REQUEST_TEXTS = ("subject", "category", "status", "assigned_to", "first_reply_at", "resolved_at", "helpful")
+_REQUEST_COLUMNS = "c.subject, c.category, c.status, c.assigned_to, c.first_reply_at, c.resolved_at, c.helpful, c.urgent"
+
+
 def _support_conversation_from_row(row: Any) -> dict[str, Any]:
     last_body = str(row["last_body"] or "") if "last_body" in row.keys() else ""
     last_at = str(row["last_at"] or "") if "last_at" in row.keys() else ""
@@ -3123,6 +3141,8 @@ def _support_conversation_from_row(row: Any) -> dict[str, Any]:
         "last_role": str(row["last_role"] or "") if "last_role" in row.keys() else "",
         "unread": int(row["unread"] or 0) if "unread" in row.keys() else 0,
         "has_messages": bool(last_at),
+        **{name: str(row[name] or "") if name in row.keys() else "" for name in _REQUEST_TEXTS},
+        "urgent": bool(row["urgent"]) if "urgent" in row.keys() else False,
     }
 
 
@@ -3183,9 +3203,9 @@ def get_support_conversation(
     with connect() as conn:
         row = conn.execute(
             adapt_sql(
-                """
+                f"""
                 SELECT c.id, c.user_id, c.created_at, c.created_by,
-                       u.full_name, u.email
+                       u.full_name, u.email, {_REQUEST_COLUMNS}
                 FROM support_conversations c
                 JOIN users u ON u.id = c.user_id
                 WHERE c.id = ?
@@ -3367,8 +3387,8 @@ def list_user_support_conversations(user_id: int) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
-                """
-                SELECT c.id, c.user_id, c.created_at, c.created_by,
+                f"""
+                SELECT c.id, c.user_id, c.created_at, c.created_by, {_REQUEST_COLUMNS},
                        last_msg.body AS last_body,
                        last_msg.created_at AS last_at,
                        last_msg.sender_role AS last_role,
@@ -3396,26 +3416,38 @@ def list_user_support_conversations(user_id: int) -> list[dict[str, Any]]:
     return [_support_conversation_from_row(row) for row in rows]
 
 
-def list_support_conversations(query: str = "", *, limit: int = SUPPORT_INBOX_SIZE) -> list[dict[str, Any]]:
-    """Admin inbox: conversations first, then the accounts that have none, among those that match ``query``."""
+def list_support_conversations(
+    query: str = "", *, statuses: tuple[str, ...] = (), assigned_to: str = "", limit: int = SUPPORT_INBOX_SIZE
+) -> list[dict[str, Any]]:
+    """Admin inbox: conversations first, then the accounts that have none, among those that match ``query``.
+
+    With ``statuses`` or ``assigned_to``: only the requests, those that wait for the longest first."""
     init_persistence_tables()
     words = like_words(query)
     matches = """
-        (LOWER(full_name || ' ' || email) LIKE ? ESCAPE '!' OR user_id IN (
+        (LOWER(full_name || ' ' || email || ' ' || subject) LIKE ? ESCAPE '!' OR user_id IN (
             SELECT user_id FROM companies WHERE LOWER(name) LIKE ? ESCAPE '!'
             UNION
             SELECT m.user_id FROM company_members m JOIN companies c ON c.user_id = m.company_id
             WHERE LOWER(c.name) LIKE ? ESCAPE '!'
         ))
     """
-    wanted = "WHERE " + " AND ".join([matches] * len(words)) if words else ""
+    parts, values = [matches] * len(words), [word for word in words for _ in range(3)]
+    if statuses:
+        parts.append(f"status IN ({', '.join('?' for _ in statuses)}) AND last_at <> ''")
+        values += statuses
+    if assigned_to:
+        parts.append("assigned_to = ?")
+        values.append(assigned_to)
+    wanted = "WHERE " + " AND ".join(parts) if parts else ""
+    order = "urgent DESC, last_at" if statuses else "unread DESC, COALESCE(last_at, created_at) DESC"
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 f"""
                 SELECT * FROM (
                 SELECT c.id, c.user_id, c.created_at, c.created_by,
-                       u.full_name, u.email,
+                       u.full_name, u.email, {_REQUEST_COLUMNS},
                        last_msg.body AS last_body,
                        last_msg.created_at AS last_at,
                        last_msg.sender_role AS last_role,
@@ -3437,7 +3469,8 @@ def list_support_conversations(query: str = "", *, limit: int = SUPPORT_INBOX_SI
                 ) unread ON unread.conversation_id = c.id
                 UNION ALL
                 SELECT CAST(NULL AS INTEGER) AS id, u.id AS user_id, '' AS created_at, 'user' AS created_by,
-                       u.full_name, u.email,
+                       u.full_name, u.email, '' AS subject, '' AS category, '' AS status, '' AS assigned_to,
+                       '' AS first_reply_at, '' AS resolved_at, '' AS helpful, 0 AS urgent,
                        '' AS last_body, '' AS last_at, '' AS last_role, 0 AS unread
                 FROM users u
                 WHERE NOT EXISTS (
@@ -3445,11 +3478,11 @@ def list_support_conversations(query: str = "", *, limit: int = SUPPORT_INBOX_SI
                 )
                 ) inbox
                 {wanted}
-                ORDER BY unread DESC, COALESCE(last_at, created_at) DESC, full_name ASC, user_id
+                ORDER BY {order}, full_name ASC, user_id
                 LIMIT ?
                 """
             ),
-            (*(word for word in words for _ in range(3)), int(limit)),
+            (*values, int(limit)),
         ).fetchall()
     return [_support_conversation_from_row(row) for row in rows]
 

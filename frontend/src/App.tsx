@@ -1,9 +1,12 @@
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { getToken } from "./api/client";
+import { closedPage, useClosedFeatures } from "./api/features";
 import { useAuth } from "./auth/AuthContext";
+import { ClosedPage } from "./components/ClosedPage";
 import { CompanyLayout, Layout, SchoolLayout } from "./components/Layout";
 import { Problem } from "./components/Problem";
+import { VisitorFrame } from "./components/VisitorFrame";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { loadSoon, page, PageArrival } from "./lib/pages";
@@ -135,6 +138,18 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** A page before signing in, unless the administrators closed it. */
+function Visitor({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const shut = closedPage(useClosedFeatures(), pathname);
+  if (!shut) return <>{children}</>;
+  return (
+    <VisitorFrame>
+      <ClosedPage feature={shut} visitor />
+    </VisitorFrame>
+  );
+}
+
 const CANDIDATE_ROUTES = (
   <>
     <Route index element={<DashboardPage />} />
@@ -214,6 +229,7 @@ export function App() {
   const { user, loading, unreachable } = useAuth();
   const said = usePageChange();
   const account = user?.account_type;
+  const silent = useClosedFeatures().some(({ key }) => key === "voice");
   useEffect(() => {
     if (!account) return;
     localStorage.setItem(ACCOUNT_KEY, account);
@@ -245,10 +261,10 @@ export function App() {
           {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/connexion/google" element={<GoogleReturnPage />} />
-          <Route path="/inscription" element={<RegisterPage />} />
-          <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
+          <Route path="/inscription" element={<Visitor><RegisterPage /></Visitor>} />
+          <Route path="/inscription-entreprise" element={<Visitor><RegisterCompanyPage /></Visitor>} />
           <Route path="/rejoindre" element={<JoinCompanyPage />} />
-          <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
+          <Route path="/inscription-ecole" element={<Visitor><RegisterSchoolPage /></Visitor>} />
           <Route path="/ecole" element={<JoinSchoolPage />} />
           <Route path="/invitation" element={<InvitationPage />} />
           <Route path="/recommandation" element={<RecommendationPage />} />
@@ -269,7 +285,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PageArrival>
-      {school ? null : (
+      {school || silent ? null : (
         <Suspense fallback={null}>
           <VoiceAssistant />
         </Suspense>

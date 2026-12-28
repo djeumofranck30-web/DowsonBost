@@ -324,6 +324,18 @@ def count_offers() -> int:
         return int(conn.execute("SELECT COUNT(*) AS n FROM job_offers").fetchone()["n"])
 
 
+def forget_source(source_key: str) -> None:
+    """A source taken away: ``purge_offers`` then drops the offers nothing else shows."""
+    with connect() as conn:
+        for sql in (
+            "DELETE FROM offer_links WHERE source_key = ?",
+            "DELETE FROM offer_sources WHERE source_key = ?",
+            "DELETE FROM offer_collections WHERE name = ?",
+        ):
+            conn.execute(adapt_sql(sql), (source_key,))
+    purge_offers()
+
+
 def purge_offers() -> int:
     """Drop sources no longer collected or used, then the offers no source shows any more."""
     with connect() as conn:

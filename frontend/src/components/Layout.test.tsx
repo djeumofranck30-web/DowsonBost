@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext";
-import { mockApi } from "../test/utils";
+import { mockApi, renderPage } from "../test/utils";
 import { Layout } from "./Layout";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -58,4 +58,28 @@ it("does not announce a message on the page that shows it", async () => {
   await update(workspace(2, "running"));
   expect(await screen.findAllByText("2")).not.toHaveLength(0);
   expect(screen.queryByText("Nouveau message")).toBeNull();
+});
+
+it("takes the closed parts out of the menu, and says when they come back", async () => {
+  mockApi({
+    "/api/me/workspace": workspace(1, "completed"),
+    "/api/meta/features": { closed: [{ key: "salaries", pages: ["/salaires"], message: "Nouveaux chiffres en préparation.", until: "2026-12-30T09:00:00Z" }] },
+  });
+  renderPage(
+    <AuthProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="*" element={<p>Page</p>} />
+        </Route>
+      </Routes>
+    </AuthProvider>,
+    "/salaires",
+  );
+  expect(await screen.findByRole("heading", { level: 1, name: "Cette page est fermée pour le moment" })).toBeInTheDocument();
+  expect(screen.getByText("Nouveaux chiffres en préparation.")).toBeInTheDocument();
+  expect(screen.getByText(/^Retour prévu le 30/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Salaires et compétences" })).toBeNull();
+  expect(screen.queryByText("Page")).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "Alternance" }));
+  expect(screen.getByText("Page")).toBeInTheDocument();
 });
