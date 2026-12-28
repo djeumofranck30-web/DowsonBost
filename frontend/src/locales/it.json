@@ -1639,5 +1639,14 @@
   "Refuser": "Rifiutare",
   "Revoir le candidat": "Rivedere il candidato",
   "Comment s'est passé l'entretien ?": "Com'è andato il colloquio?",
-  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Fatto: {name} entra nella sua squadra. Se il posto è coperto, chiuda l'offerta e risponda agli altri candidati."
+  "C'est noté : {name} rejoint votre équipe.": "Fatto: {name} entra nella sua squadra.",
+  "L'offre est fermée. Candidats prévenus par e-mail : {count}.": "L'offerta è chiusa. Candidati avvisati per e-mail: {count}.",
+  "L'offre est fermée.": "L'offerta è chiusa.",
+  "Le poste « {title} » est-il pourvu ?": "Il posto «{title}» è coperto?",
+  "Ces candidats recevront une réponse négative. Décochez ceux que vous voulez garder.": "Questi candidati riceveranno una risposta negativa. Tolga la spunta a quelli che vuole tenere.",
+  "Les candidats ne verront plus cette offre.": "I candidati non vedranno più questa offerta.",
+  "Fermer l'offre et prévenir ({count})": "Chiudere l'offerta e avvisare ({count})",
+  "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Candidati che aspettano ancora una risposta: {count}. Può concludere tutto in una volta.",
+  "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "Nessun altro candidato aspetta una risposta. Resta da chiudere l'offerta.",
+  "Terminer ce recrutement": "Concludere questa assunzione"
 }

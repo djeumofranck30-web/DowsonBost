@@ -378,6 +378,22 @@ def test_several_applications_are_rejected_at_once(client, approved, candidate, 
     candidate("POST", path, chosen, 403)
 
 
+def test_a_filled_job_is_finished_at_once(approved, candidate, request):
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    candidate("POST", f"/company-offers/{offer}/apply")
+    [row] = approved("GET", f"/company/offers/{offer}/applications")["applications"]
+    mails = request.getfixturevalue("mails")
+    candidate("POST", f"/company/offers/{offer}/finish", {"application_ids": []}, 403)
+    approved("POST", f"/company/offers/{offer + 1}/finish", {"application_ids": [row["id"]]}, 404)
+    assert mails == []
+    assert approved("POST", f"/company/offers/{offer}/finish", {"application_ids": [row["id"]]}) == {"rejected": 1}
+    assert approved("GET", f"/company/offers/{offer}")["status"] == "closed"
+    assert [to for to, _ in mails] == ["jeanne@example.com"]
+    # Again: nobody is told twice.
+    assert approved("POST", f"/company/offers/{offer}/finish", {"application_ids": [row["id"]]}) == {"rejected": 0}
+    assert len(mails) == 1
+
+
 def test_another_company_cannot_reject(client, admin, approved, candidate, request):
     offer = approved("POST", "/company/offers", OFFER)["id"]
     candidate("POST", f"/company-offers/{offer}/apply")

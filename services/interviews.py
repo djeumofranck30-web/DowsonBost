@@ -138,9 +138,10 @@ def agenda(company_id: int) -> list[dict[str, Any]]:
                 JOIN company_applications a ON a.id = i.application_id
                 JOIN company_offers o ON o.id = a.offer_id
                 JOIN users u ON u.id = a.user_id
-                WHERE i.company_id = ? AND ((i.status = 'accepted' AND i.starts_at > ?)
+                WHERE i.company_id = ? AND a.status NOT IN ('hired', 'rejected')
+                    AND ((i.status = 'accepted' AND i.starts_at > ?)
                     OR (i.status = 'accepted' AND i.starts_at > ? AND a.status = 'interview')
-                    OR (i.status = 'declined' AND a.status NOT IN ('hired', 'rejected')))
+                    OR i.status = 'declined')
                 ORDER BY CASE WHEN i.status = 'accepted' THEN 0 ELSE 1 END, i.starts_at, i.application_id
                 LIMIT ?
                 """
@@ -277,7 +278,10 @@ def cancel(company_id: int, application_id: int) -> dict[str, Any]:
 
 
 def close(application_id: int) -> bool:
-    """No interview any more, so no reminder either. False when none was planned."""
+    """No interview any more, so no reminder either. False when none was planned.
+
+    One that took place stays as it is.
+    """
     marks = ", ".join("?" for _ in _OPEN)
     with connect() as conn:
         return bool(
@@ -285,10 +289,10 @@ def close(application_id: int) -> bool:
                 adapt_sql(
                     f"""
                     UPDATE company_interviews SET status = 'cancelled', updated_at = ?
-                    WHERE application_id = ? AND status IN ({marks})
+                    WHERE application_id = ? AND status IN ({marks}) AND (starts_at IS NULL OR starts_at > ?)
                     """
                 ),
-                (now_iso(), int(application_id), *_OPEN),
+                (now_iso(), int(application_id), *_OPEN, now_iso()),
             ).rowcount
         )
 

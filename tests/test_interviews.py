@@ -113,6 +113,14 @@ def test_the_agenda_of_the_company(approved, candidate, application, monkeypatch
     assert agenda() == []
 
 
+def test_an_interview_that_took_place_is_not_cancelled(approved, candidate, application):  # noqa: F811
+    accept(approved, candidate, application, moment(days=3))
+    with connect() as conn:
+        conn.execute("UPDATE company_interviews SET starts_at = '2026-01-05T09:00:00+00:00'")
+    approved("PATCH", f"/company/applications/{application['id']}", {"status": "hired"})
+    assert seen_by(candidate)["interview"]["status"] == "accepted"
+
+
 def test_decline_then_new_dates_then_cancel(approved, candidate, application, outbox):  # noqa: F811
     slot = moment(days=3)
     accept(approved, candidate, application, slot)
