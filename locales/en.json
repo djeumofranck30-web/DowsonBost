@@ -1253,5 +1253,11 @@
   "company.mail.student_news_subject": "Have you found a contract?",
   "company.mail.student_news_text": "{company} would like to know whether you are still searching. Answer in one click from your DowsonBost home page. Your school only sees how many students have found, and your name if you chose to show it.",
   "school.week.proposals": "Offers companies propose to you: {count}.",
-  "company.error.proposal_limit": "You have already proposed {count} offers to schools this week. Try again in a few days."
+  "company.error.proposal_limit": "You have already proposed {count} offers to schools this week. Try again in a few days.",
+  "two_factor.password_first": "First choose a password for this account, with “Forgot password”.",
+  "company.mail.account_exists_subject": "You already have a DowsonBost account",
+  "company.mail.account_exists_text": "Someone has just used your address to open an account or change an e-mail on DowsonBost. It already has an account, so nothing has changed. If it was you, sign in or choose a new password with this link. Otherwise, ignore this e-mail.",
+  "company.mail.team_exists_subject": "{sender} invites you to join {company}",
+  "company.mail.team_exists_text": "{sender} invites you to join {company} on DowsonBost. Your address {address} already has an account, and an account has only one use. Give {sender} another address to receive a link.",
+  "company.error.review_limit": "You can ask for {count} human reviews a day. Try again tomorrow."
 }

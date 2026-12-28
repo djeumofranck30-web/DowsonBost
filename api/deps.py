@@ -65,12 +65,6 @@ def current_school(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
     return user
 
 
-def current_company_or_school(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
-    if user["account_type"] == "candidate":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.companies_only"))
-    return user
-
-
 def company_owner(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     """Legal details, public page and team: only for the account that created the company."""
     if user["company_id"] != user["id"]:

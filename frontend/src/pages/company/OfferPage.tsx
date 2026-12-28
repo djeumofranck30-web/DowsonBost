@@ -99,6 +99,7 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           <h3>
             {application.name}
             {application.seen ? null : <span className="tag">{t("À lire")}</span>}
+            {application.asked_review ? <span className="tag tag-warn">{t("Demande un avis humain")}</span> : null}
           </h3>
           <p className="muted">{t("Reçue le {date}", { date: formatDate(application.created_at, false) })}</p>
         </div>

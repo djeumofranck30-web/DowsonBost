@@ -45,6 +45,10 @@
 	handle /robots.txt {
 		reverse_proxy api:8000
 	}
+	# Adresse pour signaler une faille de sécurité.
+	handle /.well-known/security.txt {
+		reverse_proxy api:8000
+	}
 
 	# Interface React (fichiers statiques).
 	handle {

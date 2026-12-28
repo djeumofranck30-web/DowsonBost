@@ -108,7 +108,7 @@ export function TeamCard({ owner, approved }: { owner: boolean; approved: boolea
           <form className="stack" onSubmit={submit}>
             <Field
               label={t("E-mail de votre collègue")}
-              hint={t("Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe.")}
+              hint={t("Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe. Son adresse ne doit pas déjà servir à un compte DowsonBost.")}
             >
               <TextInput type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>

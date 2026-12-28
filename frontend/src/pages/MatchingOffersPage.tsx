@@ -109,7 +109,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
   const apply = useMutation({
-    mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message }),
+    mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message, review: refused }),
     onSuccess: () => {
       celebrate();
       setConfirming(false);
@@ -156,6 +156,12 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       ) : refused ? (
         <Alert kind="info">
           {t("L'entreprise demande des critères que votre profil ne montre pas encore. S'il manque quelque chose, ajoutez-le :")} <Link to="/profil">{t("Compléter mon profil")}</Link>
+          <p>
+            {t("Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.")}{" "}
+            <button type="button" className="link-button" onClick={() => setConfirming(true)}>
+              {t("Demander un avis humain")}
+            </button>
+          </p>
         </Alert>
       ) : null}
       {confirming && !applied ? (

@@ -190,7 +190,7 @@ def test_deleting_the_account_forgets_the_key(company, clock):
         assert conn.execute("SELECT COUNT(*) AS n FROM two_factor").fetchone()["n"] == 0
 
 
-def test_a_school_protects_its_account_too(client, school, admin, clock, candidate):  # noqa: F811
+def test_a_school_protects_its_account_too(client, school, admin, clock):  # noqa: F811
     _turn_on(school, clock)
     login = {"email": SCHOOL["email"], "password": SCHOOL["password"]}
     assert client.post("/auth/login", json=login).status_code == 428
@@ -202,4 +202,15 @@ def test_a_school_protects_its_account_too(client, school, admin, clock, candida
     assert listed["two_factor"] == 0
     admin("POST", path, code=404)
     assert client.post("/auth/login", json=login).status_code == 200
-    candidate("GET", "/me/two-factor", code=403)
+
+
+def test_a_candidate_protects_the_account_too(candidate, client, clock, admin):  # noqa: F811
+    from tests.test_company_api import CANDIDATE
+
+    login = {"email": CANDIDATE["email"], "password": CANDIDATE["password"]}
+    key, _ = _turn_on(candidate, clock)
+    assert client.post("/auth/login", json=login).status_code == 428
+    assert client.post("/auth/login", json={**login, "otp": _phone(key, clock)}).status_code == 200
+    assert admin("GET", "/api/admin/users")["users"][0]["two_factor"]
+    admin("POST", f"/api/admin/users/{candidate.user['id']}/two-factor/reset")
+    assert client.post("/auth/login", json=login).status_code == 200

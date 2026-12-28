@@ -118,6 +118,7 @@ def list_candidates(query: str = "", *, blocked_only: bool = False, page: int = 
             adapt_sql(
                 f"""
                 SELECT {columns}, u.blocked_at,
+                    (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = u.id AND f.enabled = 1) AS two_factor,
                     (SELECT COALESCE(SUM(l.total_tokens), 0) FROM llm_usage l WHERE l.user_id = u.id) AS tokens_consumed,
                     (SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id AND {NOT_TRACKED}) AS analyses_count
                 FROM users u
@@ -198,6 +199,7 @@ def public_user_record(user: dict[str, Any]) -> dict[str, Any]:
         "is_admin": bool(user.get("is_admin")),
         "is_active": bool(user.get("is_active")),
         "blocked_at": user.get("blocked_at") or "",
+        "two_factor": bool(user.get("two_factor")),
         "target_job_title": user.get("target_job_title") or "",
         "contract_type": " / ".join(wanted_contracts(user)) if user.get("contract_type") else "",
         "experience_level": user.get("experience_level") or "",

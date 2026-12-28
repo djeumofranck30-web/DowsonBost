@@ -12,7 +12,7 @@ import re
 import secrets
 from typing import Any
 
-from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db
+from auth import EMAIL_PATTERN, _hash_password, _validate_password, init_db, remember_signup
 from database import adapt_sql, connect, database_backend, existing_columns, is_unique_violation
 from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
@@ -172,6 +172,8 @@ def register_school(
             )
     except Exception as exc:  # noqa: BLE001
         if is_unique_violation(exc):
+            if remember_signup(email, password, language):
+                return t("auth.register.confirm_needed", locale=language)
             raise CompanyError("auth.register.email_exists") from exc
         raise
     record_admin_event(

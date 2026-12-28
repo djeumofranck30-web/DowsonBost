@@ -4,7 +4,7 @@ On a VPS, Caddy does this routing (deploy/Caddyfile). Here a small ASGI wrapper
 does the same so a single container answers on a single port:
 
 - ``/dashboard*`` and ``/api/admin/*`` go to the API unchanged;
-- ``/emplois/...``, ``/sitemap.xml`` and ``/robots.txt`` too: search engines read them;
+- ``/emplois/...``, ``/sitemap.xml``, ``/robots.txt`` and ``/.well-known/security.txt`` too: search engines read them;
 - ``/api/...`` goes to the API without the ``/api`` prefix;
 - everything else is the React build, with ``index.html`` for unknown paths.
 """
@@ -29,7 +29,7 @@ PROTECTION = {
 
 
 def _goes_to_api_unchanged(path: str) -> bool:
-    return path in ("/dashboard", "/api/admin", "/sitemap.xml", "/robots.txt") or path.startswith(
+    return path in ("/dashboard", "/api/admin", "/sitemap.xml", "/robots.txt", "/.well-known/security.txt") or path.startswith(
         ("/dashboard/", "/api/admin/", "/emplois/")
     )
 

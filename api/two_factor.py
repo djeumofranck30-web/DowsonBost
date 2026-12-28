@@ -1,4 +1,4 @@
-"""Turning two-factor authentication on and off: same routes for companies, schools and administrators."""
+"""Turning two-factor authentication on and off: same routes for every account and for administrators."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from api.deps import current_admin, current_company_or_school
+from api.deps import current_admin, current_user
 from api.security import create_access_token, create_admin_token
 from api.throttle import LoginAttempt
 from auth import authenticate_admin, user_password_matches
@@ -28,9 +28,11 @@ class Owner:
     user_id: int | None
     password_matches: Callable[[str], bool]
     new_token: Callable[[], str]
+    # Opened with Google: a password must be chosen first.
+    needs_password: bool = False
 
 
-def account_owner(user: dict[str, Any] = Depends(current_company_or_school)) -> Owner:
+def account_owner(user: dict[str, Any] = Depends(current_user)) -> Owner:
     user_id, email = int(user["id"]), str(user["email"])
     return Owner(
         account=two_factor.user_account(user_id),
@@ -38,6 +40,7 @@ def account_owner(user: dict[str, Any] = Depends(current_company_or_school)) -> 
         user_id=user_id,
         password_matches=lambda password: user_password_matches(user_id, password),
         new_token=lambda: create_access_token(user, two_factor=True),
+        needs_password=not user["has_password"],
     )
 
 
@@ -67,6 +70,8 @@ class DisableBody(PasswordBody, CodeBody):
 def _check_password(owner: Owner, password: str, request: Request) -> None:
     """An open session is not enough to change how the account is protected."""
     attempt = LoginAttempt(request, owner.email, "two-factor")
+    if owner.needs_password:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=t("two_factor.password_first"))
     if not owner.password_matches(password):
         # Not 401: the interface would close the session.
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=t("auth.password.current_wrong"))

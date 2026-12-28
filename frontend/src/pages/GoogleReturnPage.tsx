@@ -4,6 +4,7 @@ import { post } from "../api/client";
 import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { finishGoogleTrip, type GoogleIdentity } from "../auth/google";
+import { AuthCode, needsAuthCode } from "../components/AuthCode";
 import { AuthLayout } from "../components/AuthLayout";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { t } from "../i18n";
@@ -17,6 +18,7 @@ export function GoogleReturnPage() {
   const started = useRef(false);
   const [error, setError] = useState("");
   const [account, setAccount] = useState<GoogleIdentity | null>(null);
+  const [ticket, setTicket] = useState("");
 
   useEffect(() => {
     if (started.current) return; // the code works only once
@@ -34,6 +36,8 @@ export function GoogleReturnPage() {
         } else if (answer.status === "sign_up") {
           const { ticket, email, full_name } = answer;
           navigate("/inscription", { replace: true, state: { google: { ticket, email, full_name } } });
+        } else if (answer.status === "code") {
+          setTicket(answer.ticket);
         } else {
           setAccount(answer);
         }
@@ -42,6 +46,16 @@ export function GoogleReturnPage() {
   }, [params, navigate, openSession]);
 
   if (account) return <LinkAccount account={account} />;
+  if (ticket) {
+    return (
+      <AuthLayout title={t("Double authentification")}>
+        <AuthCode
+          send={async (otp) => openSession(await post<{ access_token: string; user: User }>("/auth/google/code", { ticket, otp }))}
+          onBack={() => navigate("/connexion", { replace: true })}
+        />
+      </AuthLayout>
+    );
+  }
   return (
     <AuthLayout title={t("Connexion avec Google")}>
       <Alert>{error}</Alert>
@@ -55,25 +69,35 @@ function LinkAccount({ account }: { account: GoogleIdentity }) {
   const navigate = useNavigate();
   const { openSession } = useAuth();
   const [password, setPassword] = useState("");
+  const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const send = async (otp?: string) =>
+    openSession(await post<{ access_token: string; user: User }>("/auth/google/link", { ticket: account.ticket, password, otp }));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     setBusy(true);
     try {
-      await openSession(
-        await post<{ access_token: string; user: User }>("/auth/google/link", { ticket: account.ticket, password }),
-      );
+      await send();
       navigate(returnPath(), { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Connexion impossible."));
+      if (needsAuthCode(err)) setCodeAsked(true);
+      else setError(err instanceof Error ? err.message : t("Connexion impossible."));
     } finally {
       setBusy(false);
     }
   }
 
+  if (codeAsked) {
+    return (
+      <AuthLayout title={t("Double authentification")}>
+        <AuthCode send={send} onBack={() => setCodeAsked(false)} />
+      </AuthLayout>
+    );
+  }
   return (
     <AuthLayout title={t("Relier votre compte Google")}>
       <p>

@@ -606,7 +606,6 @@
   "Toutes les offres des entreprises": "All company offers",
   "Vos messages au support et aux entreprises, et vos candidatures à leurs offres.": "Your messages to support and to companies, and your applications to their offers.",
   "Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.": "When you apply to an offer posted on DowsonBost, the company receives your name, your contact details, your background, your CV, your message and your score. Withdrawing the application deletes this file.",
-  "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "An offer's score is calculated automatically. It is only a guide: you alone decide whether to apply. You can apply to an offer posted by a company only if you reach the minimum score it has set, and companies see this score if you apply or if you agree to be visible.",
   "Poste recherché": "Job wanted",
   "Filtres ATS": "ATS filters",
   "Candidats trouvés : {count}": "Candidates found: {count}",
@@ -1252,7 +1251,6 @@
   "Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.": "Deleting your account also deletes the company, its jobs, its applications and your colleagues' accounts.",
   "Vos collègues le voient à côté de vos notes et de vos messages.": "Your colleagues see it next to your notes and messages.",
   "Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.": "Your jobs, notes and messages stay with the company, without your name.",
-  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe.": "Your colleague receives a personal link, valid for 7 days, to choose a password.",
   "Votre entreprise": "Your company",
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "Does your company already have an account? Ask the person who created it for an invitation.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "You will be able to invite your colleagues as soon as your account is approved.",
@@ -1715,5 +1713,14 @@
   "Pas pour mes élèves": "Not for my students",
   "Pas pour mes élèves : {title}": "Not for my students: {title}",
   "Proposées par des entreprises ({count})": "Proposed by companies ({count})",
-  "Chercher d'autres offres": "Search for other offers"
+  "Chercher d'autres offres": "Search for other offers",
+  "À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Votre CV et vos candidatures restent protégés même si votre mot de passe est volé.": "At each sign-in, you also enter a code shown by your phone. Your CV and your applications stay protected even if your password is stolen.",
+  "Votre compte n'a pas de mot de passe. Avant d'activer cette protection, {link}.": "Your account has no password. Before turning this protection on, {link}.",
+  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe. Son adresse ne doit pas déjà servir à un compte DowsonBost.": "Your colleague receives a personal link, valid for 7 days, to choose a password. Their address must not already be used by a DowsonBost account.",
+  "Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.": "This score is a calculation. You can ask that a person at the company reads your application all the same.",
+  "Demander un avis humain": "Ask for a human review",
+  "Demande un avis humain": "Asks for a human review",
+  "Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "The score of an offer is calculated automatically, without your name, age, sex, address, nationality or family situation. It is a help: you decide to apply, and a person at the company decides what comes next. If your score is under the minimum set by the company, you can ask that a person reads your application all the same. Companies see this score if you apply or if you agree to be visible.",
+  "Signaler une faille de sécurité": "Report a security flaw",
+  "Écrivez à {contact} en décrivant les étapes pour la reproduire. Nous répondons sous trois jours ouvrés. Restez sur vos propres comptes de test, n'ouvrez pas les données d'autres personnes et ne ralentissez pas le site : nous n'engagerons alors aucune poursuite. Laissez-nous le temps de corriger avant d'en parler.": "Write to {contact} with the steps to reproduce it. We answer within three working days. Stay on your own test accounts, do not open other people's data and do not slow the site down: we will then take no legal action. Give us time to fix it before talking about it."
 }

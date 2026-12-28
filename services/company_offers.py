@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from auth import SEARCH_STATUSES, get_user_by_id
@@ -29,6 +29,7 @@ MAX_OFFERS_PER_COMPANY = 200
 MAX_RESULTS = 100
 MAX_SKILLS = 30
 MAX_APPLICATION_MESSAGE = 2000
+MAX_REVIEWS_A_DAY = 5
 # Each one sends an e-mail, one after the other. Same number in RejectApplications.tsx.
 MAX_REJECTED_TOGETHER = 100
 
@@ -497,14 +498,34 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
     }
 
 
-def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> dict[str, Any]:
-    """Send the profile, the CV (file and text) and a message to the company. Returns the offer."""
+def _check_review_limit(user_id: int) -> None:
+    since = (datetime.fromisoformat(now_iso()) - timedelta(days=1)).isoformat()
+    with connect() as conn:
+        asked = conn.execute(
+            adapt_sql(
+                "SELECT COUNT(*) AS n FROM company_applications WHERE user_id = ? AND asked_review = 1 AND created_at >= ?"
+            ),
+            (int(user_id), since),
+        ).fetchone()
+    if int(asked["n"]) >= MAX_REVIEWS_A_DAY:
+        raise CompanyError("company.error.review_limit", status=429, count=MAX_REVIEWS_A_DAY)
+
+
+def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "", *, review: bool = False) -> dict[str, Any]:
+    """Send the profile, the CV (file and text) and a message to the company. Returns the offer.
+
+    ``review``: the score is too low, and the candidate asks that a person reads the file all the same. A
+    calculation alone must not close a job to somebody (GDPR, article 22).
+    """
     offer = offer_for_candidate(user, offer_id)
     cv_text = str((get_active_cv_document(int(user["id"])) or {}).get("extracted_text") or "")
     if not cv_text and not candidate_of(user)["has_background"]:
         raise CompanyError("company.error.no_cv")
-    if not offer["can_apply"]:
-        raise CompanyError("company.error.criteria", status=403)
+    asked_review = not offer["can_apply"]
+    if asked_review:
+        if not review:
+            raise CompanyError("company.error.criteria", status=403)
+        _check_review_limit(int(user["id"]))
     now = now_iso()
     with connect() as conn:
         added = conn.execute(
@@ -512,13 +533,13 @@ def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> di
                 """
                 INSERT INTO company_applications
                     (user_id, company_id, offer_id, score, match_json, cv_text, message, cv_file_id,
-                     from_school, created_at, updated_at)
+                     from_school, asked_review, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?,
                     (SELECT MAX(id) FROM cv_files WHERE user_id = ? AND is_active = 1),
                     (SELECT COUNT(*) FROM school_students m
                      JOIN schools s ON s.user_id = m.school_id AND s.status = ?
                      JOIN school_shares h ON h.user_id = m.school_id AND h.offer_id = ?
-                     WHERE m.user_id = ?), ?, ?)
+                     WHERE m.user_id = ?), ?, ?, ?)
                 ON CONFLICT (user_id, offer_id) DO NOTHING
                 """
             ),
@@ -526,7 +547,7 @@ def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> di
                 int(user["id"]), offer["company_id"], offer["id"], offer["match"]["score"],
                 _json_dumps(offer["match"]), cv_text,
                 message.replace("\x00", "").strip()[:MAX_APPLICATION_MESSAGE], int(user["id"]),
-                STATUS_APPROVED, offer["id"], int(user["id"]), now, now,
+                STATUS_APPROVED, offer["id"], int(user["id"]), int(asked_review), now, now,
             ),
         ).rowcount
     if not added:
@@ -688,6 +709,7 @@ def _application_from_row(row: Any) -> dict[str, Any]:
         "status": row["status"],
         "score": int(row["score"]),
         "seen": bool(row["seen_at"]) or row["status"] != "received",
+        "asked_review": bool(row["asked_review"]),
         "created_at": row["created_at"],
     }
 

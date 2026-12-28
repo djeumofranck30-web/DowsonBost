@@ -17,6 +17,7 @@ import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components
 import { MyCvFile } from "../components/CvFile";
 import { CvStyle } from "../components/CvStyle";
 import { EmailCard } from "../components/EmailCard";
+import { TwoFactorCard } from "../components/TwoFactorCard";
 import { downloadText } from "../lib/download";
 import { msg, rich, t } from "../i18n";
 import { VisibilityCard } from "./MatchingOffersPage";
@@ -354,6 +355,7 @@ export function ProfilePage() {
       </FoldCard>
       <EmailCard user={user} />
       <PasswordCard />
+      <TwoFactorCard />
       <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
         <MyCvFile removable />
       </FoldCard>

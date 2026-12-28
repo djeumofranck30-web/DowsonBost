@@ -606,7 +606,6 @@
   "Toutes les offres des entreprises": "Todas las ofertas de las empresas",
   "Vos messages au support et aux entreprises, et vos candidatures à leurs offres.": "Tus mensajes al soporte y a las empresas, y tus candidaturas a sus ofertas.",
   "Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.": "Cuando te postulas a una oferta publicada en DowsonBost, la empresa recibe tu nombre, tus datos de contacto, tu trayectoria, tu CV, tu mensaje y tu puntuación. Retirar la candidatura borra este expediente.",
-  "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "La puntuación de una oferta se calcula automáticamente. Es una ayuda: solo tú decides si te postulas. Puedes postularte a una oferta publicada por una empresa solo si alcanzas la puntuación mínima que ha fijado, y las empresas ven esta puntuación si te postulas o si aceptas ser visible.",
   "Poste recherché": "Puesto buscado",
   "Filtres ATS": "Filtros ATS",
   "Candidats trouvés : {count}": "Candidatos encontrados: {count}",
@@ -1252,7 +1251,6 @@
   "Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.": "Eliminar su cuenta también elimina la empresa, sus ofertas, sus candidaturas y las cuentas de sus colegas.",
   "Vos collègues le voient à côté de vos notes et de vos messages.": "Sus colegas lo ven junto a sus notas y mensajes.",
   "Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.": "Sus ofertas, notas y mensajes se quedan en la empresa, sin su nombre.",
-  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe.": "Su colega recibe un enlace personal, válido durante 7 días, para elegir su contraseña.",
   "Votre entreprise": "Su empresa",
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "¿Su empresa ya tiene una cuenta? Pida una invitación a la persona que la creó.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "Podrá invitar a sus colegas en cuanto se valide su cuenta.",
@@ -1715,5 +1713,14 @@
   "Pas pour mes élèves": "No es para mis alumnos",
   "Pas pour mes élèves : {title}": "No es para mis alumnos: {title}",
   "Proposées par des entreprises ({count})": "Propuestas por empresas ({count})",
-  "Chercher d'autres offres": "Buscar otras ofertas"
+  "Chercher d'autres offres": "Buscar otras ofertas",
+  "À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Votre CV et vos candidatures restent protégés même si votre mot de passe est volé.": "En cada inicio de sesión, introduce además un código que muestra su teléfono. Su CV y sus candidaturas siguen protegidos aunque le roben la contraseña.",
+  "Votre compte n'a pas de mot de passe. Avant d'activer cette protection, {link}.": "Su cuenta no tiene contraseña. Antes de activar esta protección, {link}.",
+  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe. Son adresse ne doit pas déjà servir à un compte DowsonBost.": "Su colega recibe un enlace personal, válido 7 días, para elegir su contraseña. Su dirección no debe usarse ya en una cuenta de DowsonBost.",
+  "Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.": "Esta puntuación es un cálculo. Puede pedir que una persona de la empresa lea su expediente de todos modos.",
+  "Demander un avis humain": "Pedir una revisión humana",
+  "Demande un avis humain": "Pide una revisión humana",
+  "Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "La puntuación de una oferta se calcula automáticamente, sin su nombre, edad, sexo, dirección, nacionalidad ni situación familiar. Es una ayuda: usted decide presentarse y una persona de la empresa decide lo que sigue. Si su puntuación está por debajo del mínimo fijado por la empresa, puede pedir que una persona lea su expediente de todos modos. Las empresas ven esta puntuación si se presenta o si acepta ser visible.",
+  "Signaler une faille de sécurité": "Señalar un fallo de seguridad",
+  "Écrivez à {contact} en décrivant les étapes pour la reproduire. Nous répondons sous trois jours ouvrés. Restez sur vos propres comptes de test, n'ouvrez pas les données d'autres personnes et ne ralentissez pas le site : nous n'engagerons alors aucune poursuite. Laissez-nous le temps de corriger avant d'en parler.": "Escriba a {contact} describiendo los pasos para reproducirlo. Respondemos en tres días laborables. Use solo sus propias cuentas de prueba, no abra datos de otras personas y no ralentice el sitio: así no emprenderemos ninguna acción legal. Denos tiempo para corregirlo antes de hablar de ello."
 }

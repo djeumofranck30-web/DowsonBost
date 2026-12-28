@@ -874,5 +874,11 @@
   "company.mail.student_news_subject": "Ha trovato un contratto?",
   "company.mail.student_news_text": "{company} vorrebbe sapere se sta ancora cercando. Risponda con un clic dalla Sua pagina iniziale di DowsonBost. La scuola vede solo quanti studenti hanno trovato, e il Suo nome se ha scelto di mostrarlo.",
   "school.week.proposals": "Offerte che le aziende Le propongono: {count}.",
-  "company.error.proposal_limit": "Ha già proposto {count} offerte alle scuole questa settimana. Riprovi tra qualche giorno."
+  "company.error.proposal_limit": "Ha già proposto {count} offerte alle scuole questa settimana. Riprovi tra qualche giorno.",
+  "two_factor.password_first": "Scelga prima una password per questo account, con «Password dimenticata».",
+  "company.mail.account_exists_subject": "Ha già un account DowsonBost",
+  "company.mail.account_exists_text": "Qualcuno ha appena usato il suo indirizzo per aprire un account o cambiare e-mail su DowsonBost. Ha già un account, quindi non è cambiato nulla. Se era lei, acceda o scelga una nuova password con questo link. Altrimenti ignori questa e-mail.",
+  "company.mail.team_exists_subject": "{sender} la invita a unirsi a {company}",
+  "company.mail.team_exists_text": "{sender} la invita a unirsi a {company} su DowsonBost. Il suo indirizzo {address} ha già un account, e un account serve a una sola cosa. Dia un altro indirizzo a {sender} per ricevere un link.",
+  "company.error.review_limit": "Può chiedere {count} pareri umani al giorno. Riprovi domani."
 }

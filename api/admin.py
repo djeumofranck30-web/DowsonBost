@@ -25,6 +25,7 @@ from services.admin_events import (
     record_two_factor_change,
 )
 from services.organisation_stats import organisation_statistics
+from services.fairness import check_fairness
 from services.offer_collection import collection_report
 from services.company_registry import look_up_siret, same_name
 from services.eu_vat import clean_vat_number, look_up_vat
@@ -132,6 +133,12 @@ def admin_organisation_statistics(user: dict[str, Any] = Depends(current_admin))
     return organisation_statistics()
 
 
+@router.get("/fairness")
+def admin_fairness(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """The same CV with another name, age, origin…: does the score move?"""
+    return check_fairness()
+
+
 @router.get("/collection")
 def admin_collection(user: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     return collection_report()
@@ -175,6 +182,14 @@ def admin_unblock_user(
     if decision:
         background.add_task(reports.tell_decision, decision)
     return _after_decision()
+
+
+@router.post("/users/{user_id}/two-factor/reset")
+def admin_reset_user_two_factor(
+    user_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, bool]:
+    _reset_two_factor(get_user_by_id(int(user_id)), int(user_id), background)
+    return {"ok": True}
 
 
 @router.delete("/users/{user_id}")
@@ -308,7 +323,7 @@ def admin_reset_school_two_factor(
 
 
 def _reset_two_factor(owner: dict[str, Any] | None, user_id: int, background: BackgroundTasks) -> None:
-    """The company or the school lost its phone and its recovery codes."""
+    """The person lost their phone and their recovery codes."""
     if not owner or not disable(user_account(user_id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
     account = get_user_by_id(user_id) or {}

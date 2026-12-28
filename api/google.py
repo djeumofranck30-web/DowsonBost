@@ -13,14 +13,23 @@ from api.schemas import GoogleRegisterRequest
 from api.security import create_access_token, read_ticket, sign_ticket
 from api.serializers import public_user
 from api.throttle import LoginAttempt, check_public_form_limit
-from auth import authenticate_user, find_google_account, link_google_account, open_session, register_user
+from auth import (
+    authenticate_user,
+    find_google_account,
+    link_google_account,
+    open_session,
+    register_user,
+    require_code,
+)
 from i18n import t
 from services.google_sign_in import GoogleSignInError, authorize_url, fetch_identity, google_configured
+from services.two_factor import is_enabled, user_account
 
 router = APIRouter(prefix="/auth/google", tags=["google"])
 
-# Kinds of tickets. The first goes with the trip to Google, the second with the end of the sign-in.
-_TRIP, _IDENTITY = "google-trip", "google-identity"
+# Kinds of tickets. The first goes with the trip to Google, the second with the end of the sign-in,
+# the last one waits for the code of the phone.
+_TRIP, _IDENTITY, _SECOND_STEP = "google-trip", "google-identity", "google-second-step"
 
 
 class GoogleReturn(BaseModel):
@@ -33,14 +42,29 @@ class GoogleReturn(BaseModel):
 class GoogleLink(BaseModel):
     ticket: str = Field(max_length=4096)
     password: str = Field(min_length=1)
+    # Only with two-factor authentication.
+    otp: str = Field(default="", max_length=40)
+
+
+class GoogleCode(BaseModel):
+    ticket: str = Field(max_length=4096)
+    otp: str = Field(min_length=1, max_length=40)
 
 
 def _signed_in(user: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": "signed_in",
-        "access_token": create_access_token(user),
+        "access_token": create_access_token(user, two_factor=user["two_factor"]),
         "user": public_user(user),
     }
+
+
+def _enter(account: dict[str, Any], email: str) -> dict[str, Any]:
+    """Google replaces the password, not the code of the phone."""
+    user_id = int(account["id"])
+    if is_enabled(user_account(user_id)):
+        return {"status": "code", "ticket": sign_ticket(_SECOND_STEP, {"user_id": user_id, "email": email}, minutes=10)}
+    return _signed_in(open_session(user_id))
 
 
 def _refuse_company(account: dict[str, Any] | None) -> None:
@@ -82,10 +106,10 @@ def come_back(body: GoogleReturn, request: Request) -> dict[str, Any]:
     account = find_google_account(identity.sub, identity.email)
     _refuse_company(account)
     if account and account["google_sub"] == identity.sub:
-        return _signed_in(open_session(account["id"]))
+        return _enter(account, identity.email)
     if account and not account["google_sub"] and identity.owns_mailbox:
         link_google_account(account["id"], identity.sub)
-        return _signed_in(open_session(account["id"]))
+        return _enter(account, identity.email)
     ticket = sign_ticket(_IDENTITY, {"google_sub": identity.sub, "email": identity.email}, minutes=60)
     # Google only checked this address once, or another Google account is linked: the password decides.
     return {
@@ -96,13 +120,25 @@ def come_back(body: GoogleReturn, request: Request) -> dict[str, Any]:
     }
 
 
+@router.post("/code")
+def give_code(body: GoogleCode, request: Request) -> dict[str, Any]:
+    """Second step after Google, for an account with two-factor authentication."""
+    step = read_ticket(_SECOND_STEP, body.ticket)
+    if not step:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=t("auth.google.expired"))
+    attempt = LoginAttempt(request, step["email"], "google-code")
+    require_code(user_account(step["user_id"]), body.otp, step["email"])
+    attempt.accepted()
+    return _signed_in(open_session(int(step["user_id"])))
+
+
 @router.post("/link")
 def link(body: GoogleLink, request: Request) -> dict[str, Any]:
     """Link Google to an existing account, with the password of this account."""
     identity = _identity_from(body.ticket)
     attempt = LoginAttempt(request, identity["email"])
     _refuse_company(find_google_account(identity["google_sub"], identity["email"]))
-    ok, message, user = authenticate_user(identity["email"], body.password)
+    ok, message, user = authenticate_user(identity["email"], body.password, otp=body.otp)
     if not ok or not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=message)
     attempt.accepted()

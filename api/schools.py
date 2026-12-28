@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_school, current_candidate, current_school
 from api.throttle import check_public_form_limit, check_school_code_limit
+from auth import account_exists
 from constants import COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from services import (
     companies,
@@ -122,6 +123,7 @@ def _tell_admins(background: BackgroundTasks, name: str) -> None:
 
 @router.post("/auth/register-school", dependencies=[Depends(check_public_form_limit)])
 def register_school(body: SchoolRegistration, background: BackgroundTasks) -> dict[str, str]:
+    known = account_exists(str(body.email))
     message = schools.register_school(
         email=str(body.email),
         password=body.password,
@@ -130,8 +132,9 @@ def register_school(body: SchoolRegistration, background: BackgroundTasks) -> di
         details=body.details(),
         preferred_language=body.preferred_language,
     )
-    recommendations.remember(str(body.email), body.recommended_by)
-    _tell_admins(background, " ".join(body.name.split()))
+    if not known:
+        recommendations.remember(str(body.email), body.recommended_by)
+        _tell_admins(background, " ".join(body.name.split()))
     return {"message": message}
 
 

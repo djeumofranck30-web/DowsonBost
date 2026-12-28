@@ -606,7 +606,6 @@
   "Toutes les offres des entreprises": "Alle Angebote der Unternehmen",
   "Vos messages au support et aux entreprises, et vos candidatures à leurs offres.": "Ihre Nachrichten an den Support und an Unternehmen sowie Ihre Bewerbungen auf deren Angebote.",
   "Quand vous postulez à une offre déposée sur DowsonBost, l'entreprise reçoit votre nom, vos coordonnées, votre parcours, votre CV, votre message et votre score. Retirer la candidature efface ce dossier.": "Wenn Sie sich auf ein auf DowsonBost veröffentlichtes Angebot bewerben, erhält das Unternehmen Ihren Namen, Ihre Kontaktdaten, Ihren Werdegang, Ihren Lebenslauf, Ihre Nachricht und Ihre Punktzahl. Wenn Sie die Bewerbung zurückziehen, werden diese Unterlagen gelöscht.",
-  "Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "Die Punktzahl eines Angebots wird automatisch berechnet. Sie ist eine Hilfe: Sie allein entscheiden, ob Sie sich bewerben. Auf ein von einem Unternehmen veröffentlichtes Angebot können Sie sich nur bewerben, wenn Sie die festgelegte Mindestpunktzahl erreichen, und Unternehmen sehen diese Punktzahl, wenn Sie sich bewerben oder Ihrer Sichtbarkeit zustimmen.",
   "Poste recherché": "Gesuchte Stelle",
   "Filtres ATS": "ATS-Filter",
   "Candidats trouvés : {count}": "Gefundene Bewerber: {count}",
@@ -1252,7 +1251,6 @@
   "Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.": "Wenn Sie Ihr Konto löschen, werden auch das Unternehmen, seine Stellen, seine Bewerbungen und die Konten Ihrer Kollegen gelöscht.",
   "Vos collègues le voient à côté de vos notes et de vos messages.": "Ihre Kollegen sehen ihn neben Ihren Notizen und Nachrichten.",
   "Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.": "Ihre Stellen, Notizen und Nachrichten bleiben ohne Ihren Namen beim Unternehmen.",
-  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe.": "Ihr Kollege erhält einen persönlichen Link, der 7 Tage gültig ist, um ein Passwort zu wählen.",
   "Votre entreprise": "Ihr Unternehmen",
   "Votre entreprise a déjà un compte ? Demandez une invitation à la personne qui l'a créé.": "Hat Ihr Unternehmen schon ein Konto? Bitten Sie die Person, die es erstellt hat, um eine Einladung.",
   "Vous pourrez inviter vos collègues dès que votre compte sera validé.": "Sie können Ihre Kollegen einladen, sobald Ihr Konto freigegeben ist.",
@@ -1715,5 +1713,14 @@
   "Pas pour mes élèves": "Nichts für meine Schüler",
   "Pas pour mes élèves : {title}": "Nichts für meine Schüler: {title}",
   "Proposées par des entreprises ({count})": "Von Unternehmen vorgeschlagen ({count})",
-  "Chercher d'autres offres": "Weitere Angebote suchen"
+  "Chercher d'autres offres": "Weitere Angebote suchen",
+  "À chaque connexion, vous entrez en plus un code affiché par votre téléphone. Votre CV et vos candidatures restent protégés même si votre mot de passe est volé.": "Bei jeder Anmeldung geben Sie zusätzlich einen Code ein, den Ihr Telefon anzeigt. Ihr Lebenslauf und Ihre Bewerbungen bleiben geschützt, auch wenn Ihr Passwort gestohlen wird.",
+  "Votre compte n'a pas de mot de passe. Avant d'activer cette protection, {link}.": "Ihr Konto hat kein Passwort. Bevor Sie diesen Schutz aktivieren: {link}.",
+  "Votre collègue reçoit un lien personnel, valable 7 jours, pour choisir son mot de passe. Son adresse ne doit pas déjà servir à un compte DowsonBost.": "Ihr Kollege oder Ihre Kollegin erhält einen persönlichen Link, 7 Tage gültig, um ein Passwort zu wählen. Die Adresse darf nicht schon zu einem DowsonBost-Konto gehören.",
+  "Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.": "Dieser Wert ist eine Berechnung. Sie können verlangen, dass eine Person im Unternehmen Ihre Unterlagen trotzdem liest.",
+  "Demander un avis humain": "Prüfung durch eine Person anfragen",
+  "Demande un avis humain": "Wünscht Prüfung durch eine Person",
+  "Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.": "Der Wert eines Angebots wird automatisch berechnet, ohne Ihren Namen, Ihr Alter, Ihr Geschlecht, Ihre Adresse, Ihre Staatsangehörigkeit oder Ihre Familiensituation. Er ist eine Hilfe: Sie entscheiden, ob Sie sich bewerben, und eine Person im Unternehmen entscheidet, wie es weitergeht. Liegt Ihr Wert unter dem Minimum des Unternehmens, können Sie verlangen, dass eine Person Ihre Unterlagen trotzdem liest. Unternehmen sehen diesen Wert, wenn Sie sich bewerben oder sichtbar sein möchten.",
+  "Signaler une faille de sécurité": "Eine Sicherheitslücke melden",
+  "Écrivez à {contact} en décrivant les étapes pour la reproduire. Nous répondons sous trois jours ouvrés. Restez sur vos propres comptes de test, n'ouvrez pas les données d'autres personnes et ne ralentissez pas le site : nous n'engagerons alors aucune poursuite. Laissez-nous le temps de corriger avant d'en parler.": "Schreiben Sie an {contact} und beschreiben Sie die Schritte zum Nachstellen. Wir antworten innerhalb von drei Werktagen. Bleiben Sie bei Ihren eigenen Testkonten, öffnen Sie keine Daten anderer Personen und bremsen Sie die Website nicht aus: Dann leiten wir keine rechtlichen Schritte ein. Geben Sie uns Zeit zur Behebung, bevor Sie darüber sprechen."
 }

@@ -95,7 +95,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       </ul>
       <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>
       <p>
-        {t("Le score d'une offre est calculé automatiquement. C'est une aide : vous seul décidez de postuler. Vous pouvez postuler à une offre déposée par une entreprise seulement si vous atteignez le score minimum qu'elle a fixé, et les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
+        {t("Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
       </p>
 
       <h2>{t("Combien de temps")}</h2>

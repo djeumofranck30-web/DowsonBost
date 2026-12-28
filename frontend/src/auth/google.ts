@@ -4,6 +4,8 @@ import type { User } from "../api/types";
 /** What `/auth/google/return` answers. */
 export type GoogleAnswer =
   | { status: "signed_in"; access_token: string; user: User }
+  /** The account also asks for the code of the phone. */
+  | { status: "code"; ticket: string }
   | ({ status: "password" | "sign_up" } & GoogleIdentity);
 
 /** Someone Google knows and DowsonBost does not yet; `ticket` proves it to the server for an hour. */

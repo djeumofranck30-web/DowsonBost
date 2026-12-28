@@ -123,9 +123,10 @@ def invite(company_id: int, inviter: str, email: str) -> dict[str, str]:
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc).replace(microsecond=0)
     with connect() as conn:
-        if conn.execute(
+        taken = conn.execute(
             adapt_sql("SELECT 1 FROM users WHERE LOWER(email) = ? AND email_verified = 1"), (email,)
-        ).fetchone():
+        ).fetchone()
+        if taken and not email_configured():
             raise CompanyError("company.error.member_email")
         conn.execute(
             adapt_sql("DELETE FROM company_team_invitations WHERE company_id = ? AND email = ?"),
@@ -154,6 +155,11 @@ def invite(company_id: int, inviter: str, email: str) -> dict[str, str]:
         # As for the sign-up: without an e-mail service the address cannot be proven.
         return {"link": f"{get_app_base_url()}{path}"}
     values = {"sender": inviter, "company": company["name"], "days": INVITATION_DAYS}
+    if taken:
+        # The recruiter does not learn who is registered: the person reads that another address is needed.
+        values["address"] = email
+        companies.send_mail(email, "", get_locale(), "team_exists", "/", values)
+        return {"link": ""}
     if not companies.send_mail(email, "", get_locale(), "team", path, values, invited=True):
         with connect() as conn:
             conn.execute(adapt_sql("DELETE FROM company_team_invitations WHERE token_hash = ?"), (_hash(token),))

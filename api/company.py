@@ -12,7 +12,7 @@ from pydantic import BaseModel, EmailStr, Field
 from api.deps import approved_company, company_owner, current_candidate, current_company
 from api.slow_routes import computes
 from api.throttle import check_public_form_limit, count_view
-from auth import get_user_by_id
+from auth import account_exists, get_user_by_id
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from database import connect
 from persistence import get_notification_settings
@@ -196,6 +196,8 @@ class SearchStatusBody(BaseModel):
 
 class ApplicationBody(BaseModel):
     message: str = Field(default="", max_length=company_offers.MAX_APPLICATION_MESSAGE)
+    # The score is too low: a person of the company is asked to read the file all the same.
+    review: bool = False
 
 
 class InterviewBody(BaseModel):
@@ -258,6 +260,7 @@ def _cv_response(data: bytes, kind: str, name: str) -> Response:
 
 @router.post("/auth/register-company", dependencies=[Depends(check_public_form_limit)])
 def register_company(body: CompanyRegistration, background: BackgroundTasks) -> dict[str, str]:
+    known = account_exists(str(body.email))
     message = companies.register_company(
         email=str(body.email),
         password=body.password,
@@ -266,8 +269,9 @@ def register_company(body: CompanyRegistration, background: BackgroundTasks) -> 
         details=body.details(),
         preferred_language=body.preferred_language,
     )
-    recommendations.remember(str(body.email), body.recommended_by)
-    background.add_task(companies.notify_admins, " ".join(body.name.split()))
+    if not known:
+        recommendations.remember(str(body.email), body.recommended_by)
+        background.add_task(companies.notify_admins, " ".join(body.name.split()))
     return {"message": message}
 
 
@@ -790,7 +794,9 @@ def apply_to_company_offer(
     body: ApplicationBody | None = None,
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, bool]:
-    offer = company_offers.apply_to_offer(user, offer_id, body.message if body else "")
+    offer = company_offers.apply_to_offer(
+        user, offer_id, body.message if body else "", review=bool(body and body.review)
+    )
     background.add_task(
         company_team.notify_team, offer["company_id"], "application", f"/offres/{offer['id']}",
         sender=user["full_name"], title=offer["title"],

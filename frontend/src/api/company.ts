@@ -207,6 +207,8 @@ export interface ApplicationNote {
 }
 
 export interface Application {
+  /** Its score was too low: the candidate asked that a person reads it. */
+  asked_review?: boolean;
   id: number;
   offer_id: number;
   offer_title: string;
