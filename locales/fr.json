@@ -1231,5 +1231,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Donnez un nom et un texte à cette réponse.",
   "company.error.reply_limit": "Vous avez déjà 20 réponses prêtes. Supprimez-en une.",
-  "company.week.decide": "{count} entretien(s) passé(s) : décidez de la suite"
+  "company.week.decide": "{count} entretien(s) passé(s) : décidez de la suite",
+  "email.school_code_subject": "[DowsonBost] Code pour rejoindre votre école",
+  "email.school_code_intro": "Voici le code pour confirmer votre adresse de l'école sur DowsonBost :",
+  "email.school_code_ttl": "Ce code expire dans 30 minutes.",
+  "email.school_code_footer": "Si vous n'avez rien demandé, ne donnez ce code à personne et ignorez cet e-mail.",
+  "school.error.domain_limit": "Cinq fins d'adresse au maximum.",
+  "school.error.domain": "Cette fin d'adresse n'est pas valable. Exemple : cfa-ateliers.fr.",
+  "school.error.domain_public": "Tout le monde peut ouvrir une adresse de ce type. Indiquez celle de votre école.",
+  "school.error.other_email": "Utilisez votre adresse de l'école : {domains}.",
+  "school.error.email_used": "Cette adresse a déjà servi à rejoindre l'école avec un autre compte.",
+  "school.error.request_refused": "Votre école n'a pas accepté votre demande. Parlez-en avec elle.",
+  "school.error.already_in": "Vous avez déjà rejoint cette école.",
+  "company.mail.student_asks_subject": "Un élève demande à rejoindre votre école",
+  "company.mail.student_asks_text": "Un élève sans adresse e-mail de l'école attend votre réponse. Vérifiez son nom, puis acceptez ou refusez sa demande.",
+  "company.mail.student_accepted_subject": "{company} a accepté votre demande",
+  "company.mail.student_accepted_text": "Vous avez rejoint {company} sur DowsonBost. Votre école peut maintenant vous envoyer des offres.",
+  "company.mail.student_refused_subject": "{company} n'a pas accepté votre demande",
+  "company.mail.student_refused_text": "{company} n'a pas accepté votre demande sur DowsonBost. Si c'est une erreur, parlez-en avec votre école. Votre compte reste ouvert et rien d'autre ne change."
 }

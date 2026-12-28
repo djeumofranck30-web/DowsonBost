@@ -112,6 +112,11 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
             adapt_sql("DELETE FROM school_students WHERE joined_at < ?"),
             (_months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),),
         )
+        # Not answered, or refused: the student may ask again.
+        conn.execute(
+            adapt_sql("DELETE FROM school_requests WHERE asked_at < ?"), (_months_before(moment, 2).isoformat(),)
+        )
+        conn.execute(adapt_sql("DELETE FROM school_join_codes WHERE expires_at < ?"), (moment.isoformat(),))
         conn.execute(
             adapt_sql("DELETE FROM school_shares WHERE shared_at < ?"),
             (_months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),),

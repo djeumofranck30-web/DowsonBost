@@ -548,6 +548,11 @@ def send_email_change_code(user_email: str, code: str, *, locale: str | None = N
     return _send_code_email("change_code", user_email, code, locale)
 
 
+def send_school_code(user_email: str, code: str, *, locale: str | None = None) -> tuple[bool, str]:
+    """Send the code that proves that a student has an address of the school."""
+    return _send_code_email("school_code", user_email, code, locale)
+
+
 def _send_code_email(kind: str, user_email: str, code: str, locale: str | None) -> tuple[bool, str]:
     """``kind`` selects the ``email.<kind>_*`` texts."""
     lang = locale or get_locale()

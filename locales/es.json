@@ -851,5 +851,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Ponga un nombre y un texto a esta respuesta.",
   "company.error.reply_limit": "Ya tiene 20 respuestas preparadas. Elimine una.",
-  "company.week.decide": "{count} entrevista(s) realizada(s): decida cómo seguir"
+  "company.week.decide": "{count} entrevista(s) realizada(s): decida cómo seguir",
+  "email.school_code_subject": "[DowsonBost] Código para unirse a su escuela",
+  "email.school_code_intro": "Este es el código para confirmar su dirección de la escuela en DowsonBost:",
+  "email.school_code_ttl": "Este código caduca en 30 minutos.",
+  "email.school_code_footer": "Si no ha pedido nada, no dé este código a nadie e ignore este correo.",
+  "school.error.domain_limit": "Cinco finales de dirección como máximo.",
+  "school.error.domain": "Este final de dirección no es válido. Ejemplo: cfa-ateliers.fr.",
+  "school.error.domain_public": "Cualquiera puede abrir una dirección de este tipo. Indique la de su escuela.",
+  "school.error.other_email": "Utilice su dirección de la escuela: {domains}.",
+  "school.error.email_used": "Esta dirección ya se usó para unirse a la escuela con otra cuenta.",
+  "school.error.request_refused": "Su escuela no ha aceptado su solicitud. Hable con ella.",
+  "school.error.already_in": "Ya se ha unido a esta escuela.",
+  "company.mail.student_asks_subject": "Un alumno pide unirse a su escuela",
+  "company.mail.student_asks_text": "Un alumno sin dirección de correo de la escuela espera su respuesta. Compruebe su nombre y acepte o rechace la solicitud.",
+  "company.mail.student_accepted_subject": "{company} ha aceptado su solicitud",
+  "company.mail.student_accepted_text": "Se ha unido a {company} en DowsonBost. Su escuela ya puede enviarle ofertas.",
+  "company.mail.student_refused_subject": "{company} no ha aceptado su solicitud",
+  "company.mail.student_refused_text": "{company} no ha aceptado su solicitud en DowsonBost. Si es un error, hable con su escuela. Su cuenta sigue abierta y nada más cambia."
 }

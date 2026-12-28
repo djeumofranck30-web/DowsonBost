@@ -851,5 +851,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Dia un nome e un testo a questa risposta.",
   "company.error.reply_limit": "Ha già 20 risposte pronte. Ne elimini una.",
-  "company.week.decide": "{count} colloquio/i fatto/i: decida come proseguire"
+  "company.week.decide": "{count} colloquio/i fatto/i: decida come proseguire",
+  "email.school_code_subject": "[DowsonBost] Codice per unirsi alla Sua scuola",
+  "email.school_code_intro": "Ecco il codice per confermare il Suo indirizzo della scuola su DowsonBost:",
+  "email.school_code_ttl": "Questo codice scade tra 30 minuti.",
+  "email.school_code_footer": "Se non ha chiesto nulla, non dia questo codice a nessuno e ignori questa e-mail.",
+  "school.error.domain_limit": "Cinque finali di indirizzo al massimo.",
+  "school.error.domain": "Questa fine di indirizzo non è valida. Esempio: cfa-ateliers.fr.",
+  "school.error.domain_public": "Chiunque può aprire un indirizzo di questo tipo. Indichi quello della Sua scuola.",
+  "school.error.other_email": "Usi il Suo indirizzo della scuola: {domains}.",
+  "school.error.email_used": "Questo indirizzo è già stato usato per unirsi alla scuola con un altro account.",
+  "school.error.request_refused": "La Sua scuola non ha accettato la richiesta. Ne parli con la scuola.",
+  "school.error.already_in": "Fa già parte di questa scuola.",
+  "company.mail.student_asks_subject": "Uno studente chiede di unirsi alla Sua scuola",
+  "company.mail.student_asks_text": "Uno studente senza indirizzo e-mail della scuola attende la Sua risposta. Controlli il nome, poi accetti o rifiuti la richiesta.",
+  "company.mail.student_accepted_subject": "{company} ha accettato la Sua richiesta",
+  "company.mail.student_accepted_text": "Ora fa parte di {company} su DowsonBost. La Sua scuola può inviarLe offerte.",
+  "company.mail.student_refused_subject": "{company} non ha accettato la Sua richiesta",
+  "company.mail.student_refused_text": "{company} non ha accettato la Sua richiesta su DowsonBost. Se è un errore, ne parli con la Sua scuola. Il Suo account resta aperto e nient'altro cambia."
 }

@@ -17,7 +17,7 @@ from database import adapt_sql, connect, database_backend, existing_columns, is_
 from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
 from job_filters import CONTRACT_TYPES, wanted_contracts
-from services import companies
+from services import companies, school_emails, school_requests
 from services.companies import (
     STATUS_APPROVED,
     STATUS_PENDING,
@@ -86,15 +86,20 @@ def ensure_school_tables(conn: Any) -> None:
         ("page_online", "INTEGER NOT NULL DEFAULT 0"),
         # Written by the administrator, kept until the approval.
         ("refusal_reason", "TEXT NOT NULL DEFAULT ''"),
+        # End of the addresses of the students, see ``services.school_emails``. Commas between them.
+        ("email_domains", "TEXT NOT NULL DEFAULT ''"),
     ):
         if column not in columns:
             conn.execute(f"ALTER TABLE schools ADD COLUMN {guard}{column} {typedef}")
     for table, column in (
         ("school_shares", "sent_at"),  # shown on the home page of the students, see ``services.school_shares``
         ("school_students", "told_at"),  # last notification about such an offer
+        ("school_students", "email_key"),  # fingerprint of the address of the school
     ):
         if column not in existing_columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{column} TEXT NOT NULL DEFAULT ''")
+    school_emails.ensure_join_table(conn)
+    school_requests.ensure_request_table(conn)
 
 
 # --- The school -----------------------------------------------------------
@@ -208,8 +213,10 @@ def school_home(school_id: int) -> dict[str, Any]:
     """Nothing about the students, nor the link, while the administrator has not approved the school."""
     school = _known_school(school_id)
     code = school.pop("invite_code")
+    domains = school_emails.read_domains(school.pop("email_domains"))
+    emails = {"domains": domains, "suggested_domain": "" if domains else school_emails.suggested(str(school["email"]))}
     if school["status"] != STATUS_APPROVED:
-        return {"school": school, "code": "", "students": 0, "found": 0, "shared": False, "named": []}
+        return {"school": school, "code": "", "students": 0, "found": 0, "shared": False, "named": [], "requests": [], **emails}
     with connect() as conn:
         totals = conn.execute(
             adapt_sql(
@@ -232,13 +239,16 @@ def school_home(school_id: int) -> dict[str, Any]:
             ),
             (int(school_id),),
         ).fetchall()
+        requests = school_requests.waiting(conn, school_id)
     return {
         "school": school,
         "code": code,
+        "requests": requests,
         "students": int(totals["students"]),
         "found": int(totals["found"]),
         "shared": bool(totals["shares"]),
         "named": [{"id": int(row["id"]), "name": row["full_name"], "found": bool(row["found_at"])} for row in named],
+        **emails,
     }
 
 
@@ -319,7 +329,7 @@ def set_school_status(school_id: int, status: str, reason: str = "") -> tuple[di
 
 def _by_code(conn: Any, code: str) -> dict[str, Any]:
     row = conn.execute(
-        adapt_sql("SELECT user_id, name, city FROM schools WHERE invite_code = ? AND status = ?"),
+        adapt_sql("SELECT user_id, name, city, email_domains FROM schools WHERE invite_code = ? AND status = ?"),
         (code, STATUS_APPROVED),
     ).fetchone()
     if not row:
@@ -327,10 +337,14 @@ def _by_code(conn: Any, code: str) -> dict[str, Any]:
     return dict(row)
 
 
-def read_invitation(code: str) -> dict[str, str]:
+def invited_by(code: str) -> dict[str, Any]:
     with connect() as conn:
-        school = _by_code(conn, code)
-    return {"name": school["name"], "city": school["city"]}
+        return _by_code(conn, code)
+
+
+def read_invitation(code: str) -> dict[str, Any]:
+    school = invited_by(code)
+    return {"name": school["name"], "city": school["city"], "domains": school_emails.read_domains(school["email_domains"])}
 
 
 def school_of_student(user_id: int) -> dict[str, Any] | None:
@@ -356,22 +370,40 @@ def school_of_student(user_id: int) -> dict[str, Any] | None:
     }
 
 
-def join(user_id: int, code: str, show_name: bool, contracts: list[str]) -> None:
-    """Joining another school leaves the previous one. ``contracts``: what the student looks for."""
+def join(
+    user: dict[str, Any],
+    code: str,
+    show_name: bool,
+    contracts: list[str],
+    *,
+    email: str = "",
+    email_code: str = "",
+    ask: bool = False,
+) -> int | None:
+    """Joining another school leaves the previous one. ``contracts``: what the student looks for.
+
+    ``email``: address of the school, and the code sent to it, when the account uses another one. ``ask``: the
+    student has none, the school decides. Returns the number of the school when it has to be told.
+    """
+    user_id = int(user["id"])
     if any(name not in CONTRACT_TYPES for name in contracts):
         raise CompanyError("auth.validation.contract")
+    school = invited_by(code)
+    school_id, tell = int(school["user_id"]), None
+    ask = ask and not school_emails.owns_one(user, school)
+    email_key = "" if ask else school_emails.confirmed(user, school, email, email_code)
     with connect() as conn:
-        school = _by_code(conn, code)
-        conn.execute(
-            adapt_sql(
-                """
-                INSERT INTO school_students (user_id, school_id, show_name, joined_at) VALUES (?, ?, ?, ?)
-                ON CONFLICT (user_id) DO UPDATE SET school_id = excluded.school_id, show_name = excluded.show_name,
-                    joined_at = excluded.joined_at
-                """
-            ),
-            (int(user_id), int(school["user_id"]), int(show_name), now_iso()),
-        )
+        if ask:
+            member = conn.execute(
+                adapt_sql("SELECT 1 FROM school_students WHERE user_id = ? AND school_id = ?"), (user_id, school_id)
+            ).fetchone()
+            if member:
+                raise CompanyError("school.error.already_in")
+            tell = school_id if school_requests.ask(conn, user_id, school_id, show_name) else None
+        else:
+            school_requests.enter(conn, user_id, school_id, show_name, email_key)
+            for table in ("school_join_codes", "school_requests"):
+                conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ?"), (user_id,))
         # A new account searches permanent contracts by default. A search already chosen is left alone.
         if contracts:
             wanted = wanted_contracts({"contract_types": contracts})
@@ -379,9 +411,9 @@ def join(user_id: int, code: str, show_name: bool, contracts: list[str]) -> None
                 adapt_sql(
                     "UPDATE users SET contract_type = ?, other_contracts = ? WHERE id = ? AND target_job_title = ''"
                 ),
-                (wanted[0], json.dumps(wanted[1:], ensure_ascii=False), int(user_id)),
+                (wanted[0], json.dumps(wanted[1:], ensure_ascii=False), user_id),
             )
-        follow_hires(conn, user_id)
+    return tell
 
 
 def update_student(user_id: int, *, show_name: bool | None = None, found: bool | None = None) -> None:

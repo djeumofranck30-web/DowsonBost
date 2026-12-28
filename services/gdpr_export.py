@@ -25,6 +25,7 @@ from services.offer_browse import saved_offers
 from services.push import devices_of
 from services.reports import reports_of
 from services.recommendations import recommendation_data
+from services.school_requests import request_of
 from services.school_shares import shares_of
 from services.schools import get_school, school_of_student
 
@@ -164,6 +165,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
         if user.get("account_type") == "school"
         else school_of_student(user_id),
+        "school_request": request_of(user_id),
         **(
             data_of_member(user_id, company_id)
             if (company_id := int(user.get("company_id") or user_id)) != user_id

@@ -63,8 +63,8 @@ it("lets a student agree, then say that they found", async () => {
   let school: object | null = null;
   const bodies: object[] = [];
   mockApi({
-    "/api/users/me": { id: 1, full_name: "Camille", account_type: "candidate" },
-    "/api/auth/school-invitation": { name: CFA, city: "Lyon" },
+    "/api/users/me": { id: 1, full_name: "Camille", email: "camille@cfa.fr", account_type: "candidate" },
+    "/api/auth/school-invitation": { name: CFA, city: "Lyon", domains: ["cfa.fr"] },
     "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
     "/api/company-offers/all": { offers: [], total: 0, page_size: 20 },
     "/api/me/school": (init?: RequestInit) => {
@@ -218,4 +218,73 @@ it("tells a refused school why, and where to correct it", async () => {
   open("/");
   expect(await screen.findByText(/Le SIRET est celui d'une autre école/)).toHaveTextContent("Raison indiquée par l'administrateur");
   expect(screen.getByRole("link", { name: "Corriger" })).toHaveAttribute("href", "/profil");
+});
+
+it("asks for a code sent to an address of the school, or for the agreement of the school", async () => {
+  setToken("token");
+  const bodies: object[] = [];
+  let answer: object = { school: null, request: null };
+  mockApi({
+    "/api/users/me": { id: 1, full_name: "Camille", email: "camille@mail.test", target_job_title: "Vendeur", account_type: "candidate" },
+    "/api/auth/school-invitation": { name: CFA, city: "Lyon", domains: ["cfa.fr"] },
+    "/api/me/school/email-code": (init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return { message: "Un code a été envoyé." };
+    },
+    "/api/me/school/request": () => (answer = { school: null, request: null }),
+    "/api/me/school": (init?: RequestInit) => {
+      if (init?.body) {
+        bodies.push(JSON.parse(String(init.body)));
+        answer = { school: null, request: { name: CFA, asked_at: "2026-12-28T10:00:00Z", refused: false } };
+      }
+      return answer;
+    },
+  });
+  open("/ecole#abc");
+  const button = await screen.findByRole("button", { name: "Rejoindre mon école" });
+  await userEvent.click(screen.getByLabelText(`J'accepte que ${CFA} me compte parmi ses élèves`));
+  await userEvent.type(screen.getByLabelText(/^Votre adresse e-mail de l'école/), "camille@cfa.fr");
+  await userEvent.click(screen.getByRole("button", { name: "Recevoir un code" }));
+  await screen.findByLabelText(/^Code reçu par e-mail/);
+  expect(button).toBeDisabled();
+  await userEvent.type(screen.getByLabelText(/^Code reçu par e-mail/), "ABCD2345");
+  expect(button).toBeEnabled();
+
+  await userEvent.click(screen.getByRole("button", { name: "Je n'ai pas d'adresse de l'école" }));
+  await userEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
+  expect(await screen.findByText(/^Demande envoyée à CFA des Ateliers/)).toBeInTheDocument();
+  expect(bodies).toEqual([{ code: "abc", email: "camille@cfa.fr" }, { code: "abc", agreed: true, show_name: false, contracts: [], ask: true }]);
+  await userEvent.click(screen.getByRole("button", { name: "Annuler ma demande" }));
+  await userEvent.click(await screen.findByRole("button", { name: "J'ai une adresse de l'école" }));
+  expect(screen.getByLabelText(/^Votre adresse e-mail de l'école/)).toBeInTheDocument();
+});
+
+it("lets a school name its addresses and answer the requests", async () => {
+  setToken("token");
+  const bodies: object[] = [];
+  let shown = { ...home, domains: [] as string[], suggested_domain: "cfa.fr", requests: [{ id: 7, name: "Inès Moreau", asked_at: "2026-12-28T10:00:00Z" }, { id: 8, name: "Paul Roy", asked_at: "2026-12-28T11:00:00Z" }] };
+  mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": () => shown,
+    "/api/school/requests": (init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      shown = { ...shown, requests: shown.requests.slice(1) };
+      return { answered: 1 };
+    },
+    "/api/school/email-domains": (init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      shown = { ...shown, domains: ["cfa.fr"] };
+      return { domains: ["cfa.fr"] };
+    },
+  });
+  open("/");
+  expect(await screen.findByLabelText(/^Fin des adresses e-mail de vos élèves/)).toHaveValue("cfa.fr");
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+  expect(await screen.findByText(/^Les adresses en @cfa.fr entrent tout de suite/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Accepter les 2 demandes" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Accepter : Inès Moreau" }));
+  await waitFor(() => expect(screen.queryByText("Inès Moreau")).toBeNull());
+  await userEvent.click(screen.getByRole("button", { name: "Refuser : Paul Roy" }));
+  await waitFor(() => expect(screen.queryByText("Paul Roy")).toBeNull());
+  expect(bodies).toEqual([{ domains: ["cfa.fr"] }, { students: [7], accept: true }, { students: [8], accept: false }]);
 });

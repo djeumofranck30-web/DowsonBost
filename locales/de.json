@@ -851,5 +851,22 @@
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Geben Sie dieser Antwort einen Namen und einen Text.",
   "company.error.reply_limit": "Sie haben bereits 20 fertige Antworten. Löschen Sie eine.",
-  "company.week.decide": "{count} Gespräch(e) vorbei: Entscheiden Sie, wie es weitergeht"
+  "company.week.decide": "{count} Gespräch(e) vorbei: Entscheiden Sie, wie es weitergeht",
+  "email.school_code_subject": "[DowsonBost] Code für den Beitritt zu Ihrer Schule",
+  "email.school_code_intro": "Hier ist der Code, um Ihre Schuladresse auf DowsonBost zu bestätigen:",
+  "email.school_code_ttl": "Dieser Code läuft in 30 Minuten ab.",
+  "email.school_code_footer": "Wenn Sie nichts angefordert haben, geben Sie diesen Code nicht weiter und ignorieren Sie diese E-Mail.",
+  "school.error.domain_limit": "Höchstens fünf Adressenden.",
+  "school.error.domain": "Dieses Adressende ist ungültig. Beispiel: cfa-ateliers.fr.",
+  "school.error.domain_public": "Eine solche Adresse kann jeder eröffnen. Geben Sie die Ihrer Schule an.",
+  "school.error.other_email": "Verwenden Sie Ihre Schuladresse: {domains}.",
+  "school.error.email_used": "Mit dieser Adresse ist bereits ein anderes Konto der Schule beigetreten.",
+  "school.error.request_refused": "Ihre Schule hat Ihre Anfrage nicht angenommen. Sprechen Sie mit ihr.",
+  "school.error.already_in": "Sie sind dieser Schule bereits beigetreten.",
+  "company.mail.student_asks_subject": "Jemand möchte Ihrer Schule beitreten",
+  "company.mail.student_asks_text": "Eine Person ohne E-Mail-Adresse der Schule wartet auf Ihre Antwort. Prüfen Sie den Namen und nehmen Sie die Anfrage an oder lehnen Sie sie ab.",
+  "company.mail.student_accepted_subject": "{company} hat Ihre Anfrage angenommen",
+  "company.mail.student_accepted_text": "Sie sind {company} auf DowsonBost beigetreten. Ihre Schule kann Ihnen jetzt Angebote senden.",
+  "company.mail.student_refused_subject": "{company} hat Ihre Anfrage nicht angenommen",
+  "company.mail.student_refused_text": "{company} hat Ihre Anfrage auf DowsonBost nicht angenommen. Falls das ein Irrtum ist, sprechen Sie mit Ihrer Schule. Ihr Konto bleibt offen, sonst ändert sich nichts."
 }

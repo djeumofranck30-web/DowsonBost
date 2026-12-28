@@ -43,6 +43,7 @@ def school(client, admin):  # noqa: F811
     assert client.post("/auth/register-school", json=SCHOOL).status_code == 200
     session = Session(client, SCHOOL["email"])
     admin("POST", f"/api/admin/schools/{session.user['id']}/status", {"status": "approved"})
+    session("PUT", "/school/email-domains", {"domains": ["example.com"]})  # of the students of these tests
     return session
 
 
@@ -84,10 +85,10 @@ def test_each_side_keeps_to_its_routes(school, candidate, company):  # noqa: F81
 def test_the_student_agrees_and_chooses_what_is_seen(client, school, candidate):  # noqa: F811
     code = school("GET", "/school")["code"]
     assert client.post("/auth/school-invitation", json={"code": code}).json() == {
-        "name": "CFA des Ateliers", "city": "Lyon",
+        "name": "CFA des Ateliers", "city": "Lyon", "domains": ["example.com"],
     }
     candidate("POST", "/me/school", {"code": code, "agreed": False}, code=400)
-    assert candidate("GET", "/me/school") == {"school": None}
+    assert candidate("GET", "/me/school") == {"school": None, "request": None}
 
     joined = join(candidate, school)
     assert (joined["name"], joined["show_name"], joined["found"]) == ("CFA des Ateliers", False, False)
@@ -167,7 +168,7 @@ def test_deleted_accounts_and_old_agreements(school, candidate):  # noqa: F811
     assert figures(school)[0] == 0
     join(candidate, school)
     school("DELETE", "/users/me")
-    assert candidate("GET", "/me/school") == {"school": None}
+    assert candidate("GET", "/me/school") == {"school": None, "request": None}
     with connect() as conn:
         assert conn.execute("SELECT COUNT(*) AS n FROM school_students").fetchone()["n"] == 0
 
@@ -521,3 +522,94 @@ def test_a_school_sends_offers_to_the_students_who_still_search(school, approved
     with connect() as conn:
         conn.execute("UPDATE schools SET status = 'refused'")
     school("POST", "/school/sent-offers", {"offer_id": offer}, code=403)
+
+
+@pytest.fixture()
+def mails(monkeypatch):
+    """Codes by address, and the short e-mails sent to each address."""
+    codes: dict[str, str] = {}
+    sent: list[tuple[str, str]] = []
+    monkeypatch.setattr("email_service.email_configured", lambda: True)
+    monkeypatch.setattr("email_service.send_school_code", lambda to, code, **_: codes.__setitem__(to, code) or (True, ""))
+    monkeypatch.setattr("services.companies.send_mail", lambda to, name, locale, kind, *_: sent.append((to, kind)) or True)
+    return codes, sent
+
+
+def test_a_student_confirms_an_address_of_the_school(client, school, candidate, mails):  # noqa: F811
+    codes, _ = mails
+    for wrong in (["gmail.com"], ["orange.fr"], ["yahoo.co.uk"], ["cfa"], ["cfa .fr"], [f"e{n}.cfa.fr" for n in range(6)]):
+        school("PUT", "/school/email-domains", {"domains": wrong}, code=400)
+    saved = school("PUT", "/school/email-domains", {"domains": [" @Cfa.fr", "nora@etu.cfa.fr", "cfa.fr"]})
+    assert saved == {"domains": ["cfa.fr", "etu.cfa.fr"]} == {"domains": school("GET", "/school")["domains"]}
+    candidate("PUT", "/school/email-domains", {"domains": ["cfa.fr"]}, code=403)
+
+    link = {"code": school("GET", "/school")["code"]}
+    body = {**link, "agreed": True, "email": "Jeanne@etu.cfa.fr"}
+    candidate("POST", "/me/school", {**link, "agreed": True}, code=400)  # the link alone is not enough
+    for email in ("jeanne@other.fr", "jeanne@fakecfa.fr", "jeanne@x.etu.cfa.fr"):
+        candidate("POST", "/me/school/email-code", {**link, "email": email}, code=400)
+    candidate("POST", "/me/school", {**body, "email_code": "AAAAAAAA"}, code=400)  # nothing was sent
+    candidate("POST", "/me/school/email-code", {**link, "email": body["email"]})
+    candidate("POST", "/me/school/email-code", {**link, "email": body["email"]}, code=400)  # too soon
+    code = codes["jeanne@etu.cfa.fr"]
+    candidate("POST", "/me/school", {**body, "email": "paul@etu.cfa.fr", "email_code": code}, code=400)
+    candidate("POST", "/me/school", {**body, "email_code": "AAAAAAAA"}, code=400)
+    assert figures(school) == (0, 0, [])
+    assert candidate("POST", "/me/school", {**body, "email_code": code.lower()})["school"]["name"] == "CFA des Ateliers"
+    assert figures(school) == (1, 0, [])
+    assert "etu.cfa.fr" not in str(school("GET", "/school")["named"])
+    candidate("DELETE", "/me/school")
+    candidate("POST", "/me/school", {**body, "email_code": code}, code=400)  # a code works once
+
+
+def test_an_address_serves_one_account_and_five_guesses(client, school, candidate, mails):  # noqa: F811
+    codes, _ = mails
+    new = {"full_name": "Léa Petit", "email": "lea@other.org", "password": "Secret123!"}
+    assert client.post("/auth/register", json=new).status_code == 200
+    with connect() as conn:
+        conn.execute("UPDATE users SET email_verified = 1")
+    other = Session(client, new["email"])
+    join(candidate, school)  # jeanne@example.com is the address of the account
+    link = {"code": school("GET", "/school")["code"]}
+    other("POST", "/me/school/email-code", {**link, "email": CANDIDATE["email"]}, code=400)
+    other("POST", "/me/school/email-code", {**link, "email": "lea@example.com"})
+    for _ in range(5):
+        other("POST", "/me/school", {**link, "agreed": True, "email": "lea@example.com", "email_code": "A"}, code=400)
+    right = {**link, "agreed": True, "email": "lea@example.com", "email_code": codes["lea@example.com"]}
+    other("POST", "/me/school", right, code=400)
+
+
+def test_without_an_address_the_school_decides(client, school, candidate, mails):  # noqa: F811
+    _, sent = mails
+    school("PUT", "/school/email-domains", {"domains": []})
+    link = {"code": school("GET", "/school")["code"], "agreed": True, "ask": True}
+    answer = candidate("POST", "/me/school", link)
+    assert (answer["school"], answer["request"]["name"], answer["request"]["refused"]) == (None, "CFA des Ateliers", False)
+    candidate("POST", "/me/school", link)
+    assert sent == [(SCHOOL["email"], "student_asks")]  # told once
+    assert figures(school) == (0, 0, [])
+    [waiting] = school("GET", "/school")["requests"]
+    assert (waiting["id"], waiting["name"]) == (candidate.user["id"], "Jeanne Martin")
+    assert candidate("GET", "/users/me/export")["school_request"]["name"] == "CFA des Ateliers"
+
+    assert candidate("DELETE", "/me/school/request")["request"] is None
+    assert school("POST", "/school/requests", {"students": [waiting["id"]], "accept": True}) == {"answered": 0}
+    assert figures(school) == (0, 0, [])
+
+    candidate("POST", "/me/school", link)
+    assert school("POST", "/school/requests", {"students": [waiting["id"], 999], "accept": True}) == {"answered": 1}
+    assert sent[-1] == (CANDIDATE["email"], "student_accepted")
+    assert candidate("GET", "/me/school")["request"] is None
+    assert figures(school) == (1, 0, [])  # the name is hidden again
+    candidate("POST", "/me/school", link, code=400)  # already there
+
+    candidate("DELETE", "/me/school")
+    candidate("POST", "/me/school", link)
+    candidate("POST", "/school/requests", {"students": [1], "accept": True}, code=403)
+    school("POST", "/school/requests", {"students": [waiting["id"]], "accept": False})
+    assert sent[-1] == (CANDIDATE["email"], "student_refused")
+    assert school("GET", "/school")["requests"] == []
+    assert candidate("DELETE", "/me/school/request")["request"]["refused"]
+    candidate("POST", "/me/school", link, code=400)
+    purge_old_data(datetime.now(timezone.utc) + timedelta(days=100))
+    assert candidate("GET", "/me/school")["request"] is None
