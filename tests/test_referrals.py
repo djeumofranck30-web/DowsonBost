@@ -56,8 +56,8 @@ def test_copy_and_deletion(client, candidate):  # noqa: F811
     friend = Session(client, "paul@example.com")
     assert referral_data(friend.user["id"])["invited_by"] == "Jeanne"
     assert referral_data(candidate.user["id"])["invited_friends"][0]["name"] == "Paul"
-    delete_all_user_data(user_id=int(candidate.user["id"]), email=CANDIDATE["email"])
     with connect() as conn:
+        delete_all_user_data(conn, int(candidate.user["id"]), CANDIDATE["email"])
         assert conn.execute(adapt_sql("SELECT COUNT(*) AS n FROM referrals")).fetchone()["n"] == 0
 
 

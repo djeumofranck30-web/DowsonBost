@@ -205,6 +205,8 @@ class TrackedOfferRequest(BaseModel):
     source: str = Field(default="", max_length=80)
     contract_type: str = Field(default="", max_length=40)
     published_at: str = Field(default="", max_length=40)
+    # Read on the page of the offer by the browser extension.
+    description: str = Field(default="", max_length=20000)
     status: Literal["saved", "applied", "interview", "offer", "rejected"] = "applied"
     applied_on: date | None = None
     notes: str = Field(default="", max_length=5000)

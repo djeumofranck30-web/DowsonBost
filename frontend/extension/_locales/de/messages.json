@@ -1,0 +1,20 @@
+{
+  "name": {
+    "message": "DowsonBost: Stellenangebot speichern"
+  },
+  "description": {
+    "message": "Speichert das Stellenangebot der geöffneten Seite in DowsonBost."
+  },
+  "save": {
+    "message": "In DowsonBost speichern"
+  },
+  "text_read": {
+    "message": "Text des Angebots gelesen"
+  },
+  "problem": {
+    "message": "Öffnen Sie zuerst die Seite eines Stellenangebots und klicken Sie dann erneut."
+  },
+  "note": {
+    "message": "Liest nur diese Seite, und nur wenn Sie klicken."
+  }
+}

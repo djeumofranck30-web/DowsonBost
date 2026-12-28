@@ -57,6 +57,8 @@ const PracticePage = page(() => import("./pages/PracticePage").then((file) => fi
 const PracticeRunPage = page(() => import("./pages/PracticeRunPage").then((file) => file.PracticeRunPage));
 const InvitationPage = page(() => import("./pages/InvitationPage").then((file) => file.InvitationPage));
 const ReferralPage = page(() => import("./pages/ReferralPage").then((file) => file.ReferralPage));
+const ExtensionPage = page(() => import("./pages/ExtensionPage").then((file) => file.ExtensionPage));
+const SaveOfferPage = page(() => import("./pages/SaveOfferPage").then((file) => file.SaveOfferPage));
 const NewJobPage = page(() => import("./pages/NewJobPage").then((file) => file.NewJobPage));
 const CareerChangePage = page(() => import("./pages/CareerChangePage").then((file) => file.CareerChangePage));
 const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
@@ -116,16 +118,17 @@ if (getToken()) {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const address = pathname + search + hash;
   const signedIn = useRef(false);
   useEffect(() => {
     if (user) {
       signedIn.current = true;
       forgetReturn();
     } else if (!loading && !signedIn.current) {
-      returnLater(pathname); // from a notification or an e-mail, once the session has ended
+      returnLater(address); // from a notification, an e-mail or the extension, once the session has ended
     }
-  }, [user, loading, pathname]);
+  }, [user, loading, address]);
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (!user) return <Navigate to="/connexion" replace />;
   return <>{children}</>;
@@ -151,6 +154,8 @@ const CANDIDATE_ROUTES = (
     <Route path="salaires" element={<SalariesPage />} />
     <Route path="simulation" element={<PracticePage />} />
     <Route path="simulation/:id" element={<PracticeRunPage />} />
+    <Route path="extension" element={<ExtensionPage />} />
+    <Route path="enregistrer" element={<SaveOfferPage />} />
     <Route path="parrainage" element={<ReferralPage />} />
     <Route path="nouveau-poste" element={<NewJobPage />} />
     <Route path="reconversion" element={<CareerChangePage />} />

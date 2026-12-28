@@ -21,6 +21,8 @@ export interface TrackedOffer {
   source?: string;
   contract_type?: string;
   published_at?: string;
+  /** Text of the offer, when it was read on its page. */
+  description?: string;
   status: string;
   applied_on?: string;
   notes?: string;

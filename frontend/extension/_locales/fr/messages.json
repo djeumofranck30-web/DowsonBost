@@ -1,0 +1,20 @@
+{
+  "name": {
+    "message": "DowsonBost : enregistrer une offre"
+  },
+  "description": {
+    "message": "Enregistre dans DowsonBost l'offre d'emploi de la page ouverte."
+  },
+  "save": {
+    "message": "Enregistrer dans DowsonBost"
+  },
+  "text_read": {
+    "message": "Texte de l'offre lu"
+  },
+  "problem": {
+    "message": "Ouvrez d'abord la page d'une offre d'emploi, puis cliquez à nouveau."
+  },
+  "note": {
+    "message": "Lit seulement cette page, et seulement quand vous cliquez."
+  }
+}
