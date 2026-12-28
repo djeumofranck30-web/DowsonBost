@@ -1553,7 +1553,6 @@
   "Nouvelles offres pour vos élèves : {count}": "Neue Stellen für Ihre Schüler: {count}",
   "Élèves qui ont trouvé un contrat : {count}": "Schüler, die einen Vertrag gefunden haben: {count}",
   "Offres pour vos élèves": "Stellen für Ihre Schüler",
-  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Praktikum, Ausbildung, unbefristet, befristet oder Zeitarbeit: Wählen Sie eine Stelle und schicken Sie sie Ihren Schülern, per E-Mail oder in Ihrer Klassengruppe.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Geben Sie einen Beruf ein, um auch unbefristete, befristete und Zeitarbeitsstellen der Karriereseiten zu sehen.",
   "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Sie können Ihre Meinung jederzeit in Ihrem Profil ändern.",
   "Partages d'écoles : {count}": "Von Schulen geteilt: {count}",
@@ -1648,5 +1647,15 @@
   "Fermer l'offre et prévenir ({count})": "Angebot schließen und benachrichtigen ({count})",
   "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Bewerber, die noch auf eine Antwort warten: {count}. Sie können alles auf einmal abschließen.",
   "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "Kein anderer Bewerber wartet auf eine Antwort. Sie müssen nur noch das Angebot schließen.",
-  "Terminer ce recrutement": "Diese Einstellung abschließen"
+  "Terminer ce recrutement": "Diese Einstellung abschließen",
+  "Partager ailleurs": "Anderswo teilen",
+  "Partager ailleurs : {title}": "Anderswo teilen: {title}",
+  "{school} vous envoie des offres": "{school} sendet Ihnen Angebote",
+  "Voir les {count} offres de mon école": "Alle {count} Angebote meiner Schule ansehen",
+  "Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.": "Sie kann Ihnen Angebote auf Ihre Startseite senden. Sie erfährt nicht, ob Sie sie öffnen.",
+  "C'est envoyé. Élèves qui la voient sur leur accueil : {count}": "Gesendet. Schüler, die es auf ihrer Startseite sehen: {count}",
+  "Sur l'accueil de vos élèves depuis le {date}": "Seit {date} auf der Startseite Ihrer Schüler",
+  "Retirer l'offre : {title}": "Angebot zurückziehen: {title}",
+  "Élèves qui cherchent encore : {count}. L'offre envoyée s'affiche 30 jours sur leur accueil, en premier si elle correspond à leur recherche.": "Schüler, die noch suchen: {count}. Ein gesendetes Angebot steht 30 Tage auf ihrer Startseite, ganz oben, wenn es zu ihrer Suche passt.",
+  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, ou partagez-la par e-mail et dans votre groupe de classe.": "Praktikum, duale Ausbildung, unbefristet, befristet oder Zeitarbeit: Wählen Sie ein Angebot und senden Sie es Ihren Schülern, oder teilen Sie es per E-Mail und in Ihrer Klassengruppe."
 }

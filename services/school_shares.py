@@ -1,14 +1,33 @@
-"""Offers a school shared with its students: the school finds them again, a company reads how many schools did."""
+"""Offers a school shared with its students: the school finds them again, a company reads how many schools did.
+
+Shared outside (e-mail, group of the class), or sent: then the students who still search read it on their home
+page for ``SENT_DAYS``. The school never learns who opened it, nor whose search it fits.
+"""
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from auth import get_user_by_id
 from database import adapt_sql, connect
-from services.companies import CompanyError, now_iso
+from i18n import t
+from job_filters import wanted_contracts
+from observability import get_logger
+from services import push
+from services.companies import STATUS_APPROVED, CompanyError, now_iso
 from services.company_offers import open_offers
+from services.offer_browse import collected_views, contract_of, one_page, title_matches
+from services.offer_store import stored_offers
+
+logger = get_logger(__name__)
 
 MAX_SHARES = 2000
+SENT_DAYS = 30
+
+
+def _since(**delta: float) -> str:
+    return (datetime.now(timezone.utc) - timedelta(**delta)).replace(microsecond=0).isoformat()
 
 
 def _ref(offer: dict[str, Any]) -> str:
@@ -51,27 +70,136 @@ def share(school_id: int, *, offer_id: int | None = None, url: str = "") -> str:
     return now
 
 
+def send(school_id: int, *, offer_id: int | None = None, url: str = "") -> dict[str, Any]:
+    """Puts the offer on the home page of the students who still search. Returns what to tell them, see ``tell``."""
+    offer = next(iter(open_offers(offer_id) if offer_id is not None else stored_offers([url])), None)
+    if not offer:
+        raise CompanyError("api.offer_not_found", status=404)
+    with connect() as conn:
+        school = conn.execute(
+            adapt_sql(
+                """
+                SELECT name, (SELECT COUNT(*) FROM school_students s WHERE s.school_id = c.user_id AND s.found_at = '')
+                    AS students FROM schools c WHERE user_id = ? AND status = ?
+                """
+            ),
+            (int(school_id), STATUS_APPROVED),
+        ).fetchone()
+    if not school:
+        raise CompanyError("company.error.not_approved", status=403)
+    now = share(school_id, offer_id=offer_id, url=url)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("UPDATE school_shares SET sent_at = ? WHERE user_id = ? AND offer_ref = ?"),
+            (now, int(school_id), url or _ref({"id": offer_id})),
+        )
+    return {"shared_at": now, "sent_at": now, "students": int(school["students"]), "offer": offer, "name": school["name"]}
+
+
+def take_back(school_id: int, *, offer_id: int | None = None, url: str = "") -> None:
+    with connect() as conn:
+        conn.execute(
+            adapt_sql("DELETE FROM school_shares WHERE user_id = ? AND offer_ref = ?"),
+            (int(school_id), url or _ref({"id": offer_id})),
+        )
+
+
+def _fits(offer: dict[str, Any], user: dict[str, Any]) -> bool:
+    title, contract = str(offer["title"]), str(offer["contract_type"] or "")
+    wanted = str(user.get("target_job_title") or "").strip()
+    return (not wanted or title_matches(title, wanted)) and contract_of(title, contract) in wanted_contracts(user)
+
+
+def tell(school_id: int, name: str, offer: dict[str, Any]) -> None:
+    """On the phone of the students who asked for the offers and whose search it fits, once a day at most.
+
+    Run in background: never raises.
+    """
+    try:
+        with connect() as conn:
+            rows = conn.execute(
+                adapt_sql(
+                    """
+                    SELECT user_id FROM school_students s WHERE school_id = ? AND found_at = '' AND told_at < ?
+                        AND EXISTS (SELECT 1 FROM push_devices p WHERE p.user_id = s.user_id AND p.offers = 1)
+                    """
+                ),
+                (int(school_id), _since(days=1)),
+            ).fetchall()
+        for row in rows:
+            user = get_user_by_id(int(row["user_id"]))
+            if not user or not _fits(offer, user):
+                continue
+            title = t("push.school_offer", locale=str(user.get("preferred_language") or "fr"), school=name)
+            company = offer["company"]
+            text = f"{offer['title']} – {company['name'] if isinstance(company, dict) else company}"
+            if push.send(int(user["id"]), "offers", title, text, "/"):
+                with connect() as conn:
+                    conn.execute(
+                        adapt_sql("UPDATE school_students SET told_at = ? WHERE user_id = ?"), (now_iso(), int(user["id"]))
+                    )
+    except Exception:  # noqa: BLE001
+        logger.exception("Students of school %s not told", school_id)
+
+
+def sent_to(user: dict[str, Any]) -> dict[str, Any] | None:
+    """For a student who still searches: the open offers their school sent, those that fit their search first."""
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT s.school_id, c.name, h.offer_ref, h.offer_id
+                FROM school_students s
+                JOIN schools c ON c.user_id = s.school_id AND c.status = ?
+                JOIN school_shares h ON h.user_id = s.school_id AND h.sent_at >= ?
+                WHERE s.user_id = ? AND s.found_at = '' ORDER BY h.sent_at DESC
+                """
+            ),
+            (STATUS_APPROVED, _since(days=SENT_DAYS), int(user["id"])),
+        ).fetchall()
+    if not rows:
+        return None
+    rank = {row["offer_ref"]: place for place, row in enumerate(rows)}
+
+    def order(offer: dict[str, Any]) -> tuple[bool, int]:
+        return not _fits(offer, user), rank[_ref(offer)]
+
+    ours = open_offers(school_id=int(rows[0]["school_id"])) if any(row["offer_id"] for row in rows) else []
+    urls = [row["offer_ref"] for row in rows if not row["offer_id"]]
+    elsewhere = collected_views(stored_offers(urls), title="", place="", days=0, contracts=[])
+    found = one_page(
+        sorted((offer for offer in ours if _ref(offer) in rank), key=order),
+        sorted((offer for offer in elsewhere if _ref(offer) in rank), key=order),
+        1,
+        user,
+    )
+    return {"name": rows[0]["name"], "offers": sorted(found["offers"], key=order)} if found["offers"] else None
+
+
 def mark_shared(school_id: int, offers: list[dict[str, Any]]) -> None:
-    """Adds ``shared_at`` to each offer, empty when never shared."""
+    """Adds ``shared_at`` and ``sent_at`` to each offer, empty when never shared, or no longer shown to the students."""
     refs = [_ref(offer) for offer in offers]
     if not refs:
         return
     marks = ", ".join("?" for _ in refs)
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql(f"SELECT offer_ref, shared_at FROM school_shares WHERE user_id = ? AND offer_ref IN ({marks})"),
+            adapt_sql(f"SELECT offer_ref, shared_at, sent_at FROM school_shares WHERE user_id = ? AND offer_ref IN ({marks})"),
             (int(school_id), *refs),
         ).fetchall()
-    known = {row["offer_ref"]: row["shared_at"] for row in rows}
+    known = {row["offer_ref"]: row for row in rows}
+    shown_since = _since(days=SENT_DAYS)
     for offer, ref in zip(offers, refs, strict=True):
-        offer["shared_at"] = known.get(ref, "")
+        row = known.get(ref)
+        offer["shared_at"] = row["shared_at"] if row else ""
+        offer["sent_at"] = row["sent_at"] if row and row["sent_at"] >= shown_since else ""
 
 
 def shares_of(school_id: int) -> list[dict[str, Any]]:
     """For the export of the data of a school."""
     with connect() as conn:
         rows = conn.execute(
-            adapt_sql("SELECT offer_ref AS offer, shared_at FROM school_shares WHERE user_id = ? ORDER BY shared_at DESC"),
+            adapt_sql("SELECT offer_ref AS offer, shared_at, sent_at FROM school_shares WHERE user_id = ? ORDER BY shared_at DESC"),
             (int(school_id),),
         ).fetchall()
     return [dict(row) for row in rows]

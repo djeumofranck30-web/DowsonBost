@@ -1553,7 +1553,6 @@
   "Nouvelles offres pour vos élèves : {count}": "Novas vagas para os seus alunos: {count}",
   "Élèves qui ont trouvé un contrat : {count}": "Alunos que encontraram um contrato: {count}",
   "Offres pour vos élèves": "Vagas para os seus alunos",
-  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, par e-mail ou dans votre groupe de classe.": "Estágio, aprendizagem, contrato sem termo, a termo ou temporário: escolha uma vaga e envie-a aos seus alunos, por e-mail ou no grupo da turma.",
   "Indiquez un métier pour voir aussi les CDI, CDD et missions des sites carrières.": "Indique uma profissão para ver também os contratos sem termo, a termo e as missões dos sites de carreiras.",
   "Vous pourrez changer d'avis à tout moment, depuis votre profil.": "Pode mudar de ideias a qualquer momento, no seu perfil.",
   "Partages d'écoles : {count}": "Partilhas de escolas: {count}",
@@ -1648,5 +1647,15 @@
   "Fermer l'offre et prévenir ({count})": "Fechar a oferta e avisar ({count})",
   "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Candidatos que ainda esperam uma resposta: {count}. Pode terminar tudo de uma vez.",
   "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "Nenhum outro candidato espera resposta. Falta apenas fechar a oferta.",
-  "Terminer ce recrutement": "Terminar este recrutamento"
+  "Terminer ce recrutement": "Terminar este recrutamento",
+  "Partager ailleurs": "Partilhar noutro sítio",
+  "Partager ailleurs : {title}": "Partilhar noutro sítio: {title}",
+  "{school} vous envoie des offres": "{school} envia-lhe ofertas",
+  "Voir les {count} offres de mon école": "Ver as {count} ofertas da minha escola",
+  "Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.": "Pode enviar-lhe ofertas para a sua página inicial. Não sabe se as abre.",
+  "C'est envoyé. Élèves qui la voient sur leur accueil : {count}": "Enviada. Alunos que a veem na página inicial: {count}",
+  "Sur l'accueil de vos élèves depuis le {date}": "Na página inicial dos seus alunos desde {date}",
+  "Retirer l'offre : {title}": "Retirar a oferta: {title}",
+  "Élèves qui cherchent encore : {count}. L'offre envoyée s'affiche 30 jours sur leur accueil, en premier si elle correspond à leur recherche.": "Alunos que ainda procuram: {count}. A oferta enviada fica 30 dias na página inicial deles, em primeiro lugar se corresponder à procura.",
+  "Stage, alternance, CDI, CDD, intérim : choisissez une offre et envoyez-la à vos élèves, ou partagez-la par e-mail et dans votre groupe de classe.": "Estágio, alternância, contrato sem termo, a termo ou temporário: escolha uma oferta e envie-a aos seus alunos, ou partilhe-a por e-mail e no grupo da turma."
 }

@@ -1166,6 +1166,7 @@
   "company.mail.support_text": "{sender} attend votre réponse dans l'onglet Support.",
   "push.test_title": "Les notifications fonctionnent",
   "push.test_text": "Vous serez prévenu ici, même quand DowsonBost est fermé.",
+  "push.school_offer": "{school} vous envoie une offre",
   "school.error.schools_only": "Cette page est réservée aux écoles.",
   "school.error.not_found": "École introuvable.",
   "school.error.name": "Indiquez le nom de l'école ou du CFA.",

@@ -465,3 +465,59 @@ def test_the_figures_of_companies_and_schools(client, school, approved, admin, c
     admin("POST", f"/api/admin/support/conversations/{quiet['id']}", {"body": quiet["message"]})
     assert admin("GET", path)["quiet"][0]["written_at"]
     assert (stats["totals"]["companies_seen"], stats["totals"]["schools_seen"]) == (0, 1)
+
+
+def test_a_school_sends_offers_to_the_students_who_still_search(school, approved, candidate, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("OFFER_STORE_ENABLED", "1")
+    replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS)
+    offer = approved("POST", "/company/offers", OFFER)["id"]
+    stage = next(seen for seen in school("GET", "/school/offers?contract=Stage")["offers"] if "url" in seen)
+    received = lambda: candidate("GET", "/me/today")["school"]  # noqa: E731
+    join(candidate, school)
+    school("POST", "/school/shares", {"url": stage["url"]})
+    assert received() is None  # shared outside only
+
+    told = []
+    monkeypatch.setattr("services.push.send", lambda user_id, choice, title, text, path: told.append((title, text)) or True)
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                "INSERT INTO push_devices (endpoint, user_id, p256dh, auth, password_mark, created_at)"
+                " VALUES ('https://web.push.apple.com/1', ?, 'k', 'a', 'm', ?)"
+            ),
+            (candidate.user["id"], now_iso()),
+        )
+        conn.execute(
+            adapt_sql("UPDATE users SET target_job_title = 'Comptable', contract_type = 'Stage', other_contracts = '[]' WHERE id = ?"),
+            (candidate.user["id"],),
+        )
+    assert school("POST", "/school/sent-offers", {"offer_id": offer})["students"] == 1
+    assert told == []  # not what this student looks for
+    for _ in range(2):  # told once a day at most
+        assert school("POST", "/school/sent-offers", {"url": stage["url"]})["sent_at"]
+    assert told == [("CFA des Ateliers vous envoie une offre", "Stage comptabilité – Acme")]
+    seen = received()
+    assert seen["name"] == "CFA des Ateliers"
+    assert [item.get("url") or item["id"] for item in seen["offers"]] == [stage["url"], offer]  # what fits comes first
+    assert all(item["sent_at"] for item in school("GET", "/school/offers?contract=Stage")["offers"] if "url" in item)
+
+    school("POST", "/school/sent-offers/take-back", {"offer_id": offer})
+    assert [item.get("url") for item in received()["offers"]] == [stage["url"]]
+    replace_offers("lever:acme", BOARD, "Acme", BOARD_OFFERS[:1])  # closed on the career site
+    assert received() is None
+    school("POST", "/school/sent-offers", {"url": stage["url"]}, code=404)
+    school("POST", "/school/sent-offers", {"offer_id": 999}, code=404)
+    candidate("POST", "/school/sent-offers", {"offer_id": offer}, code=403)
+
+    school("POST", "/school/sent-offers", {"offer_id": offer})
+    assert received()
+    candidate("PATCH", "/me/school", {"found": True})
+    assert received() is None
+    assert school("POST", "/school/sent-offers", {"offer_id": offer})["students"] == 0
+    candidate("PATCH", "/me/school", {"found": False})
+    with connect() as conn:
+        conn.execute("UPDATE school_shares SET sent_at = '2020-01-01T00:00:00+00:00'")
+    assert received() is None
+    with connect() as conn:
+        conn.execute("UPDATE schools SET status = 'refused'")
+    school("POST", "/school/sent-offers", {"offer_id": offer}, code=403)

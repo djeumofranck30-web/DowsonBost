@@ -119,3 +119,12 @@ it("does not show the week before the first analysis", async () => {
   await screen.findByRole("link", { name: "Analyser mon CV" });
   expect(screen.queryByText("Ma semaine")).not.toBeInTheDocument();
 });
+
+it("shows a student what their school sent, three offers at first", async () => {
+  const sent = [1, 2, 3, 4].map((id) => ({ title: `Stage ${id}`, company: "Acme", location: "Lyon", url: `https://jobs.test/${id}`, source: "Site carrière", published_at: "" }));
+  open({ "/api/me/workspace": workspace([]), "/api/me/today": { offers: [], followups: [], school: { name: "CFA des Ateliers", offers: sent } } });
+  expect(await screen.findByText("CFA des Ateliers vous envoie des offres")).toBeInTheDocument();
+  expect(screen.queryByText("Stage 4")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Voir les 4 offres de mon école" }));
+  expect(screen.getByText("Stage 4")).toBeInTheDocument();
+});

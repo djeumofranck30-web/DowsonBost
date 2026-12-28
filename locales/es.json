@@ -786,6 +786,7 @@
   "company.mail.support_text": "{sender} espera tu respuesta en la pestaña Soporte.",
   "push.test_title": "Las notificaciones funcionan",
   "push.test_text": "Recibirá los avisos aquí, incluso con DowsonBost cerrado.",
+  "push.school_offer": "{school} le envía una oferta",
   "school.error.schools_only": "Esta página está reservada a los centros de formación.",
   "school.error.not_found": "Centro no encontrado.",
   "school.error.name": "Indique el nombre del centro.",
