@@ -616,6 +616,7 @@
   "company.error.candidate": "Diese Person ist nicht verfügbar.",
   "company.error.empty_message": "Die Nachricht ist leer.",
   "company.error.blocked": "Diese Unterhaltung ist blockiert.",
+  "company.error.not_reading": "Dieses Unternehmen kann zurzeit keine Nachrichten empfangen.",
   "company.error.too_many_conversations": "Sie haben heute viele Personen kontaktiert. Versuchen Sie es morgen erneut.",
   "company.error.candidates_only": "Diese Seite ist Bewerbern vorbehalten.",
   "company.error.companies_only": "Diese Seite ist Unternehmen vorbehalten.",

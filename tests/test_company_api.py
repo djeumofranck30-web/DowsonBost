@@ -461,6 +461,7 @@ def test_suspended_company_loses_access_to_candidates(admin, approved, candidate
     assert copy["company"]["name"] == "Acme" and copy["company_offers"]
     assert (copy["company_conversations"], copy["company_application_notes"]) == ([], [])
     approved("PATCH", f"/company/applications/{row}", {"status": "hired"}, code=403)
+    candidate("POST", f"/me/company-conversations/{space}", {"body": "Bonjour"}, code=403)
     approved("GET", f"/company/offers/{offer['id']}")
     admin("POST", status, {"status": "approved"})
     approved("GET", f"/company/applications/{row}")

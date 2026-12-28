@@ -995,6 +995,7 @@
   "company.error.candidate": "Ce candidat n'est pas disponible.",
   "company.error.empty_message": "Le message est vide.",
   "company.error.blocked": "Cette conversation est bloquée.",
+  "company.error.not_reading": "Cette entreprise ne peut pas recevoir de messages pour le moment.",
   "company.error.too_many_conversations": "Vous avez contacté beaucoup de candidats aujourd'hui. Réessayez demain.",
   "company.error.candidates_only": "Cette page est réservée aux candidats.",
   "company.error.companies_only": "Cette page est réservée aux entreprises.",

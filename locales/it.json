@@ -616,6 +616,7 @@
   "company.error.candidate": "Questo candidato non è disponibile.",
   "company.error.empty_message": "Il messaggio è vuoto.",
   "company.error.blocked": "Questa conversazione è bloccata.",
+  "company.error.not_reading": "Questa azienda non può ricevere messaggi per il momento.",
   "company.error.too_many_conversations": "Oggi ha contattato molti candidati. Riprovi domani.",
   "company.error.candidates_only": "Questa pagina è riservata ai candidati.",
   "company.error.companies_only": "Questa pagina è riservata alle aziende.",

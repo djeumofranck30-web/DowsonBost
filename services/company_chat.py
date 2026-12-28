@@ -8,7 +8,7 @@ from typing import Any
 from constants import SUPPORT_MESSAGE_MAX_LEN
 from database import adapt_sql, connect
 from i18n import t
-from services.companies import CompanyError, now_iso
+from services.companies import STATUS_APPROVED, CompanyError, get_company, now_iso
 from services.company_offers import candidate_reachable, get_offer, require_approved, short_name
 
 COMPANY = "company"
@@ -120,6 +120,8 @@ def send_message(
     space = _conversation(side, owner_id, conversation_id)
     if space["blocked"]:
         raise CompanyError("company.error.blocked", status=403)
+    if side == CANDIDATE and (get_company(space["company_id"]) or {}).get("status") != STATUS_APPROVED:
+        raise CompanyError("company.error.not_reading", status=403)  # suspended: it cannot open the message
     other = CANDIDATE if side == COMPANY else COMPANY
     with connect() as conn:
         waiting = conn.execute(

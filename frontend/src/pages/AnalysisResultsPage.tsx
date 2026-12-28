@@ -7,7 +7,7 @@ import { Empty } from "../components/Empty";
 import { JobCard } from "../components/JobCard";
 import { useWorkspace } from "../components/Layout";
 import { NextSteps } from "../components/NextSteps";
-import { Alert, Button, Card, Field, Loading, Select, TextInput } from "../components/ui";
+import { Alert, Button, Card, Field, Loading, PageProblem, Select, TextInput } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { useSlidingList } from "../lib/motion";
 import { pollEvery } from "../lib/polling";
@@ -99,12 +99,13 @@ export function AnalysisResultsPage() {
   }, [data, minScore, query, sort, withSetAside]);
 
   if (isLoading) return <Loading />;
-  if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  if (error) return <PageProblem title={t("Analyse de CV")} error={error} />;
   const first = data?.[0];
   if (page?.status === "") {
     // A failed analysis takes its first offers with it: the reason is on the analysis page.
     return (
       <div className="page">
+        <h1>{t("Analyse de CV")}</h1>
         <Alert>{t("Cette analyse n'est plus disponible.")}</Alert>
         <Link to="/analyse">{t("← Nouvelle analyse")}</Link>
       </div>

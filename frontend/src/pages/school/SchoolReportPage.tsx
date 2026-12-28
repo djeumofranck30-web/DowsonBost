@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../../api/client";
 import type { SchoolReport } from "../../api/school";
 import { Stats } from "../../components/Stats";
-import { Alert, Button, Card, Loading } from "../../components/ui";
+import { Alert, Button, Card, Loading, PageProblem } from "../../components/ui";
 import { t } from "../../i18n";
 import { formatDate, formatMonth } from "../../lib/format";
 
@@ -39,7 +39,7 @@ function SilentStudents({ silent, to_ask }: SchoolReport) {
 export function SchoolReportPage() {
   const { data, isLoading, error } = useQuery({ queryKey: KEY, queryFn: () => get<SchoolReport>("/school/report") });
   if (isLoading) return <Loading />;
-  if (!data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  if (!data) return <PageProblem title={t("Bilan de vos élèves")} error={error} />;
   const { students, found, searching, median_days, hired_here } = data;
   // The empty months before the first student say nothing.
   const first = data.months.map((line) => line.joined + line.found > 0).lastIndexOf(true);

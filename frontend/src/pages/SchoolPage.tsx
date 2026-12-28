@@ -9,7 +9,7 @@ import { News } from "../components/CompanyShowcase";
 import { FollowButton } from "../components/FollowCompany";
 import { DefaultPicture } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
-import { Alert, Card, Loading } from "../components/ui";
+import { Alert, Card, Loading, PageProblem } from "../components/ui";
 import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
 
@@ -33,7 +33,7 @@ export function SchoolPage() {
     return () => robots.remove();
   }, []);
 
-  if (error) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  if (error) return <PageProblem title={t("École ou CFA")} error={error} />;
   if (!data) return <Loading />;
   const { school, online } = data;
   return (
