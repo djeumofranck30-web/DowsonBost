@@ -96,14 +96,14 @@ it("lets the candidate block a company, but not the other way round", async () =
     "/api/company/conversations": routes.conversations,
     "/api/company/conversations/5": routes.messages,
   });
-  const { unmount } = renderPage(<MessagesPage side="candidate" />);
+  const { unmount } = renderPage(<AuthProvider><MessagesPage side="candidate" /></AuthProvider>);
   expect(await screen.findByText("Votre profil nous plaît.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Bloquer" }));
   expect(await screen.findByText("Cette conversation est bloquée.")).toBeInTheDocument();
   expect(screen.queryByLabelText("Votre message")).toBeNull();
   unmount();
 
-  renderPage(<MessagesPage side="company" />);
+  renderPage(<AuthProvider><MessagesPage side="company" /></AuthProvider>);
   expect(await screen.findByText("Votre profil nous plaît.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /loquer/ })).toBeNull();
 });
