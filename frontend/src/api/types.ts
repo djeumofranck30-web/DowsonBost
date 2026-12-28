@@ -323,6 +323,21 @@ export interface SupportConversation {
   last_at: string | null;
   last_role: string | null;
   unread: number;
+  subject: string;
+  category: SupportCategory | "";
+  status: SupportStatus;
+  has_messages: boolean;
+}
+
+export type SupportCategory = "account" | "cv" | "offers" | "organisation" | "privacy" | "bug" | "other";
+export type SupportStatus = "open" | "progress" | "answered" | "resolved";
+
+/** A part of the site closed for a while. */
+export interface ClosedFeature {
+  key: string;
+  pages: string[];
+  message: string;
+  until: string;
 }
 
 export interface SupportMessage {

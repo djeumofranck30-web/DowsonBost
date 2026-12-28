@@ -27,6 +27,7 @@ from services.reports import list_reports
 from services.llm_usage import ensure_llm_usage_table
 from services.recommendations import recommenders
 from services.schools import list_schools
+from services.help_desk import figures as help_desk_figures
 from services.support import admin_support_conversations, admin_support_unread
 
 _APPLIED_STATUSES = ("applied", "interview", "offer")
@@ -624,6 +625,7 @@ def platform_overview(*, include_support: bool = True) -> dict[str, Any]:
         "support": {
             "unread": admin_support_unread() if include_support else 0,
             "conversations": admin_support_conversations() if include_support else [],
+            "to_do": help_desk_figures()["to_do"] if include_support else 0,
         },
     }
 

@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg import DataError
 from pydantic import BaseModel, EmailStr, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 import email_service
@@ -32,6 +33,7 @@ from observability import get_logger, setup_logging
 from persistence import list_analyses as list_user_analyses
 from services.gdpr_export import export_user_data
 from api.admin import router as admin_router
+from api.admin_tools import router as admin_tools_router
 from api.candidate import router as candidate_router
 from api.meta import router as meta_router
 from api.offer_pages import router as offer_pages_router
@@ -53,6 +55,7 @@ from api.recommendations import router as recommendations_router
 from api.schools import router as schools_router
 from api.support import router as support_router
 from api.two_factor import router as two_factor_router
+from services import features
 from services.admin import ADMIN_INDEX_PATH
 from services.companies import CompanyError
 from services.site_health import site_problems
@@ -86,10 +89,39 @@ class RequestLocale:
         await self.app(scope, receive, send)
 
 
+class ClosedFeatures:
+    """Answers in place of the parts of the site that the administrators closed (services/features.py)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] != "OPTIONS" and not scope["path"].startswith("/health"):
+            known = features.cached()
+            if known is None:
+                known = await run_in_threadpool(_saved_features)
+            message = features.closed_message(scope["method"], scope["path"], known)
+            if message:
+                answer = JSONResponse({"detail": message}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+                await answer(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+def _saved_features() -> dict[str, dict[str, Any]]:
+    try:
+        return features.saved()
+    except Exception:  # noqa: BLE001 — the route tells what is wrong with the database
+        logger.warning("Closed features not read", exc_info=True)
+        return {}
+
+
+app.add_middleware(ClosedFeatures)
 app.add_middleware(RequestLocale)
 
 
 app.include_router(admin_router)
+app.include_router(admin_tools_router)
 app.include_router(support_router)
 app.include_router(candidate_router)
 app.include_router(meta_router)

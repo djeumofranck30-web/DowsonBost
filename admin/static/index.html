@@ -243,7 +243,7 @@
     .support-bubble.user { align-self: flex-end; background: #2b3ff2; color: #fff; }
     .support-bubble.admin { align-self: flex-start; background: #F3F4F6; color: #11163a; border: 1px solid #E5E7EB; }
     .support-bubble .who { font-size: .68rem; font-weight: 700; opacity: .85; margin-bottom: .2rem; }
-    .support-bubble .meta { font-size: .72rem; opacity: .75; margin-top: .35rem; }
+    .support-bubble .meta { font-size: .72rem; opacity: .85; margin-top: .35rem; }
     .support-compose { display: flex; flex-direction: column; gap: .5rem; }
     .support-compose textarea {
       width: 100%; min-height: 90px; resize: vertical; border: 1.5px solid var(--line);
@@ -274,6 +274,49 @@
     .report-text { margin: .7rem 0; padding: .7rem .9rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
     .report-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
     .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Choices above a list. */
+    .filters { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .9rem; }
+    .filters button { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; min-height: 40px; padding: .35rem .9rem; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+    .filters button:hover { border-color: var(--violet); }
+    .filters button[aria-pressed=true] { background: var(--violet); border-color: var(--violet); color: #fff; }
+    .field-select { border: 1.5px solid var(--line); border-radius: 10px; padding: .5rem .7rem; font-size: .88rem; background: #fff; min-height: 40px; }
+    /* Parts of the site, each with its switch. */
+    .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .8rem; }
+    .feature { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-content: start; align-items: start; border: 1.5px solid var(--line); border-radius: 14px; padding: .9rem 1rem; background: #fff; transition: background .35s, border-color .35s; }
+    .feature.closed { background: #fffaeb; border-color: #e8c25a; }
+    .feature p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .85rem; }
+    .feature .why { color: var(--ink); animation: rise .35s var(--ease) backwards; }
+    .switch { border: 0; padding: 0; width: 56px; height: 32px; border-radius: 999px; background: #767d99; cursor: pointer; position: relative; transition: background .3s; }
+    .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .35s var(--ease); }
+    .switch[aria-checked=true] { background: var(--ok); }
+    .switch[aria-checked=true]::after { transform: translateX(24px); }
+    .group-title { font-size: .95rem; margin: 1.5rem 0 .6rem; }
+    /* Journal: one day after the other. */
+    .journal { margin: 0; padding: 0; list-style: none; }
+    .journal .day { font-weight: 700; margin: 1.2rem 0 .5rem; }
+    .journal .line { position: relative; display: grid; grid-template-columns: 3.4rem 1fr; gap: .1rem .8rem; padding: .5rem 0 .7rem 1.3rem; border-left: 2px solid var(--line); margin-left: .4rem; animation: rise .35s var(--ease) backwards; animation-delay: calc(min(var(--rank), 12) * 25ms); }
+    .journal .line::before { content: ""; position: absolute; left: -7px; top: .85rem; width: 12px; height: 12px; border-radius: 50%; background: var(--violet); border: 2px solid #fff; }
+    .journal .line.sensitive::before { background: var(--danger); }
+    .journal time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .journal .line div { min-width: 0; overflow-wrap: anywhere; }
+    .journal small { display: block; color: var(--muted); font-size: .82rem; }
+    /* Career sites found for a name. */
+    .found { display: grid; gap: .7rem; margin-top: .9rem; }
+    .found article { border: 1.5px solid var(--line); border-radius: 14px; padding: .9rem 1rem; display: grid; grid-template-columns: 1fr auto; gap: .6rem 1rem; align-items: center; animation: rise .35s var(--ease) backwards; }
+    .found ul { margin: .3rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .85rem; }
+    .found input { border: 1.5px solid var(--line); border-radius: 10px; padding: .55rem .7rem; font-size: .95rem; width: 100%; }
+    @media (max-width: 640px) { .found article { grid-template-columns: 1fr; } }
+    /* Requests. */
+    .pill.open { background: #e9ecff; color: #1c2cc4; }
+    .pill.progress { background: #fff0c4; color: #6b4300; }
+    .pill.answered { background: #eceef4; color: #454b66; }
+    .pill.resolved { background: #def5ea; color: #075f41; }
+    .pill.urgent { background: #ffe3e7; color: #a01b30; }
+    .request-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .request-tools .ghost { min-height: 40px; padding: .35rem .8rem; font-size: .85rem; }
+    .support-note { align-self: stretch; animation: rise .3s var(--ease) backwards; background: #fff7dd; border: 1px dashed #d9b13d; border-radius: 12px; padding: .6rem .8rem; font-size: .86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .support-note small { display: block; color: #6b5a22; }
     @keyframes rise {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: none; }
@@ -395,7 +438,8 @@
           <button type="button" data-tab="testimonials" id="tab-testimonials-btn">Témoignages</button>
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
-          <button type="button" data-tab="team">Équipe</button>
+          <button type="button" data-tab="features">Fonctions</button>
+          <button type="button" data-tab="team">Équipe et journal</button>
         </nav>
         <div class="account" id="account">
           <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
@@ -518,7 +562,7 @@
           <div class="toolbar">
             <input id="activity-search" placeholder="Rechercher un nom, un e-mail, un type d’action…" />
           </div>
-          <div class="table-wrap activity-wrap">
+          <div class="table-wrap activity-wrap" tabindex="0" role="region" aria-label="Activité récente">
             <table class="event-table">
               <thead><tr><th>Quand</th><th>Type</th><th>Candidat</th><th>Détail</th></tr></thead>
               <tbody id="activity-body"></tbody>
@@ -604,6 +648,14 @@
       </article>
     </section>
 
+    <section id="tab-features" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <div class="board-head"><h2>Fonctions du site</h2><p id="features-count" role="status"></p></div>
+        <p style="margin:0;color:var(--muted);font-size:.9rem">Un problème, un coût trop élevé, une fonction pas encore prête ? Coupez-la ici : elle sort des menus en moins d’une minute, et rien n’est effacé.</p>
+        <div id="features-list"></div>
+      </article>
+    </section>
+
     <section id="tab-team" class="hidden">
       <article class="card" style="margin-top:1.2rem">
         <h2>Équipe d’administration</h2>
@@ -620,6 +672,22 @@
         </form>
         <p id="team-role-hint" class="muted"></p>
         <div id="team-status" role="status"></div>
+      </article>
+      <article class="card" style="margin-top:1.2rem">
+        <div class="board-head"><h2>Journal des actions</h2><p id="journal-count" role="status"></p></div>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Qui a changé quoi, et quand. Vous seul le lisez, et personne ne peut l’effacer d’ici. Les actions sensibles ont un point rouge.</p>
+        <div class="toolbar">
+          <input id="journal-search" type="search" aria-label="Rechercher dans le journal" placeholder="Rechercher un nom, une action…" />
+          <select id="journal-email" class="field-select" aria-label="Administrateur"><option value="">Tous les administrateurs</option></select>
+          <select id="journal-days" class="field-select" aria-label="Période">
+            <option value="0">Toute la période</option><option value="1">Dernières 24 heures</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option>
+          </select>
+          <button type="button" class="ghost" id="journal-export">Télécharger (Excel)</button>
+        </div>
+        <div class="filters" id="journal-groups" role="group" aria-label="Type d’action"></div>
+        <ol class="journal" id="journal-lines"></ol>
+        <p id="journal-empty" class="empty hidden">Aucune action ne correspond.</p>
+        <button type="button" class="ghost hidden" id="journal-more" style="margin-top:.6rem">Afficher la suite</button>
       </article>
     </section>
 
@@ -704,11 +772,21 @@
             <div id="collection-france-travail"></div>
           </article>
         </div>
+        <article class="card" id="career-add" style="margin-bottom:1rem">
+          <h2>Ajouter un site carrière</h2>
+          <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Écrivez le nom d’une entreprise, ou collez l’adresse de ses offres. Le site cherche chez Greenhouse, Lever et SmartRecruiters, puis lit ses offres toutes les 4 heures.</p>
+          <form id="career-form" class="toolbar" style="margin:0">
+            <input id="career-search" type="search" required minlength="2" maxlength="300" aria-label="Nom de l’entreprise ou adresse de ses offres" placeholder="Nom de l’entreprise ou adresse de ses offres" />
+            <button type="submit" class="primary">Chercher</button>
+          </form>
+          <div id="career-status" role="status"></div>
+          <div id="career-found" class="found"></div>
+        </article>
         <article class="card">
           <h2>Sites carrières</h2>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Entreprise</th><th>État</th><th>Offres</th><th>Dernière lecture réussie</th></tr></thead>
+              <thead><tr><th>Entreprise</th><th>État</th><th>Offres</th><th>Dernière lecture réussie</th><th><span class="sr-only">Actions</span></th></tr></thead>
               <tbody id="collection-boards"></tbody>
             </table>
           </div>
@@ -718,18 +796,19 @@
 
     <section id="tab-support" class="hidden">
       <article class="card" style="margin-top:1.2rem">
-        <h2>Espaces chat</h2>
-        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Chaque conversation est privée. « + Nouveau » ouvre un fil vierge avec le compte sélectionné — seul ce compte le verra.</p>
+        <div class="board-head"><h2>Demandes d’aide</h2><p id="support-figures" role="status"></p></div>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">La plus ancienne demande sans réponse est en haut. Chaque conversation est privée. « + Nouveau » écrit au compte sélectionné.</p>
+        <div class="filters" id="support-filters" role="group" aria-label="Demandes à afficher"></div>
         <div class="support-inbox">
           <div>
-            <div class="support-start" style="border-top:0;border-bottom:1px solid var(--line);display:flex;gap:.5rem;align-items:center">
-              <input id="support-user-search" placeholder="Rechercher un candidat ou une entreprise…" style="flex:1" />
+            <div class="support-start" style="border-top:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
+              <input id="support-user-search" aria-label="Rechercher un compte ou une demande" placeholder="Nom, e-mail ou demande…" style="flex:1 1 200px" />
               <button type="button" class="primary" id="support-new-btn" style="white-space:nowrap">+ Nouveau</button>
             </div>
             <div id="support-list" class="support-inbox-list"></div>
           </div>
           <div id="support-thread-pane" class="support-thread-pane">
-            <p class="muted" style="color:var(--muted)">Sélectionnez un candidat ou une entreprise.</p>
+            <p class="muted" style="color:var(--muted)">Choisissez une demande dans la liste.</p>
           </div>
         </div>
       </article>
@@ -746,6 +825,25 @@
         <button type="button" class="danger" id="modal-confirm">Supprimer définitivement</button>
       </div>
     </div>
+  </div>
+
+  <div id="feature-modal" class="modal-bg hidden">
+    <form id="feature-form" class="modal decision" role="dialog" aria-modal="true" aria-labelledby="feature-title">
+      <h2 id="feature-title" style="margin-top:0"></h2>
+      <p id="feature-effect" style="color:var(--muted)"></p>
+      <label for="feature-hours">Pendant combien de temps ?</label>
+      <select id="feature-hours">
+        <option value="0">Jusqu’à ce que je la rallume</option><option value="1">1 heure</option><option value="4">4 heures</option>
+        <option value="24">1 jour</option><option value="72">3 jours</option><option value="168">1 semaine</option>
+      </select>
+      <label for="feature-message">Message pour les visiteurs (facultatif)</label>
+      <textarea id="feature-message" maxlength="300" placeholder="Cette page est en travaux. Retour prévu lundi."></textarea>
+      <div id="feature-error" class="error hidden" role="alert"></div>
+      <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem">
+        <button type="button" class="ghost" id="feature-cancel">Annuler</button>
+        <button type="submit" class="danger">Couper cette fonction</button>
+      </div>
+    </form>
   </div>
 
   <div id="decision-modal" class="modal-bg hidden">
@@ -795,6 +893,8 @@
       deleteId: null,
       supportUserId: null,
       supportConversationId: null,
+      supportFilter: "todo",
+      inbox: null,
     };
 
     function $(id) { return document.getElementById(id); }
@@ -961,6 +1061,7 @@
       const reports = (data.reports || []).filter((row) => row.status === "open");
       const urgent = reports.filter((row) => row.urgent).length;
       const unread = Number((data.support && data.support.unread) || 0);
+      const waiting = Number((data.support && data.support.to_do) || 0);
       const plural = (count, one, many) => (count > 1 ? many : one);
       const plenty = (one, many, count) => plural(count, one, many);
       const checking = (state.checking || []).length;
@@ -971,7 +1072,7 @@
         ["reports", reports.length, plural(reports.length, "signalement à traiter", "signalements à traiter"), urgent ? `dont ${fmt.format(urgent)} urgent${urgent > 1 ? "s" : ""}` : "", urgent > 0],
         ["companies", companies.length, plural(companies.length, "entreprise à valider", "entreprises à valider"), since(companies)],
         ["schools", schools.length, plural(schools.length, "école à valider", "écoles à valider"), since(schools)],
-        ["support", unread, plural(unread, "message non lu", "messages non lus"), ""],
+        ["support", waiting, plural(waiting, "demande d’aide à traiter", "demandes d’aide à traiter"), unread ? `${fmt.format(unread)} ${plural(unread, "message non lu", "messages non lus")}` : ""],
       ].filter(([tab, count]) => count > 0 && opens(tab));
       const box = $("todo");
       box.innerHTML = todo.length ? "" : '<p class="muted" style="margin:0">Rien ne vous attend. Tout est à jour.</p>';
@@ -1517,12 +1618,79 @@
       $("kpi-boards-card").classList.toggle("warn-kpi", failing > 0);
       renderCountries(data.countries, data.offers);
       $("collection-france-travail").innerHTML = franceTravailState(data.france_travail);
-      $("collection-boards").innerHTML = data.boards.map((board) => '<tr><td><strong>' + escapeHtml(board.company) + '</strong></td><td>'
+      const body = $("collection-boards");
+      body.innerHTML = data.boards.map((board) => '<tr><td><strong>' + escapeHtml(board.company) + '</strong>'
+        + (board.added ? ' <span class="pill admin">Ajouté par vous</span>' : "") + '</td><td>'
         + (board.error ? '<span class="chip" style="background:#fff5f6;color:var(--danger)">À vérifier</span><small style="display:block;color:var(--muted)">'
             + escapeHtml(board.error) + ' Depuis le ' + escapeHtml(formatDate(board.failing_since)) + '</small>'
           : board.succeeded_at ? "Lu" : "En attente") + '</td><td>' + fmt.format(board.offers) + '</td><td>'
-        + escapeHtml(formatDate(board.succeeded_at)) + '</td></tr>').join("");
-      nameCells($("collection-boards"));
+        + escapeHtml(formatDate(board.succeeded_at)) + '</td><td class="actions" style="min-width:0"></td></tr>').join("");
+      show($("career-add"), canManage() && data.enabled);
+      data.boards.forEach((board, index) => {
+        if (!board.added || !canManage()) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "danger";
+        btn.textContent = "Retirer";
+        btn.setAttribute("aria-label", "Retirer " + board.company);
+        btn.addEventListener("click", () => {
+          if (!confirm("Ne plus lire le site de " + board.company + " ? Ses offres sortent du site.")) return;
+          api("/api/admin/career-sites/remove", { method: "POST", body: JSON.stringify({ source: board.source }) })
+            .then(renderCollection).catch((err) => alert(err.message));
+        });
+        body.rows[index].lastElementChild.appendChild(btn);
+      });
+      nameCells(body);
+    }
+
+    const SERVICES = { greenhouse: "Greenhouse", lever: "Lever", smartrecruiters: "SmartRecruiters" };
+
+    async function searchCareerSite(event) {
+      event.preventDefault();
+      const status = $("career-status"), box = $("career-found");
+      box.innerHTML = "";
+      status.textContent = "Recherche en cours…";
+      try {
+        const { found } = await api("/api/admin/career-sites/search?" + new URLSearchParams({ q: $("career-search").value.trim() }));
+        status.textContent = found.length ? "" : "Aucune offre trouvée sous ce nom. Ouvrez la page carrière de l’entreprise et collez l’adresse d’une de ses offres.";
+        found.forEach((one) => {
+          const card = document.createElement("article");
+          card.innerHTML = `<div><strong>${fmt.format(one.offers)} offre${one.offers > 1 ? "s" : ""}</strong> chez ${SERVICES[one.service]}
+              <ul>${one.examples.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul></div><div></div>`;
+          const side = card.lastElementChild;
+          if (one.known) side.innerHTML = `<span class="pill on">Déjà lu : ${escapeHtml(one.known)}</span>`;
+          else {
+            const name = document.createElement("input");
+            name.value = one.company;
+            name.maxLength = 120;
+            name.setAttribute("aria-label", "Nom montré aux candidats");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "primary";
+            btn.style.marginTop = ".5rem";
+            btn.textContent = "Ajouter ce site";
+            btn.addEventListener("click", async () => {
+              btn.disabled = true;
+              btn.textContent = "Ajout…";
+              try {
+                renderCollection(await api("/api/admin/career-sites", { method: "POST", body: JSON.stringify({ source: one.source, company: name.value }) }));
+                box.innerHTML = "";
+                $("career-search").value = "";
+                status.innerHTML = `<p><span class="pill on">Ajouté</span> Les offres de ${escapeHtml(name.value)} arrivent dans quelques instants.</p>`;
+                setTimeout(loadCollection, 6000);
+              } catch (err) {
+                btn.disabled = false;
+                btn.textContent = "Ajouter ce site";
+                status.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+              }
+            });
+            side.append(name, btn);
+          }
+          box.appendChild(card);
+        });
+      } catch (err) {
+        status.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+      }
     }
 
     async function loadCollection() {
@@ -1578,118 +1746,163 @@
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
-      ["follow", "checking", "testimonials", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
+      ["follow", "checking", "testimonials", "features", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
       const failed = (err) => alert(err.message || String(err));
       if (name === "follow") { loadJourney(); loadCosts(); }
       if (name === "checking") loadChecking().catch(failed);
       if (name === "testimonials") loadTestimonials().catch(failed);
-      if (name === "team") loadTeam().catch(failed);
+      if (name === "team") { loadTeam().catch(failed); loadJournal().catch(failed); }
+      if (name === "features") loadFeatures().catch(failed);
       if (name === "collection") loadCollection();
       if (name === "support") {
         renderSupportInbox();
-        if ($("support-user-search").value.trim()) loadSupportInbox().catch(() => { /* keep current inbox */ });
+        loadSupportInbox().catch(() => { /* keep current inbox */ });
       }
     }
 
     function renderSupportBadge() {
       const btn = $("tab-support-btn");
       if (!btn) return;
-      const unread = Number((state.data && state.data.support && state.data.support.unread) || 0);
+      const waiting = Number((state.data && state.data.support && state.data.support.to_do) || 0);
       renderTodo();
-      btn.textContent = unread > 0 ? ("Support (" + unread + ")") : "Support";
+      btn.textContent = waiting > 0 ? ("Support (" + waiting + ")") : "Support";
+    }
+
+    const REQUEST_FILTERS = [["todo", "À traiter"], ["mine", "Les miennes"], ["answered", "Répondues"], ["resolved", "Réglées"], ["", "Tous les comptes"]];
+
+    /* "depuis 3 h", for the time a person has been waiting. */
+    function since(value) {
+      const minutes = Math.max(0, Math.round((Date.now() - Date.parse(value)) / 60000));
+      return minutes < 60 ? `${minutes} min` : minutes < 2880 ? `${Math.round(minutes / 60)} h` : `${Math.round(minutes / 1440)} jours`;
     }
 
     function renderSupportInbox() {
       const list = $("support-list");
-      if (!list) return;
-      const conversations = (state.data && state.data.support && state.data.support.conversations) || [];
-      const rows = conversations.map((c) => ({
-        id: c.id == null ? null : Number(c.id),
-        user_id: Number(c.user_id),
-        full_name: c.full_name || "",
-        email: c.email || "",
-        last_body: c.last_body || "",
-        last_at: c.last_at || "",
-        unread: Number(c.unread || 0),
-        has_messages: !!c.has_messages || !!c.last_body,
-      }));
-      rows.sort((a, b) => (Number(b.unread) - Number(a.unread)) || String(b.last_at).localeCompare(String(a.last_at)));
+      const inbox = state.inbox;
+      if (!inbox) return;
+      const { figures, categories, statuses } = inbox;
+      $("support-figures").textContent = [
+        figures.first_reply_hours == null ? "" : `Première réponse en ${fmt.format(figures.first_reply_hours)} h`,
+        figures.helpful_percent == null ? "" : `${figures.helpful_percent} % des avis : problème réglé`,
+      ].filter(Boolean).join(" · ");
+      const counts = { todo: figures.to_do, answered: figures.counts.answered, resolved: figures.counts.resolved };
+      $("support-filters").innerHTML = REQUEST_FILTERS.map(([key, label]) =>
+        `<button type="button" data-filter="${key}" aria-pressed="${key === state.supportFilter}">${label}${counts[key] ? ` (${fmt.format(counts[key])})` : ""}</button>`).join("");
+      const rows = inbox.conversations;
       if (!rows.length) {
-        list.innerHTML = '<p class="empty" style="padding:1rem">Aucun candidat.</p>';
+        list.innerHTML = '<p class="empty" style="padding:1rem">' + (state.supportFilter === "todo" ? "Personne n’attend de réponse." : "Rien à afficher ici.") + '</p>';
         return;
       }
       list.innerHTML = rows.map((c) => {
-        const name = c.full_name || c.email || ("#" + c.user_id);
-        const preview = c.last_body ? String(c.last_body).slice(0, 80) : (c.id ? "Nouvelle conversation" : "Aucun message — espace vide");
-        const badge = Number(c.unread || 0) > 0 ? (" · " + c.unread + " non lu") : "";
-        const active = (c.id && Number(state.supportConversationId) === Number(c.id))
-          || (!c.id && Number(state.supportUserId) === Number(c.user_id) && !state.supportConversationId)
-          ? " active" : "";
-        return '<button type="button" class="support-inbox-item' + active + '" data-user-id="' + Number(c.user_id) + '" data-conversation-id="' + (c.id == null ? "" : Number(c.id)) + '">'
-          + '<strong>' + escapeHtml(name) + '</strong>'
-          + '<div class="meta">' + escapeHtml(c.email || "") + badge + '</div>'
-          + '<div class="meta">' + escapeHtml(preview) + '</div>'
-          + '</button>';
-      }).join("") + (rows.length >= 100 ? '<p class="empty" style="padding:1rem">Pour voir les autres comptes, cherchez un nom ou un e-mail.</p>' : "");
+        const active = c.id ? Number(state.supportConversationId) === c.id : Number(state.supportUserId) === c.user_id && !state.supportConversationId;
+        const waits = ["open", "progress"].includes(c.status) && c.last_at;
+        return `<button type="button" class="support-inbox-item${active ? " active" : ""}" ${active ? 'aria-current="true"' : ""} data-user-id="${c.user_id}" data-conversation-id="${c.id == null ? "" : c.id}">
+          <strong>${escapeHtml(c.subject || c.full_name || c.email)}</strong>
+          ${c.subject ? `<div class="meta">${escapeHtml(c.full_name || c.email)}</div>` : ""}
+          <div style="margin:.3rem 0;display:flex;flex-wrap:wrap;gap:.3rem">
+            ${c.urgent ? '<span class="pill urgent">Urgent</span>' : ""}
+            ${c.has_messages ? `<span class="pill ${c.status}">${escapeHtml(statuses[c.status] || "")}</span>` : ""}
+            ${c.category ? `<span class="chip">${escapeHtml(categories[c.category] || "")}</span>` : ""}</div>
+          <div class="meta">${escapeHtml(c.last_body ? c.last_body.slice(0, 80) : "Aucun message")}</div>
+          ${waits ? `<div class="meta"><strong>Attend depuis ${since(c.last_at)}</strong>${c.assigned_to ? " · " + escapeHtml(c.assigned_to) : ""}</div>` : ""}
+        </button>`;
+      }).join("") + (rows.length >= 100 ? '<p class="empty" style="padding:1rem">Pour voir les autres, cherchez un nom ou un e-mail.</p>' : "");
       list.querySelectorAll(".support-inbox-item").forEach((btn) => {
         btn.addEventListener("click", () => openSupportThread(
           Number(btn.dataset.userId),
           btn.dataset.conversationId ? Number(btn.dataset.conversationId) : null
-        ));
+        ).catch((err) => alert(err.message)));
       });
     }
 
-    /* The accounts that match the search, asked to the server. */
+    /* The requests of the chosen filter, or every account that matches the search. */
     let inboxAsked = 0;
     async function loadSupportInbox() {
       if (!state.token || !state.data) return;
       const asked = ++inboxAsked;
-      const inbox = await api("/api/admin/support/conversations?" + new URLSearchParams({ q: $("support-user-search").value.trim() }));
+      const params = new URLSearchParams({ q: $("support-user-search").value.trim() });
+      if (state.supportFilter === "mine") params.set("mine", "true");
+      else if (state.supportFilter) params.set("state", state.supportFilter);
+      const inbox = await api("/api/admin/support/conversations?" + params);
       if (asked !== inboxAsked) return;
-      state.data.support = inbox;
+      state.inbox = inbox;
+      state.data.support = Object.assign({}, state.data.support, { unread: inbox.unread, to_do: inbox.to_do });
       renderSupportBadge();
       renderSupportInbox();
     }
 
+    /* First words of an answer, to finish by hand. */
+    const READY_ANSWERS = [
+      ["Demander des précisions", "Bonjour,\n\nMerci pour votre message. Pour vous aider, pouvez-vous me dire sur quelle page vous êtes, et ce qui s’affiche ?\n\nL’équipe DowsonBost"],
+      ["Problème pris en charge", "Bonjour,\n\nNous voyons le problème et nous le corrigeons. Je vous écris ici dès que c’est réglé.\n\nL’équipe DowsonBost"],
+      ["Problème corrigé", "Bonjour,\n\nC’est corrigé. Pouvez-vous réessayer ? Si tout va bien, cliquez sur « C’est réglé ».\n\nL’équipe DowsonBost"],
+      ["CV illisible", "Bonjour,\n\nVotre CV est sans doute une image : son texte se lit moins bien. Enregistrez-le en PDF depuis Word ou Google Docs, puis importez-le de nouveau.\n\nL’équipe DowsonBost"],
+      ["Supprimer mon compte", "Bonjour,\n\nVous pouvez supprimer votre compte vous-même : ouvrez votre profil, puis « Mes données ». Tout est effacé tout de suite.\n\nL’équipe DowsonBost"],
+    ];
+
     async function openSupportThread(userId, conversationId) {
       state.supportUserId = userId;
       state.supportConversationId = conversationId || null;
-      setTab("support");
+      if ($("tab-support").classList.contains("hidden")) setTab("support");
       const pane = $("support-thread-pane");
       if (!state.token) {
         pane.innerHTML = '<p style="color:var(--muted)">Connectez-vous pour répondre depuis cette vue.</p>';
-        renderSupportInbox();
         return;
       }
       const data = conversationId
         ? await api("/api/admin/support/threads/" + encodeURIComponent(conversationId))
         : await api("/api/admin/support/conversations/" + encodeURIComponent(userId));
-      const user = data.user || {};
-      const messages = data.messages || [];
-      if (data.conversation_id) state.supportConversationId = Number(data.conversation_id);
-      const emptyText = conversationId
-        ? "Conversation vierge. Écrivez le premier message — seul ce compte le verra."
-        : "Aucun message dans ce fil.";
-      const thread = messages.length
-        ? messages.map((m) => {
-            const role = m.sender_role === "admin" ? "admin" : "user";
-            const who = role === "admin" ? "Administrateur" : (user.full_name || user.email || "Candidat");
-            return '<div class="support-bubble ' + role + '"><div class="who">' + escapeHtml(who) + '</div>'
-              + '<div>' + escapeHtml(m.body || "").replaceAll("\\n", "<br>") + '</div>'
-              + '<div class="meta">' + escapeHtml(formatDate(m.created_at)) + '</div></div>';
-          }).join("")
-        : '<p style="color:var(--muted)">' + emptyText + '</p>';
+      if (state.supportUserId !== userId || state.supportConversationId !== (conversationId || null)) return; // another one was opened
+      if (!state.inbox) await loadSupportInbox();
+      drawSupportThread(data, userId, conversationId);
+      loadSupportInbox().catch(() => { /* keep current inbox */ });
+    }
+
+    function drawSupportThread(data, userId, conversationId) {
+      const pane = $("support-thread-pane");
+      const user = data.user || {}, request = data.request, { categories, statuses, helpers } = state.inbox;
+      const lines = [
+        ...(data.messages || []).map((m) => ({ at: m.created_at, html:
+          `<div class="support-bubble ${m.sender_role === "admin" ? "admin" : "user"}"><div class="who">${escapeHtml(m.sender_role === "admin" ? m.admin_email || "Administrateur" : user.full_name || user.email || "Compte")}</div>
+          <div style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(m.body || "")}</div><div class="meta">${escapeHtml(formatDate(m.created_at))}</div></div>` })),
+        ...(data.notes || []).map((n) => ({ at: n.created_at, html:
+          `<div class="support-note"><small>Note interne · ${escapeHtml(n.author)} · ${escapeHtml(formatDate(n.created_at))}</small>${escapeHtml(n.body)}</div>` })),
+      ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      const options = (all, chosen) => Object.entries(all).map(([key, label]) => `<option value="${escapeHtml(key)}" ${key === chosen ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
       pane.innerHTML =
-        '<div><strong>Espace de ' + escapeHtml(user.full_name || user.email || ("#" + userId)) + '</strong>'
-        + '<div style="color:var(--muted);font-size:.85rem">' + escapeHtml(user.email || "") + '</div>'
-        + '<div style="color:#2b3ff2;font-size:.78rem;font-weight:600;margin-top:.25rem">Fil privé — seul ce compte voit vos messages.</div></div>'
-        + '<div class="support-thread">' + thread + '</div>'
-        + '<form class="support-compose" id="support-reply-form">'
-        + '<textarea id="support-reply-body" required maxlength="4000" placeholder="Répondre uniquement à ce compte…"></textarea>'
-        + '<button class="primary" type="submit">Envoyer la réponse</button></form>';
-      $("support-reply-form").addEventListener("submit", (event) => sendSupportReply(event, userId, conversationId || state.supportConversationId));
-      renderSupportInbox();
-      try { await loadSupportInbox(); } catch (err) { /* keep current inbox */ }
+        `<div><strong>${escapeHtml((request && request.subject) || "Espace de " + (user.full_name || user.email || "#" + userId))}</strong>
+          <div style="color:var(--muted);font-size:.85rem">${escapeHtml(user.full_name || "")} · ${escapeHtml(user.email || "")}${request ? " · demande n° " + request.id : ""}</div></div>`
+        + (request ? `<div class="request-tools">
+            <select class="field-select" id="request-status" aria-label="État de la demande">${options(statuses, request.status)}</select>
+            <select class="field-select" id="request-category" aria-label="Sujet de la demande">${request.category ? "" : '<option value="" selected disabled>Sujet…</option>'}${options(categories, request.category)}</select>
+            <select class="field-select" id="request-helper" aria-label="Personne qui s’en occupe">${options(Object.assign({ "": "Confiée à personne" }, Object.fromEntries(helpers.map((one) => [one, one]))), request.assigned_to)}</select>
+            <button type="button" class="ghost" id="request-urgent" aria-pressed="${request.urgent}">${request.urgent ? "Urgent ✓" : "Marquer urgent"}</button>
+          </div>` : "")
+        + `<div class="support-thread" tabindex="0" role="log" aria-label="Messages">${lines.map((one) => one.html).join("") || '<p style="color:var(--muted)">Aucun message. Écrivez le premier : seul ce compte le verra.</p>'}</div>
+        <form class="support-compose" id="support-reply-form">
+          <select class="field-select" id="support-ready" aria-label="Réponses prêtes"><option value="">Réponses prêtes…</option>${READY_ANSWERS.map(([label], index) => `<option value="${index}">${label}</option>`).join("")}</select>
+          <textarea id="support-reply-body" required maxlength="4000" aria-label="Votre réponse" placeholder="Répondre à ce compte…"></textarea>
+          <div class="request-tools"><button class="primary" type="submit">Envoyer la réponse</button>
+          ${request ? '<button type="button" class="ghost" id="request-note">Garder comme note interne</button>' : ""}</div></form>`;
+      const thread = pane.querySelector(".support-thread");
+      thread.scrollTop = thread.scrollHeight;
+      $("support-ready").addEventListener("change", (event) => {
+        if (event.target.value) $("support-reply-body").value = READY_ANSWERS[Number(event.target.value)][1];
+        event.target.value = "";
+        $("support-reply-body").focus();
+      });
+      $("support-reply-form").addEventListener("submit", (event) =>
+        sendSupportReply(event, userId, conversationId || state.supportConversationId).catch((err) => alert(err.message)));
+      if (!request) return;
+      const path = "/api/admin/support/threads/" + request.id;
+      const follow = (change) => api(path, { method: "PATCH", body: JSON.stringify(change) })
+        .then(() => openSupportThread(userId, conversationId)).catch((err) => alert(err.message));
+      $("request-status").addEventListener("change", (event) => follow({ status: event.target.value }));
+      $("request-category").addEventListener("change", (event) => follow({ category: event.target.value }));
+      $("request-helper").addEventListener("change", (event) => follow({ assigned_to: event.target.value }));
+      $("request-urgent").addEventListener("click", () => follow({ urgent: !request.urgent }));
+      $("request-note").addEventListener("click", () => api(path + "/notes", { method: "POST", body: JSON.stringify({ body: $("support-reply-body").value }) })
+        .then(() => openSupportThread(userId, conversationId)).catch((err) => alert(err.message)));
     }
 
     async function createNewSupportConversation() {
@@ -1765,7 +1978,6 @@
       renderApp(data);
       await Promise.all([
         role() === "reading" ? null : loadUsers(), loadStats(), loadTwoFactor(),
-        opens("support") && $("support-user-search").value.trim() ? loadSupportInbox() : null,
         opens("checking") ? loadChecking() : null, opens("testimonials") ? loadTestimonials() : null,
       ]);
     }
@@ -2329,6 +2541,122 @@
       drawTestimonials((await api("/api/admin/testimonials")).testimonials);
     }
 
+    // --- Fonctions ---
+
+    function drawFeatures(features) {
+      const groups = [...new Set(features.map((one) => one.group))];
+      const shut = features.filter((one) => !one.open).length;
+      $("features-count").textContent = shut ? `${shut} fonction${shut > 1 ? "s" : ""} coupée${shut > 1 ? "s" : ""}` : "Tout est ouvert";
+      const box = $("features-list");
+      if (!box.children.length) box.innerHTML = groups.map((group) => `<h3 class="group-title">${escapeHtml(group)}</h3><div class="features" data-group="${escapeHtml(group)}"></div>`).join("");
+      features.forEach((one) => {
+        // The same card is kept, so that its switch slides.
+        let card = box.querySelector(`[data-feature="${one.key}"]`);
+        if (!card) {
+          card = document.createElement("div");
+          card.dataset.feature = one.key;
+          card.innerHTML = `<strong>${escapeHtml(one.label)}</strong><button type="button" class="switch" role="switch" aria-label="${escapeHtml(one.label)}"></button><p></p><p class="why"></p>`;
+          card.querySelector(".switch").addEventListener("click", () => card.classList.contains("closed") ? saveFeature(one.key, { open: true }).catch((err) => alert(err.message)) : askFeature(one));
+          box.querySelector(`[data-group="${CSS.escape(one.group)}"]`).appendChild(card);
+        }
+        card.className = "feature" + (one.open ? "" : " closed");
+        card.querySelector(".switch").setAttribute("aria-checked", String(one.open));
+        card.querySelector("p").textContent = one.open ? `Si vous la coupez : ${one.effect[0].toLowerCase()}${one.effect.slice(1)}` : one.effect;
+        const why = card.querySelector(".why");
+        show(why, !one.open);
+        why.textContent = one.open ? "" : `Coupée le ${formatDate(one.since)} par ${one.by}. ${one.until ? "Elle se rallume seule le " + formatDate(one.until) + "." : "Elle attend que vous la rallumiez."}${one.message ? " Message : « " + one.message + " »" : ""}`;
+      });
+    }
+
+    async function loadFeatures() {
+      drawFeatures((await api("/api/admin/features")).features);
+    }
+
+    async function saveFeature(key, body) {
+      drawFeatures((await api("/api/admin/features/" + key, { method: "PUT", body: JSON.stringify(body) })).features);
+    }
+
+    let featureAsked = "";
+    function askFeature(feature) {
+      featureAsked = feature.key;
+      $("feature-title").textContent = `Couper « ${feature.label} » ?`;
+      $("feature-effect").textContent = feature.effect;
+      $("feature-form").reset();
+      show($("feature-error"), false);
+      show($("feature-modal"), true);
+      $("feature-hours").focus();
+    }
+    function closeFeature() {
+      show($("feature-modal"), false);
+      const card = document.querySelector(`[data-feature="${featureAsked}"] .switch`);
+      if (card) card.focus();
+    }
+    $("feature-cancel").addEventListener("click", closeFeature);
+    $("feature-modal").addEventListener("keydown", (event) => { if (event.key === "Escape") closeFeature(); });
+    $("feature-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await saveFeature(featureAsked, { open: false, hours: Number($("feature-hours").value), message: $("feature-message").value });
+        closeFeature();
+      } catch (err) {
+        $("feature-error").textContent = err.message;
+        show($("feature-error"), true);
+      }
+    });
+
+    // --- Journal ---
+
+    let journalGroup = "", journalLast = 0, journalDay = "", journalAsked = 0;
+    const journalFilters = () => ({
+      q: $("journal-search").value.trim(), email: $("journal-email").value, days: $("journal-days").value,
+      ...(journalGroup === "sensitive" ? { sensitive: "true" } : { group: journalGroup }),
+    });
+
+    async function loadJournal(more = false) {
+      const asked = ++journalAsked;
+      const found = await api("/api/admin/journal?" + new URLSearchParams({ ...journalFilters(), before: more ? journalLast : 0 }));
+      if (asked !== journalAsked) return;
+      const list = $("journal-lines");
+      if (!more) { list.innerHTML = ""; journalDay = ""; }
+      $("journal-count").textContent = `${fmt.format(found.total)} action${found.total > 1 ? "s" : ""}, gardées ${found.months} mois`;
+      const chosen = $("journal-email").value;
+      $("journal-email").innerHTML = '<option value="">Tous les administrateurs</option>' + found.people.map((one) => `<option ${one === chosen ? "selected" : ""}>${escapeHtml(one)}</option>`).join("");
+      $("journal-groups").innerHTML = [["", "Tout"], ["sensitive", "Actions sensibles"], ...Object.entries(found.groups)].map(([key, label]) =>
+        `<button type="button" data-group="${key}" aria-pressed="${key === journalGroup}">${escapeHtml(label)}</button>`).join("");
+      found.lines.forEach((one, rank) => {
+        const at = new Date(one.created_at);
+        const day = at.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        if (day !== journalDay) {
+          const title = document.createElement("li");
+          title.className = "day";
+          title.textContent = day[0].toUpperCase() + day.slice(1);
+          list.appendChild(title);
+          journalDay = day;
+        }
+        const line = document.createElement("li");
+        line.className = "line" + (one.sensitive ? " sensitive" : "");
+        line.style.setProperty("--rank", rank);
+        const roleName = one.admin_role === "owner" ? "Propriétaire" : (ROLES[one.admin_role] || [""])[0];
+        line.innerHTML = `<time datetime="${escapeHtml(one.created_at)}">${at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</time>
+          <div><strong>${escapeHtml(one.label)}</strong>${one.sensitive ? '<span class="sr-only"> (action sensible)</span>' : ""}${one.target ? " : " + escapeHtml(one.target) : ""}
+          ${one.detail ? `<small>${escapeHtml(one.detail)}</small>` : ""}<small>Par ${escapeHtml(one.admin_email)}${roleName ? ` (${roleName})` : ""}</small></div>`;
+        list.appendChild(line);
+        journalLast = one.id;
+      });
+      show($("journal-empty"), !list.children.length);
+      show($("journal-more"), found.more);
+    }
+
+    async function exportJournal() {
+      const answer = await fetch("/api/admin/journal/csv?" + new URLSearchParams(journalFilters()), { headers: { Authorization: "Bearer " + state.token } });
+      if (!answer.ok) throw new Error("Erreur " + answer.status);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await answer.blob());
+      link.download = "journal-administration.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    }
+
     // --- Équipe ---
 
     const ROLES = {
@@ -2516,7 +2844,29 @@
     $("user-filter").addEventListener("change", later(() => loadUsers(1)));
     $("users-previous").addEventListener("click", later(() => loadUsers(state.usersPage - 1)));
     $("users-next").addEventListener("click", later(() => loadUsers(state.usersPage + 1)));
-    $("support-user-search").addEventListener("input", later(loadSupportInbox));
+    $("support-user-search").addEventListener("input", later(() => {
+      // A search looks among all the accounts.
+      if ($("support-user-search").value.trim()) state.supportFilter = "";
+      return loadSupportInbox();
+    }));
+    $("support-filters").addEventListener("click", (event) => {
+      const btn = event.target.closest("button");
+      if (!btn) return;
+      state.supportFilter = btn.dataset.filter;
+      $("support-user-search").value = "";
+      loadSupportInbox().then(() => $("support-filters").querySelector("[aria-pressed=true]").focus()).catch((err) => alert(err.message));
+    });
+    $("career-form").addEventListener("submit", searchCareerSite);
+    $("journal-search").addEventListener("input", later(() => loadJournal()));
+    ["journal-email", "journal-days"].forEach((id) => $(id).addEventListener("change", () => loadJournal().catch((err) => alert(err.message))));
+    $("journal-more").addEventListener("click", () => loadJournal(true).catch((err) => alert(err.message)));
+    $("journal-export").addEventListener("click", () => exportJournal().catch((err) => alert(err.message)));
+    $("journal-groups").addEventListener("click", (event) => {
+      const btn = event.target.closest("button");
+      if (!btn) return;
+      journalGroup = btn.dataset.group;
+      loadJournal().then(() => $("journal-groups").querySelector("[aria-pressed=true]").focus()).catch((err) => alert(err.message));
+    });
     if ($("support-new-btn")) {
       $("support-new-btn").addEventListener("click", () => {
         createNewSupportConversation().catch((err) => alert(err.message || String(err)));

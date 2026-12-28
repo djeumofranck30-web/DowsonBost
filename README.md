@@ -93,7 +93,13 @@ Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivr
 
 **Bloquer un candidat** ne supprime rien : il ne peut plus se connecter (ses sessions ouvertes se ferment), ses alertes s'arrêtent et les entreprises ne le trouvent plus. Les candidatures déjà envoyées restent visibles par les entreprises. Vos raisons lui sont envoyées par e-mail, avec l'adresse `PRIVACY_CONTACT_EMAIL` pour contester (règlement européen 2022/2065, article 17). « Débloquer » rend le compte tel qu'il était.
 
-L'onglet **Collecte** montre les offres lues à l'avance : par pays, dernière lecture et pannes.
+L'onglet **Collecte** montre les offres lues à l'avance : par pays, dernière lecture et pannes. « Ajouter un site carrière » cherche une entreprise par son nom, ou par l'adresse de ses offres, chez Greenhouse, Lever et SmartRecruiters. Les entreprises lues d'office sont dans `company_boards.py`.
+
+L'onglet **Support** suit les demandes d'aide : état, sujet, personne qui s'en occupe, notes internes et délai de réponse. Une demande répondue passe en « Réglée » après 10 jours sans nouvelles. Les réponses toutes prêtes montrées aux utilisateurs sont dans `frontend/src/lib/help.ts`.
+
+L'onglet **Fonctions** coupe ou rallume une partie du site, pour une durée ou jusqu'à nouvel ordre : elle sort des menus et ses adresses répondent 503, sans rien effacer. Pour rendre une nouvelle partie coupable, ajoutez sa ligne dans `services/features.py`.
+
+Le **journal des actions**, dans l'onglet Équipe, garde 12 mois tout ce que les administrateurs changent, leurs connexions et les refus. Seul le propriétaire le lit. Une nouvelle route de `/api/admin` y entre d'elle-même ; son nom se choisit dans `services/admin_journal.py`.
 
 L'onglet **Signalements** réunit les contenus signalés. Chaque décision part par e-mail à la personne qui a signalé et, si le contenu est retiré, à son auteur avec vos raisons (règlement européen 2022/2065, articles 16 et 17). Renseignez `PRIVACY_CONTACT_EMAIL` : c'est l'adresse donnée pour contester.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request, status
@@ -10,7 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from auth import AccountBlocked, admin_password_mark, get_user_by_id
 from i18n import t
 from api.security import decode_access_token
-from services import company_roles
+from services import admin_journal, company_roles
 from services.admin_team import allowed, role_of
 from services.two_factor import admin_account, is_enabled
 
@@ -104,7 +105,9 @@ def approved_school(user: dict[str, Any] = Depends(current_school)) -> dict[str,
 def current_admin(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-) -> dict[str, Any]:
+) -> Iterator[dict[str, Any]]:
+    """An administrator, for what their role allows. What they change is written in ``services.admin_journal``,
+    where a route can add a few words with ``user["detail"]``, or a better ``user["target"]``."""
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing token")
     payload = decode_access_token(credentials.credentials)
@@ -119,12 +122,16 @@ def current_admin(
     _require_second_factor(payload, is_enabled(admin_account(str(payload.get("email") or ""))))
     role = role_of(str(payload.get("email") or ""))
     if not allowed(role, request.method, request.url.path.split("/api/admin", 1)[-1]):
+        if request.method != "GET":
+            admin_journal.record_refusal(
+                str(payload["email"]), role, request.method, request.scope["route"].path, request.path_params
+            )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Votre rôle n'ouvre pas cette partie.")
     try:
         user_id = int(payload.get("sub") or 0)
     except (TypeError, ValueError):
         user_id = 0
-    return {
+    admin = {
         "id": user_id,
         "email": str(payload.get("email") or ""),
         "full_name": "Administrateur",
@@ -132,3 +139,8 @@ def current_admin(
         "admin_authenticated": True,
         "admin_role": role,
     }
+    line = admin_journal.begin(admin, request.method, request.scope["route"].path, request.path_params)
+    yield admin  # a refusal of the route is raised here: nothing changed, nothing is written
+    if line:
+        line |= {key: admin[key] for key in ("target", "account_id", "detail") if key in admin}
+        admin_journal.record(**line)

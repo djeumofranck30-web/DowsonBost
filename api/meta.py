@@ -19,6 +19,7 @@ from constants import (
     REPORT_RETENTION_MONTHS,
     SCHOOL_RETENTION_MONTHS,
 )
+from services import features
 from services.google_sign_in import google_configured
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
 from job_providers import (
@@ -96,6 +97,12 @@ def _backup_keep_days() -> int:
         return int(get_secret("BACKUP_KEEP_DAYS", "14"))
     except ValueError:
         return 14
+
+
+@router.get("/meta/features")
+def closed_features() -> dict[str, Any]:
+    """Parts of the site closed for a while: the interface takes them out of its menus."""
+    return {"closed": features.for_interface()}
 
 
 @router.get("/meta/sign-in")

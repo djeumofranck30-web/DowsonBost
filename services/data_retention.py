@@ -10,11 +10,13 @@ from constants import (
     AI_CACHE_DAYS,
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
+    JOURNAL_RETENTION_MONTHS,
     REPORT_RETENTION_MONTHS,
     SCHOOL_RETENTION_MONTHS,
 )
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
+from services import admin_journal, help_desk
 from services.cv_files import delete_unused_cv_files
 
 # An analysis holding an offer in any other status is kept: the candidate follows it.
@@ -139,7 +141,10 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
             adapt_sql("DELETE FROM content_reports WHERE decided_at <> '' AND decided_at < ?"),
             (_months_before(moment, REPORT_RETENTION_MONTHS).isoformat(),),
         ).rowcount
+        journal = admin_journal.purge(conn, _months_before(moment, JOURNAL_RETENTION_MONTHS).isoformat())
+        help_desk.resolve_forgotten(conn, moment)
     return {
+        "journal": journal,
         "analyses": len(expired),
         "queue_entries": jobs,
         "ai_answers": answers,

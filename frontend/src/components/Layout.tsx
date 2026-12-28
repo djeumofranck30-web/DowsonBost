@@ -3,8 +3,10 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
 import { useCompanyHome } from "../api/company";
+import { closedPage, useClosedFeatures } from "../api/features";
 import { useSchoolHome } from "../api/school";
 import type { AnalysisJob, Workspace } from "../api/types";
+import { ClosedPage } from "./ClosedPage";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
 import { Logo } from "./Logo";
@@ -103,7 +105,7 @@ export function SchoolLayout() {
 }
 
 /** Yellow mark that slides behind the current page of the menu. */
-function useMarker(pathname: string) {
+function useMarker(pathname: string, entries: number) {
   const nav = useRef<HTMLElement>(null);
   const [place, setPlace] = useState({ top: 0, height: 0 });
   useLayoutEffect(() => {
@@ -119,7 +121,7 @@ function useMarker(pathname: string) {
     const observer = new ResizeObserver(measure); // menu opened on a phone, other language…
     observer.observe(element);
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, entries]);
   return { nav, place };
 }
 
@@ -133,14 +135,17 @@ interface ShellProps {
   fresh?: boolean;
 }
 
-function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
+function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
+  const closed = useClosedFeatures();
+  const nav = useMemo(() => entries.filter((item) => !closedPage(closed, item.to)), [entries, closed]);
+  const shut = closedPage(closed, pathname);
   const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
   const photo = useProfilePhoto(["company", "school"].includes(user?.account_type ?? "") ? undefined : user?.id); // they have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
   const tour = useTour(user?.id, fresh);
-  const marker = useMarker(pathname);
+  const marker = useMarker(pathname, nav.length);
   // The new page comes from below when its entry is lower in the menu, from above otherwise.
   // « Toutes les offres » is a part of « Offres des entreprises ».
   const current = pathname.startsWith("/emplois") ? "/offres" : pathname;
@@ -196,7 +201,7 @@ function Shell({ nav, unread, job, logo, fresh = false }: ShellProps) {
       <main className="content" id="main" tabIndex={-1}>
         <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
           <PageArrival>
-            <Outlet />
+            {shut ? <ClosedPage feature={shut} /> : <Outlet />}
           </PageArrival>
         </div>
       </main>

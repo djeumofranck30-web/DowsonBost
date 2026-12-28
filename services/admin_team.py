@@ -21,6 +21,7 @@ from services.companies import CompanyError, now_iso
 OWNER = "owner"
 MANAGER, MODERATION, SUPPORT, READING = "manager", "moderation", "support", "reading"
 ROLES = (MANAGER, MODERATION, SUPPORT, READING)
+ROLE_NAMES = {MANAGER: "Gestion", MODERATION: "Modération", SUPPORT: "Support", READING: "Lecture des chiffres"}
 INVITATION_DAYS = 3
 MAX_ADMINS = 30
 
@@ -35,8 +36,8 @@ _OPEN: dict[str, tuple[str, ...]] = {
 }
 # Sent with the role, so that the page only shows what opens.
 TABS = {
-    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "team"],
-    MANAGER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support"],
+    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "team"],
+    MANAGER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features"],
     MODERATION: ["overview", "companies", "schools", "checking", "reports", "testimonials"],
     SUPPORT: ["overview", "support"],
     READING: ["overview", "follow", "collection"],
@@ -81,7 +82,8 @@ def allowed(role: str, method: str, path: str) -> bool:
     if role == OWNER or path.startswith("/two-factor"):
         return bool(role)
     if role == MANAGER:
-        return not path.startswith("/team")
+        # The journal is how the owner checks the others.
+        return not path.startswith(("/team", "/journal"))
     if role == READING and method != "GET":
         return False
     if role == SUPPORT and path.startswith("/users"):

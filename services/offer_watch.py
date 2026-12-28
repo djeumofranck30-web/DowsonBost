@@ -25,6 +25,7 @@ from persistence import (
     log_scheduled_run,
     save_analysis,
 )
+from services.features import is_open
 from services.ai_cache import load_ai_answers
 from services.cv_analysis import match_cache_key
 from services.job_search import cached_search_jobs
@@ -186,6 +187,8 @@ def run_due_offer_watches() -> dict[str, int]:
     counts = {"sent": 0, "nothing": 0, "skipped": 0, "failed": 0}
     if not email_configured():
         logger.warning("New-offer alerts skipped: no e-mail service configured")
+        return counts
+    if not is_open("analysis"):  # these alerts are scored by the AI too
         return counts
     for row in get_users_due_for_offer_watch():
         user_id = int(row["user_id"])

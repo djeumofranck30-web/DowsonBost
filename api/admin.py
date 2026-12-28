@@ -11,7 +11,7 @@ from api.deps import current_admin
 from api.security import create_admin_token
 from api.throttle import LoginAttempt
 from auth import authenticate_admin, get_user_by_id, require_code
-from services.admin_team import TABS, only_open
+from services.admin_team import TABS, only_open, role_of
 from services.admin import (
     admin_delete_user,
     list_candidates,
@@ -39,7 +39,7 @@ from services.companies import (
     set_company_status,
     tell_refusal,
 )
-from services import offer_checks, recommendations, reports
+from services import admin_journal, help_desk, offer_checks, recommendations, reports
 from services.company_team import notify_team
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
@@ -107,9 +107,11 @@ def admin_login(body: AdminLoginRequest, request: Request) -> AdminTokenResponse
     attempt = LoginAttempt(request, str(body.email), "admin")
     ok, message, admin = authenticate_admin(body.email, body.password)
     if not ok or not admin:
+        admin_journal.record("sign_in.refused", email=str(body.email).lower())
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
     protected = require_code(admin_account(str(admin["email"])), body.otp, str(admin["email"]))
     attempt.accepted()
+    admin_journal.record("sign_in", email=str(admin["email"]).lower(), role=role_of(str(admin["email"]).lower()))
     token = create_admin_token(str(admin["email"]), int(admin.get("id") or 0), two_factor=protected)
     return AdminTokenResponse(access_token=token)
 
@@ -235,6 +237,7 @@ def admin_company_status(
 ) -> dict[str, Any]:
     before = (get_company(int(company_id)) or {}).get("status")
     company = set_company_status(int(company_id), body.status, body.reason)
+    user["detail"] = _STATUS_NAMES.get(body.status, body.status)
     if company["status"] != before and company["status"] != STATUS_PENDING:
         if company["status"] == STATUS_APPROVED:
             background.add_task(notify, int(company_id), "approved", "/", company=company["name"])
@@ -259,6 +262,7 @@ def admin_school_status(
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
     school, changed = set_school_status(int(school_id), body.status, body.reason)
+    user["detail"] = _STATUS_NAMES.get(body.status, body.status)
     if changed and school["status"] != STATUS_PENDING:
         if school["status"] == STATUS_APPROVED:
             background.add_task(notify, int(school_id), "school_approved", "/", company=school["name"])
@@ -273,6 +277,21 @@ def admin_reports(user: dict[str, Any] = Depends(current_admin)) -> dict[str, An
     return {"reports": reports.list_reports()}
 
 
+_STATUS_NAMES = {"approved": "validée", "refused": "refusée ou suspendue", "pending": "remise en attente"}
+_CONTENT_NAMES = {
+    "offer": "Offre", "company": "Page d’entreprise", "school": "Page d’école", "school_account": "École",
+    "message": "Message", "post": "Publication", "image": "Image", "candidate": "Compte",
+}
+
+
+def _name_content(user: dict[str, Any], report: dict[str, Any], outcome: str) -> None:
+    """For the journal: the reference leads to the whole decision."""
+    if report["author_id"]:
+        user |= admin_journal.account_line(int(report["author_id"]))
+    kind = _CONTENT_NAMES.get(str(report["kind"]), str(report["kind"]))
+    user["detail"] = ", ".join(part for part in (kind, outcome, f"référence {report['reference']}") if part)
+
+
 def _after_decision() -> dict[str, Any]:
     return {"reports": reports.list_reports(), "companies": list_companies(), "schools": list_schools()}
 
@@ -284,7 +303,9 @@ def admin_decide_report(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
-    background.add_task(reports.tell_decision, reports.decide(report_id, body.model_dump()))
+    decided = reports.decide(report_id, body.model_dump())
+    _name_content(user, decided[0], "retiré" if body.outcome == reports.REMOVED else "laissé en ligne")
+    background.add_task(reports.tell_decision, decided)
     return _after_decision()
 
 
@@ -292,7 +313,10 @@ def admin_decide_report(
 def admin_restore_content(
     report_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, Any]:
-    background.add_task(reports.tell_decision, reports.restore(report_id))
+    restored = reports.restore(report_id)
+    if restored:
+        _name_content(user, restored[0], "")
+    background.add_task(reports.tell_decision, restored)
     return _after_decision()
 
 
@@ -308,6 +332,8 @@ def admin_accept_offer(
 ) -> dict[str, Any]:
     """To refuse it: the same measure as after a report, with its reasons (``/restrictions``)."""
     offer = offer_checks.accept(offer_id)
+    user |= admin_journal.account_line(int(offer["company_id"]))
+    user["detail"] = str(offer["title"])
     background.add_task(
         notify_team, offer["company_id"], "offer_accepted", f"/offres/{offer_id}", offers={offer_id}, title=offer["title"]
     )
@@ -319,7 +345,9 @@ def admin_restrict_content(
     body: Restriction, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, Any]:
     """Suspended company, blocked candidate, unsuitable picture or post, without any report: they are told why."""
-    background.add_task(reports.tell_decision, [reports.restrict(body.model_dump())])
+    decision = reports.restrict(body.model_dump())
+    _name_content(user, decision, "")
+    background.add_task(reports.tell_decision, [decision])
     return _after_decision()
 
 
@@ -356,9 +384,23 @@ def _reset_two_factor(owner: dict[str, Any] | None, user_id: int, background: Ba
 
 @router.get("/support/conversations")
 def admin_support_inbox(
-    q: str = Query(default="", max_length=200), user: dict[str, Any] = Depends(current_admin)
+    q: str = Query(default="", max_length=200),
+    state: str = Query(default="", max_length=20),
+    mine: bool = False,
+    user: dict[str, Any] = Depends(current_admin),
 ) -> dict[str, Any]:
-    return {"conversations": admin_support_conversations(q), "unread": admin_support_unread()}
+    """``state``: ``todo``, or one of ``help_desk.STATUSES``."""
+    statuses = help_desk.TO_DO if state == "todo" else (state,) if state else ()
+    figures = help_desk.figures()
+    return {
+        "conversations": admin_support_conversations(q, statuses=statuses, assigned_to=user["email"] if mine else ""),
+        "unread": admin_support_unread(),
+        "to_do": figures["to_do"],
+        "figures": figures,
+        "helpers": help_desk.helpers(),
+        "categories": help_desk.CATEGORIES,
+        "statuses": help_desk.STATUSES,
+    }
 
 
 @router.get("/support/conversations/{user_id}")
@@ -424,6 +466,8 @@ def admin_support_conversation_thread(
     return {
         "user_id": int(space["user_id"]),
         "conversation_id": int(conversation_id),
+        "request": space,
+        "notes": help_desk.notes(int(conversation_id)),
         "user": public_user_record(target),
         "messages": [public_support_message(item) for item in thread],
     }
@@ -448,5 +492,6 @@ def admin_support_conversation_reply(
     )
     if not ok or not saved:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    user |= admin_journal.account_line(int(space["user_id"]))
     background.add_task(tell_support_reply, int(space["user_id"]), str(saved["body"]))
     return {"message": message, "item": public_support_message(saved)}

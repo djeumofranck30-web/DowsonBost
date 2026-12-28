@@ -410,6 +410,43 @@ a.btn { text-decoration: none; display: inline-block; }
 .bubble-me .muted { color: #fff; }
 .bubble-them { align-self: flex-start; background: var(--bubble); border-bottom-left-radius: 5px; transform-origin: bottom left; }
 .composer { margin-top: 1rem; }
+.conv-title .conv-preview { min-width: 0; }
+.conv-state { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .3rem; }
+.state { padding: .1rem .55rem; border-radius: 999px; font-weight: 600; background: var(--primary-soft); color: var(--primary-ink); }
+.state-progress { background: var(--sun-soft); color: var(--warn); }
+.state-answered, .state-resolved { background: var(--success-soft); color: var(--success-ink); }
+/* Usual questions. */
+.help-search { position: relative; }
+.help-search .icon { position: absolute; left: .9rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.help-search .input { padding-left: 2.8rem; }
+.help-list { margin-top: .6rem; }
+.help-list details { border-bottom: 1px solid var(--border); interpolate-size: allow-keywords; animation: unfold .3s var(--ease) backwards; }
+.help-list details:last-child { border-bottom: 0; }
+.help-list summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem .2rem; font-weight: 600; }
+.help-list summary::-webkit-details-marker { display: none; }
+.help-list summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 6px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .3s var(--ease); }
+.help-list details[open] summary::after { rotate: 225deg; margin-top: 4px; }
+.help-list details::details-content { height: 0; overflow: hidden; transition: height .35s var(--ease), content-visibility .35s allow-discrete; }
+.help-list details[open]::details-content { height: auto; }
+.help-answer { padding: 0 .2rem 1rem; max-width: 65ch; }
+.help-answer p { margin: 0 0 .5rem; }
+.help-none { animation: unfold .4s var(--ease); margin-top: .8rem; }
+/* Follow-up of a request: the line fills up to its state. */
+.request-steps { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: .85rem; text-align: center; color: var(--muted); }
+.request-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.request-steps li + li::before, .request-steps li + li::after { content: ""; position: absolute; top: 12px; right: 50%; width: 100%; height: 3px; background: var(--border); }
+.request-steps li + li::after { background: var(--success-fill); scale: 0 1; transform-origin: left; transition: scale .6s var(--ease); }
+.request-steps li.done + li.done::after { scale: 1 1; }
+.request-steps .done { color: var(--text); }
+.request-steps [aria-current] { font-weight: 700; }
+.request-dot { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 3px solid var(--border); color: #fff; transition: background .3s .3s, border-color .3s .3s; }
+.done .request-dot { background: var(--success-fill); border-color: var(--success-fill); }
+.done .request-dot .icon { animation: pop .4s .4s var(--ease) backwards; }
+.request-close { margin-top: 1rem; }
+/* A page closed by the administrators. */
+.closed { display: flex; flex-direction: column; align-items: center; gap: .8rem; text-align: center; padding: 1rem 0; }
+.closed p { margin: 0; max-width: 45ch; }
+.closed-sign { transform-origin: 100px 12px; animation: sway 2.4s ease-in-out 3 alternate; }
 
 @media (max-width: 47.5em) {
   .support { grid-template-columns: minmax(0, 1fr); }
@@ -821,6 +858,7 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
 }
 
 @keyframes listening { from { box-shadow: 0 0 0 0 rgb(207 47 69 / .5); } to { box-shadow: 0 0 0 16px rgb(207 47 69 / 0); } }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }

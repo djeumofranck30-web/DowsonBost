@@ -1842,20 +1842,29 @@ def _fetch_whole_smartrecruiters_board(company_id: str, company: str) -> list[di
     return jobs
 
 
+def _boards(service: str, listed: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str], ...]:
+    """The companies of ``company_boards`` and those the administrators added."""
+    from services import career_sites, offer_store
+
+    if not offer_store.store_enabled():
+        return listed
+    return tuple(dict.fromkeys((*listed, *career_sites.added(service))))
+
+
 def whole_boards() -> list[tuple[str, str, Callable[[], list[dict[str, Any]]]]]:
     """(source of services/offer_store.py, company, how to read all its offers)."""
     return [
         *(
             (f"greenhouse:{token}", name, partial(_fetch_greenhouse_board, token, name, with_text=True))
-            for token, name in GREENHOUSE_BOARDS
+            for token, name in _boards("greenhouse", GREENHOUSE_BOARDS)
         ),
         *(
             (f"lever:{slug}", name, partial(_fetch_lever_board, slug, name))
-            for slug, name in LEVER_BOARDS
+            for slug, name in _boards("lever", LEVER_BOARDS)
         ),
         *(
             (f"smartrecruiters:{ident}", name, partial(_fetch_whole_smartrecruiters_board, ident, name))
-            for ident, name in SMARTRECRUITERS_BOARDS
+            for ident, name in _boards("smartrecruiters", SMARTRECRUITERS_BOARDS)
         ),
     ]
 
@@ -2000,10 +2009,10 @@ def search_jobs_direct_ats_boards(
     if not query.strip() or limit <= 0:
         return []
     if countries:
-        gh_tokens = tuple(dict.fromkeys((*greenhouse_tokens(countries), *GREENHOUSE_BOARDS)))
-        lever_tokens = tuple(dict.fromkeys((*lever_slugs(countries), *LEVER_BOARDS)))
+        gh_tokens = tuple(dict.fromkeys((*greenhouse_tokens(countries), *_boards("greenhouse", GREENHOUSE_BOARDS))))
+        lever_tokens = tuple(dict.fromkeys((*lever_slugs(countries), *_boards("lever", LEVER_BOARDS))))
         sr_tokens = tuple(
-            dict.fromkeys((*smartrecruiters_companies(countries), *SMARTRECRUITERS_BOARDS))
+            dict.fromkeys((*smartrecruiters_companies(countries), *_boards("smartrecruiters", SMARTRECRUITERS_BOARDS)))
         )
     else:
         gh_tokens = GREENHOUSE_BOARD_TOKENS
