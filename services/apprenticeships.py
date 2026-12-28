@@ -13,10 +13,11 @@ from typing import Any, Literal
 
 from fastapi import Query
 
-from job_filters import normalize_text, parse_job_published_at
+from job_filters import normalize_text
 from services.company_offers import open_offers
-from services.offer_browse import collected_views, one_page, place_fits, recent_enough, title_fits
+from services.offer_browse import Ready, fitting, one_page, place_fits, ready_offers, recent, title_fits, title_matches
 from services.offer_store import work_study_offers
+from services.shared_reads import shared_list
 from services.travel import journeys
 
 CONTRACT = "Alternance"
@@ -50,6 +51,23 @@ def in_domain(title: str, domain: str) -> bool:
     return not domain or bool(_DOMAINS[domain].search(normalize_text(title)))
 
 
+def narrowed(offers: list[Ready], title: str, domain: str) -> list[Ready]:
+    return [
+        offer
+        for offer in offers
+        if in_domain(offer.view["title"], domain) and (not title or title_matches(offer.view["title"], title))
+    ]
+
+
+def _collected(title: str, domain: str) -> list[Ready]:
+    """Of the career sites, shared by everyone who searches this."""
+    title = " ".join(title.lower().split())
+    every = shared_list("work-study", lambda: ready_offers(work_study_offers()))
+    if not (title or domain):
+        return every
+    return shared_list(("work-study", title, domain), lambda: narrowed(every, title, domain))
+
+
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
     """One page, the offers of DowsonBost first."""
     ours = [
@@ -58,13 +76,11 @@ def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
         if offer["contract_type"] == CONTRACT
         and offer["country"] == "France"
         and in_domain(offer["title"], filters.domain)
-        and recent_enough(parse_job_published_at(offer), filters.days)
+        and recent(offer, filters.days)
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
         and (not filters.title.strip() or title_fits(offer, filters.title))
     ]
-    jobs = [job for job in work_study_offers() if in_domain(str(job["title"]), filters.domain)]
-    elsewhere = collected_views(
-        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=[CONTRACT],
-        travel_to=journeys(int(user["id"])),
+    elsewhere = fitting(
+        _collected(filters.title, filters.domain), place=filters.place, days=filters.days, contracts=[CONTRACT]
     )
-    return one_page(ours, elsewhere, filters.page, user)
+    return one_page(ours, elsewhere, filters.page, user, journeys(int(user["id"])))

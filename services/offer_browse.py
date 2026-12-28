@@ -22,11 +22,13 @@ from services.ats_match import evaluate, title_score
 from services.companies import CompanyError, now_iso
 from services.company_offers import applications_of_candidate, candidate_of, open_offers, public_view
 from services.offer_store import offers_named
+from services.shared_reads import shared_list
 from services.skills import mentions
 from services.tracked_offers import statuses
 from services.travel import MAX_MINUTES, journeys, within
 from world_geo import profile_countries
 
+Journey = Callable[[dict[str, Any]], dict[str, Any] | None]
 PAGE_SIZE = 20
 MAX_SAVED = 200
 # A title this close is the same job said otherwise: « Vendeuse » for « Vendeur ».
@@ -70,12 +72,19 @@ def title_fits(offer: dict[str, Any], wanted: str) -> bool:
 
 
 def place_fits(place: str, wanted: str) -> bool:
+    if not wanted:
+        return True
     place = normalize_text(place)
     return all(word in place for word in normalize_text(wanted).replace(",", " ").split())
 
 
 def recent_enough(published: datetime | None, days: int) -> bool:
     return not days or bool(published and published >= datetime.now(timezone.utc) - timedelta(days=days))
+
+
+def recent(offer: dict[str, Any], days: int) -> bool:
+    # The date is only read when asked for: every list goes through here for every offer.
+    return not days or recent_enough(parse_job_published_at(offer), days)
 
 
 def title_matches(title: str, wanted: str) -> bool:
@@ -88,41 +97,57 @@ def contract_of(title: str, contract_type: str) -> str:
     return infer_job_contract({"title": title, "contract_type": contract_type})
 
 
-def collected_views(
-    jobs: list[dict[str, Any]], *, title: str, place: str, days: int, contracts: list[str],
-    travel_to: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None, minutes: int = 0,
-) -> list[dict[str, Any]]:
-    """Newest first, once each: a company often publishes the same offer twice.
+@dataclass(frozen=True, slots=True)
+class Ready:
+    """An offer of a career site once read. The same for everyone, see ``services.shared_reads``."""
 
-    ``travel_to``: gives the journey from the home of the candidate, ``minutes`` at most.
-    """
-    found: dict[tuple[str, ...], dict[str, Any]] = {}
+    job: dict[str, Any]
+    view: dict[str, Any]
+    published: datetime | None
+    where: str
+    key: tuple[str, ...]
+
+
+def ready_offers(jobs: list[dict[str, Any]], title: str = "") -> list[Ready]:
+    """Those whose title fits, newest first."""
+    found = []
     for job in jobs:
-        contract = contract_of(str(job["title"]), str(job["contract_type"]))
-        if (
-            (contracts and contract not in contracts)
-            or not place_fits(f"{job['location']} {_PLACES.get(job['_area'], '')}", place)
-            or (title.strip() and not title_matches(str(job["title"]), title))
-        ):
+        if title.strip() and not title_matches(str(job["title"]), title):
             continue
         published = parse_job_published_at(job)
-        if not recent_enough(published, days):
-            continue
-        travel = travel_to(job) if travel_to else None
-        if minutes and not within(travel, minutes):
-            continue
         view = {
             **{key: job[key] for key in ("title", "company", "url", "source")},
             "location": ", ".join(part for part in map(str.strip, str(job["location"]).split(",")) if part),
-            "contract_type": contract,
+            "contract_type": contract_of(str(job["title"]), str(job["contract_type"])),
             "published_at": published.isoformat() if published else "",
             "accessible": bool(job.get("_accessible")),
-            "travel": travel,
         }
+        where = normalize_text(f"{job['location']} {_PLACES.get(job['_area'], '')}")
         key = tuple(normalize_text(str(view[name])) for name in ("title", "company", "location"))
-        if key not in found or found[key]["published_at"] < view["published_at"]:
-            found[key] = view
-    return sorted(found.values(), key=lambda view: view["published_at"], reverse=True)
+        found.append(Ready(job, view, published, where, key))
+    return sorted(found, key=lambda offer: offer.view["published_at"], reverse=True)
+
+
+def fitting(
+    offers: list[Ready], *, place: str = "", days: int = 0, contracts: list[str] | None = None,
+    travel_to: Journey | None = None, minutes: int = 0,
+) -> list[Ready]:
+    """Once each: a company often publishes the same offer twice, the newest is kept.
+
+    ``travel_to``: gives the journey from the home of the candidate, ``minutes`` at most.
+    """
+    words = normalize_text(place).replace(",", " ").split()
+    found: dict[tuple[str, ...], Ready] = {}
+    for offer in offers:
+        if (
+            offer.key not in found
+            and (not contracts or offer.view["contract_type"] in contracts)
+            and all(word in offer.where for word in words)
+            and recent_enough(offer.published, days)
+            and (not minutes or within(travel_to(offer.job) if travel_to else None, minutes))
+        ):
+            found[offer.key] = offer
+    return list(found.values())
 
 
 def _word_groups(text: str) -> list[tuple[str, ...]]:
@@ -155,22 +180,31 @@ def titled_offers(
     return jobs
 
 
-def _elsewhere(filters: Filters, user: dict[str, Any]) -> list[dict[str, Any]]:
+def titled_ready(title: str, countries: list[str], company: str = "", *, accessible: bool = False) -> list[Ready]:
+    """The same, ready to be shown and shared by everyone who searches this."""
+    title = " ".join(title.lower().split())
+    return shared_list(
+        ("titled", title, tuple(sorted(countries)), company, accessible),
+        lambda: ready_offers(titled_offers(title, countries, company, accessible=accessible), title),
+    )
+
+
+def _elsewhere(filters: Filters, user: dict[str, Any], travel_to: Journey) -> list[Ready]:
     """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
     company = normalize_text(filters.company).strip()
     if filters.work_mode:
         return []
     # A place says where to look, abroad too. Without one, the countries of the profile.
     countries = [] if filters.place.strip() else profile_countries(user)
-    jobs = titled_offers(filters.title, countries, company, accessible=filters.accessible)
-    return collected_views(
-        jobs, title=filters.title, place=filters.place, days=filters.days, contracts=filters.contract,
-        travel_to=journeys(int(user["id"])), minutes=filters.minutes,
+    return fitting(
+        titled_ready(filters.title, countries, company, accessible=filters.accessible),
+        place=filters.place, days=filters.days, contracts=filters.contract, travel_to=travel_to, minutes=filters.minutes,
     )
 
 
 def one_page(
-    ours: list[dict[str, Any]], elsewhere: list[dict[str, Any]], page: int, user: dict[str, Any] | None
+    ours: list[dict[str, Any]], elsewhere: list[Ready], page: int, user: dict[str, Any] | None,
+    travel_to: Journey | None = None,
 ) -> dict[str, Any]:
     """Offers of DowsonBost come first: the candidate applies without leaving the site.
 
@@ -179,7 +213,11 @@ def one_page(
     start = (page - 1) * PAGE_SIZE
     shown = ours[start : start + PAGE_SIZE]
     first = max(0, start - len(ours))
-    others = elsewhere[first : first + PAGE_SIZE - len(shown)]
+    # Copied: the offers read are shared by everyone, not the journey nor the follow-up.
+    others = [
+        {**offer.view, "travel": travel_to(offer.job) if travel_to else None}
+        for offer in elsewhere[first : first + PAGE_SIZE - len(shown)]
+    ]
     followed = statuses(int(user["id"]), [offer["url"] for offer in others]) if user else {}
     for offer in others if user else []:
         known = followed.get(offer["url"])
@@ -198,7 +236,7 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
         (not filters.contract or offer["contract_type"] in filters.contract)
         and (not filters.work_mode or offer["work_mode"] == filters.work_mode)
         and (not filters.accessible or bool(offer["accommodations"]))
-        and recent_enough(parse_job_published_at(offer), filters.days)
+        and recent(offer, filters.days)
         and normalize_text(filters.company) in normalize_text(offer["company"]["name"])
         and place_fits(" ".join(str(offer.get(key) or "") for key in ("city", "region", "country")), filters.place)
         and (not filters.title.strip() or title_fits(offer, filters.title))
@@ -223,15 +261,15 @@ def candidate_views(shown: list[dict[str, Any]], user: dict[str, Any] | None) ->
 def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
     """One page, newest first unless the best scores are asked for. ``total``: on every page."""
     ours = [offer for offer in open_offers() if _fits(offer, filters)]
+    travel_to = journeys(int(user["id"]))
     if filters.minutes:
-        travel_to = journeys(int(user["id"]))
         # From home, there is no journey at all.
         ours = [o for o in ours if o["work_mode"] == "remote" or within(travel_to(o), filters.minutes)]
     if filters.sort == "score":
         candidate = candidate_of(user)
         if candidate["has_background"]:
             ours.sort(key=lambda offer: evaluate(offer, candidate)["score"], reverse=True)
-    return one_page(ours, _elsewhere(filters, user), filters.page, user)
+    return one_page(ours, _elsewhere(filters, user, travel_to), filters.page, user, travel_to)
 
 
 def save_offer(user_id: int, offer_id: int) -> None:

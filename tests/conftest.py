@@ -38,10 +38,12 @@ def _reset_request_state():
     from services.candidate_index import clear_candidate_index
     from services.company_offers import clear_read_offers
     from services.llm_usage import bind_usage_user_id
+    from services.shared_reads import clear_shared_lists
 
     _current_locale.set(None)
     clear_candidate_index()
     clear_read_offers()
+    clear_shared_lists()
     career_sites.forget()
     features.forget()
     forget_turns()
