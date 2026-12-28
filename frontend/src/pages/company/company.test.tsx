@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthContext";
 import { mockApi, renderPage } from "../../test/utils";
@@ -87,9 +88,14 @@ it("publishes an offer with its own ATS filters", async () => {
   type(/^Description/, "Vous développez nos services internes avec une équipe de cinq personnes.");
   type("Département", "75");
   type("Ville", "Paris");
+  await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+  expect(screen.getByRole("button", { name: /Le candidat recherché/ })).toHaveAttribute("aria-current", "step");
+  await userEvent.click(screen.getByRole("button", { name: "Continuer" })); // a required skill is missing
+  expect(screen.getByRole("button", { name: /Le candidat recherché/ })).toHaveAttribute("aria-current", "step");
   type(/Compétences obligatoires/, "Python, SQL ,");
   type("Expérience minimum (années)", "2");
   await userEvent.click(await screen.findByRole("button", { name: "Anglais" }));
+  await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
   await userEvent.click(screen.getByRole("button", { name: "Publier l'offre" }));
 
   expect(bodyOf(fetchMock, "/api/company/offers")).toMatchObject({
@@ -262,8 +268,12 @@ it("starts a new offer from another one", async () => {
 it("shows the picture of an offer before it is published", async () => {
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offer-images": { image: "tok1" }, "/api/company/offers": { id: 9 } });
   renderPage(<AuthProvider><OfferFormPage /></AuthProvider>);
-  await screen.findByText("Aperçu pour les candidats");
+  await screen.findByRole("option", { name: "75 · Paris" });
+  type("Département", "75");
   type("Intitulé du poste", "Développeur Python");
+  type(/^Description/, "Vous développez nos services internes avec une équipe de cinq personnes.");
+  type("Ville", "Paris");
+  type(/Compétences obligatoires/, "Python");
   const field = screen.getByLabelText("Choisir l'image de l'offre");
   await userEvent.upload(field, new File([new Uint8Array(11 * 1024 * 1024)], "grande.png", { type: "image/png" }));
   expect(await screen.findByText("L'image dépasse 10 Mo.")).toBeInTheDocument();
@@ -271,6 +281,7 @@ it("shows the picture of an offer before it is published", async () => {
   expect(await screen.findByAltText("Image de l'offre Développeur Python")).toHaveAttribute("src", "/api/company-images/tok1");
   await userEvent.click(screen.getByRole("button", { name: "Garder en brouillon" }));
   expect(bodyOf(fetchMock, "/api/company/offers")).toMatchObject({ image: "tok1", status: "draft" });
+  await userEvent.click(screen.getByRole("button", { name: /La publication/ }));
   await userEvent.click(screen.getByRole("button", { name: "Retirer" }));
   await vi.waitFor(() => expect(screen.queryByAltText(/Image de l'offre/)).not.toBeInTheDocument());
 });
@@ -355,4 +366,27 @@ it("ranks the news by views, without the ones taken down", async () => {
   expect(within(list).getByText("Vues : 30")).toBeInTheDocument();
   expect(within(list).getAllByText("Clics vers votre page : 2")).toHaveLength(2);
   expect(screen.getByText("Visites de la page : 12 · Abonnés : 3")).toBeInTheDocument();
+});
+
+it("brings back to the step of a field to correct, and saves an offer online from any step", async () => {
+  const online = { ...EMPTY_OFFER, id: 3, title: "Dev", description: "d".repeat(60), department_code: "75", city: "Paris", required_skills: ["SQL"], status: "published", applications: [], candidates: [] };
+  const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offers/": online });
+  renderPage(
+    <AuthProvider>
+      <Routes>
+        <Route path="/offres/:id/modifier" element={<OfferFormPage />} />
+        <Route path="*" element={<p>Offre</p>} />
+      </Routes>
+    </AuthProvider>,
+    "/offres/3/modifier",
+  );
+  await screen.findByRole("option", { name: "75 · Paris" });
+  type("Intitulé du poste", "");
+  await userEvent.click(screen.getByRole("button", { name: /La publication/ })); // already written: every step opens
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+  expect(screen.getByRole("button", { name: /Le poste/ })).toHaveAttribute("aria-current", "step");
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+  type("Intitulé du poste", "Développeur");
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+  expect(await screen.findByText("Offre")).toBeInTheDocument();
 });

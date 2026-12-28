@@ -30,7 +30,7 @@ it("guides a new account through the menu, once", async () => {
   expect(await screen.findByRole("dialog", { name: "Bienvenue sur DowsonBost" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
   expect(screen.getByRole("dialog", { name: "Commencez par votre CV" })).toBeInTheDocument();
-  for (let step = 3; step <= 7; step++) await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
+  for (let step = 3; step <= 6; step++) await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
   await userEvent.click(screen.getByRole("button", { name: "Terminer" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 

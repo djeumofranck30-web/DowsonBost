@@ -6,6 +6,7 @@ import { useAuth } from "./auth/AuthContext";
 import { ClosedPage } from "./components/ClosedPage";
 import { CompanyLayout, Layout, SchoolLayout } from "./components/Layout";
 import { Problem } from "./components/Problem";
+import { PageWaiting } from "./components/ui";
 import { VisitorFrame } from "./components/VisitorFrame";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -133,7 +134,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
       returnLater(address); // from a notification, an e-mail or the extension, once the session has ended
     }
   }, [user, loading, address]);
-  if (loading) return <p className="muted center">{t("Chargement…")}</p>;
+  if (loading) return <PageWaiting />;
   if (!user) return <Navigate to="/connexion" replace />;
   return <>{children}</>;
 }
@@ -236,7 +237,7 @@ export function App() {
     return loadSoon(Object.values(MENU[account] ?? {}));
   }, [account]);
   // The routes depend on the kind of account: wait before following a deep link.
-  if (loading) return <p className="muted center">{t("Chargement…")}</p>;
+  if (loading) return <PageWaiting />;
   if (unreachable && !user) return <Problem message={unreachable} />;
   const company = user?.account_type === "company";
   const school = user?.account_type === "school";

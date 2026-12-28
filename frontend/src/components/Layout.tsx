@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../api/client";
@@ -10,11 +10,12 @@ import { ClosedPage } from "./ClosedPage";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
 import { Logo } from "./Logo";
+import { MotionButton } from "./MotionButton";
 import { Notices } from "./Notices";
 import { CompanyLogo } from "./OfferImage";
 import { Avatar, useProfilePhoto } from "./ProfilePhoto";
 import { ThemeButton } from "./ThemeButton";
-import { Tour, useTour } from "./Tour";
+import { isPhone, Tour, useTour } from "./Tour";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
 import { PageArrival } from "../lib/pages";
@@ -24,46 +25,52 @@ interface NavItem {
   to: string;
   label: string;
   end?: boolean;
+  /** Behind « Voir plus »: useful, but not every day. */
+  more?: boolean;
+  /** Name in the bar at the bottom of a phone, for the pages opened most. */
+  tab?: string;
 }
 
+const HELP: NavItem = { icon: "help", to: "/support", label: msg("Aide") };
+
 const NAV: NavItem[] = [
-  { icon: "home", to: "/", label: msg("Accueil"), end: true },
-  { icon: "scan", to: "/analyse", label: msg("Analyse de CV") },
-  { icon: "briefcase", to: "/offres", label: msg("Offres des entreprises") },
-  { icon: "graduate", to: "/alternance", label: msg("Alternance") },
-  { icon: "building", to: "/entreprises", label: msg("Entreprises et écoles") },
-  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
-  { icon: "trend", to: "/salaires", label: msg("Salaires et compétences") },
-  { icon: "send", to: "/candidatures", label: msg("Candidatures") },
-  { icon: "bell", to: "/alertes", label: msg("Alertes") },
-  { icon: "chat", to: "/messages", label: msg("Messages") },
-  { icon: "help", to: "/support", label: msg("Support") },
+  { icon: "home", to: "/", label: msg("Accueil"), end: true, tab: msg("Accueil") },
+  { icon: "scan", to: "/analyse", label: msg("Analyse de CV"), tab: msg("Mon CV") },
+  { icon: "briefcase", to: "/offres", label: msg("Offres des entreprises"), tab: msg("Offres") },
+  { icon: "send", to: "/candidatures", label: msg("Candidatures"), tab: msg("Candidatures") },
+  { icon: "chat", to: "/messages", label: msg("Messages"), tab: msg("Messages") },
   { icon: "user", to: "/profil", label: msg("Profil") },
+  { icon: "graduate", to: "/alternance", label: msg("Alternance"), more: true },
+  { icon: "building", to: "/entreprises", label: msg("Entreprises et écoles"), more: true },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres"), more: true },
+  { icon: "trend", to: "/salaires", label: msg("Salaires et compétences"), more: true },
+  { icon: "bell", to: "/alertes", label: msg("Alertes"), more: true },
+  HELP,
 ];
 
 const COMPANY_NAV: NavItem[] = [
-  { icon: "briefcase", to: "/", label: msg("Mes offres"), end: true },
-  { icon: "chart", to: "/statistiques", label: msg("Statistiques") },
-  { icon: "search", to: "/candidats", label: msg("Rechercher des candidats") },
-  { icon: "bookmark", to: "/vivier", label: msg("Vivier de candidats") },
-  { icon: "chat", to: "/messages", label: msg("Messages") },
-  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
-  { icon: "paper", to: "/contrats", label: msg("Contrats et stages") },
-  { icon: "share", to: "/recommander", label: msg("Recommander") },
-  { icon: "help", to: "/support", label: msg("Administrateur") },
-  { icon: "building", to: "/profil", label: msg("Mon entreprise") },
+  { icon: "briefcase", to: "/", label: msg("Mes offres"), end: true, tab: msg("Mes offres") },
+  { icon: "search", to: "/candidats", label: msg("Rechercher des candidats"), tab: msg("Candidats") },
+  { icon: "chat", to: "/messages", label: msg("Messages"), tab: msg("Messages") },
+  { icon: "chart", to: "/statistiques", label: msg("Statistiques"), tab: msg("Statistiques") },
+  { icon: "building", to: "/profil", label: msg("Mon entreprise"), tab: msg("Entreprise") },
+  { icon: "bookmark", to: "/vivier", label: msg("Vivier de candidats"), more: true },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres"), more: true },
+  { icon: "paper", to: "/contrats", label: msg("Contrats et stages"), more: true },
+  { icon: "share", to: "/recommander", label: msg("Recommander"), more: true },
+  HELP,
 ];
 
 const SCHOOL_NAV: NavItem[] = [
-  { icon: "graduate", to: "/", label: msg("Mes élèves"), end: true },
-  { icon: "people", to: "/eleves", label: msg("Classes et suivi") },
-  { icon: "briefcase", to: "/offres", label: msg("Offres") },
-  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
-  { icon: "paper", to: "/contrats", label: msg("Contrats et stages") },
-  { icon: "chart", to: "/bilan", label: msg("Bilan") },
-  { icon: "share", to: "/recommander", label: msg("Recommander") },
-  { icon: "help", to: "/support", label: msg("Administrateur") },
-  { icon: "building", to: "/profil", label: msg("Mon école") },
+  { icon: "graduate", to: "/", label: msg("Mes élèves"), end: true, tab: msg("Mes élèves") },
+  { icon: "people", to: "/eleves", label: msg("Classes et suivi"), tab: msg("Classes") },
+  { icon: "briefcase", to: "/offres", label: msg("Offres"), tab: msg("Offres") },
+  { icon: "paper", to: "/contrats", label: msg("Contrats et stages"), tab: msg("Contrats") },
+  { icon: "building", to: "/profil", label: msg("Mon école"), tab: msg("Mon école") },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres"), more: true },
+  { icon: "chart", to: "/bilan", label: msg("Bilan"), more: true },
+  { icon: "share", to: "/recommander", label: msg("Recommander"), more: true },
+  HELP,
 ];
 
 /** While an analysis runs the figures move quickly; otherwise once a minute is enough. */
@@ -125,6 +132,34 @@ function useMarker(pathname: string, entries: number) {
   return { nav, place };
 }
 
+function onResize(listener: () => void) {
+  window.addEventListener("resize", listener);
+  return () => window.removeEventListener("resize", listener);
+}
+
+/** Phones: the pages opened most, under the thumb. The rest is in the menu at the top. */
+function TabBar({ items, place, unread }: { items: NavItem[]; place?: NavItem; unread?: Record<string, number> }) {
+  const at = items.findIndex((item) => item === place);
+  return (
+    <nav className="tab-bar" aria-label={t("Raccourcis")} style={{ "--count": items.length, "--at": Math.max(at, 0) } as React.CSSProperties}>
+      <span className="tab-bar-mark" hidden={at < 0} />
+      {items.map((item) => (
+        <Link key={item.to} to={item.to} aria-current={item === place ? "page" : undefined}>
+          <span className="tab-bar-icon">
+            <Icon name={item.icon} size={22} />
+            {unread && unread[item.to] > 0 ? (
+              <span className="badge" key={unread[item.to]}>
+                {unread[item.to]}
+              </span>
+            ) : null}
+          </span>
+          {t(item.tab ?? item.label)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 interface ShellProps {
   nav: NavItem[];
   unread?: Record<string, number>;
@@ -145,13 +180,35 @@ function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
   const photo = useProfilePhoto(["company", "school"].includes(user?.account_type ?? "") ? undefined : user?.id); // they have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
   const tour = useTour(user?.id, fresh);
-  const marker = useMarker(pathname, nav.length);
+  const phone = useSyncExternalStore(onResize, isPhone);
   // The new page comes from below when its entry is lower in the menu, from above otherwise.
   // « Toutes les offres » is a part of « Offres des entreprises ».
   const current = pathname.startsWith("/emplois") ? "/offres" : pathname;
   const place = nav.findIndex((item) => (item.end ? current === item.to : current.startsWith(item.to)));
   const [travel, setTravel] = useState({ place, down: true });
   if (travel.place !== place) setTravel({ place, down: place > travel.place });
+  const [more, setMore] = useState(false);
+  const here = nav.at(place)?.more && place >= 0; // the page on the screen is never hidden from the menu
+  const wide = more || Boolean(here);
+  const marker = useMarker(`${pathname} ${wide}`, nav.length);
+
+  const entry = (item: NavItem) => (
+    <Link
+      key={item.to}
+      to={item.to}
+      className={`nav-link ${item === nav[place] ? "active" : ""}`}
+      aria-current={item === nav[place] ? "page" : undefined}
+      onClick={() => setMenuOpen(false)}
+    >
+      <Icon name={item.icon} />
+      <span className="nav-label">{t(item.label)}</span>
+      {unread && unread[item.to] > 0 ? (
+        <span className="badge" key={unread[item.to]}>
+          {unread[item.to]}
+        </span>
+      ) : null}
+    </Link>
+  );
 
   return (
     <div className="shell">
@@ -170,29 +227,24 @@ function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
         </button>
         <nav ref={marker.nav} id="menu" aria-label={t("Menu")}>
           <span className="nav-marker" style={{ transform: `translateY(${marker.place.top}px)`, height: marker.place.height }} />
-          {nav.map((item, index) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`nav-link ${index === place ? "active" : ""}`}
-              aria-current={index === place ? "page" : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              <Icon name={item.icon} />
-              <span className="nav-label">{t(item.label)}</span>
-              {unread && unread[item.to] > 0 ? (
-                <span className="badge" key={unread[item.to]}>
-                  {unread[item.to]}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+          {nav.filter((item) => !item.more && item !== HELP).map(entry)}
+          <div className={`nav-more ${wide ? "nav-more-open" : ""}`} id="menu-more" inert={!wide}>
+            <div>{nav.filter((item) => item.more).map(entry)}</div>
+          </div>
+          {here ? null : (
+            <button type="button" className="nav-link nav-more-button" aria-expanded={wide} aria-controls="menu-more" onClick={() => setMore(!more)}>
+              <Icon name="more" />
+              <span className="nav-label">{more ? t("Voir moins") : t("Voir plus")}</span>
+            </button>
+          )}
+          {nav.includes(HELP) ? entry(HELP) : null}
         </nav>
         <div className="sidebar-user">
           {logo ?? <Avatar url={photo} name={user?.full_name ?? ""} size={36} />}
           <span>{user?.full_name}</span>
         </div>
         <ThemeButton inMenu />
+        <MotionButton inMenu />
         <button type="button" className="nav-link nav-foot" onClick={logout}>
           <Icon name="exit" />
           {t("Se déconnecter")}
@@ -205,6 +257,7 @@ function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
           </PageArrival>
         </div>
       </main>
+      {phone ? <TabBar items={nav.filter((item) => item.tab)} place={nav[place]} unread={unread} /> : null}
       <Notices unread={unread} job={job} />
       {tour.open ? <Tour company={user?.account_type === "company"} onMenu={setMenuOpen} onClose={tour.close} /> : null}
     </div>

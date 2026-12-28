@@ -41,7 +41,7 @@ export function SchoolPage() {
       {owner ? (
         <Alert kind="info">
           {online ? t("Voici votre page, telle que tout le monde la voit.") : t("Aperçu : vous seul voyez cette page tant qu'elle n'est pas en ligne.")}{" "}
-          <Link to="/profil">{t("Modifier ma page")}</Link>
+          <Link to="/profil?onglet=page">{t("Modifier ma page")}</Link>
         </Alert>
       ) : null}
       <header className="company-top">

@@ -19,9 +19,9 @@ async function check(page: Page, where: string) {
 
 const PAGES = {
   visitor: ["/", "/invitation", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/mentions-legales"],
-  candidate: ["/", "/simulation", "/reconversion", "/extension", "/enregistrer", "/parrainage", "/nouveau-poste", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil"],
-  company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER", "/offres/OFFER/comparer?COMPARED", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil"],
-  school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil"],
+  candidate: ["/", "/simulation", "/reconversion", "/extension", "/enregistrer", "/parrainage", "/nouveau-poste", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil", "/profil?onglet=parcours", "/profil?onglet=compte"],
+  company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER/modifier", "/offres/OFFER", "/offres/OFFER/comparer?COMPARED", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil", "/profil?onglet=infos", "/profil?onglet=equipe", "/profil?onglet=compte"],
+  school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil", "/profil?onglet=page", "/profil?onglet=equipe", "/profil?onglet=compte"],
 };
 const ADMIN_TABS = ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "team"];
 
@@ -72,6 +72,12 @@ for (const who of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
       for (const path of PAGES[who]) {
         await page.goto(path.replace("OFFER", String(offer)).replace("COMPARED", compared));
         await check(page, `${path} (${theme})`);
+        // The next steps of a form in several.
+        for (const step of (await page.locator(".stairs [data-opens]").all()).slice(1)) {
+          if (!path.endsWith("/modifier")) break; // a new one opens them when the first is filled in
+          await step.click();
+          await check(page, `${path}, ${await step.innerText()} (${theme})`);
+        }
       }
     });
   }

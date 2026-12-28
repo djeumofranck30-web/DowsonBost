@@ -33,21 +33,21 @@ function open(path = "/") {
 
 it("names each page, says it aloud and starts the keyboard from its content", async () => {
   open();
-  const link = await screen.findByRole("link", { name: "Support" });
+  const link = await screen.findByRole("link", { name: "Aide" });
   await waitFor(() => expect(document.title).toBe("Accueil · DowsonBost"));
   const said = document.querySelector('p[aria-live="polite"]');
   expect(said).toBeEmptyDOMElement(); // the browser already reads the first page
 
   await userEvent.click(link);
-  await waitFor(() => expect(document.title).toBe("Support · DowsonBost"));
-  expect(said).toHaveTextContent("Support · DowsonBost");
+  await waitFor(() => expect(document.title).toBe("Aide · DowsonBost"));
+  expect(said).toHaveTextContent("Aide · DowsonBost");
   expect(screen.getByRole("main")).toHaveFocus();
   expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
 });
 
 it("skips the menu from the first press of the Tab key", async () => {
   open("/support");
-  await screen.findByRole("heading", { level: 1, name: "Support" });
+  await screen.findByRole("heading", { level: 1, name: "Aide" });
   await userEvent.tab();
   expect(screen.getByRole("link", { name: "Aller au contenu" })).toHaveFocus();
   await userEvent.keyboard("{Enter}");

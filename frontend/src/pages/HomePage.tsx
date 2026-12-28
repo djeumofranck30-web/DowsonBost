@@ -10,11 +10,11 @@ import candidateSubtitles from "../assets/guide-candidat.vtt?no-inline";
 import { get } from "../api/client";
 import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
+import { LiveDemo } from "../components/LiveDemo";
 import { Logo } from "../components/Logo";
-import { ScoreBadge } from "../components/Score";
+import { MotionButton } from "../components/MotionButton";
 import { ThemeButton } from "../components/ThemeButton";
 import { getLanguage, msg, t } from "../i18n";
-import { scoreTone } from "../lib/format";
 
 const STEPS = [
   { title: msg("Importez votre CV"), text: msg("En PDF ou en Word. DowsonBost y lit votre métier, votre expérience et vos compétences.") },
@@ -41,39 +41,6 @@ const CONTROL = [
   { title: msg("Invisible par défaut"), text: msg("Les entreprises voient votre profil seulement si vous l'acceptez, et jamais vos coordonnées avant que vous postuliez.") },
   { title: msg("Vos données restent à vous"), text: msg("Téléchargez-les ou supprimez votre compte quand vous voulez, depuis votre profil.") },
 ];
-
-/** An offer as the results show it. The company is invented, and the page says so. */
-function ExampleOffer() {
-  const parts: Array<[string, number]> = [
-    [t("Compétences"), 95],
-    [t("Expérience"), 88],
-    [t("Localisation"), 60],
-  ];
-  return (
-    <article className="card" data-voice="score">
-      <div className="job-head">
-        <ScoreBadge score={91} />
-        <div className="job-main">
-          <h3>{t("Développeur Python")}</h3>
-          <p className="muted">Atelier Nova · Lyon · {t("CDI")}</p>
-        </div>
-      </div>
-      <div>
-        {parts.map(([label, value]) => (
-          <div className="subscore" key={label}>
-            <span>{label}</span>
-            <div className="meter">
-              <div className={`meter-fill score-${scoreTone(value)}`} style={{ width: `${value}%` }} />
-            </div>
-            <span className="subscore-value">{value}</span>
-          </div>
-        ))}
-      </div>
-      <p>{t("Votre expérience couvre l'essentiel du poste. Docker est demandé et n'apparaît pas dans votre CV.")}</p>
-      <p className="muted small">{t("Exemple avec une entreprise inventée.")}</p>
-    </article>
-  );
-}
 
 function Films() {
   const [shown, setShown] = useState<keyof typeof FILMS>("candidate");
@@ -181,7 +148,7 @@ export function HomePage() {
                 {t("Chaque offre reçoit une note sur 100, avec ce qui colle à votre profil et ce qui manque. Vous savez en un coup d'œil où mettre votre énergie.")}
               </p>
             </div>
-            <ExampleOffer />
+            <LiveDemo />
           </div>
         </section>
 
@@ -231,6 +198,7 @@ export function HomePage() {
         <Link to="/conditions">{t("Conditions d'utilisation")}</Link>
         <Link to="/regles">{t("Règles de publication")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
+        <MotionButton />
       </footer>
     </div>
   );

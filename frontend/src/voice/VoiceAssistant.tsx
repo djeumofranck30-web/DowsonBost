@@ -21,6 +21,24 @@ function savedRate(): number {
   return RATES.includes(saved) ? saved : 1;
 }
 
+/** True while the page goes down: what floats over it steps aside, and comes back on the way up. */
+function useGoingDown(): boolean {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const look = () => {
+      const now = window.scrollY;
+      if (Math.abs(now - last) < 8) return;
+      const end = now + window.innerHeight >= document.documentElement.scrollHeight - 8;
+      setDown(now > last && now > 80 && !end);
+      last = now;
+    };
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, []);
+  return down;
+}
+
 /**
  * Reads an explanation of the page aloud, only for those who ask for it: nothing is loaded
  * or played before a click. Changing page or language stops the voice at once.
@@ -37,6 +55,7 @@ export function VoiceAssistant() {
   const launcher = useRef<HTMLButtonElement>(null);
   const speaker = useRef<HTMLButtonElement>(null);
   const last = useRef(open);
+  const goingDown = useGoingDown();
 
   useEffect(() => {
     if (!open && last.current) (last.current === "guide" ? launcher : speaker).current?.focus();
@@ -80,7 +99,7 @@ export function VoiceAssistant() {
           onClose={() => setOpen(null)}
         />
       ) : (
-        <div className="voice-launchers">
+        <div className={`voice-launchers ${goingDown ? "voice-away" : ""}`}>
           <button
             ref={speaker}
             type="button"

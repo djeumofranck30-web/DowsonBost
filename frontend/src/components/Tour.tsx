@@ -15,7 +15,6 @@ const CANDIDATE_STEPS: Step[] = [
   { to: "/analyse", title: msg("Commencez par votre CV"), text: msg("Importez-le ici. DowsonBost cherche les offres qui vous correspondent et les classe par score.") },
   { to: "/offres", title: msg("Des entreprises recrutent ici"), text: msg("Ces offres sont déposées directement sur DowsonBost. Vous postulez sans quitter le site.") },
   { to: "/candidatures", title: msg("Suivez vos candidatures"), text: msg("Voyez où en est chacune et lesquelles relancer.") },
-  { to: "/alertes", title: msg("Laissez l'alerte chercher pour vous"), text: msg("Choisissez un rythme : vous recevez les nouvelles offres par e-mail.") },
   { to: "/profil", title: msg("Complétez votre profil"), text: msg("Plus il est précis, plus les scores sont justes. Vous y choisissez aussi si les entreprises peuvent vous voir.") },
   { to: "/support", title: msg("Besoin d'aide ?"), text: msg("Écrivez-nous ici. Vous pouvez aussi y revoir cette visite.") },
 ];

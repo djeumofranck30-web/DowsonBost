@@ -19,6 +19,20 @@ function useClimb(target: number): number {
   return step;
 }
 
+/** Drawn at its place on the third step of the scene. */
+export function Person() {
+  return (
+    <>
+      <path className="scene-leg" d="M221 146l-13 24 1 28M223 146l17 14-3 6" />
+      <path className="scene-body" d="M212 106q12-9 22 1l-3 42h-20z" />
+      <path className="scene-arm" d="M215 112l-11 20 4 14M231 112l12 13 12-7" />
+      <rect className="scene-bag" x="195" y="145" width="26" height="18" rx="3" />
+      <circle className="scene-head" cx="225" cy="89" r="11" />
+      <path className="scene-hair" d="M213 90a12 12 0 0 1 21-9q-6 6-13 4-1 6-8 5z" />
+    </>
+  );
+}
+
 /**
  * Someone climbing towards an open door: the picture of the app.
  * With `progress` (0 to 100), the climb follows the analysis under way.
@@ -51,12 +65,7 @@ export function Scene({ progress }: { progress?: number }) {
       </g>
       <g className="scene-person" style={{ transform: `translate(${(step - 2) * 72}px, ${(2 - step) * 32}px)` }}>
         <g className={step === target ? "scene-rest" : "scene-hop"} key={step}>
-        <path className="scene-leg" d="M221 146l-13 24 1 28M223 146l17 14-3 6" />
-        <path className="scene-body" d="M212 106q12-9 22 1l-3 42h-20z" />
-        <path className="scene-arm" d="M215 112l-11 20 4 14M231 112l12 13 12-7" />
-        <rect className="scene-bag" x="195" y="145" width="26" height="18" rx="3" />
-        <circle className="scene-head" cx="225" cy="89" r="11" />
-        <path className="scene-hair" d="M213 90a12 12 0 0 1 21-9q-6 6-13 4-1 6-8 5z" />
+          <Person />
         </g>
       </g>
     </svg>

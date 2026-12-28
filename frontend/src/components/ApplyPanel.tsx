@@ -1,4 +1,4 @@
-import { celebrate } from "../lib/confetti";
+import { celebrate, sendPlane } from "../lib/confetti";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { get, post, postForFile } from "../api/client";
@@ -153,7 +153,10 @@ export function ApplyPanel({ result, auto = false }: { result: FullResult; auto?
         to_email: recipient.data?.email ?? "",
       }),
     onSuccess: ({ success, method }) => {
-      if (success && method === "auto_email") celebrate();
+      if (success && method === "auto_email") {
+        sendPlane();
+        celebrate();
+      }
       setConfirming(false);
       refresh();
     },

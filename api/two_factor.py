@@ -113,7 +113,7 @@ def _add_routes(prefix: str, owner_of: Callable[..., Owner]) -> None:
         two_factor.disable(owner.account)
         record_two_factor_change(user_id=owner.user_id, email=owner.email, enabled=False)
         if owner.user_id:
-            background.add_task(notify, owner.user_id, "two_factor_off", "/profil")
+            background.add_task(notify, owner.user_id, "two_factor_off", "/profil?onglet=compte")
         return two_factor.status(owner.account)
 
 

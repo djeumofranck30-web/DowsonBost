@@ -46,10 +46,10 @@ const called = (fetchMock: ReturnType<typeof mockApi>, method: string, path: str
 const team = async () => within((await screen.findByRole("heading", { name: "Mon équipe" })).closest("section")!);
 
 it("lets the owner invite and remove colleagues", async () => {
-  const fetchMock = open(OWNER, "/profil", { "/api/company/team/invitations": { link: "" }, "/api/company/team/2": { ok: true } });
+  const fetchMock = open(OWNER, "/profil?onglet=equipe", { "/api/company/team/invitations": { link: "" }, "/api/company/team/2": { ok: true } });
   const card = await team();
   expect(await card.findByText("Invitation expirée")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Page publique" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Ma page" })).toBeInTheDocument();
 
   await userEvent.type(card.getByLabelText(/E-mail de votre collègue/), "tom@acme.fr");
   await userEvent.click(card.getByRole("button", { name: "Inviter" }));
@@ -64,7 +64,7 @@ it("lets the owner invite and remove colleagues", async () => {
 });
 
 it("shows the link when the site cannot send e-mails", async () => {
-  open(OWNER, "/profil", { "/api/company/team/invitations": { link: "http://localhost/rejoindre#abc" } });
+  open(OWNER, "/profil?onglet=equipe", { "/api/company/team/invitations": { link: "http://localhost/rejoindre#abc" } });
   const card = await team();
   await userEvent.type(card.getByLabelText(/E-mail de votre collègue/), "tom@acme.fr");
   await userEvent.click(card.getByRole("button", { name: "Inviter" }));
@@ -78,6 +78,7 @@ it("keeps the company and the team to the owner", async () => {
   expect(card.getByText(/Paul Roy \(vous\)/)).toBeInTheDocument();
   expect(card.queryByRole("button")).not.toBeInTheDocument();
   expect(screen.getByText(/demandez à Marie Leroy/)).toBeInTheDocument();
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Mon équipe", "Mon compte"]);
   for (const name of ["Logo", "Page publique", "Informations de l'entreprise"]) {
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
   }

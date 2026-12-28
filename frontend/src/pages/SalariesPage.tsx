@@ -161,7 +161,7 @@ function SkillsResult({ data, country }: { data: Skills; country: string }) {
       ) : null}
       {data.missing.length ? (
         <p className="muted small">
-          {t("Vous en maîtrisez déjà une ? Ajoutez-la à votre profil, vos scores en tiendront compte.")} <Link to="/profil">{t("Compléter mon profil")}</Link>
+          {t("Vous en maîtrisez déjà une ? Ajoutez-la à votre profil, vos scores en tiendront compte.")} <Link to="/profil?onglet=parcours">{t("Compléter mon profil")}</Link>
         </p>
       ) : null}
     </div>

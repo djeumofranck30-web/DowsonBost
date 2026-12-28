@@ -74,7 +74,7 @@ export function CandidateSearchPage() {
             />
           </div>
         </Card>
-        <FoldCard voice="criteria" title={t("Filtres ATS")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>
+        <FoldCard voice="criteria" title={t("Vos critères")} summary={t("Compétences, expérience, diplôme, langues, certifications et score minimum")}>
           <div className="stack">
             <AtsFields value={value} onChange={set} />
             <Checkbox

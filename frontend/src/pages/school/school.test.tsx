@@ -144,10 +144,10 @@ it("writes the public page of a school, that a visitor can read", async () => {
       return { school: { ...page.school, description: "Un CFA." }, online: true };
     },
   });
-  const view = open("/profil");
+  const view = open("/profil?onglet=page");
   await userEvent.type(await screen.findByLabelText("Présentation de l'école"), "Un CFA.");
   await userEvent.click(screen.getByLabelText(/^Montrer cette page aux candidats/));
-  await userEvent.click(screen.getAllByRole("button", { name: "Enregistrer" })[1]);
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
   expect(await screen.findByRole("link", { name: "Voir ma page publique" })).toHaveAttribute("href", "/ecoles/5-cfa-des-ateliers");
   expect(bodies).toEqual([{ description: "Un CFA.", trainings: "", website: "", online: true }]);
   view.unmount();

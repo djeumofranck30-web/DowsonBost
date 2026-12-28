@@ -5,9 +5,10 @@ import { EMPTY_SCHOOL, useSchoolHome, type SchoolDetails, type SchoolHome } from
 import type { User } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { LanguageSelect } from "../../components/LanguageSelect";
+import { Panel, Tabs } from "../../components/Panels";
 import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard, Loading } from "../../components/ui";
-import { t } from "../../i18n";
+import { msg, t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
 import { SchoolFields } from "./SchoolFields";
 import { AdviserCard, isSchoolOwner, SchoolTeamCard } from "./SchoolTeamCard";
@@ -49,31 +50,56 @@ function SchoolForm({ school }: { school: SchoolHome["school"] }) {
   );
 }
 
+const TABS = [
+  { id: "infos", label: msg("Informations") },
+  { id: "page", label: msg("Page publique") },
+  { id: "equipe", label: msg("Mon équipe") },
+  { id: "compte", label: msg("Mon compte") },
+];
+
 export function SchoolProfilePage() {
   const { data, isLoading, error } = useSchoolHome();
   const { user } = useAuth();
   if (isLoading) return <Loading />;
   if (!data) return <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>;
+  const owner = isSchoolOwner(user);
+  const approved = data.school.status === "approved";
   return (
     <div className="page">
       <h1>{t("Mon école")}</h1>
       <SchoolNotice status={data.school.status} reason={data.school.refusal_reason} />
-      {isSchoolOwner(user) ? <SchoolForm school={data.school} /> : <AdviserCard school={data.school.name} />}
-      <SchoolTeamCard approved={data.school.status === "approved"} />
-      {isSchoolOwner(user) ? <SchoolPageCard approved={data.school.status === "approved"} /> : <SchoolNews />}
-      <TestimonialCard />
-      <FoldCard title={t("Langue de l'interface")}>
-        <Field label={t("Langue de l'interface")}>
-          <LanguageSelect />
-        </Field>
-      </FoldCard>
-      <TwoFactorCard />
-      <PasswordCard />
-      <DataCard warning={
-          isSchoolOwner(user)
-            ? t("Supprimer votre compte ferme l'espace de l'école, les accès de vos collègues, et retire vos élèves. Leurs comptes à eux restent.")
-            : t("Seul votre accès est supprimé. L'espace de l'école continue avec vos collègues.")
-        } />
+      <Tabs label={t("Mon école")} tabs={TABS.map(({ id, label }) => ({ id, label: t(label) }))}>
+        {(tab) => (
+          <>
+            <Panel id="infos" current={tab}>
+              {owner ? <SchoolForm school={data.school} /> : <AdviserCard school={data.school.name} />}
+            </Panel>
+            <Panel id="page" current={tab}>
+              {owner ? <SchoolPageCard approved={approved} /> : <SchoolNews />}
+            </Panel>
+            <Panel id="equipe" current={tab}>
+              <SchoolTeamCard approved={approved} />
+            </Panel>
+            <Panel id="compte" current={tab}>
+              <TwoFactorCard />
+              <PasswordCard />
+              <FoldCard title={t("Langue de l'interface")}>
+                <Field label={t("Langue de l'interface")}>
+                  <LanguageSelect />
+                </Field>
+              </FoldCard>
+              <TestimonialCard />
+              <DataCard
+                warning={
+                  owner
+                    ? t("Supprimer votre compte ferme l'espace de l'école, les accès de vos collègues, et retire vos élèves. Leurs comptes à eux restent.")
+                    : t("Seul votre accès est supprimé. L'espace de l'école continue avec vos collègues.")
+                }
+              />
+            </Panel>
+          </>
+        )}
+      </Tabs>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { t } from "../i18n";
 import { LanguageSelect } from "./LanguageSelect";
 import { Logo } from "./Logo";
+import { MotionButton } from "./MotionButton";
 import { ThemeButton } from "./ThemeButton";
 
 /** Around a public page, for a visitor who is not signed in. */
@@ -29,6 +30,7 @@ export function VisitorFrame({ children }: { children: ReactNode }) {
         <Link to="/conditions">{t("Conditions d'utilisation")}</Link>
         <Link to="/regles">{t("Règles de publication")}</Link>
         <Link to="/mentions-legales">{t("Mentions légales")}</Link>
+        <MotionButton />
       </footer>
     </div>
   );

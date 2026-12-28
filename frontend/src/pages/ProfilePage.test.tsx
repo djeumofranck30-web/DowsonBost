@@ -28,20 +28,22 @@ const user = {
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ user, setUser: vi.fn(), logout: vi.fn() }) }));
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(more = {}) {
+function setup(more = {}, path = "/profil") {
   const fetchMock = mockApi({
     ...more,
     "/api/users/me": { message: "Profil enregistré.", user },
     "/api/meta/options": { contract_types: ["CDI", "Freelance"], countries: ["France"], sectors: [{ value: "Santé", label: "Santé" }, { value: "Autre", label: "Autre" }] },
     "/api/geo": [],
   });
-  renderPage(<ProfilePage />);
+  renderPage(<ProfilePage />, path);
   const saved = () => {
     const call = fetchMock.mock.calls.find(([url, init]) => url === "/api/users/me" && init?.method === "PATCH");
     return call && JSON.parse(call[1]!.body as string);
   };
   return saved;
 }
+
+const openTab = (name: string) => userEvent.click(screen.getByRole("tab", { name }));
 
 it("saves the remote-work and salary filters", async () => {
   const saved = setup();
@@ -67,6 +69,7 @@ it("asks a freelancer for a daily rate instead, and an empty box removes it", as
 
 it("saves the detailed profile with the rest", async () => {
   const saved = setup();
+  await openTab("Mon parcours");
   await userEvent.type(screen.getByLabelText("Ajouter : Compétences"), "Python, SQL{Enter}");
   await userEvent.type(screen.getByLabelText("Ajouter : Langues"), "Anglais{Enter}");
   await userEvent.selectOptions(screen.getByLabelText("Niveau : Anglais"), "B2");
@@ -98,6 +101,7 @@ it("adds the chosen parts of LinkedIn after those of the profile", async () => {
   const job = (title: string) => ({ title, company: "Nova", city: "", description: "", start: "2021", end: "", current: true });
   const found = { ...EMPTY_BACKGROUND, headline: "Vendeuse", experiences: [job("Vendeuse")], skills: [{ name: "Caisse", level: "" }, { name: "python", level: "" }] };
   const saved = setup({ "/api/me/background/from-linkedin": { background: found, target_job_title: "Vendeuse", experience_level: "" } });
+  await openTab("Mon parcours");
   await userEvent.type(screen.getByLabelText("Ajouter : Compétences"), "Python{Enter}");
   await userEvent.click(screen.getByRole("button", { name: "Importer depuis LinkedIn" }));
   await userEvent.upload(screen.getByLabelText(/Fichier de LinkedIn/), new File(["PK"], "export.zip", { type: "application/zip" }));
@@ -138,6 +142,7 @@ it("counts a project as much as a job in the progress", () => {
 it("keeps this session open after a new password", async () => {
   setToken("old");
   setup({ "/api/users/me/password": { message: "Mot de passe modifié.", access_token: "new" } });
+  await openTab("Mon compte");
   await userEvent.click(await screen.findByText("Mot de passe", { selector: ":not(.field-label)" }));
   await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "Secret123!");
   await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), "Another456!{Enter}");
@@ -153,4 +158,18 @@ it("saves the preferred sectors, without the one that says nothing", async () =>
   await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
   await screen.findByText("Profil enregistré.");
   expect(saved()).toMatchObject({ target_sectors: ["Santé"] });
+});
+
+it("shows one part at a time, keeps what was typed and opens on the part of the address", async () => {
+  const saved = setup({}, "/profil?onglet=parcours");
+  expect(screen.getByRole("tab", { name: "Mon parcours" })).toHaveAttribute("aria-selected", "true");
+  await userEvent.type(screen.getByLabelText("Titre du profil"), "Développeuse");
+  screen.getByRole("tab", { name: "Mon parcours" }).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(screen.getByRole("tab", { name: "Mon compte" })).toHaveFocus();
+  expect(screen.getByText("Enregistrer le profil").closest("form")).toHaveAttribute("hidden"); // nothing to save there
+  await openTab("Ma recherche");
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+  await screen.findByText("Profil enregistré.");
+  expect(saved().background.headline).toBe("Développeuse");
 });
