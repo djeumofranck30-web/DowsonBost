@@ -828,6 +828,7 @@
   "new_job.error.start": "O primeiro dia deve estar a menos de um ano de hoje.",
   "new_job.error.order": "A data de fim deve ser posterior ao primeiro dia.",
   "new_job.error.title": "Indique o seu emprego.",
+  "referral.error.link": "Este link de convite já não funciona. Mesmo assim, pode criar a sua conta.",
   "company.mail.trial_end_subject": "O seu período experimental termina a {date}",
   "company.mail.trial_end_text": "É uma boa altura para pedir ao seu responsável uma conversa sobre o seu emprego «{title}». Preparámos as perguntas a fazer.",
   "company.mail.recommended_subject": "{company} aderiu ao DowsonBost graças a si",

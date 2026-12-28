@@ -828,6 +828,7 @@
   "new_job.error.start": "Der erste Tag muss weniger als ein Jahr von heute entfernt sein.",
   "new_job.error.order": "Das Enddatum muss nach dem ersten Tag liegen.",
   "new_job.error.title": "Geben Sie Ihre Stelle an.",
+  "referral.error.link": "Dieser Einladungslink funktioniert nicht mehr. Sie können trotzdem ein Konto erstellen.",
   "company.mail.trial_end_subject": "Ihre Probezeit endet am {date}",
   "company.mail.trial_end_text": "Jetzt ist ein guter Zeitpunkt, um mit Ihrer Führungskraft über Ihre Stelle „{title}“ zu sprechen. Wir haben passende Fragen vorbereitet.",
   "company.mail.recommended_subject": "{company} ist dank Ihnen bei DowsonBost",

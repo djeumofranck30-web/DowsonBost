@@ -55,6 +55,8 @@ const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((f
 const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
 const PracticePage = page(() => import("./pages/PracticePage").then((file) => file.PracticePage));
 const PracticeRunPage = page(() => import("./pages/PracticeRunPage").then((file) => file.PracticeRunPage));
+const InvitationPage = page(() => import("./pages/InvitationPage").then((file) => file.InvitationPage));
+const ReferralPage = page(() => import("./pages/ReferralPage").then((file) => file.ReferralPage));
 const NewJobPage = page(() => import("./pages/NewJobPage").then((file) => file.NewJobPage));
 const CareerChangePage = page(() => import("./pages/CareerChangePage").then((file) => file.CareerChangePage));
 const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
@@ -149,6 +151,7 @@ const CANDIDATE_ROUTES = (
     <Route path="salaires" element={<SalariesPage />} />
     <Route path="simulation" element={<PracticePage />} />
     <Route path="simulation/:id" element={<PracticeRunPage />} />
+    <Route path="parrainage" element={<ReferralPage />} />
     <Route path="nouveau-poste" element={<NewJobPage />} />
     <Route path="reconversion" element={<CareerChangePage />} />
     <Route path="entretien/:id" element={<InterviewRoomPage />} />
@@ -240,6 +243,7 @@ export function App() {
           <Route path="/rejoindre" element={<JoinCompanyPage />} />
           <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
           <Route path="/ecole" element={<JoinSchoolPage />} />
+          <Route path="/invitation" element={<InvitationPage />} />
           <Route path="/recommandation" element={<RecommendationPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/mentions-legales" element={<LegalPage />} />

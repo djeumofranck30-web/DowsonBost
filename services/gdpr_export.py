@@ -26,6 +26,7 @@ from services.interview_practice import practice_data
 from services.offer_browse import saved_offers
 from services.offer_questions import answers_of
 from services.push import devices_of
+from services.referrals import referral_data
 from services.reports import reports_of
 from services.recommendations import recommendation_data
 from services.school_requests import request_of
@@ -181,6 +182,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "travel": read_home(user_id),
         "interview_practices": practice_data(user_id),
         "new_job": new_job.read(user_id),
+        **referral_data(user_id),
         "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
         if user.get("school_id") == user_id
         else school_of_student(user_id),

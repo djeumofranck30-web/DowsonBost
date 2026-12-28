@@ -1207,6 +1207,7 @@
   "new_job.error.start": "The first day must be less than a year from today.",
   "new_job.error.order": "The end date must come after the first day.",
   "new_job.error.title": "Enter your job.",
+  "referral.error.link": "This invitation link no longer works. You can still create your account.",
   "company.mail.trial_end_subject": "Your trial period ends on {date}",
   "company.mail.trial_end_text": "It is a good time to ask your manager for a talk about your job \"{title}\". We have prepared the questions to ask.",
   "company.mail.recommended_subject": "{company} joined DowsonBost thanks to you",

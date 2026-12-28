@@ -120,6 +120,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "travel_v1",
     "interview_practices_v1",
     "new_jobs_v1",
+    "referrals_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -879,6 +880,7 @@ def init_persistence_tables() -> None:
         from services.new_job import ensure_new_job_table
         from services.push import ensure_push_table
         from services.recommendations import ensure_recommendation_tables
+        from services.referrals import ensure_referral_tables
         from services.reports import ensure_report_table
         from services.offer_proposals import ensure_proposal_table
         from services.schools import ensure_school_tables
@@ -903,6 +905,7 @@ def init_persistence_tables() -> None:
         ensure_travel_table(conn)
         ensure_practice_table(conn)
         ensure_new_job_table(conn)
+        ensure_referral_tables(conn)
         ensure_cv_file_table(conn)
         ensure_offer_tables(conn)
         ensure_report_table(conn)
@@ -978,6 +981,8 @@ def delete_all_user_data(conn: Any, user_id: int, email: str) -> None:
         forget_account(conn, user_id)
     if _table_exists(conn, "school_students"):
         conn.execute(adapt_sql("DELETE FROM school_students WHERE school_id = ?"), (user_id,))
+    if _table_exists(conn, "referrals"):
+        conn.execute(adapt_sql("DELETE FROM referrals WHERE referrer_id = ?"), (user_id,))
     if _table_exists(conn, "recommendations"):
         conn.execute(adapt_sql("DELETE FROM recommendations WHERE recommender_id = ?"), (user_id,))
     deleted: set[str] = set()

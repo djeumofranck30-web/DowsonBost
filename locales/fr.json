@@ -1207,6 +1207,7 @@
   "new_job.error.start": "Le premier jour doit être à moins d'un an d'aujourd'hui.",
   "new_job.error.order": "La date de fin doit venir après le premier jour.",
   "new_job.error.title": "Indiquez votre poste.",
+  "referral.error.link": "Ce lien d'invitation ne marche plus. Vous pouvez quand même créer votre compte.",
   "company.mail.trial_end_subject": "Votre période d'essai se termine le {date}",
   "company.mail.trial_end_text": "C'est le bon moment pour demander un point à votre responsable sur votre poste « {title} ». Nous avons préparé les questions à poser.",
   "company.mail.recommended_subject": "{company} a rejoint DowsonBost grâce à vous",
