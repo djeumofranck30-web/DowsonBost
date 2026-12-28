@@ -13,5 +13,6 @@ data/*
 !data/world_cities/**
 backups/
 !data/rome_jobs.csv
+!data/career_changes.csv
 !data/city_coordinates/
 !data/city_coordinates/**

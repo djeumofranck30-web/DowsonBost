@@ -813,6 +813,7 @@
   "email.week_button": "Meine Woche öffnen",
   "recommendation.error.link": "Dieser Empfehlungslink funktioniert nicht mehr. Sie können Ihr Konto trotzdem erstellen.",
   "travel.error.city": "Dieser Ort wurde nicht gefunden. Prüfen Sie Name, Postleitzahl und Land.",
+  "career.error.job": "Dieser Beruf steht nicht in der Liste.",
   "company.mail.recommended_subject": "{company} ist dank Ihnen bei DowsonBost",
   "company.mail.recommended_text": "Das Konto von {company} ist freigegeben. Danke für Ihre Empfehlung! Ihr Link bleibt verfügbar, um weitere einzuladen.",
   "company.week.subject": "[DowsonBost] Die Personalsuche von {company} diese Woche",

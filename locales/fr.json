@@ -1192,6 +1192,7 @@
   "email.week_button": "Ouvrir ma semaine",
   "recommendation.error.link": "Ce lien de recommandation ne marche plus. Vous pouvez quand même créer votre compte.",
   "travel.error.city": "Cette ville n'a pas été trouvée. Vérifiez son nom, son code postal et le pays.",
+  "career.error.job": "Ce métier ne fait pas partie de la liste.",
   "company.mail.recommended_subject": "{company} a rejoint DowsonBost grâce à vous",
   "company.mail.recommended_text": "Le compte de {company} est validé. Merci pour votre recommandation ! Votre lien reste disponible pour en inviter d'autres.",
   "company.week.subject": "[DowsonBost] Les recrutements de {company} cette semaine",

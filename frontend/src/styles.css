@@ -1037,6 +1037,11 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
 .accommodations { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .accommodations li { display: flex; align-items: center; gap: .6rem; }
 .accommodations .icon { flex: none; color: var(--primary-ink); }
+.idea-skills ul { display: grid; gap: .35rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.idea-skills li { display: flex; align-items: center; gap: .5rem; }
+.skill-held { animation: rise .4s var(--ease) backwards; }
+.skill-held .icon { color: var(--success); }
+.skill-new .icon { color: var(--mid); }
 .salary-main { display: grid; margin: 0; }
 .salary-main strong { font: 750 2rem/1.15 var(--title); font-variant-numeric: tabular-nums; }
 .salary-scale { position: relative; height: 14px; border-radius: 999px; background: var(--bg); }

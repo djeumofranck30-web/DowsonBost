@@ -53,6 +53,7 @@ const EventsPage = page(() => import("./pages/EventsPage").then((file) => file.E
 const ImportOffersPage = page(() => import("./pages/company/ImportOffersPage").then((file) => file.ImportOffersPage));
 const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((file) => file.InterviewRoomPage));
 const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
+const CareerChangePage = page(() => import("./pages/CareerChangePage").then((file) => file.CareerChangePage));
 const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
 const SchoolEventsPage = page(() => import("./pages/school/SchoolEventsPage").then((file) => file.SchoolEventsPage));
 const StudentsPage = page(() => import("./pages/school/StudentsPage").then((file) => file.StudentsPage));
@@ -143,6 +144,7 @@ const CANDIDATE_ROUTES = (
     <Route path="alternance" element={<ApprenticeshipsPage />} />
     <Route path="rencontres" element={<EventsPage />} />
     <Route path="salaires" element={<SalariesPage />} />
+    <Route path="reconversion" element={<CareerChangePage />} />
     <Route path="entretien/:id" element={<InterviewRoomPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
