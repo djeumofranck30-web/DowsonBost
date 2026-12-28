@@ -139,7 +139,8 @@ def helpers() -> list[str]:
 
 def follow(conversation_id: int, changes: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """Changes made by the team. Returns the request, and the line of the journal."""
-    if not get_support_conversation(int(conversation_id)):
+    request = get_support_conversation(int(conversation_id))
+    if not request:
         raise CompanyError("api.conversation_not_found", status=404)
     values: dict[str, Any] = {}
     said = []
@@ -154,6 +155,8 @@ def follow(conversation_id: int, changes: dict[str, Any]) -> tuple[dict[str, Any
         if helper and helper not in helpers():
             raise CompanyError("Cette personne ne peut pas traiter les demandes.")
         values["assigned_to"] = helper
+        if helper and status is None and request["status"] == OPEN:
+            values["status"] = PROGRESS  # the person sees that somebody deals with it
         said.append(f"confiée à {helper}" if helper else "confiée à personne")
     if changes.get("urgent") is not None:
         values["urgent"] = int(bool(changes["urgent"]))

@@ -62,8 +62,8 @@ def test_the_team_follows_a_request(client, jane):  # noqa: F811
     reader = _member(client, owner, "reading", "reader@example.com")
     first, second = _ask(client, jane)["id"], _ask(client, jane, "Bug", "bug")["id"]
     path = f"/api/admin/support/threads/{second}"
-    changes = {"urgent": True, "assigned_to": "helper@example.com", "status": "progress"}
-    assert client.patch(path, json=changes, headers=helper).status_code == 200
+    changes = {"urgent": True, "assigned_to": "helper@example.com"}
+    assert client.patch(path, json=changes, headers=helper).json()["request"]["status"] == "progress"
     assert [one["id"] for one in _inbox(client, owner, state="todo")["conversations"]] == [second, first]
     assert [one["id"] for one in _inbox(client, helper, mine=True)["conversations"]] == [second]
     assert client.patch(path, json={"assigned_to": "reader@example.com"}, headers=helper).status_code == 400
