@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { get, post } from "./client";
 import type { Background } from "./background";
-import type { User } from "./types";
+import type { Travel, User } from "./types";
 import { msg } from "../i18n";
 
 /** Job, place and ATS filters: an offer, or a free search for candidates. */
@@ -49,6 +49,8 @@ export interface OfferContent extends Criteria {
   questions?: HiringQuestion[];
   /** Short multiple-choice test, after the application. */
   test?: SkillsTest;
+  /** What it arranges for disabled people, see components/Accessibility.tsx. */
+  accommodations?: string[];
 }
 
 export type QuestionKind = "yesno" | "text" | "choice";
@@ -377,6 +379,7 @@ export const offerPath = ({ id, title }: { id: number; title: string }) => `/emp
 
 /** One page of the free search. A candidate also gets their score, `null` without a CV nor a profile. */
 export interface BrowsedOffer extends PublicOffer {
+  travel?: Travel | null;
   company: CompanyCard;
   score?: number | null;
   application_status?: string;
@@ -397,6 +400,9 @@ export interface OfferPageOf {
 
 /** An offer of a career site: it is read, and applied to, on that site. */
 export interface ElsewhereOffer {
+  travel?: Travel | null;
+  /** Its text says that disabled people are welcome. */
+  accessible?: boolean;
   title: string;
   company: string;
   location: string;
@@ -417,6 +423,7 @@ export interface MatchingOffer extends Omit<PublicOffer, "questions" | "test"> {
   test?: { questions: number; minutes: number };
   company: CompanyCard;
   match: OfferMatch;
+  travel?: Travel | null;
   application_status?: string;
   /** The company asked this candidate to apply. */
   invited?: boolean;

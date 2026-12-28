@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { ApiError, get } from "../api/client";
 import { companyPath, offerPath, useOfferView, type OfferPageData } from "../api/company";
 import { useAuth } from "../auth/AuthContext";
+import { Accommodations } from "../components/Accessibility";
 import { ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
 import { placeLine, Requirements } from "../components/Match";
@@ -69,6 +70,11 @@ export function PublicOfferPage() {
       <Card title={t("Ce que l'entreprise demande")}>
         <Requirements offer={offer} />
       </Card>
+      {offer.accommodations?.length ? (
+        <Card title={t("Accueil des personnes handicapées")}>
+          <Accommodations names={offer.accommodations} />
+        </Card>
+      ) : null}
       <Card title={t("L'entreprise")}>
         <div className="stack">
           <p className="muted">{[t(company.sector), t("{size} salariés", { size: company.size }), company.city].filter(Boolean).join(" · ")}</p>

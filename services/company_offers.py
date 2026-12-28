@@ -11,6 +11,7 @@ from auth import SEARCH_STATUSES, get_user_by_id
 from database import adapt_sql, connect, database_backend
 from job_filters import CONTRACT_TYPES, WORK_MODES, wanted_contracts
 from persistence import _json_dumps, _json_loads, get_active_cv_document
+from services.accessibility import clean_accommodations
 from services.ats_match import DIPLOMA_LEVELS, build_candidate, evaluate, ruled_out
 from services.candidate_index import active_cvs, visible_candidates, visible_rows
 from services.candidate_profile import LANGUAGE_LEVELS, application_view, company_view, load_background
@@ -31,6 +32,7 @@ from services.offer_questions import (
 )
 from services.schools import follow_hires
 from services.skills import LANGUAGES
+from services.travel import journeys
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 
 OFFER_STATUSES = ("draft", "published", "closed")
@@ -119,6 +121,7 @@ def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
     offer = clean_criteria(data)
     offer["description"] = str(data.get("description") or "").replace("\x00", "").strip()[:12000]
     offer.update(_salary(data))
+    offer["accommodations"] = clean_accommodations(data.get("accommodations"))
     if len(offer["title"]) < 2:
         raise CompanyError("company.error.title")
     if offer["salary_max"] and offer["salary_max"] < offer["salary_min"]:
@@ -147,7 +150,7 @@ def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
 
 def _offer_from_row(row: Any) -> dict[str, Any]:
     return {
-        **{"language_level": "", "certifications": []},  # missing from the older offers
+        **{"language_level": "", "certifications": [], "accommodations": []},  # missing from the older offers
         **_json_loads(row["offer_json"], {}),
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
@@ -410,7 +413,7 @@ def open_offers(
 _PUBLIC_OFFER_FIELDS = (
     "id", "title", "description", "contract_type", "work_mode", "country", "region", "city",
     "salary_min", "salary_max", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
-    "languages", "language_level", "certifications", "image", "published_at", "closes_on",
+    "languages", "language_level", "certifications", "accommodations", "image", "published_at", "closes_on",
 )
 
 
@@ -472,6 +475,7 @@ def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
     candidate = candidate_of(user)
     invited = {item["offer_id"] for item in invitations_of_candidate(int(user["id"])) if not item["blocked"]}
     applied = {item["offer_id"]: item["status"] for item in applications_of_candidate(int(user["id"]))}
+    travel_to = journeys(int(user["id"]))
     found = []
     for offer in open_offers():
         # Most offers are ruled out by the wishes alone: the CV is only compared with the others.
@@ -480,7 +484,7 @@ def offers_for_candidate(user: dict[str, Any]) -> dict[str, Any]:
         match = evaluate(offer, candidate)
         if match["eligible"] or offer["id"] in invited:
             status = applied.get(offer["id"], "")
-            found.append({**offer, "match": match, "application_status": status, "invited": offer["id"] in invited})
+            found.append({**offer, "match": match, "application_status": status, "invited": offer["id"] in invited, "travel": travel_to(offer)})
     found.sort(key=lambda o: (o["invited"] and not o["application_status"], o["match"]["score"]), reverse=True)
     return {"offers": found[:MAX_RESULTS], "profile_ready": candidate["has_background"]}
 
@@ -528,6 +532,7 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
         "company_id": offer["company_id"],
         "company": offer["company"],
         "match": match,
+        "travel": journeys(int(user["id"]))(offer),
         "application_status": applied[0]["status"] if applied else "",
         "invited": invited,
         "profile_ready": candidate["has_background"],

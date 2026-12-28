@@ -32,10 +32,11 @@ export function AllOffersPage() {
         endpoint="/company-offers/all"
         texts={["title", "company", "place"]}
         detailed
+        travel
         advice={t("Essayez un mot plus court, une autre ville ou un autre contrat.")}
         note={({ elsewhere = 0 }, search) => {
           if (elsewhere) return <p className="muted small">{t("Dont {count} sur les sites carrières : postulez d'ici ou sur leur site, puis suivez-les dans « Candidatures ».", { count: elsewhere })}</p>;
-          if (search.get("title") || search.get("company")) return null;
+          if (search.get("title") || search.get("company") || search.get("accessible")) return null;
           return <p className="muted small">{t("Indiquez un métier ou une entreprise pour chercher aussi sur les sites carrières.")}</p>;
         }}
       />

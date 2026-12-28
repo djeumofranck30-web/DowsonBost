@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
 import { useReadOnly } from "../../auth/readOnly";
+import { AccommodationChoice } from "../../components/Accessibility";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
 import { QuestionsCard, TestCard } from "../../components/HiringFields";
 import { ImagePicker } from "../../components/ImagePicker";
@@ -15,7 +16,7 @@ import { t } from "../../i18n";
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
   const approved = useCompanyHome().data?.company.status === "approved";
-  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, ...filters } = offer;
+  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, accommodations: _arranged, ...filters } = offer;
   const typed = JSON.stringify(filters);
   const [settled, setSettled] = useState(typed);
   useEffect(() => {
@@ -174,6 +175,10 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
           <AtsFields forOffer value={value} onChange={set} />
           <CandidateCount offer={value} />
         </div>
+      </Card>
+
+      <Card title={t("Accueil des personnes handicapées")}>
+        <AccommodationChoice value={value.accommodations ?? []} onChange={(accommodations) => set({ accommodations })} />
       </Card>
 
       <QuestionsCard value={value.questions ?? []} onChange={(questions) => set({ questions })} />

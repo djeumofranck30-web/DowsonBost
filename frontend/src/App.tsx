@@ -54,6 +54,14 @@ const EventsPage = page(() => import("./pages/EventsPage").then((file) => file.E
 const ImportOffersPage = page(() => import("./pages/company/ImportOffersPage").then((file) => file.ImportOffersPage));
 const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((file) => file.InterviewRoomPage));
 const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
+const PracticePage = page(() => import("./pages/PracticePage").then((file) => file.PracticePage));
+const PracticeRunPage = page(() => import("./pages/PracticeRunPage").then((file) => file.PracticeRunPage));
+const InvitationPage = page(() => import("./pages/InvitationPage").then((file) => file.InvitationPage));
+const ReferralPage = page(() => import("./pages/ReferralPage").then((file) => file.ReferralPage));
+const ExtensionPage = page(() => import("./pages/ExtensionPage").then((file) => file.ExtensionPage));
+const SaveOfferPage = page(() => import("./pages/SaveOfferPage").then((file) => file.SaveOfferPage));
+const NewJobPage = page(() => import("./pages/NewJobPage").then((file) => file.NewJobPage));
+const CareerChangePage = page(() => import("./pages/CareerChangePage").then((file) => file.CareerChangePage));
 const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
 const SchoolEventsPage = page(() => import("./pages/school/SchoolEventsPage").then((file) => file.SchoolEventsPage));
 const StudentsPage = page(() => import("./pages/school/StudentsPage").then((file) => file.StudentsPage));
@@ -111,16 +119,17 @@ if (getToken()) {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const address = pathname + search + hash;
   const signedIn = useRef(false);
   useEffect(() => {
     if (user) {
       signedIn.current = true;
       forgetReturn();
     } else if (!loading && !signedIn.current) {
-      returnLater(pathname); // from a notification or an e-mail, once the session has ended
+      returnLater(address); // from a notification, an e-mail or the extension, once the session has ended
     }
-  }, [user, loading, pathname]);
+  }, [user, loading, address]);
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (!user) return <Navigate to="/connexion" replace />;
   return <>{children}</>;
@@ -144,6 +153,13 @@ const CANDIDATE_ROUTES = (
     <Route path="alternance" element={<ApprenticeshipsPage />} />
     <Route path="rencontres" element={<EventsPage />} />
     <Route path="salaires" element={<SalariesPage />} />
+    <Route path="simulation" element={<PracticePage />} />
+    <Route path="simulation/:id" element={<PracticeRunPage />} />
+    <Route path="extension" element={<ExtensionPage />} />
+    <Route path="enregistrer" element={<SaveOfferPage />} />
+    <Route path="parrainage" element={<ReferralPage />} />
+    <Route path="nouveau-poste" element={<NewJobPage />} />
+    <Route path="reconversion" element={<CareerChangePage />} />
     <Route path="entretien/:id" element={<InterviewRoomPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
@@ -234,6 +250,7 @@ export function App() {
           <Route path="/rejoindre" element={<JoinCompanyPage />} />
           <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
           <Route path="/ecole" element={<JoinSchoolPage />} />
+          <Route path="/invitation" element={<InvitationPage />} />
           <Route path="/recommandation" element={<RecommendationPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/mentions-legales" element={<LegalPage />} />

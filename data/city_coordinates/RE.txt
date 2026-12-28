@@ -1,0 +1,26 @@
+bras panon|RE|-20.997|55.678|13344
+cilaos|RE|-21.136|55.472|6225
+entre deux|RE|-21.233|55.467|7105
+l etang sale|RE|-21.250|55.383|13836
+la montagne|RE|-20.889|55.423|12000
+la plaine des palmistes|RE|-21.134|55.628|6821
+la possession|RE|-20.929|55.335|35245
+le port|RE|-20.938|55.294|33336
+le tampon|RE|-21.277|55.518|81943
+les avirons|RE|-21.241|55.337|11434
+les trois bassins|RE|-21.100|55.300|7114
+petite ile|RE|-21.353|55.564|12617
+piton saint leu|RE|-21.220|55.315|29278
+saint andre|RE|-20.963|55.650|57150
+saint benoit|RE|-21.038|55.715|37023
+saint denis|RE|-20.882|55.450|154765
+saint joseph|RE|-21.378|55.617|38807
+saint leu|RE|-21.171|55.288|34893
+saint louis|RE|-21.286|55.411|53935
+saint paul|RE|-21.010|55.271|105240
+saint philippe|RE|-21.361|55.768|5441
+saint pierre|RE|-21.339|55.478|84077
+sainte marie|RE|-20.897|55.551|34344
+sainte rose|RE|-21.129|55.796|7035
+sainte suzanne|RE|-20.906|55.608|24293
+salazie|RE|-21.027|55.539|7696

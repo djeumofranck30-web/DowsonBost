@@ -1,0 +1,1879 @@
+abbey road|ENG|51.535|-0.178|13043
+abbey wood|ENG|51.487|0.107|17700
+abbots langley|ENG|51.706|-0.418|10472
+abercanaid|WLS|51.724|-3.366|5061
+abercarn|WLS|51.647|-3.135|10118
+abercynon|WLS|51.645|-3.327|5983
+aberdare|WLS|51.714|-3.449|31135
+aberdeen|SCT|57.144|-2.098|198590
+abergavenny|WLS|51.821|-3.017|13695
+abergele|WLS|53.284|-3.582|11290
+aberkenfig|WLS|51.540|-3.596|10083
+abertillery|WLS|51.730|-3.134|10946
+abertridwr|WLS|51.596|-3.268|6504
+aberystwyth|WLS|52.415|-4.083|18749
+abingdon|ENG|51.671|-1.283|38676
+abram|ENG|53.509|-2.593|10074
+accrington|ENG|53.754|-2.359|34897
+acocks green|ENG|52.450|-1.817|26635
+acton|ENG|51.509|-0.276|62480
+addlestone|ENG|51.371|-0.494|14978
+adlington|ENG|53.613|-2.607|7965
+adwick le street|ENG|53.571|-1.185|19481
+aigburth|ENG|53.365|-2.918|5560
+airdrie|SCT|55.866|-3.980|36390
+alcester|ENG|52.217|-1.867|6939
+aldershot|ENG|51.248|-0.764|40160
+aldridge|ENG|52.605|-1.917|26896
+alexandria|SCT|55.994|-4.586|6940
+alfreton|ENG|53.098|-1.384|22550
+allerton|ENG|53.367|-2.894|15540
+alloa|SCT|56.116|-3.790|20390
+alness|SCT|57.696|-4.255|5700
+alnwick|ENG|55.413|-1.706|8430
+alsager|ENG|53.096|-2.306|13347
+alton|ENG|51.149|-0.975|19425
+altrincham|ENG|53.388|-2.348|49680
+amble|ENG|55.333|-1.583|6025
+amersham|ENG|51.667|-0.617|21731
+amersham on the hill|ENG|51.675|-0.607|17719
+amesbury|ENG|51.175|-1.781|10116
+ammanford|WLS|51.793|-3.988|23709
+ampthill|ENG|52.027|-0.496|20026
+andover|ENG|51.211|-1.494|42276
+annan|SCT|54.988|-3.256|8760
+annfield plain|ENG|54.857|-1.738|10406
+anstey|ENG|52.674|-1.188|6528
+antrim|NIR|54.718|-6.211|19661
+appley bridge|ENG|53.578|-2.721|5270
+arbroath|SCT|56.563|-2.587|23640
+archway|ENG|51.567|-0.134|215667
+ardrossan|SCT|55.650|-4.807|10500
+arlesey|ENG|52.007|-0.266|5584
+armadale|SCT|55.883|-3.700|12720
+armagh|NIR|54.350|-6.667|14801
+armthorpe|ENG|53.535|-1.053|12911
+arnold|ENG|53.000|-1.133|37873
+ascot|ENG|51.411|-0.675|17899
+ash vale|ENG|51.264|-0.723|5686
+ashbourne|ENG|53.017|-1.733|8377
+ashby de la zouch|ENG|52.746|-1.473|12370
+ashford|ENG|51.146|0.874|62787
+ashington|ENG|55.177|-1.564|27670
+ashtead|ENG|51.309|-0.300|13494
+ashton in makerfield|ENG|53.483|-2.650|26380
+ashton under lyne|ENG|53.489|-2.099|43675
+askern|ENG|53.616|-1.152|5570
+aston|ENG|52.500|-1.883|32286
+atherstone|ENG|52.575|-1.547|11259
+atherton|ENG|53.524|-2.494|22000
+attleborough|ENG|52.518|1.016|10549
+auchterarder|SCT|56.296|-3.707|5840
+audley|ENG|53.050|-2.300|5638
+aveley|ENG|51.500|0.252|7986
+axminster|ENG|50.783|-2.998|5761
+aylesbury|ENG|51.817|-0.815|74748
+aylestone|ENG|52.604|-1.146|11151
+aylsham|ENG|52.797|1.251|6016
+ayr|SCT|55.463|-4.634|46260
+bacup|ENG|53.703|-2.201|13047
+bagshot|ENG|51.361|-0.688|5430
+baildon|ENG|53.847|-1.788|15710
+baldock|ENG|51.988|-0.188|10615
+balerno|SCT|55.884|-3.340|6000
+balham|ENG|51.450|-0.151|14751
+ballingry|SCT|56.164|-3.328|5940
+ballycastle|NIR|55.204|-6.243|5566
+ballyclare|NIR|54.751|-5.999|9472
+ballymena|NIR|54.864|-6.276|28932
+ballymoney|NIR|55.071|-6.510|9625
+ballynahinch|NIR|54.402|-5.897|5701
+balsall common|ENG|52.392|-1.650|7039
+banbridge|NIR|54.350|-6.283|16173
+banbury|ENG|52.063|-1.342|48651
+banchory|SCT|57.052|-2.488|7440
+bangor|NIR|54.661|-5.668|61011
+bangor|WLS|53.228|-4.129|18322
+bannockburn|SCT|56.090|-3.911|7040
+banstead|ENG|51.322|-0.207|46280
+bargoed|WLS|51.683|-3.233|13412
+barking|ENG|51.533|0.083|218534
+barkingside|ENG|51.581|0.069|12609
+barnard castle|ENG|54.541|-1.919|7040
+barnes|ENG|51.474|-0.248|21218
+barnet|ENG|51.650|-0.200|30000
+barnham|ENG|50.831|-0.638|11881
+barnoldswick|ENG|53.917|-2.187|10435
+barnsbury|ENG|51.541|-0.117|10000
+barnsley|ENG|53.550|-1.483|71447
+barnstaple|ENG|51.080|-4.058|31616
+barnt green|ENG|52.359|-2.007|5366
+barrhead|SCT|55.799|-4.393|17890
+barrow in furness|ENG|54.111|-3.228|55489
+barrow upon soar|ENG|52.752|-1.146|5196
+barrowford|ENG|53.846|-2.218|5378
+barry|WLS|51.400|-3.284|54673
+bartley green|ENG|52.435|-1.997|22670
+barton on sea|ENG|50.740|-1.675|5454
+barton upon humber|ENG|53.689|-0.444|11066
+basford|ENG|52.967|-1.183|16000
+basford stoke on trent|ENG|53.016|-2.212|7321
+basildon|ENG|51.568|0.458|144859
+basingstoke|ENG|51.262|-1.087|107642
+batchworth|ENG|51.634|-0.464|12600
+bath|ENG|51.375|-2.362|101557
+bathgate|SCT|55.902|-3.644|23600
+batley|ENG|53.703|-1.634|39013
+battersea|ENG|51.475|-0.155|75651
+battle|ENG|50.917|0.484|6800
+bayston hill|ENG|52.675|-2.762|5079
+bayswater|ENG|51.511|-0.184|17500
+beaconsfield|ENG|51.612|-0.647|13797
+bearsden|SCT|55.915|-4.333|28470
+bebington|ENG|53.350|-3.017|57600
+beccles|ENG|52.459|1.565|13868
+beckenham|ENG|51.409|-0.025|60739
+becontree|ENG|51.553|0.129|100000
+beddau|WLS|51.554|-3.358|8134
+bedford|ENG|52.135|-0.466|106940
+bedlington|ENG|55.131|-1.593|18470
+bedwas|WLS|51.592|-3.199|8242
+bedworth|ENG|52.479|-1.469|31090
+beighton|ENG|53.333|-1.333|10914
+beith|SCT|55.749|-4.637|6170
+belfast|NIR|54.597|-5.925|348005
+belgrave|ENG|52.650|-1.117|11558
+belle vale|ENG|53.392|-2.860|15613
+bellshill|SCT|55.817|-4.017|19700
+belmont|ENG|51.343|-0.200|10048
+belper|ENG|53.023|-1.481|23417
+belsize park|ENG|51.548|-0.172|11600
+belvedere|ENG|51.491|0.151|11000
+bennetts end|ENG|51.743|-0.449|6000
+benson|ENG|51.621|-1.110|5802
+bentley|ENG|53.533|-1.150|34821
+benwell|ENG|54.973|-1.669|6500
+berkhamsted|ENG|51.760|-0.565|21997
+bernards heath|ENG|51.761|-0.334|8200
+berwick upon tweed|ENG|55.769|-2.005|12043
+bethnal green|ENG|51.527|-0.061|17590
+beverley|ENG|53.846|-0.423|30587
+bewbush|ENG|51.103|-0.223|9081
+bewdley|ENG|52.376|-2.318|8571
+bexhill on sea|ENG|50.850|0.471|43754
+bexley|ENG|51.442|0.149|228000
+bicester|ENG|51.900|-1.154|33846
+bickley|ENG|51.401|0.046|13904
+biddulph|ENG|53.117|-2.176|17669
+bideford|ENG|51.017|-4.208|28672
+bidford on avon|ENG|52.170|-1.860|5047
+biggin hill|ENG|51.313|0.034|10817
+biggleswade|ENG|52.087|-0.265|16551
+billericay|ENG|51.629|0.420|36338
+billinge|ENG|53.498|-2.708|5896
+billingham|ENG|54.589|-1.290|35708
+billingshurst|ENG|51.023|-0.454|6911
+bingham|ENG|52.950|-0.959|9131
+bingley|ENG|53.849|-1.839|18040
+birchington on sea|ENG|51.376|1.305|9827
+bircotes|ENG|53.419|-1.049|7948
+birkenhead|ENG|53.393|-3.015|325264
+birmingham|ENG|52.481|-1.900|1157603
+birstall|ENG|52.667|-1.117|12216
+bishop auckland|ENG|54.656|-1.677|26050
+bishopbriggs|SCT|55.907|-4.219|23680
+bishops cleeve|ENG|51.947|-2.063|14231
+bishops stortford|ENG|51.871|0.159|40915
+bishops waltham|ENG|50.956|-1.215|6275
+bishopstoke|ENG|50.966|-1.328|17667
+bishopsworth|ENG|51.415|-2.621|11576
+blaby|ENG|52.576|-1.164|6300
+blackburn|ENG|53.750|-2.483|146521
+blackburn|SCT|55.867|-3.633|5480
+blackheath|ENG|51.465|0.008|25116
+blackley|ENG|53.518|-2.214|10196
+blackpool|ENG|53.817|-3.050|145007
+blackrod|ENG|53.592|-2.580|5086
+blackwall|ENG|51.510|-0.002|19461
+blackwood|WLS|51.668|-3.208|15476
+blacon|ENG|53.208|-2.925|13495
+blaenavon|WLS|51.774|-3.085|5647
+blairgowrie and rattray|SCT|56.592|-3.340|8890
+blandford forum|ENG|50.861|-2.162|11694
+blantyre|SCT|55.796|-4.095|17090
+blaydon on tyne|ENG|54.965|-1.714|15155
+bletchley|ENG|51.993|-0.735|50193
+bloxwich|ENG|52.618|-2.004|40000
+blyth|ENG|55.127|-1.509|37339
+bo ness|SCT|56.017|-3.617|14840
+bodmin|ENG|50.472|-4.724|16909
+bognor regis|ENG|50.782|-0.680|63885
+bollington|ENG|53.294|-2.110|7033
+bolsover|ENG|53.228|-1.292|11754
+bolton|ENG|53.583|-2.433|141331
+bolton le sands|ENG|54.096|-2.800|6995
+bolton upon dearne|ENG|53.517|-1.317|13236
+bonhill|SCT|55.979|-4.564|9180
+bonnybridge|SCT|56.002|-3.889|5280
+bonnyrigg|SCT|55.873|-3.105|18320
+bootle|ENG|53.467|-3.017|57791
+bordon|ENG|51.114|-0.862|20978
+borehamwood|ENG|51.655|-0.278|36322
+borrowash|ENG|52.907|-1.384|5746
+boston|ENG|52.976|-0.027|45339
+boston spa|ENG|53.904|-1.345|6052
+bothwell|SCT|55.803|-4.068|6410
+boughton|ENG|53.200|-0.983|10120
+bourne|ENG|52.767|-0.383|13961
+bourne end|ENG|51.576|-0.713|5320
+bournemouth|ENG|50.720|-1.879|163600
+bovingdon|ENG|51.723|-0.537|5295
+bow|ENG|51.526|-0.017|27720
+bowdon|ENG|53.376|-2.365|6214
+bowthorpe|ENG|52.639|1.219|20000
+bracebridge heath|ENG|53.196|-0.534|5656
+brackley|ENG|52.033|-1.150|13018
+bracknell|ENG|51.414|-0.751|76103
+bradford|ENG|53.794|-1.752|366187
+bradford on avon|ENG|51.348|-2.251|9274
+bradwell|ENG|52.574|1.700|10000
+braintree|ENG|51.878|0.553|53477
+bramhall|ENG|53.358|-2.165|17195
+brandon|ENG|54.750|-1.617|9566
+braunstone|ENG|52.618|-1.179|16850
+braunton|ENG|51.108|-4.161|9525
+brechin|SCT|56.730|-2.657|7230
+brecon|WLS|51.946|-3.389|8250
+bredbury|ENG|53.417|-2.117|17040
+brent|ENG|51.553|-0.302|329100
+brentford|ENG|51.486|-0.308|10750
+brentwood|ENG|51.621|0.306|52586
+bridge of allan|SCT|56.154|-3.946|5320
+bridgend|WLS|51.506|-3.577|49597
+bridgnorth|ENG|52.537|-2.420|12657
+bridgwater|ENG|51.128|-3.004|41276
+bridlington|ENG|54.083|-0.192|35154
+bridport|ENG|50.734|-2.758|12295
+brierfield|ENG|53.825|-2.234|10271
+brierley hill|ENG|52.482|-2.121|28000
+brigg|ENG|53.552|-0.492|6787
+brighouse|ENG|53.703|-1.784|32872
+brightlingsea|ENG|51.812|1.023|8076
+brighton|ENG|50.828|-0.139|283870
+bristol|ENG|51.455|-2.597|479024
+briton ferry|WLS|51.631|-3.819|35179
+britwell|ENG|51.536|-0.628|7800
+brixham|ENG|50.394|-3.516|16693
+brixton|ENG|51.466|-0.107|66300
+brixton hill|ENG|51.452|-0.123|12458
+brixworth|ENG|52.329|-0.903|5228
+broadfield|ENG|51.097|-0.207|13000
+broadstairs|ENG|51.358|1.442|23283
+broadstone|ENG|50.757|-1.994|10289
+broadwater|ENG|50.829|-0.376|8442
+brockley|ENG|51.464|-0.037|17156
+bromborough|ENG|53.349|-2.979|14850
+bromsgrove|ENG|52.336|-2.060|34755
+broseley|ENG|52.613|-2.483|5644
+brotton|ENG|54.567|-0.939|5394
+brough|ENG|53.729|-0.572|19904
+broughton|WLS|53.163|-2.993|5974
+broughton astley|ENG|52.528|-1.218|8940
+brownhills|ENG|52.633|-1.933|13441
+broxbourne|ENG|51.747|-0.019|13298
+broxburn|SCT|55.934|-3.471|15970
+brundall|ENG|52.624|1.435|5927
+brymbo|WLS|53.067|-3.067|18111
+brynamman|WLS|51.800|-3.867|5693
+brynmawr|WLS|51.800|-3.183|14924
+brynna|WLS|51.538|-3.464|6686
+buckhurst hill|ENG|51.624|0.033|11755
+buckie|SCT|57.676|-2.962|8430
+buckingham|ENG|52.000|-0.988|12890
+buckley|WLS|53.167|-3.083|63576
+bude|ENG|50.824|-4.541|7011
+budleigh salterton|ENG|50.630|-3.322|5185
+bulford|ENG|51.189|-1.760|9519
+bungay|ENG|52.454|1.438|5127
+burgess hill|ENG|50.958|-0.133|30635
+burley in wharfedale|ENG|53.910|-1.758|5996
+burnage|ENG|53.433|-2.200|13706
+burngreave|ENG|53.393|-1.458|27481
+burnham|ENG|51.535|-0.666|12500
+burnham on crouch|ENG|51.633|0.815|7561
+burnham on sea|ENG|51.239|-2.998|23325
+burnley|ENG|53.800|-2.233|149422
+burntisland|SCT|56.059|-3.237|6370
+burntwood|ENG|52.681|-1.928|29244
+burpham|ENG|51.260|-0.544|5695
+burry port|WLS|51.684|-4.247|8310
+burscough|ENG|53.596|-2.840|8799
+bursledon|ENG|50.887|-1.316|6894
+burton latimer|ENG|52.364|-0.679|6890
+burton upon trent|ENG|52.807|-1.643|122199
+burwell|ENG|52.276|0.327|6309
+bury|ENG|53.600|-2.300|61044
+bury saint edmunds|ENG|52.246|0.711|41280
+bushey|ENG|51.643|-0.361|28416
+buxton|ENG|53.257|-1.910|20048
+caerleon|WLS|51.610|-2.954|8061
+caernarfon|WLS|53.141|-4.270|9730
+caerphilly|WLS|51.575|-3.218|31060
+caister on sea|ENG|52.648|1.726|8901
+calcot|ENG|51.441|-1.051|9093
+caldicot|WLS|51.587|-2.757|9813
+callington|ENG|50.501|-4.313|5786
+calne|ENG|51.439|-2.006|17274
+calverton|ENG|53.037|-1.083|6868
+camberley|ENG|51.337|-0.743|30155
+camborne|ENG|50.213|-5.297|20450
+cambourne|ENG|52.221|-0.070|8186
+cambridge|ENG|52.200|0.117|145674
+cambuslang|SCT|55.810|-4.161|30790
+camden town|ENG|51.541|-0.143|26122
+canary wharf|ENG|51.505|-0.021|73390
+canford heath|ENG|50.751|-1.969|14418
+canning town|ENG|51.514|0.019|42667
+cannock|ENG|52.690|-2.031|86121
+canonbury|ENG|51.543|-0.091|12072
+canterbury|ENG|51.279|1.080|55087
+canvey island|ENG|51.522|0.581|38170
+carcroft|ENG|53.583|-1.176|8584
+cardiff|WLS|51.480|-3.180|372089
+cardigan|WLS|52.084|-4.662|5301
+carlisle|ENG|54.895|-2.938|78470
+carluke|SCT|55.736|-3.830|13810
+carmarthen|WLS|51.856|-4.305|15854
+carnforth|ENG|54.132|-2.769|7920
+carnoustie|SCT|56.503|-2.705|11310
+carpenders park|ENG|51.629|-0.383|7000
+carrickfergus|NIR|54.716|-5.806|29208
+carryduff|NIR|54.518|-5.887|7798
+carshalton|ENG|51.368|-0.168|45525
+carterton|ENG|51.759|-1.594|15680
+castle donington|ENG|52.843|-1.342|6416
+castle vale|ENG|52.519|-1.797|10000
+castleford|ENG|53.726|-1.363|45106
+castlereagh|NIR|54.574|-5.885|56679
+caterham|ENG|51.282|-0.079|20957
+catford|ENG|51.445|-0.020|44905
+catterick garrison|ENG|54.377|-1.722|11804
+chadderton|ENG|53.545|-2.140|37602
+chaddesden|ENG|52.930|-1.434|13413
+chadwell heath|ENG|51.571|0.133|9598
+chadwell saint mary|ENG|51.481|0.363|9631
+chafford hundred|ENG|51.489|0.294|13466
+chalfont saint giles|ENG|51.632|-0.570|7957
+chalfont saint peter|ENG|51.609|-0.556|20059
+chalford|ENG|51.726|-2.151|6776
+chalk farm|ENG|51.543|-0.150|24977
+chapel allerton|ENG|53.829|-1.538|18206
+chapel en le frith|ENG|53.324|-1.913|6598
+chapelhall|SCT|55.843|-3.949|6560
+chapeltown|ENG|53.465|-1.472|23056
+chard|ENG|50.873|-2.966|14287
+charlton|ENG|51.485|0.040|14385
+charlton kings|ENG|51.884|-2.042|11700
+chasetown|ENG|52.672|-1.925|9000
+chatham|ENG|51.379|0.528|80596
+chatteris|ENG|52.456|0.052|10298
+cheadle|ENG|52.983|-1.983|11404
+cheadle hulme|ENG|53.376|-2.190|28952
+cheam|ENG|51.362|-0.220|11286
+cheddar|ENG|51.275|-2.777|5199
+cheetham hill|ENG|53.499|-2.238|12846
+chelmsford|ENG|51.736|0.470|111511
+chelmsley wood|ENG|52.478|-1.738|13278
+chelsea|ENG|51.488|-0.169|60000
+chelsfield|ENG|51.358|0.128|14507
+cheltenham|ENG|51.900|-2.080|118836
+chepstow|WLS|51.641|-2.677|11900
+chertsey|ENG|51.388|-0.508|15967
+chesham|ENG|51.700|-0.600|20649
+cheshunt|ENG|51.700|-0.030|43680
+chessington|ENG|51.362|-0.304|19433
+chester|ENG|53.191|-2.892|90524
+chester le street|ENG|54.859|-1.574|36917
+chesterfield|ENG|53.250|-1.417|113057
+chichester|ENG|50.837|-0.780|31654
+chigwell|ENG|51.620|0.076|12250
+childwall|ENG|53.397|-2.897|13640
+chingford|ENG|51.630|0.001|70583
+chinnor|ENG|51.702|-0.912|5473
+chippenham|ENG|51.460|-2.125|35800
+chipping norton|ENG|51.941|-1.545|5719
+chipping sodbury|ENG|51.538|-2.394|5500
+chislehurst|ENG|51.417|0.069|15600
+chiswell green|ENG|51.728|-0.360|6700
+chiswick|ENG|51.493|-0.258|34337
+chorley|ENG|53.650|-2.617|33888
+chorleywood|ENG|51.655|-0.514|11917
+christchurch|ENG|50.736|-1.781|31372
+church street|ENG|51.524|-0.170|11673
+churchdown|ENG|51.877|-2.171|13287
+cinderford|ENG|51.824|-2.499|12942
+cirencester|ENG|51.719|-1.971|20229
+city of london|ENG|51.513|-0.092|8072
+city of westminster|ENG|51.498|-0.136|247614
+clacton on sea|ENG|51.790|1.156|50548
+clapham junction|ENG|51.464|-0.168|8916
+clarkston|SCT|55.786|-4.277|9460
+clayton le moors|ENG|53.767|-2.383|8474
+clayton le woods|ENG|53.697|-2.668|14528
+clayton west|ENG|53.595|-1.611|8109
+cleator moor|ENG|54.521|-3.516|6936
+cleckheaton|ENG|53.724|-1.713|27393
+cleethorpes|ENG|53.560|-0.032|38996
+clevedon|ENG|51.442|-2.858|21002
+cleveleys|ENG|53.877|-3.040|15000
+clitheroe|ENG|53.867|-2.400|14765
+clowne|ENG|53.274|-1.264|7590
+clydach|WLS|51.683|-3.900|19307
+clydebank|SCT|55.901|-4.406|25620
+coalisland|NIR|54.542|-6.702|6323
+coalville|ENG|52.722|-1.370|37661
+coatbridge|SCT|55.862|-4.025|43950
+cobham|ENG|51.330|-0.411|16724
+cockenzie|SCT|55.968|-2.966|5660
+cockermouth|ENG|54.662|-3.361|9146
+cockfosters|ENG|51.649|-0.148|10300
+cockington|ENG|50.463|-3.557|10000
+codicote|ENG|51.851|-0.237|10938
+codsall|ENG|52.630|-2.201|11860
+coedpoeth|WLS|53.054|-3.062|5723
+coity|WLS|51.522|-3.555|41352
+colchester|ENG|51.889|0.904|130245
+coleford|ENG|51.795|-2.614|9273
+coleraine|NIR|55.133|-6.667|25681
+colinton|SCT|55.907|-3.256|7637
+collier row|ENG|51.599|0.166|10100
+colnbrook|ENG|51.484|-0.521|5528
+colne|ENG|53.857|-2.169|20118
+colwyn bay|WLS|53.295|-3.727|29275
+comber|NIR|54.549|-5.744|9190
+congleton|ENG|53.163|-2.213|26178
+conisbrough|ENG|53.482|-1.232|15934
+consett|ENG|54.854|-1.832|29137
+cookham|ENG|51.559|-0.708|5422
+cookstown|NIR|54.643|-6.746|11081
+coppull|ENG|53.625|-2.659|9014
+corby|ENG|52.496|-0.689|68164
+corsham|ENG|51.434|-2.184|13369
+cosham|ENG|50.847|-1.063|10226
+cotgrave|ENG|52.909|-1.038|7203
+cottenham|ENG|52.287|0.125|5903
+coulsdon|ENG|51.320|-0.141|25530
+countesthorpe|ENG|52.554|-1.145|6377
+cove|ENG|51.295|-0.791|6548
+cove|SCT|57.100|-2.083|7060
+coventry|ENG|52.407|-1.512|345324
+cowdenbeath|SCT|56.112|-3.344|12030
+cowes|ENG|50.763|-1.298|21226
+cowley|ENG|51.732|-1.206|16500
+cowplain|ENG|50.894|-1.018|8775
+cradley heath|ENG|52.472|-2.082|5001
+craigavon|NIR|54.447|-6.387|59236
+cramlington|ENG|55.087|-1.586|33180
+cranfield|ENG|52.069|-0.609|5369
+cranford|ENG|51.477|-0.413|12330
+cranleigh|ENG|51.142|-0.484|11082
+crawley|ENG|51.113|-0.183|124008
+crediton|ENG|50.783|-3.650|7835
+creswell|ENG|53.263|-1.220|5417
+crewe|ENG|53.098|-2.442|76437
+crewkerne|ENG|50.883|-2.796|7826
+cricklewood|ENG|51.557|-0.215|65000
+crieff|SCT|56.373|-3.839|7280
+crofton|ENG|53.656|-1.430|5258
+crofton park|ENG|51.451|-0.034|14937
+cromer|ENG|52.931|1.299|8801
+crook|ENG|54.713|-1.750|9498
+cross hills|ENG|53.906|-1.985|11731
+crouch end|ENG|51.580|-0.124|10075
+crowborough|ENG|51.061|0.163|21688
+crowthorne|ENG|51.370|-0.792|25522
+croxley green|ENG|51.633|-0.450|13500
+croxteth|ENG|53.451|-2.904|14432
+croydon|ENG|51.383|-0.100|173314
+crumlin|NIR|54.621|-6.214|5149
+crumlin|WLS|51.678|-3.135|5947
+crumpsall|ENG|53.518|-2.244|11363
+crystal palace|ENG|51.419|-0.079|12255
+cudworth|ENG|53.571|-1.416|11903
+culcheth|ENG|53.451|-2.521|6708
+cullompton|ENG|50.855|-3.393|7800
+cumbernauld|SCT|55.947|-3.991|50530
+cumnock|SCT|55.454|-4.266|8920
+cunningham|ENG|51.743|-0.313|8000
+cupar|SCT|56.319|-3.012|9270
+currie|SCT|55.896|-3.308|6500
+cwmafan|WLS|51.617|-3.762|5336
+cwmbran|WLS|51.654|-3.023|48535
+dagenham|ENG|51.550|0.167|108368
+dalgety bay|SCT|56.035|-3.350|9810
+dalkeith|SCT|55.893|-3.068|12720
+dalmuir|SCT|55.911|-4.429|8933
+dalry|SCT|55.710|-4.722|5560
+dalserf|SCT|55.733|-3.917|17985
+dalton in furness|ENG|54.158|-3.180|7827
+danbury|ENG|51.716|0.582|6673
+darfield|ENG|53.534|-1.376|8246
+darlington|ENG|54.524|-1.550|92363
+darras hall|ENG|55.036|-1.764|15000
+dartford|ENG|51.447|0.214|51240
+dartmouth|ENG|50.352|-3.579|5610
+darton|ENG|53.587|-1.527|21345
+darwen|ENG|53.698|-2.465|32566
+daventry|ENG|52.257|-1.161|28123
+dawlish|ENG|50.581|-3.466|11312
+deal|ENG|51.223|1.403|30917
+deeside|WLS|53.201|-3.038|32000
+deganwy|WLS|53.304|-3.827|9429
+denbigh|WLS|53.183|-3.417|8514
+denmead|ENG|50.904|-1.067|6107
+denny|SCT|56.023|-3.908|7860
+denton|ENG|53.457|-2.118|27464
+denton holme|ENG|54.885|-2.941|6500
+derby|ENG|52.923|-1.477|270468
+derry|NIR|54.998|-7.309|83652
+desborough|ENG|52.442|-0.821|10697
+devizes|ENG|51.351|-1.994|16834
+dewsbury|ENG|53.691|-1.629|61035
+dhekelia||34.984|33.734|10000
+didcot|ENG|51.609|-1.242|29341
+didsbury|ENG|53.417|-2.231|14292
+dinas powys|WLS|51.435|-3.214|7738
+dingle|ENG|53.379|-2.960|13246
+dingwall|SCT|57.595|-4.427|5360
+dinnington|ENG|53.367|-1.200|19860
+diss|ENG|52.377|1.109|10734
+dodworth|ENG|53.543|-1.528|5870
+donaghadee|NIR|54.641|-5.536|7369
+doncaster|ENG|53.523|-1.131|113566
+donington le heath|ENG|52.708|-1.378|5001
+dorchester|ENG|50.717|-2.433|16879
+dorking|ENG|51.232|-0.334|17747
+dorridge|ENG|52.373|-1.753|7800
+dover|ENG|51.126|1.313|41709
+downham market|ENG|52.607|0.384|10884
+downpatrick|NIR|54.328|-5.715|10507
+downside|ENG|51.310|-0.412|6564
+driffield|ENG|54.006|-0.445|13080
+droitwich|ENG|52.267|-2.150|23834
+dromore|NIR|54.414|-6.149|6492
+dronfield|ENG|53.302|-1.475|21124
+droylsden|ENG|53.480|-2.145|23689
+dudley|ENG|52.500|-2.083|199059
+dukinfield|ENG|53.475|-2.088|21155
+dumbarton|SCT|55.944|-4.571|19950
+dumfries|SCT|55.070|-3.611|46500
+dunbar|SCT|56.001|-2.514|10270
+dunblane|SCT|56.188|-3.964|9310
+dundee|SCT|56.469|-2.975|148210
+dundonald|NIR|54.592|-5.798|13985
+dunfermline|SCT|56.072|-3.459|54990
+dungannon|NIR|54.503|-6.767|11935
+dunholme|ENG|53.301|-0.465|5625
+dunoon|SCT|55.950|-4.927|8160
+dunstable|ENG|51.886|-0.523|51973
+duntocher|SCT|55.924|-4.415|7036
+durham|ENG|54.777|-1.576|47785
+dursley|ENG|51.681|-2.353|14992
+dyce|SCT|57.205|-2.177|5730
+eaglescliffe|ENG|54.525|-1.350|7900
+ealing common|ENG|51.507|-0.295|15945
+earl shilton|ENG|52.577|-1.315|19578
+earls barton|ENG|52.266|-0.752|5387
+earls court|ENG|51.492|-0.198|9104
+earlsfield|ENG|51.444|-0.185|15562
+earlswood|ENG|51.229|-0.176|5049
+easington|ENG|54.785|-1.359|7193
+east barnet|ENG|51.647|-0.161|18100
+east boldon|ENG|54.945|-1.428|5001
+east cowes|ENG|50.758|-1.288|8428
+east dereham|ENG|52.683|0.933|19256
+east dulwich|ENG|51.454|-0.072|12321
+east grinstead|ENG|51.124|-0.006|26523
+east horsley|ENG|51.274|-0.432|5866
+east kilbride|SCT|55.764|-4.177|75310
+east leake|ENG|52.830|-1.181|6337
+east molesey|ENG|51.399|-0.349|18565
+east sheen|ENG|51.463|-0.268|10348
+east tilbury|ENG|51.481|0.417|5471
+east wittering|ENG|50.770|-0.874|5647
+eastbourne|ENG|50.769|0.285|101689
+eastleigh|ENG|50.967|-1.350|54225
+easton|ENG|50.533|-2.450|7800
+eastwood|ENG|53.000|-1.300|18612
+eaton socon|ENG|52.218|-0.289|5704
+ebbw vale|WLS|51.777|-3.208|33068
+eccles|ENG|53.483|-2.333|37275
+edenbridge|ENG|51.192|0.067|8172
+edgware|ENG|51.613|-0.275|9832
+edgwarebury|ENG|51.625|-0.273|12100
+edinburgh|SCT|55.952|-3.196|514990
+edmonton|ENG|51.626|-0.058|82000
+edwinstowe|ENG|53.195|-1.064|5188
+egham|ENG|51.432|-0.552|29663
+egremont|ENG|54.479|-3.528|6222
+elderslie|SCT|55.833|-4.486|5690
+elgin|SCT|57.649|-3.318|25040
+elland|ENG|53.685|-1.839|15625
+ellesmere port town|ENG|53.279|-2.901|65430
+ellon|SCT|57.364|-2.073|10070
+elm park|ENG|51.543|0.195|12048
+eltham|ENG|51.451|0.052|48964
+ely|ENG|52.400|0.262|20574
+emerson park|ENG|51.575|0.232|11977
+emsworth|ENG|50.848|-0.937|18777
+enderby|ENG|52.588|-1.206|8113
+enfield lock|ENG|51.671|-0.027|16469
+enfield town|ENG|51.651|-0.085|156858
+enniskillen|NIR|54.346|-7.641|14472
+epping|ENG|51.698|0.111|10695
+epsom|ENG|51.331|-0.270|31489
+erith|ENG|51.483|0.175|9811
+erskine|SCT|55.901|-4.450|15530
+esher|ENG|51.370|-0.367|52392
+eston|ENG|54.559|-1.143|7005
+euxton|ENG|53.670|-2.676|7863
+evesham|ENG|52.092|-1.949|27684
+evington|ENG|52.600|-1.067|17268
+ewell|ENG|51.349|-0.249|39994
+exeter|ENG|50.724|-3.528|130709
+exmouth|ENG|50.617|-3.402|36204
+faifley|SCT|55.929|-4.385|5030
+failsworth|ENG|53.505|-2.166|20555
+fair oak|ENG|50.964|-1.297|10212
+fakenham|ENG|52.830|0.848|8285
+falkirk|SCT|56.002|-3.785|35310
+fallowfield|ENG|53.440|-2.216|14132
+falmouth|ENG|50.154|-5.071|31988
+fareham|ENG|50.852|-1.179|42210
+faringdon|ENG|51.656|-1.587|7121
+farnborough|ENG|51.294|-0.756|60652
+farnham|ENG|51.214|-0.801|36971
+farnham royal|ENG|51.542|-0.616|6187
+farnworth|ENG|53.550|-2.400|25680
+faversham|ENG|51.315|0.889|23024
+fazakerley|ENG|53.461|-2.929|16374
+fazeley|ENG|52.614|-1.698|7522
+featherstone|ENG|52.645|-2.093|14175
+felixstowe|ENG|51.964|1.351|24521
+felling|ENG|54.953|-1.572|34355
+feltham|ENG|51.446|-0.414|63368
+ferndale|WLS|51.661|-3.447|7338
+ferndown|ENG|50.807|-1.900|17650
+ferryhill|ENG|54.683|-1.550|9805
+fetcham|ENG|51.289|-0.356|7996
+filey|ENG|54.210|-0.289|6530
+finchley|ENG|51.601|-0.195|65812
+flackwell heath|ENG|51.598|-0.706|5900
+fleet|ENG|51.283|-0.833|38726
+fleetville|ENG|51.752|-0.312|8200
+fleetwood|ENG|53.925|-3.011|26232
+flint|WLS|53.245|-3.132|26442
+flitwick|ENG|52.003|-0.495|12983
+folkestone|ENG|51.082|1.167|66429
+fordingbridge|ENG|50.927|-1.790|6066
+forest hill|ENG|51.446|-0.042|14854
+forfar|SCT|56.644|-2.890|13970
+formby|ENG|53.558|-3.070|23329
+forres|SCT|57.610|-3.621|9900
+fort william|SCT|56.816|-5.112|15757
+four marks|ENG|51.107|-1.049|5674
+fraserburgh|SCT|57.687|-2.018|12570
+freckleton|ENG|53.754|-2.865|8049
+freshwater|ENG|50.684|-1.526|7829
+friern barnet|ENG|51.613|-0.159|17250
+frimley|ENG|51.317|-0.745|12739
+frimley green|ENG|51.306|-0.733|5717
+frinton on sea|ENG|51.831|1.244|16941
+frodsham|ENG|53.295|-2.727|9032
+frome|ENG|51.228|-2.322|26203
+fulham|ENG|51.480|-0.199|87161
+fulwood|ENG|53.350|-1.550|18233
+furnace green|ENG|51.107|-0.169|6737
+furze platt|ENG|51.540|-0.737|7800
+furzedown|ENG|51.425|-0.147|15504
+fylde|ENG|53.833|-2.917|76500
+gainsborough|ENG|53.383|-0.767|20537
+galashiels|SCT|55.615|-2.807|10060
+garforth|ENG|53.792|-1.381|14838
+garstang|ENG|53.901|-2.774|9530
+garston|ENG|53.333|-2.900|21403
+garswood|ENG|53.489|-2.672|6183
+gateshead|ENG|54.962|-1.602|77649
+gedling|ENG|52.976|-1.079|6817
+gelligaer|WLS|51.664|-3.256|17376
+gerrards cross|ENG|51.586|-0.555|20633
+giffnock|SCT|55.804|-4.295|12070
+gillingham|ENG|51.389|0.549|101187
+gipsy hill|ENG|51.427|-0.092|13712
+girvan|SCT|55.243|-4.856|6650
+glasgow|SCT|55.865|-4.258|626410
+glastonbury|ENG|51.147|-2.721|8932
+glen parva|ENG|52.585|-1.171|17189
+glenfield|ENG|52.647|-1.195|10000
+glenrothes|SCT|56.195|-3.173|38360
+glossop|ENG|53.443|-1.949|17825
+gloucester|ENG|51.866|-2.243|132416
+glusburn|ENG|53.900|-2.000|7425
+glyn neath|WLS|51.748|-3.618|5419
+godalming|ENG|51.186|-0.615|22689
+godmanchester|ENG|52.319|-0.175|6506
+golborne|ENG|53.477|-2.597|24021
+golders green|ENG|51.576|-0.200|18818
+goodmayes|ENG|51.563|0.111|13069
+goole|ENG|53.703|-0.877|20810
+gorebridge|SCT|55.846|-3.046|6330
+gorleston on sea|ENG|52.573|1.731|5882
+gorseinon|WLS|51.669|-4.042|20581
+gosforth|ENG|55.000|-1.617|23975
+gosport|ENG|50.795|-1.129|81952
+gossops green|ENG|51.111|-0.217|6000
+gourock|SCT|55.962|-4.818|10210
+grange hill|ENG|51.612|0.086|7602
+grangemouth|SCT|56.011|-3.722|16120
+grantham|ENG|52.911|-0.642|44580
+grappenhall|ENG|53.372|-2.547|9377
+gravesend|ENG|51.442|0.371|54263
+grays|ENG|51.476|0.325|89755
+greasby|ENG|53.373|-3.123|9830
+great bookham|ENG|51.279|-0.374|11375
+great dunmow|ENG|51.872|0.363|7749
+great gonerby|ENG|52.935|-0.667|5853
+great harwood|ENG|53.785|-2.409|11467
+great malvern|ENG|52.112|-2.325|36770
+great missenden|ENG|51.704|-0.708|7227
+great sankey|ENG|53.392|-2.640|43793
+great torrington|ENG|50.953|-4.144|5714
+great wakering|ENG|51.552|0.804|5400
+great wyrley|ENG|52.663|-2.011|19193
+great yarmouth|ENG|52.608|1.731|63434
+greenford|ENG|51.529|-0.355|38000
+greenhill|ENG|51.583|-0.339|9324
+greenhithe|ENG|51.450|0.285|6567
+greenisland|NIR|54.701|-5.875|5073
+greenock|SCT|55.948|-4.761|41280
+greenwich|ENG|51.478|-0.012|30578
+gresford|WLS|53.085|-2.971|5010
+grimsby|ENG|53.565|-0.076|86138
+groby|ENG|52.659|-1.224|6796
+grove|ENG|51.610|-1.422|8336
+guildford|ENG|51.235|-0.574|71873
+guisborough|ENG|54.535|-1.056|16979
+guiseley|ENG|53.876|-1.712|21000
+haddington|SCT|55.956|-2.783|9020
+hadleigh|ENG|51.553|0.610|18300
+hadley|ENG|52.700|-2.483|14829
+hadley wood|ENG|51.667|-0.170|21639
+hagley|ENG|52.426|-2.128|5850
+hailsham|ENG|50.862|0.258|23411
+hainault|ENG|51.608|0.107|7071
+hale|ENG|53.378|-2.333|16715
+hale barns|ENG|53.369|-2.313|9736
+halesowen|ENG|52.449|-2.049|60097
+halesworth|ENG|52.346|1.503|5558
+halewood|ENG|53.360|-2.831|20430
+halifax|ENG|53.717|-1.850|82624
+halstead|ENG|51.945|0.639|11906
+hamilton|SCT|55.767|-4.033|54480
+hampton|ENG|51.413|-0.367|20000
+hampton wick|ENG|51.420|-0.315|10221
+hanworth|ENG|51.433|-0.383|23563
+hardingstone|ENG|52.214|-0.886|7897
+harefield|ENG|51.603|-0.485|6573
+harlesden|ENG|51.538|-0.250|17162
+harlow|ENG|51.777|0.112|93300
+harold wood|ENG|51.595|0.233|12443
+harpenden|ENG|51.817|-0.357|30674
+harringay|ENG|51.582|-0.100|16500
+harrogate|ENG|53.991|-1.537|89060
+harrow|ENG|51.578|-0.332|149246
+harrow on the hill|ENG|51.571|-0.334|10632
+harrow road|ENG|51.527|-0.199|11381
+harrow weald|ENG|51.611|-0.337|14300
+hartlepool|ENG|54.686|-1.210|88855
+hartley|ENG|51.387|0.304|16302
+hartshill|ENG|52.548|-1.522|12479
+harwich|ENG|51.942|1.284|20723
+haslemere|ENG|51.090|-0.708|17279
+haslingden|ENG|53.703|-2.324|15204
+hassocks|ENG|50.928|-0.166|6821
+hastings|ENG|50.856|0.580|92855
+hatch end|ENG|51.608|-0.374|9800
+hatfield|ENG|51.763|-0.224|41265
+haughton green|ENG|53.441|-2.098|9000
+havant|ENG|50.857|-0.986|45574
+haverfordwest|WLS|51.802|-4.969|14596
+haverhill|ENG|52.082|0.439|27041
+hawarden|WLS|53.185|-3.026|25513
+hawick|SCT|55.423|-2.787|13512
+hawkinge|ENG|51.113|1.162|8002
+haworth|ENG|53.829|-1.948|6213
+haxby|ENG|54.014|-1.071|11894
+haydock|ENG|53.467|-2.682|17333
+hayes|ENG|51.516|-0.423|93928
+hayle|ENG|50.184|-5.421|8210
+hayling island|ENG|50.784|-0.969|16887
+haywards heath|ENG|50.998|-0.103|33845
+hazel grove|ENG|53.383|-2.117|20170
+headstone|ENG|51.593|-0.345|14900
+heanor|ENG|53.014|-1.354|23122
+heavitree|ENG|50.720|-3.496|22000
+hebburn|ENG|54.973|-1.515|21345
+heckmondwike|ENG|53.706|-1.677|18149
+hedge end|ENG|50.912|-1.301|17978
+hedon|ENG|53.740|-0.197|10358
+heighington|ENG|53.212|-0.459|6414
+helensburgh|SCT|56.006|-4.726|13230
+helsby|ENG|53.274|-2.769|5166
+helston|ENG|50.103|-5.270|11611
+hemel hempstead|ENG|51.754|-0.450|95961
+hemsby|ENG|52.697|1.692|5522
+hemsworth|ENG|53.613|-1.354|9246
+hengoed|WLS|51.651|-3.232|5044
+henley on thames|ENG|51.533|-0.900|11494
+henlow|ENG|52.030|-0.286|12320
+hereford|ENG|52.057|-2.715|60415
+herne bay|ENG|51.373|1.129|24875
+hertford|ENG|51.796|-0.079|25847
+heston|ENG|51.484|-0.376|37045
+heswall|ENG|53.327|-3.096|29075
+hethersett|ENG|52.598|1.174|5520
+hetton le hole|ENG|54.817|-1.450|14402
+hexham|ENG|54.970|-2.104|11388
+heysham|ENG|54.044|-2.893|17016
+heywood|ENG|53.592|-2.219|28024
+high barnet|ENG|51.656|-0.208|7062
+high blantyre|SCT|55.784|-4.100|16739
+high peak|ENG|53.368|-1.845|92666
+high wycombe|ENG|51.629|-0.749|133204
+higham ferrers|ENG|52.306|-0.593|6222
+highams park|ENG|51.608|-0.006|11355
+highbury|ENG|51.550|-0.100|26664
+highgate|ENG|51.566|-0.159|10955
+highworth|ENG|51.631|-1.711|7886
+hillingdon|ENG|51.533|-0.453|12403
+hinckley|ENG|52.539|-1.376|50712
+hindhead|ENG|51.114|-0.734|6187
+hindley|ENG|53.533|-2.583|25001
+hirwaun|WLS|51.739|-3.510|7247
+histon|ENG|52.252|0.106|7592
+hitchin|ENG|51.949|-0.285|35220
+hockley|ENG|52.500|-1.917|13919
+hoddesdon|ENG|51.761|-0.011|35174
+holbeach|ENG|52.804|0.014|7914
+holbeck|ENG|53.784|-1.568|5505
+holborn|ENG|51.518|-0.120|13023
+hollinwood|ENG|53.517|-2.133|12310
+holloway|ENG|51.552|-0.125|41329
+holmes chapel|ENG|53.201|-2.357|5605
+holyhead|WLS|53.306|-4.632|11431
+holytown|SCT|55.820|-3.973|5080
+holywell|ENG|51.647|-0.425|9900
+holywell|WLS|53.275|-3.229|6969
+holywood|NIR|54.639|-5.825|13109
+honiton|ENG|50.800|-3.189|12154
+hoo|ENG|51.420|0.563|5377
+hook|ENG|51.368|-0.306|18973
+horbury|ENG|53.661|-1.560|10225
+horley|ENG|51.174|-0.159|21232
+horncastle|ENG|53.208|-0.117|6815
+hornchurch|ENG|51.557|0.217|25470
+hornsea|ENG|53.910|-0.168|8432
+hornsey|ENG|51.588|-0.122|12659
+horsforth|ENG|53.843|-1.638|19350
+horsham|ENG|51.063|-0.328|51472
+horwich|ENG|53.601|-2.550|18696
+houghton le spring|ENG|54.840|-1.464|36746
+hounslow|ENG|51.468|-0.361|66292
+houston|SCT|55.869|-4.552|6420
+hove|ENG|50.831|-0.167|75174
+hoylake|ENG|53.390|-3.181|5710
+hoyland nether|ENG|53.500|-1.450|15842
+hucknall|ENG|53.033|-1.200|29728
+huddersfield|ENG|53.649|-1.784|149017
+hulme|ENG|53.466|-2.249|8932
+humberston|ENG|53.530|-0.025|8216
+humberstone|ENG|52.647|-1.086|18854
+hungerford|ENG|51.415|-1.516|5100
+hunstanton|ENG|52.950|0.500|9332
+huntingdon|ENG|52.330|-0.187|23937
+hunts cross|ENG|53.356|-2.866|15740
+hurstpierpoint|ENG|50.934|-0.180|12730
+huyton|ENG|53.411|-2.839|54738
+hyde|ENG|53.451|-2.079|35895
+hyde park|ENG|51.516|-0.173|10319
+hythe|ENG|50.860|-1.402|20526
+ibstock|ENG|52.686|-1.400|5650
+ickenham|ENG|51.564|-0.444|13600
+ilford|ENG|51.558|0.073|168168
+ilfracombe|ENG|51.209|-4.113|11042
+ilkeston|ENG|52.971|-1.310|40953
+ilkley|ENG|53.924|-1.823|14809
+ilminster|ENG|50.927|-2.910|5808
+immingham|ENG|53.614|-0.216|10750
+ince in makerfield|ENG|53.533|-2.617|11185
+ingatestone|ENG|51.670|0.384|5620
+ingleby greenhow|ENG|54.450|-1.107|14608
+inverkeithing|SCT|56.033|-3.396|5220
+inverness|SCT|57.479|-4.224|47790
+inverurie|SCT|57.284|-2.377|14660
+ipswich|ENG|52.059|1.155|178835
+irlam|ENG|53.443|-2.423|19442
+irthlingborough|ENG|52.327|-0.611|7502
+irvine|SCT|55.619|-4.655|34130
+isle of arran|SCT|55.581|-5.212|5058
+isle of bute|SCT|55.837|-5.056|7228
+isle of lewis|SCT|58.219|-6.388|18500
+isleworth|ENG|51.475|-0.342|25008
+islington|ENG|51.536|-0.103|319143
+iver|ENG|51.500|-0.500|7492
+iver heath|ENG|51.536|-0.518|8065
+ivybridge|ENG|50.390|-3.919|11851
+jarrow|ENG|54.980|-1.484|29470
+johnstone|SCT|55.829|-4.516|15930
+jordanstown|NIR|54.683|-5.900|5494
+kearsley|ENG|53.533|-2.383|10127
+keighley|ENG|53.868|-1.907|50171
+kelso|SCT|55.598|-2.434|6870
+kelty|SCT|56.134|-3.387|6590
+kelvedon|ENG|51.840|0.706|5322
+kempston|ENG|52.116|-0.500|19873
+kempston hardwick|ENG|52.090|-0.499|20000
+kemsing|ENG|51.306|0.229|6889
+kendal|ENG|54.327|-2.748|29147
+kenilworth|ENG|52.350|-1.583|22413
+kenley|ENG|51.326|-0.101|14966
+kensal green|ENG|51.531|-0.225|14915
+kensington|ENG|53.409|-2.953|16522
+kesgrave|ENG|52.062|1.236|11020
+kettering|ENG|52.398|-0.726|56676
+kew|ENG|51.482|-0.287|11436
+keynsham|ENG|51.414|-2.498|19603
+keyworth|ENG|52.871|-1.090|6733
+kibworth harcourt|ENG|52.544|-0.995|5790
+kidbrooke|ENG|51.467|0.027|14300
+kidderminster|ENG|52.388|-2.250|57400
+kidlington|ENG|51.822|-1.289|13600
+kidsgrove|ENG|53.087|-2.238|29480
+kilbirnie|SCT|55.751|-4.688|7520
+kilburn|ENG|51.553|-0.192|29027
+kilkeel|NIR|54.062|-6.003|6447
+killamarsh|ENG|53.324|-1.317|9625
+kilmarnock|SCT|55.612|-4.496|46970
+kilsyth|SCT|55.976|-4.059|9860
+kilwinning|SCT|55.653|-4.707|16100
+kimberley|ENG|52.983|-1.267|11273
+king s cross|ENG|51.531|-0.123|14082
+king s lynn|ENG|52.752|0.395|46093
+kings langley|ENG|51.714|-0.450|7230
+kingsbridge|ENG|50.285|-3.776|6116
+kingsteignton|ENG|50.550|-3.583|11360
+kingston upon hull|ENG|53.745|-0.335|314018
+kingston upon thames|ENG|51.413|-0.297|10001
+kingswinford|ENG|52.498|-2.169|20000
+kingswood|ENG|51.453|-2.508|40734
+kippax|ENG|53.767|-1.371|15965
+kirby muxloe|ENG|52.630|-1.228|9712
+kirk sandall|ENG|53.562|-1.069|13572
+kirkby|ENG|53.481|-2.892|45564
+kirkby in ashfield|ENG|53.100|-1.244|27539
+kirkcaldy|SCT|56.117|-3.160|50370
+kirkdale|ENG|53.433|-2.977|18657
+kirkham|ENG|53.782|-2.872|7883
+kirkintilloch|SCT|55.939|-4.153|19630
+kirkleatham|ENG|54.588|-1.082|7045
+kirkwall|SCT|58.985|-2.959|7150
+kirriemuir|SCT|56.674|-3.003|6160
+kiveton park|ENG|53.341|-1.255|8703
+knaphill|ENG|51.320|-0.616|8635
+knaresborough|ENG|54.009|-1.469|14740
+knightsbridge and belgravia|ENG|51.504|-0.167|11028
+knottingley|ENG|53.708|-1.256|13804
+knotty ash|ENG|53.416|-2.896|14355
+knowle|ENG|52.383|-1.733|10823
+knutsford|ENG|53.303|-2.375|13191
+ladywell|ENG|51.455|-0.022|14515
+lambeth|ENG|51.496|-0.112|6000
+lanark|SCT|55.674|-3.782|8880
+lancaster|ENG|54.046|-2.800|47162
+lancaster gate|ENG|51.513|-0.185|10951
+lancing|ENG|50.829|-0.322|18692
+langley green|ENG|51.128|-0.198|7000
+larbert|SCT|56.022|-3.829|9530
+largs|SCT|55.796|-4.863|11030
+larkfield|ENG|51.301|0.449|7000
+larkhall|SCT|55.733|-3.967|15030
+larne|NIR|54.850|-5.817|18421
+latchmere|ENG|51.468|-0.169|15358
+launceston|ENG|50.637|-4.360|8910
+leatherhead|ENG|51.297|-0.334|43544
+leavesden green|ENG|51.695|-0.407|8600
+ledbury|ENG|52.036|-2.426|8862
+lee|ENG|51.456|0.005|14573
+lee on the solent|ENG|50.802|-1.202|7224
+leeds|ENG|53.796|-1.548|536280
+leek|ENG|53.104|-2.022|19385
+lees|ENG|53.538|-2.073|12630
+leicester|ENG|52.639|-1.132|368600
+leicester forest east|ENG|52.625|-1.218|13846
+leigh|ENG|53.496|-2.520|43626
+leighton buzzard|ENG|51.917|-0.658|42727
+leiston|ENG|52.206|1.578|6495
+lenzie|SCT|55.928|-4.154|8580
+leominster|ENG|52.226|-2.745|10938
+lerwick|SCT|60.153|-1.144|6760
+letchworth garden city|ENG|51.979|-0.227|33990
+leven|SCT|56.200|-3.000|8960
+leverstock green|ENG|51.748|-0.433|9700
+lewes|ENG|50.874|0.009|17297
+leyland|ENG|53.698|-2.688|37614
+leyton|ENG|51.560|-0.008|14184
+leytonstone|ENG|51.569|0.008|54696
+lichfield|ENG|52.682|-1.825|34738
+lightwater|ENG|51.348|-0.671|6791
+limavady|NIR|55.050|-6.951|11279
+limehouse|ENG|51.514|-0.033|15986
+lincoln|ENG|53.227|-0.538|103813
+linlithgow|SCT|55.976|-3.604|12840
+linwood|SCT|55.848|-4.493|8590
+liphook|ENG|51.077|-0.803|6480
+lisburn|NIR|54.523|-6.035|77506
+liskeard|ENG|50.455|-4.465|9237
+liss|ENG|51.043|-0.892|6248
+litherland|ENG|53.470|-2.998|22971
+little bookham|ENG|51.281|-0.391|7996
+little hulton|ENG|53.533|-2.417|13469
+little lever|ENG|53.563|-2.378|10100
+little venice|ENG|51.524|-0.181|10366
+littleborough|ENG|53.644|-2.096|13807
+littlehampton|ENG|50.811|-0.541|58714
+littleport|ENG|52.458|0.306|7935
+liverpool|ENG|53.411|-2.978|496770
+liversedge|ENG|53.705|-1.693|19420
+livingston|SCT|55.903|-3.523|56840
+llandaff|WLS|51.493|-3.220|8776
+llandrindod wells|WLS|52.242|-3.379|5309
+llandudno|WLS|53.325|-3.831|15371
+llanelli|WLS|51.682|-4.162|49591
+llanharan|WLS|51.538|-3.439|5755
+llantrisant|WLS|51.540|-3.374|14422
+llantwit major|WLS|51.411|-3.486|14384
+loanhead|SCT|55.879|-3.159|6350
+locharbriggs|SCT|55.103|-3.584|5960
+lochgelly|SCT|56.128|-3.310|6586
+lofthouse|ENG|53.729|-1.497|23458
+london|ENG|51.509|-0.126|8961989
+london colney|ENG|51.725|-0.296|9800
+londonderry county borough|NIR|54.997|-7.309|87153
+long ashton|ENG|51.430|-2.661|5254
+long ditton|ENG|51.384|-0.320|6343
+long eaton|ENG|52.899|-1.271|47898
+longdendale|ENG|53.467|-2.000|8873
+longfield|ENG|51.397|0.302|16808
+longridge|ENG|53.832|-2.600|7526
+longsight|ENG|53.458|-2.201|16007
+longton|ENG|52.983|-2.133|27214
+looe|ENG|50.358|-4.454|5112
+lossiemouth|SCT|57.721|-3.283|6840
+loughborough|ENG|52.767|-1.200|64884
+loughton|ENG|52.433|-2.567|33346
+louth|ENG|53.367|-0.004|17382
+lower earley|ENG|51.427|-0.920|32000
+lowestoft|ENG|52.475|1.752|71327
+ludlow|ENG|52.374|-2.713|10515
+luton|ENG|51.880|-0.417|225262
+lutterworth|ENG|52.456|-1.202|9907
+lydney|ENG|51.726|-2.526|8776
+lymington|ENG|50.759|-1.538|14858
+lymm|ENG|53.381|-2.478|11608
+lyneham|ENG|51.517|-1.967|5437
+lytham saint annes|ENG|53.743|-2.997|42695
+mablethorpe|ENG|53.341|0.261|12531
+macclesfield|ENG|53.260|-2.126|54345
+maesteg|WLS|51.609|-3.658|21001
+magherafelt|NIR|54.754|-6.607|9157
+maghull|ENG|53.516|-2.941|26997
+magor|WLS|51.579|-2.831|5941
+maida hill|ENG|51.527|-0.190|11660
+maidenbower|ENG|51.108|-0.153|8070
+maidenhead|ENG|51.523|-0.720|70374
+maidstone|ENG|51.267|0.517|107627
+maldon|ENG|51.731|0.675|23380
+malmesbury|ENG|51.582|-2.097|6318
+maltby|ENG|53.417|-1.200|17513
+malton|ENG|54.137|-0.800|5135
+manchester|ENG|53.481|-2.237|568996
+manchester city centre|ENG|53.481|-2.246|17861
+mangotsfield|ENG|51.488|-2.504|36427
+manningtree|ENG|51.945|1.061|5696
+manor park|ENG|51.549|0.049|15318
+mansfield|ENG|53.133|-1.200|171958
+mansfield woodhouse|ENG|53.165|-1.194|18330
+manston|ENG|50.950|-2.267|5261
+march|ENG|52.551|0.088|21051
+marchwood|ENG|50.890|-1.454|6141
+margate|ENG|51.381|1.386|63322
+market deeping|ENG|52.677|-0.316|13574
+market drayton|ENG|52.905|-2.490|11773
+market harborough|ENG|52.478|-0.921|24779
+market warsop|ENG|53.205|-1.153|9018
+market weighton|ENG|53.863|-0.665|6429
+marlborough|ENG|51.420|-1.729|8395
+marlow|ENG|51.569|-0.774|18261
+marple|ENG|53.395|-2.063|12970
+marshalswick|ENG|51.765|-0.309|9000
+marske by the sea|ENG|54.591|-1.020|8282
+marylebone|ENG|51.525|-0.168|12157
+maryport|ENG|54.714|-3.495|9555
+matlock|ENG|53.138|-1.556|14956
+mayfield|SCT|55.872|-3.039|13690
+measham|ENG|52.706|-1.506|5209
+meikle earnock|SCT|55.750|-4.033|54480
+melksham|ENG|51.373|-2.140|19357
+meltham|ENG|53.593|-1.849|7836
+meltham mills|ENG|53.594|-1.840|9000
+melton mowbray|ENG|52.766|-0.887|27737
+mendip|ENG|51.237|-2.627|110000
+meriden|ENG|51.683|-0.381|8100
+merrow|ENG|51.246|-0.531|8036
+merstham|ENG|51.260|-0.157|8123
+merthyr tydfil|WLS|51.748|-3.378|43820
+methil|SCT|56.185|-3.022|10890
+mexborough|ENG|53.494|-1.292|15079
+middlesbrough|ENG|54.576|-1.235|142707
+middleton|ENG|53.550|-2.200|45589
+middlewich|ENG|53.193|-2.444|13595
+midhurst|ENG|50.986|-0.740|6514
+midsomer norton|ENG|51.286|-2.486|13000
+mildenhall|ENG|52.344|0.511|14382
+milford|ENG|51.173|-0.650|6220
+milford haven|WLS|51.713|-5.034|13582
+mill end|ENG|51.639|-0.501|7700
+millom|ENG|54.211|-3.272|5980
+milngavie|SCT|55.941|-4.323|12840
+milnrow|ENG|53.611|-2.113|9227
+milton keynes|ENG|52.042|-0.756|256385
+minehead|ENG|51.205|-3.483|11757
+mirfield|ENG|53.673|-1.696|18800
+mitcham|ENG|51.403|-0.168|63393
+mold|WLS|53.167|-3.141|10058
+monifieth|SCT|56.482|-2.817|8210
+monkhams|ENG|51.615|0.027|10422
+monmouth|WLS|51.813|-2.714|10110
+montrose|SCT|56.717|-2.467|11730
+moodiesburn|SCT|55.915|-4.083|6900
+moor park|ENG|51.630|-0.434|5900
+morden|ENG|51.398|-0.198|48233
+morecambe|ENG|54.068|-2.861|51644
+moreton|ENG|53.400|-3.117|17670
+morley|ENG|53.740|-1.599|57385
+morpeth|ENG|55.169|-1.689|14403
+mortlake|ENG|51.469|-0.267|10919
+mossend|SCT|55.817|-4.000|13480
+mossley|ENG|53.515|-2.035|9929
+mossley hill|ENG|53.377|-2.913|12041
+motherwell|SCT|55.789|-3.992|32840
+mottingham|ENG|51.453|0.039|9987
+mountain ash|WLS|51.684|-3.380|11230
+mountsorrel|ENG|52.717|-1.150|17297
+murton|ENG|54.818|-1.390|7413
+musselburgh|SCT|55.942|-3.050|23620
+muswell hill|ENG|51.591|-0.142|27992
+nailsea|ENG|51.432|-2.758|20543
+nailsworth|ENG|51.694|-2.220|5394
+nairn|SCT|57.581|-3.880|10190
+nantwich|ENG|53.069|-2.521|17226
+narborough|ENG|52.567|-1.200|6321
+neath|WLS|51.663|-3.804|46126
+neilston|SCT|55.786|-4.426|5310
+nelson|ENG|53.833|-2.200|29317
+nelson|WLS|51.653|-3.284|12857
+neston|ENG|51.412|-2.201|15352
+nether edge|ENG|53.359|-1.488|18890
+netherley|ENG|53.391|-2.839|8068
+netley|ENG|50.875|-1.355|6338
+new alresford|ENG|51.086|-1.170|5431
+new barnet|ENG|51.650|-0.175|14000
+new basford|ENG|52.973|-1.166|8371
+new cross|ENG|51.475|-0.038|15756
+new ferry|ENG|53.360|-2.994|5300
+new malden|ENG|51.401|-0.262|23818
+new mill|ENG|53.575|-1.750|9197
+new mills|ENG|53.366|-2.000|17968
+new milton|ENG|50.756|-1.666|25546
+new romney|ENG|50.986|0.941|9674
+new stevenston|SCT|55.817|-3.974|5450
+newark on trent|ENG|53.067|-0.817|43363
+newarthill|SCT|55.815|-3.937|6480
+newbiggin by the sea|ENG|55.185|-1.515|6308
+newbridge|WLS|51.667|-3.133|6509
+newburn|ENG|54.988|-1.744|41347
+newbury|ENG|51.401|-1.325|33065
+newbury park|ENG|51.578|0.093|8617
+newcastle|NIR|54.218|-5.890|7444
+newcastle under lyme|ENG|53.000|-2.233|127727
+newcastle upon tyne|ENG|54.973|-1.614|300125
+newhaven|ENG|50.797|0.055|12854
+newmains|SCT|55.785|-3.875|5710
+newmarket|ENG|52.245|0.404|20384
+newport|ENG|50.701|-1.291|24884
+newport|WLS|51.588|-2.998|161506
+newport pagnell|ENG|52.087|-0.722|15067
+newquay|ENG|50.416|-5.073|20189
+newry|NIR|54.178|-6.337|27757
+newton abbot|ENG|50.529|-3.612|36474
+newton aycliffe|ENG|54.618|-1.572|26415
+newton le willows|ENG|53.450|-2.600|24642
+newton mearns|SCT|55.773|-4.333|28210
+newtown|WLS|52.517|-3.300|11362
+newtownabbey|NIR|54.660|-5.909|63860
+newtownards|NIR|54.592|-5.691|29363
+nigg|SCT|57.116|-2.093|16400
+norbiton|ENG|51.412|-0.284|10107
+norbury|ENG|51.417|-0.117|16476
+norris green|ENG|53.445|-2.921|19610
+north anston|ENG|53.355|-1.223|6610
+north baddesley|ENG|50.977|-1.445|6823
+north berwick|SCT|56.058|-2.723|7840
+north ferriby|ENG|53.721|-0.505|7416
+north shields|ENG|55.016|-1.449|39747
+north walsham|ENG|52.821|1.387|13007
+north watford|ENG|51.681|-0.394|33000
+northallerton|ENG|54.339|-1.432|16832
+northam|ENG|51.033|-4.217|7668
+northampton|ENG|52.250|-0.883|245899
+northolt|ENG|51.549|-0.368|26000
+northumberland park|ENG|51.604|-0.060|14429
+northwich|ENG|53.259|-2.520|47421
+northwood|ENG|51.612|-0.425|11300
+northwood hills|ENG|51.599|-0.410|11800
+norton|ENG|54.133|-0.785|7000
+norton canes|ENG|52.671|-1.963|7479
+norwich|ENG|52.628|1.298|143135
+notting hill|ENG|51.511|-0.206|21000
+nottingham|ENG|52.954|-1.150|323632
+nuneaton|ENG|52.523|-1.465|88813
+oadby|ENG|52.606|-1.084|23849
+oakengates|ENG|52.695|-2.450|8517
+oakham|ENG|52.667|-0.733|10922
+oakwood|ENG|52.943|-1.431|13419
+oban|SCT|56.415|-5.472|8140
+okehampton|ENG|50.738|-4.002|7647
+old harlow|ENG|51.784|0.134|6968
+old swan|ENG|53.414|-2.909|15596
+old trafford|ENG|53.458|-2.288|21447
+old windsor|ENG|51.458|-0.587|7168
+oldbury|ENG|52.500|-2.017|10830
+oldham|ENG|53.541|-2.118|237110
+olney|ENG|52.153|-0.702|6477
+omagh|NIR|54.600|-7.300|21056
+ormskirk|ENG|53.567|-2.882|24073
+orpington|ENG|51.375|0.098|15248
+ossett|ENG|53.680|-1.580|21861
+osterley|ENG|51.480|-0.354|13031
+oswestry|ENG|52.862|-3.055|18743
+otford|ENG|51.313|0.190|7155
+otley|ENG|53.906|-1.694|14668
+oundle|ENG|52.481|-0.467|5735
+oxford|ENG|51.752|-1.256|162100
+oxted|ENG|51.257|-0.006|13452
+paddock wood|ENG|51.182|0.382|7840
+padiham|ENG|53.802|-2.315|11338
+paignton|ENG|50.436|-3.568|67520
+paisley|SCT|55.832|-4.433|77270
+palmers green|ENG|51.618|-0.110|15162
+par|ENG|50.351|-4.703|9462
+parkstone|ENG|50.730|-1.945|9593
+partington|ENG|53.419|-2.428|7895
+peacehaven|ENG|50.793|-0.007|18579
+peasedown saint john|ENG|51.317|-2.424|6263
+peckham|ENG|51.474|-0.070|71552
+peebles|SCT|55.652|-3.189|8380
+pelsall|ENG|52.629|-1.967|11371
+pelton|ENG|54.873|-1.609|5366
+pembroke|WLS|51.675|-4.913|7552
+pembroke dock|WLS|51.692|-4.940|9657
+pembury|ENG|51.143|0.322|6128
+penarth|WLS|51.439|-3.173|23437
+pencoed|WLS|51.524|-3.500|9166
+penicuik|SCT|55.831|-3.226|16150
+penistone|ENG|53.526|-1.630|10956
+penkridge|ENG|52.726|-2.116|7791
+penrith|ENG|54.666|-2.758|16700
+penryn|ENG|50.168|-5.104|7326
+pentre|WLS|51.654|-3.491|5424
+penzance|ENG|50.119|-5.537|19872
+perry vale|ENG|51.436|-0.044|15618
+pershore|ENG|52.112|-2.076|7626
+perth|SCT|56.395|-3.431|47350
+peterborough|ENG|52.574|-0.248|163379
+peterhead|SCT|57.505|-1.784|19060
+peterlee|ENG|54.760|-1.336|20300
+petersfield|ENG|51.005|-0.934|14974
+pickering|ENG|54.250|-0.767|6936
+pimlico|ENG|51.489|-0.137|20709
+pinkneys green|ENG|51.533|-0.761|7500
+pinner|ENG|51.594|-0.382|19158
+pinxton|ENG|53.091|-1.318|14357
+pitsea|ENG|51.564|0.509|25000
+plumstead|ENG|51.483|0.083|16736
+plymouth|ENG|50.372|-4.143|260203
+plympton|ENG|50.391|-4.060|8892
+plymstock|ENG|50.360|-4.090|24103
+pocklington|ENG|53.933|-0.781|8337
+polesworth|ENG|52.620|-1.610|9645
+polmont|SCT|55.990|-3.707|5040
+ponders end|ENG|51.645|-0.047|15664
+pontarddulais|WLS|51.714|-4.039|9073
+pontefract|ENG|53.691|-1.313|44710
+ponteland|ENG|55.050|-1.745|10135
+pontyclun|WLS|51.522|-3.391|5794
+pontypool|WLS|51.701|-3.044|35686
+pontypridd|WLS|51.602|-3.342|31206
+poole|ENG|50.714|-1.985|151500
+poplar|ENG|51.511|-0.016|8069
+poringland|ENG|52.568|1.350|5132
+port glasgow|SCT|55.935|-4.689|14200
+portadown|NIR|54.423|-6.444|32926
+porthcawl|WLS|51.479|-3.704|15672
+portishead|ENG|51.482|-2.770|26355
+portland|ENG|50.567|-2.445|12710
+portlethen|SCT|57.069|-2.132|8200
+portrush|NIR|55.196|-6.649|6684
+portslade|ENG|50.843|-0.216|20000
+portsmouth|ENG|50.799|-1.091|208100
+portstewart|NIR|55.181|-6.714|8394
+portswood|ENG|50.927|-1.390|14831
+potters bar|ENG|51.694|-0.178|22639
+poulton le fylde|ENG|53.833|-2.983|19914
+poynton|ENG|53.350|-2.117|14351
+preesall|ENG|53.918|-2.966|5367
+prenton|ENG|53.368|-3.055|14429
+prescot|ENG|53.429|-2.800|40889
+prestatyn|WLS|53.337|-3.408|19085
+preston|ENG|53.763|-2.705|313332
+prestonpans|SCT|55.959|-2.980|9490
+prestwich|ENG|53.533|-2.283|31500
+prestwick|SCT|55.483|-4.617|14880
+primrose place|ENG|52.561|-0.109|17161
+princes risborough|ENG|51.725|-0.831|8231
+prudhoe|ENG|54.962|-1.852|12075
+pudsey|ENG|53.795|-1.661|25393
+purfleet on thames|ENG|51.484|0.242|5883
+purley|ENG|51.337|-0.112|72000
+putney|ENG|51.461|-0.218|77140
+pyle|WLS|51.517|-3.700|13701
+pyrford|ENG|51.315|-0.510|5022
+queen s park|ENG|51.529|-0.209|12756
+queensbury|ENG|53.767|-1.849|8912
+queensferry|SCT|55.991|-3.398|8960
+queenstown|ENG|51.478|-0.147|15599
+quorndon|ENG|52.745|-1.173|5071
+radcliffe|ENG|53.562|-2.325|29950
+radcliffe on trent|ENG|52.948|-1.039|7510
+radlett|ENG|51.686|-0.319|8163
+radstock|ENG|51.292|-2.445|5275
+rainford|ENG|53.502|-2.788|6131
+rainham|ENG|51.517|0.194|12482
+rainhill|ENG|53.416|-2.766|10853
+rainworth|ENG|53.119|-1.119|7693
+ramsbottom|ENG|53.648|-2.317|17067
+ramsey|ENG|52.451|-0.109|7829
+ramsgate|ENG|51.336|1.418|42027
+randalstown|NIR|54.750|-6.300|5378
+rastrick|ENG|53.692|-1.788|11351
+raunds|ENG|52.344|-0.537|8641
+ravenshead|ENG|53.087|-1.160|5759
+rawmarsh|ENG|53.461|-1.344|18498
+rawtenstall|ENG|53.701|-2.284|23000
+rayleigh|ENG|51.586|0.605|32380
+reading|ENG|51.456|-0.971|318014
+redbourn|ENG|51.799|-0.396|5113
+redcar|ENG|54.617|-1.060|37073
+redditch|ENG|52.306|-1.946|87847
+redhill|ENG|51.240|-0.170|51559
+redruth|ENG|50.233|-5.224|42690
+regent s park|ENG|51.530|-0.162|11610
+reigate|ENG|51.237|-0.206|21820
+renfrew|SCT|55.872|-4.393|24270
+retford|ENG|53.322|-0.943|22023
+rhiwbina|WLS|51.528|-3.214|11369
+rhondda|WLS|51.659|-3.449|69506
+rhoose|WLS|51.388|-3.354|6160
+rhosllannerchrugog|WLS|53.010|-3.058|25362
+rhyl|WLS|53.319|-3.492|25874
+rhymney|WLS|51.760|-3.286|8537
+richmond|ENG|51.462|-0.306|21469
+rickmansworth|ENG|51.639|-0.477|25413
+ringwood|ENG|50.845|-1.789|14084
+ripley|ENG|53.033|-1.400|21097
+ripon|ENG|54.136|-1.528|16363
+risca|WLS|51.608|-3.101|20443
+rishton|ENG|53.768|-2.414|6625
+rochdale|ENG|53.618|-2.155|97550
+rochester|ENG|51.388|0.505|28671
+rochford|ENG|51.582|0.707|16739
+roehampton|ENG|51.452|-0.244|16132
+romford|ENG|51.575|0.186|95000
+romsey|ENG|50.989|-1.500|17161
+ross on wye|ENG|51.917|-2.567|10582
+rossendale|ENG|53.685|-2.277|67400
+rosyth|SCT|56.037|-3.438|13570
+rotherham|ENG|53.430|-1.357|117618
+rotherhithe|ENG|51.500|-0.050|13743
+rothwell|ENG|52.417|-0.800|7694
+rottingdean|ENG|50.810|-0.059|21756
+rowlands gill|ENG|54.919|-1.745|6096
+royal leamington spa|ENG|52.285|-1.520|50923
+royal tunbridge wells|ENG|51.133|0.263|68910
+royal wootton bassett|ENG|51.542|-1.905|11265
+royston|ENG|52.048|-0.024|15781
+royton|ENG|53.565|-2.123|22848
+ruddington|ENG|52.893|-1.150|6404
+rugby|ENG|52.371|-1.264|78117
+rugeley|ENG|52.759|-1.937|26156
+ruislip|ENG|51.573|-0.423|31000
+ruislip manor|ENG|51.570|-0.410|11000
+runcorn|ENG|53.342|-2.731|61145
+rushden|ENG|52.289|-0.602|37584
+ruskington|ENG|53.045|-0.387|5637
+rustington|ENG|50.810|-0.507|13210
+rutherglen|SCT|55.829|-4.214|30950
+ruthin|WLS|53.114|-3.318|5461
+ryde|ENG|50.730|-1.162|24096
+rye|ENG|50.951|0.734|9041
+ryhill|ENG|53.622|-1.411|5150
+ryhope|ENG|54.871|-1.370|14000
+ryton|ENG|52.617|-2.350|16093
+sacriston|ENG|54.818|-1.624|7030
+saddleworth|ENG|53.548|-2.005|25441
+saffron walden|ENG|52.023|0.242|16610
+saint albans|ENG|51.750|-0.333|84561
+saint andrews|SCT|56.339|-2.799|18410
+saint ann s|ENG|51.582|-0.090|14638
+saint austell|ENG|50.343|-4.774|24360
+saint blazey|ENG|50.363|-4.719|6575
+saint helens|ENG|53.450|-2.733|183200
+saint helier|ENG|51.382|-0.183|11949
+saint ives|ENG|52.333|-0.077|16815
+saint james s|ENG|51.507|-0.140|10361
+saint leonards|ENG|50.831|-1.844|5984
+saint leonards on sea|ENG|50.856|0.545|10001
+saint neots|ENG|52.217|-0.267|30811
+saint peters|ENG|51.367|1.417|125370
+sale|ENG|53.425|-2.324|62550
+salford|ENG|53.488|-2.290|129794
+salisbury|ENG|51.069|-1.796|44748
+saltaire|ENG|53.833|-1.783|9000
+saltash|ENG|50.410|-4.225|15566
+saltburn by the sea|ENG|54.582|-0.974|5958
+saltcoats|SCT|55.636|-4.786|12250
+sandbach|ENG|53.145|-2.363|17976
+sanderstead|ENG|51.336|-0.078|12777
+sandhurst|ENG|51.347|-0.787|20803
+sandown|ENG|50.652|-1.161|20155
+sandy|ENG|52.129|-0.289|11657
+sauchie|SCT|56.129|-3.766|6310
+sawbridgeworth|ENG|51.817|0.150|8400
+sawston|ENG|52.121|0.169|7275
+sawtry|ENG|52.440|-0.284|5252
+scalby|ENG|53.767|-0.717|9462
+scarborough|ENG|54.280|-0.404|61749
+scone|SCT|56.419|-3.405|5030
+scunthorpe|ENG|53.579|-0.654|81576
+seaford|ENG|50.771|0.103|22584
+seaham|ENG|54.839|-1.346|22373
+seaton|ENG|50.705|-3.070|7100
+seaton delaval|ENG|55.072|-1.526|9350
+selby|ENG|53.783|-1.067|24859
+selkirk|SCT|55.547|-2.839|5730
+selsey|ENG|50.735|-0.790|10550
+send|ENG|51.289|-0.527|6597
+seven sisters|ENG|51.578|-0.079|15968
+sevenoaks|ENG|51.273|0.189|29506
+shadwell|ENG|51.511|-0.057|15110
+shaftesbury|ENG|51.005|-2.193|7314
+shanklin|ENG|50.626|-1.179|8055
+sheerness|ENG|51.440|0.763|13249
+sheffield|ENG|53.383|-1.466|556500
+shefford|ENG|52.039|-0.334|7311
+shelley|ENG|53.600|-1.683|5359
+shenfield|ENG|51.632|0.332|5460
+shepherds bush|ENG|51.505|-0.221|39724
+shepley|ENG|53.583|-1.717|5444
+shepperton|ENG|51.395|-0.449|10106
+shepshed|ENG|52.766|-1.290|13505
+shepton mallet|ENG|51.190|-2.547|10369
+sherborne|ENG|50.946|-2.518|9523
+sherburn in elmet|ENG|53.795|-1.247|6657
+sheringham|ENG|52.941|1.209|8090
+shevington|ENG|53.572|-2.693|5195
+shifnal|ENG|52.670|-2.372|6240
+shildon|ENG|54.630|-1.643|9976
+shipley|ENG|53.833|-1.767|28544
+shipston on stour|ENG|52.061|-1.628|5038
+shirebrook|ENG|53.203|-1.213|10885
+shirley|ENG|52.411|-1.820|32000
+shoreham by sea|ENG|50.834|-0.274|19175
+shortlands|ENG|51.399|0.004|9303
+shotts|SCT|55.820|-3.797|8235
+shrewsbury|ENG|52.710|-2.752|76782
+sidcup|ENG|51.426|0.104|10400
+sidmouth|ENG|50.691|-3.240|12569
+sileby|ENG|52.733|-1.108|7261
+silsden|ENG|53.914|-1.938|7912
+sinfin|ENG|52.882|-1.487|15128
+sittingbourne|ENG|51.341|0.733|54392
+skegness|ENG|53.144|0.336|24876
+skelmersdale|ENG|53.550|-2.773|38813
+skelton|ENG|53.725|-0.842|6538
+skipton|ENG|53.961|-2.017|14623
+sleaford|ENG|52.998|-0.409|17359
+slough|ENG|51.509|-0.595|164793
+smethwick|ENG|52.493|-1.967|53653
+snaresbrook|ENG|51.584|0.019|11868
+snodland|ENG|51.330|0.443|10211
+soham|ENG|52.335|0.337|9834
+soho|ENG|51.514|-0.135|19634
+solihull|ENG|52.414|-1.781|126577
+sopwell|ENG|51.739|-0.330|7700
+south benfleet|ENG|51.553|0.560|48824
+south croydon|ENG|51.362|-0.094|55198
+south elmsall|ENG|53.597|-1.280|18835
+south hayling|ENG|50.788|-0.977|15485
+south molton|ENG|51.017|-3.833|5108
+south norwood|ENG|51.399|-0.075|16518
+south ockendon|ENG|51.508|0.283|22440
+south ruislip|ENG|51.555|-0.409|16800
+south shields|ENG|54.999|-1.432|83655
+southall|ENG|51.509|-0.371|78253
+southam|ENG|52.253|-1.388|6567
+southampton|ENG|50.904|-1.404|269781
+southend on sea|ENG|51.538|0.714|295310
+southgate|ENG|51.617|-0.100|14454
+southport|ENG|53.646|-3.010|91703
+southsea|ENG|50.784|-1.091|18514
+southwater|ENG|51.024|-0.352|8692
+southwell|ENG|53.078|-0.955|6757
+sowerby bridge|ENG|53.709|-1.909|9948
+spalding|ENG|52.787|-0.151|30556
+speke|ENG|53.341|-2.841|21403
+spennymoor|ENG|54.699|-1.602|17766
+spitalfields|ENG|51.520|-0.074|10286
+stafford|ENG|52.805|-2.116|70145
+staines|ENG|51.431|-0.506|51040
+stainforth|ENG|53.600|-1.033|6483
+stakeford|ENG|55.161|-1.575|9636
+stalybridge|ENG|53.484|-2.059|26830
+stamford|ENG|52.650|-0.483|20592
+stamford hill|ENG|51.569|-0.073|68050
+stanford le hope|ENG|51.523|0.434|29525
+stanley|ENG|54.868|-1.698|31300
+stansted mountfitchet|ENG|51.900|0.200|5429
+stanwell|ENG|51.454|-0.478|11279
+staplehurst|ENG|51.161|0.552|5051
+staveley|ENG|53.267|-1.350|25719
+stenhousemuir|SCT|56.027|-3.815|9620
+stepney|ENG|51.517|-0.043|16238
+stepps|SCT|55.889|-4.152|6730
+stevenage|ENG|51.902|-0.203|91774
+stevenston|SCT|55.640|-4.753|9290
+stewarton|SCT|55.680|-4.514|7140
+steyning|ENG|50.887|-0.328|9627
+stirling|SCT|56.119|-3.937|37910
+stockport|ENG|53.410|-2.158|139052
+stocksbridge|ENG|53.482|-1.594|13069
+stockton heath|ENG|53.371|-2.574|6396
+stockton on tees|ENG|54.568|-1.319|79957
+stoke gifford|ENG|51.517|-2.541|13560
+stoke on trent|ENG|53.004|-2.185|258366
+stone|ENG|52.906|-2.154|14258
+stonehaven|SCT|56.964|-2.212|11150
+stonehouse|ENG|51.750|-2.283|7481
+stonehouse|SCT|55.694|-3.988|5500
+stornoway|SCT|58.209|-6.386|7500
+storrington|ENG|50.918|-0.455|8618
+stotfold|ENG|52.016|-0.232|6838
+stourbridge|ENG|52.456|-2.143|56950
+stourport on severn|ENG|52.340|-2.280|20586
+stowmarket|ENG|52.189|0.998|21028
+strabane|NIR|54.824|-7.469|14198
+stranraer|SCT|54.902|-5.027|10510
+stratford|ENG|51.533|0.000|36666
+stratford upon avon|ENG|52.192|-1.707|30495
+strathaven|SCT|55.677|-4.067|7480
+streatham|ENG|51.429|-0.132|58055
+street|ENG|51.125|-2.740|12911
+streetly|ENG|52.583|-1.883|13251
+strensall|ENG|54.040|-1.035|6047
+stretford|ENG|53.450|-2.317|41953
+strood|ENG|51.393|0.477|33381
+stroud|ENG|51.750|-2.200|60155
+stroud green|ENG|51.575|-0.111|11758
+studley|ENG|52.270|-1.892|6203
+sturry|ENG|51.301|1.122|7386
+sudbury|ENG|52.039|0.731|23912
+sunbury on thames|ENG|51.404|-0.418|27784
+sunderland|ENG|54.905|-1.382|170134
+sunninghill|ENG|51.401|-0.656|11603
+surbiton|ENG|51.391|-0.298|38158
+sutton|ENG|51.350|-0.200|187600
+sutton coldfield|ENG|52.567|-1.817|109899
+sutton in ashfield|ENG|53.125|-1.261|36404
+swadlincote|ENG|52.774|-1.557|34576
+swaffham|ENG|52.648|0.686|7258
+swanage|ENG|50.608|-1.957|10454
+swanley|ENG|51.397|0.173|21839
+swanscombe|ENG|51.447|0.310|15801
+swansea|WLS|51.621|-3.943|300352
+swindon|ENG|51.558|-1.781|201669
+swinton|ENG|53.500|-2.350|22931
+syston|ENG|52.683|-1.067|11508
+tadcaster|ENG|53.883|-1.263|6480
+tadley|ENG|51.350|-1.129|15836
+tadworth|ENG|51.292|-0.236|6999
+tamworth|ENG|52.634|-1.696|81964
+tarleton|ENG|53.680|-2.830|8582
+taunton|ENG|51.015|-3.103|64621
+tavistock|ENG|50.549|-4.144|12675
+teddington|ENG|51.422|-0.331|9615
+teignmouth|ENG|50.546|-3.497|14932
+telford|ENG|52.677|-2.449|155570
+tenterden|ENG|51.068|0.688|7118
+tetbury|ENG|51.639|-2.162|5472
+tewkesbury|ENG|51.992|-2.160|20360
+thame|ENG|51.748|-0.976|11329
+thames ditton|ENG|51.390|-0.339|6307
+thamesmead|ENG|51.504|0.120|31824
+thatcham|ENG|51.404|-1.260|25464
+the boldons|ENG|54.943|-1.453|13567
+thetford|ENG|52.417|0.750|24833
+thirsk|ENG|54.233|-1.344|9953
+thornaby on tees|ENG|54.533|-1.300|22356
+thornbury|ENG|51.609|-2.520|11687
+thorne|ENG|53.611|-0.963|17295
+thornhill|WLS|51.542|-3.193|6635
+thornton cleveleys|ENG|53.874|-3.022|31157
+thornton heath|ENG|51.399|-0.099|14669
+thorpe|ENG|51.406|-0.536|5465
+thorpe hamlet|ENG|52.628|1.312|8109
+thrapston|ENG|52.397|-0.539|7068
+thurso|SCT|58.593|-3.526|7390
+tidworth|ENG|51.231|-1.663|12089
+tilbury|ENG|51.462|0.359|14185
+tillicoultry|SCT|56.153|-3.740|5160
+timperley|ENG|53.400|-2.333|11323
+tipton|ENG|52.530|-2.068|47000
+tiptree|ENG|51.812|0.745|9182
+titchfield|ENG|50.851|-1.237|7280
+tiverton|ENG|50.902|-3.492|22291
+todmorden|ENG|53.714|-2.097|11690
+tolworth|ENG|51.380|-0.281|9833
+tonbridge|ENG|51.195|0.274|36115
+tonypandy|WLS|51.622|-3.455|62545
+tonyrefail|WLS|51.584|-3.430|9317
+tooting|ENG|51.425|-0.164|16239
+torpoint|ENG|50.375|-4.196|7717
+torquay|ENG|50.462|-3.525|65388
+totnes|ENG|50.431|-3.684|8241
+tottenham|ENG|51.604|-0.068|130000
+tottenham hale|ENG|51.594|-0.060|15064
+totteridge|ENG|51.633|-0.200|15159
+tottington|ENG|53.613|-2.341|7713
+totton|ENG|50.919|-1.490|34169
+towcester|ENG|52.134|-0.991|9057
+townsend|ENG|51.762|-0.337|5700
+tranent|SCT|55.944|-2.954|11910
+tredegar|WLS|51.773|-3.247|14855
+treharris|WLS|51.665|-3.307|12352
+treorchy|WLS|51.660|-3.506|8105
+tring|ENG|51.795|-0.658|11929
+troon|SCT|55.544|-4.663|14950
+trowbridge|ENG|51.319|-2.209|40952
+truro|ENG|50.265|-5.054|23041
+tullibody|SCT|56.134|-3.838|8710
+tunstall|ENG|53.058|-2.211|6232
+turriff|SCT|57.538|-2.459|5060
+twyford|ENG|51.475|-0.860|7533
+tyldesley|ENG|53.514|-2.468|35932
+tynemouth|ENG|55.018|-1.426|60605
+uckfield|ENG|50.969|0.096|18452
+uddingston|SCT|55.820|-4.084|5610
+ulverston|ENG|54.196|-3.096|11356
+undy|WLS|51.575|-2.815|5914
+upminster|ENG|51.556|0.256|10000
+upper norwood|ENG|51.415|-0.093|16082
+uppermill|ENG|53.549|-2.005|11191
+upton|ENG|53.615|-1.287|5874
+upton lea|ENG|51.518|-0.577|8000
+urmston|ENG|53.449|-2.354|41731
+ushaw moor|ENG|54.778|-1.647|7368
+uttoxeter|ENG|52.898|-1.865|14014
+uxbridge|ENG|51.549|-0.482|70000
+vale of leven|SCT|55.971|-4.579|24640
+ventnor|ENG|50.594|-1.207|5976
+verwood|ENG|50.876|-1.870|13360
+viewpark|SCT|55.827|-4.057|16020
+vincent square|ENG|51.493|-0.132|10327
+wadebridge|ENG|50.517|-4.836|6599
+wakefield|ENG|53.683|-1.498|109766
+wales|ENG|53.341|-1.282|5956
+walkden|ENG|53.517|-2.400|35616
+wallasey|ENG|53.423|-3.065|58794
+wallingford|ENG|51.600|-1.125|11600
+wallington|ENG|51.364|-0.154|20850
+wallsend|ENG|54.991|-1.534|42739
+walsall|ENG|52.585|-1.984|172141
+waltham|ENG|53.517|-0.100|6563
+waltham abbey|ENG|51.687|-0.004|22858
+waltham cross|ENG|51.686|-0.036|10000
+walthamstow|ENG|51.591|-0.021|109424
+walton on thames|ENG|51.387|-0.413|22834
+walton on the naze|ENG|51.848|1.267|17458
+wanstead|ENG|51.577|0.025|11543
+wantage|ENG|51.588|-1.426|13106
+wardle|ENG|53.650|-2.133|7250
+ware|ENG|51.811|-0.029|17576
+wareham|ENG|50.688|-2.111|7592
+warlingham|ENG|51.310|-0.058|7970
+warminster|ENG|51.204|-2.179|17490
+warrenpoint|NIR|54.101|-6.257|7670
+warrington|ENG|53.393|-2.580|172330
+warsop|ENG|53.214|-1.151|9766
+warwick|ENG|52.283|-1.583|37267
+washingborough|ENG|53.224|-0.475|6463
+washington|ENG|54.900|-1.517|67085
+washwood heath|ENG|52.501|-1.827|32921
+water eaton|ENG|51.987|-0.722|8412
+waterbeach|ENG|52.266|0.191|5795
+waterlooville|ENG|50.881|-1.030|64350
+watford|ENG|51.655|-0.396|125707
+wath upon dearne|ENG|53.503|-1.346|16964
+watton|ENG|52.567|0.833|9924
+wavertree|ENG|53.398|-2.916|14262
+wealdstone|ENG|51.600|-0.337|18500
+weaverham|ENG|53.260|-2.573|6087
+wednesbury|ENG|52.551|-2.024|20313
+wednesfield|ENG|52.596|-2.085|33555
+wellesbourne|ENG|52.197|-1.591|5849
+wellesbourne mountford|ENG|52.192|-1.610|6007
+welling|ENG|51.462|0.108|41000
+wellingborough|ENG|52.303|-0.694|56564
+wellington|ENG|52.700|-2.517|22816
+wells|ENG|51.208|-2.649|11145
+welshpool|WLS|52.660|-3.147|6764
+welwyn garden city|ENG|51.802|-0.207|51505
+wem|ENG|52.858|-2.718|5870
+wembley|ENG|51.552|-0.297|90045
+wendover|ENG|51.762|-0.740|7702
+west bridgford|ENG|52.930|-1.125|36487
+west bromwich|ENG|52.519|-1.994|103112
+west byfleet|ENG|51.338|-0.506|5054
+west clandon|ENG|51.261|-0.503|5422
+west derby|ENG|53.433|-2.910|13837
+west drayton|ENG|51.500|-0.467|14370
+west ealing|ENG|51.514|-0.323|15169
+west end|ENG|51.512|-0.144|11543
+west end of london|ENG|51.514|-0.155|10575
+west hallam|ENG|52.971|-1.358|6314
+west ham|ENG|51.533|0.017|15551
+west ilsley|ENG|51.540|-1.324|332
+west kingsdown|ENG|51.343|0.261|5484
+west kirby|ENG|53.373|-3.184|7680
+west mersea|ENG|51.778|0.919|7057
+west molesey|ENG|51.400|-0.380|18565
+west thurrock|ENG|51.478|0.277|7795
+west watford|ENG|51.657|-0.417|12800
+west wickham|ENG|51.367|-0.017|14276
+westbourne|ENG|51.521|-0.194|11686
+westbury|ENG|51.260|-2.188|16989
+westergate|ENG|50.840|-0.671|9783
+westgate on sea|ENG|51.382|1.337|6594
+westhill|SCT|57.153|-2.280|12110
+westhoughton|ENG|53.549|-2.525|26260
+weston super mare|ENG|51.346|-2.977|82903
+wetherby|ENG|53.928|-1.387|13572
+weybridge|ENG|51.372|-0.460|19463
+weymouth|ENG|50.614|-2.460|53416
+whaley bridge|ENG|53.330|-1.983|5140
+wheatley|ENG|51.747|-1.139|5574
+whetstone|ENG|52.567|-1.183|6556
+whickham|ENG|54.946|-1.676|16625
+whiston|ENG|53.420|-2.789|13629
+whitburn|ENG|54.953|-1.369|5352
+whitburn|SCT|55.867|-3.683|11490
+whitby|ENG|54.488|-0.615|13213
+whitchurch|ENG|52.967|-2.683|10142
+whitchurch|WLS|51.512|-3.221|13974
+whitechapel|ENG|51.514|-0.066|14862
+whitefield|ENG|53.550|-2.300|23545
+whitehaven|ENG|54.549|-3.584|22945
+whitley bay|ENG|55.040|-1.447|38055
+whitstable|ENG|51.361|1.026|32196
+whittlesey|ENG|52.558|-0.130|12745
+whitworth|ENG|53.656|-2.177|5798
+wick|SCT|58.439|-3.094|7140
+wickford|ENG|51.611|0.523|27535
+wideopen|ENG|55.045|-1.622|8976
+widnes|ENG|53.362|-2.734|61464
+wigan|ENG|53.543|-2.637|175405
+wigston magna|ENG|52.581|-1.092|37260
+wigton|ENG|54.825|-3.161|5831
+willenhall|ENG|52.585|-2.059|49587
+willesden|ENG|51.533|-0.233|44295
+willington|ENG|54.717|-1.700|6633
+wilmslow|ENG|53.328|-2.231|25725
+wilsden|ENG|53.821|-1.860|5524
+wimbledon|ENG|51.422|-0.208|68187
+wimbledon park|ENG|51.435|-0.199|11197
+wimborne minster|ENG|50.783|-1.983|15552
+wincanton|ENG|51.057|-2.406|5435
+winchester|ENG|51.065|-1.319|46074
+windermere|ENG|54.381|-2.907|7765
+windsor|ENG|51.483|-0.600|31560
+wingate|ENG|54.732|-1.379|5134
+wingerworth|ENG|53.202|-1.434|6430
+winsford|ENG|53.191|-2.524|30259
+wirksworth|ENG|53.082|-1.574|5038
+wisbech|ENG|52.666|0.159|32489
+wishaw|SCT|55.767|-3.917|30050
+witham|ENG|51.800|0.640|25353
+withernsea|ENG|53.731|0.032|6159
+witley|ENG|51.150|-0.648|6437
+witney|ENG|51.784|-1.485|29103
+wivenhoe|ENG|51.856|0.958|9567
+woburn sands|ENG|52.016|-0.650|5074
+woking|ENG|51.319|-0.559|103900
+wokingham|ENG|51.411|-0.836|41143
+wolverhampton|ENG|52.585|-2.123|263700
+wombourne|ENG|52.533|-2.183|13511
+wombwell|ENG|53.522|-1.397|15518
+wood green|ENG|51.600|-0.117|28453
+woodbridge|ENG|52.093|1.320|11200
+woodford green|ENG|51.609|0.023|22803
+woodside|ENG|51.694|-0.402|8000
+woolston|ENG|50.893|-1.378|13852
+woolton|ENG|53.374|-2.870|12921
+worcester|ENG|52.189|-2.220|101659
+worcester park|ENG|51.380|-0.244|16031
+workington|ENG|54.642|-3.544|21275
+worksop|ENG|53.302|-1.124|44733
+world s end|ENG|51.657|-0.110|13700
+worthing|ENG|50.818|-0.375|113866
+wotton under edge|ENG|51.632|-2.345|5627
+wrexham|WLS|53.047|-2.991|65692
+wroughton|ENG|51.524|-1.796|6474
+yapton|ENG|50.821|-0.613|5459
+yarm|ENG|54.504|-1.358|19184
+yate|ENG|51.541|-2.418|23703
+yateley|ENG|51.343|-0.830|20334
+yatton|ENG|51.388|-2.824|10251
+yaxley|ENG|52.518|-0.259|9174
+yeadon|ENG|53.864|-1.687|37379
+yeovil|ENG|50.942|-2.632|50176
+york|ENG|53.958|-1.083|156135
+ystalyfera|WLS|51.767|-3.781|10218

@@ -4,12 +4,14 @@ import { Link, useParams } from "react-router-dom";
 import { companyPath, SEARCH_STATUSES, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { Accommodations } from "../components/Accessibility";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
 import { Empty } from "../components/Empty";
 import { MatchSummary, placeLine, Requirements } from "../components/Match";
 import { OfferBanner } from "../components/OfferImage";
+import { OfferTags } from "../components/OfferTags";
 import { ReportButton } from "../components/ReportButton";
 import { SaveOffer } from "../components/SaveOffer";
 import { ScoreBadge } from "../components/Score";
@@ -143,6 +145,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
           <p className="muted">
             <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>
+          <OfferTags offer={offer} accessible={Boolean(offer.accommodations?.length)} place={[offer.city, t(offer.country)].filter(Boolean).join(", ")} />
         </div>
       </div>
       <div className="row links">
@@ -150,7 +153,10 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
           {open ? t("Masquer le détail") : t("Voir le détail")}
         </button>
         {applied ? (
-          <span className="tag">{t("Candidature envoyée")}</span>
+          <>
+            <span className="tag">{t("Candidature envoyée")}</span>
+            <Link to={`/simulation?offre=${offer.id}`}>{t("M'entraîner avec une simulation")}</Link>
+          </>
         ) : refused ? null : (
           <Button type="button" className="btn btn-primary btn-small" aria-describedby={title} onClick={() => setConfirming(true)}>
             {t("Postuler")}
@@ -217,6 +223,12 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             <Part>{t("Ce que l'entreprise demande")}</Part>
             <Requirements offer={offer} />
           </div>
+          {offer.accommodations?.length ? (
+            <div>
+              <Part>{t("Accueil des personnes handicapées")}</Part>
+              <Accommodations names={offer.accommodations} />
+            </div>
+          ) : null}
           <div>
             <Part>{company.name}</Part>
             <p className="muted small">{[t(company.sector), t("{size} salariés", { size: company.size }), company.city].join(" · ")}</p>

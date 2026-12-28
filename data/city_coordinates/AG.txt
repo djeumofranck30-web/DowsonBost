@@ -1,0 +1,10 @@
+bolands|05|17.066|-61.875|1657
+codrington|01|17.639|-61.824|1325
+falmouth|06|17.027|-61.781|619
+parham|07|17.097|-61.770|969
+piggotts|03|17.117|-61.800|1878
+saint george parish|03|17.117|-61.796|8055
+saint john s|04|17.121|-61.843|51737
+saint mary parish|05|17.072|-61.874|7341
+saint paul parish|06|17.023|-61.769|8128
+saint peter parish|08|17.085|-61.712|5325

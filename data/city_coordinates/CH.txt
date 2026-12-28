@@ -1,0 +1,353 @@
+aadorf|TG|47.492|8.901|7620
+aarau|AG|47.393|8.044|21503
+aarburg|AG|47.321|7.900|6828
+adligenswil|LU|47.065|8.361|5576
+adliswil|ZH|47.310|8.525|15230
+aesch|BL|47.471|7.597|10138
+affoltern am albis|ZH|47.277|8.451|12226
+aigle|VD|46.318|6.965|10134
+allschwil|BL|47.551|7.536|18189
+alpnach|OW|46.942|8.272|5218
+altdorf|UR|46.880|8.644|9401
+altendorf|SZ|47.190|8.838|5280
+altstatten|SG|47.378|9.547|10574
+amriswil|TG|47.547|9.296|11351
+appenzell|AI|47.331|9.410|5649
+arbon|TG|47.517|9.433|14631
+arlesheim|BL|47.494|7.620|9301
+arth|SZ|47.063|8.523|9850
+ascona|TI|46.155|8.773|5084
+au|SG|47.431|9.634|6673
+baar|ZG|47.196|8.530|20546
+bad ragaz|SG|47.006|9.503|5063
+baden|AG|47.473|8.306|19340
+bagnes|VS|46.083|7.217|6626
+balsthal|SO|47.316|7.693|5863
+basel|BS|47.558|7.573|177595
+basse nendaz|VS|46.190|7.312|5410
+bassersdorf|ZH|47.443|8.629|7010
+bellinzona|TI|46.193|9.017|43220
+belp|BE|46.891|7.498|9307
+bern|BE|46.948|7.447|121631
+bernex|GE|46.176|6.075|9759
+bex|VD|46.250|7.010|5956
+biasca|TI|46.360|8.970|5885
+biberist|SO|47.180|7.562|7889
+biel bienne|BE|47.137|7.246|55120
+binningen|BL|47.540|7.569|14130
+birsfelden|BL|47.553|7.623|10232
+blecherette|VD|46.539|6.622|6516
+blonay|VD|46.468|6.896|5244
+bolligen|BE|46.975|7.497|6086
+bottmingen|BL|47.523|7.572|5912
+bremgarten|AG|47.351|8.342|6543
+brugg|AG|47.481|8.209|11177
+buchrain|LU|47.096|8.347|5341
+buchs|AG|47.394|8.082|6599
+buchs|SG|47.167|9.478|10418
+bulach|ZH|47.522|8.540|20443
+bulle|FR|46.618|7.057|23438
+buochs|NW|46.974|8.423|5524
+burgdorf|BE|47.059|7.628|16420
+bussigny|VD|46.551|6.556|7408
+carouge|GE|46.181|6.139|19344
+cham|ZG|47.182|8.464|16719
+chatel saint denis|FR|46.527|6.901|5094
+chavannes|VD|46.530|6.571|5454
+chene bougeries|GE|46.198|6.186|10487
+chene bourg|GE|46.195|6.194|7959
+chiasso|TI|45.832|9.031|8060
+chur|GR|46.850|9.533|35373
+collombey|VS|46.274|6.948|5926
+conthey|VS|46.224|7.303|8792
+crans montana|VS|46.313|7.479|10218
+crissier|VD|46.546|6.576|6612
+davos|GR|46.804|9.837|10898
+delemont|JU|47.365|7.345|12682
+derendingen|SO|47.199|7.588|6093
+diepoldsau|SG|47.386|9.656|5401
+dietikon|ZH|47.402|8.400|20893
+dietlikon dietlikon dorf|ZH|47.418|8.619|6149
+domat|GR|46.835|9.451|6817
+dornach|SO|47.480|7.616|6449
+dubendorf|ZH|47.397|8.619|19882
+dudingen|FR|46.849|7.191|7155
+ebikon|LU|47.079|8.340|11471
+echallens|VD|46.641|6.633|5740
+ecublens|VD|46.529|6.563|10262
+effretikon|ZH|47.426|8.691|10119
+egg|ZH|47.300|8.690|8829
+einsiedeln|SZ|47.128|8.747|15867
+embrach|ZH|47.506|8.594|7088
+emmen|LU|47.078|8.273|30926
+epalinges|VD|46.549|6.668|7706
+eschenbach|SG|47.240|8.922|9175
+estavayer le lac|FR|46.849|6.846|5061
+flawil|SG|47.413|9.183|9739
+frauenfeld|TG|47.558|8.899|25607
+freienbach|SZ|47.205|8.758|14302
+frenkendorf|BL|47.507|7.716|6180
+fribourg|FR|46.802|7.151|38365
+frutigen|BE|46.587|7.649|6671
+fully|VS|46.139|7.115|5922
+gelterkinden|BL|47.465|7.852|5709
+geneva|GE|46.202|6.146|201741
+giubiasco|TI|46.172|9.008|7752
+gland|VD|46.421|6.270|10641
+glarus|GL|47.041|9.068|12425
+goldach|SG|47.474|9.467|9094
+goldau|SZ|47.048|8.546|5285
+gossau|SG|47.416|9.255|17043
+grabs|SG|47.182|9.444|6384
+granichen|AG|47.359|8.102|6557
+greifensee|ZH|47.367|8.681|5032
+grenchen|SO|47.192|7.396|15927
+gstaad|BE|46.472|7.287|9200
+hegnau|ZH|47.392|8.670|7961
+heimberg|BE|46.795|7.604|5501
+hergiswil|NW|46.984|8.309|5437
+herisau|AR|47.386|9.279|15744
+herrliberg|ZH|47.291|8.615|5025
+herzogenbuchsee|BE|47.188|7.706|5522
+hinwil|ZH|47.294|8.844|11135
+hochdorf|LU|47.168|8.292|8192
+hombrechtikon|ZH|47.253|8.772|9212
+horgen|ZH|47.260|8.598|22662
+horgen horgen dorfkern|ZH|47.256|8.602|6140
+horw|LU|47.017|8.310|12348
+hunenberg|ZG|47.175|8.425|9032
+igis|GR|46.945|9.572|6828
+ingenbohl|SZ|46.999|8.615|7967
+interlaken|BE|46.684|7.866|5067
+ittigen|BE|46.974|7.483|11546
+jona|SG|47.230|8.839|17655
+kerns|OW|46.901|8.275|5217
+kilchberg|ZH|47.324|8.545|6511
+kirchberg|BE|47.085|7.583|5335
+kirchberg|SG|47.412|9.040|8127
+kloten|ZH|47.452|8.585|16289
+koniz|BE|46.924|7.415|41784
+kreuzlingen|TG|47.651|9.175|21997
+kriens|LU|47.031|8.285|25010
+kusnacht|ZH|47.318|8.584|11525
+kussnacht|SZ|47.086|8.442|13084
+kuttigen|AG|47.415|8.050|5234
+la chaux de fonds|NE|47.100|6.826|37942
+la tour de peilz|VD|46.453|6.859|10522
+lachen|SZ|47.192|8.853|8754
+lancy|GE|46.190|6.114|27291
+landquart|GR|46.950|9.567|8886
+langenthal|BE|47.215|7.796|14184
+langnau|BE|46.939|7.787|8784
+langnau am albis|ZH|47.289|8.541|7000
+laufen|BL|47.422|7.499|5618
+lausanne|VD|46.516|6.633|139111
+le grand saconnex|GE|46.232|6.121|9781
+le locle|NE|47.056|6.749|10216
+le mont sur lausanne|VD|46.558|6.631|5270
+lengnau|BE|47.182|7.368|7336
+lenzburg|AG|47.389|8.175|10569
+les avanchets|GE|46.222|6.108|5730
+liestal|BL|47.485|7.734|12832
+littau|LU|47.050|8.263|16121
+locarno|TI|46.171|8.800|15824
+losone|TI|46.169|8.759|6070
+lugano|TI|46.010|8.960|63185
+lutry|VD|46.502|6.686|8774
+luzern|LU|47.050|8.306|81691
+lyss|BE|47.074|7.307|10937
+malters|LU|47.036|8.182|6181
+mannedorf|ZH|47.257|8.699|7951
+marly|FR|46.776|7.165|7653
+martigny ville|VS|46.103|7.072|18301
+massagno|TI|46.013|8.944|5774
+mattenbach kreis 7|ZH|47.487|8.747|11043
+mattenbach kreis 7 deutweg|ZH|47.494|8.739|5930
+meggen|LU|47.047|8.375|6533
+meilen|ZH|47.272|8.646|14207
+mendrisio|TI|45.870|8.982|14942
+menziken|AG|47.240|8.190|5415
+meyrin|GE|46.234|6.080|19772
+minusio|TI|46.178|8.815|6653
+mohlin|AG|47.559|7.843|9382
+monthey|VS|46.255|6.954|17777
+montreux|VD|46.433|6.911|25984
+morges|VD|46.511|6.499|15705
+moutier|JU|47.278|7.370|7721
+munchenbuchsee|BE|47.022|7.450|9801
+munchenstein|BL|47.518|7.610|11644
+munchwilen|TG|47.477|8.997|5623
+munsingen|BE|46.873|7.561|10928
+muri|AG|47.274|8.339|6463
+muri|BE|46.931|7.487|13054
+murten morat|FR|46.928|7.117|5800
+muttenz|BL|47.523|7.645|16927
+naters|VS|46.325|7.989|7552
+neuchatel|NE|46.992|6.931|33475
+neuenhof|AG|47.450|8.327|7957
+neuenkirch|LU|47.100|8.204|5963
+neuhausen|SH|47.686|8.615|10019
+nidau|BE|47.125|7.240|6696
+nyon|VD|46.383|6.240|16797
+oberengstringen|ZH|47.408|8.465|5805
+oberentfelden|AG|47.356|8.046|7553
+oberriet|SG|47.321|9.568|7675
+obersiggenthal|AG|47.487|8.297|7990
+oberuzwil|SG|47.431|9.127|5616
+oberwil|BL|47.514|7.558|10187
+oberwinterthur kreis 2|ZH|47.517|8.769|16356
+oberwinterthur kreis 2 guggenbuhl|ZH|47.513|8.760|5376
+oberwinterthur kreis 2 talacker|ZH|47.506|8.752|5375
+oftringen|AG|47.314|7.925|10390
+ollon|VD|46.295|6.993|6665
+olten|SO|47.350|7.903|18362
+onex|GE|46.184|6.102|17302
+opfikon|ZH|47.432|8.576|21554
+orbe|VD|46.725|6.531|5132
+payerne|VD|46.822|6.938|9943
+peseux|NE|46.987|6.889|5716
+pfaffikon|SZ|47.201|8.778|7310
+pfaffikon|ZH|47.365|8.792|11931
+pfaffikon pfaffikon dorfkern|ZH|47.369|8.783|5595
+plan les ouates|GE|46.168|6.117|10540
+porrentruy|JU|47.417|7.076|6675
+pratteln|BL|47.521|7.694|14877
+pregassona|TI|46.020|8.974|7548
+prilly|VD|46.537|6.605|10524
+pully|VD|46.510|6.662|16263
+rapperswil|SG|47.226|8.822|34776
+regensdorf|ZH|47.434|8.469|7531
+reinach|AG|47.257|8.181|7845
+reinach|BL|47.497|7.592|19216
+renens|VD|46.540|6.588|20927
+rheinfelden|AG|47.554|7.794|10733
+richterswil|ZH|47.206|8.697|10189
+riehen|BS|47.579|7.647|20000
+romanshorn|TG|47.566|9.379|8956
+romont|FR|46.697|6.919|5276
+rorschach|SG|47.478|9.490|9000
+rothrist|AG|47.305|7.892|7423
+rotkreuz|ZG|47.143|8.431|10439
+rumlang|ZH|47.450|8.530|5144
+ruswil|LU|47.084|8.126|6432
+ruti|ZH|47.256|8.856|9576
+saanen|BE|46.489|7.260|6621
+saint imier|BE|47.153|6.997|5220
+sankt gallen|SG|47.424|9.375|75833
+sankt margrethen|SG|47.453|9.637|5395
+sargans|SG|47.049|9.441|6134
+sarnen|OW|46.896|8.245|10368
+saviese|VS|46.251|7.346|5575
+schaffhausen|SH|47.697|8.635|36587
+schlieren|ZH|47.397|8.448|12695
+schubelbach|SZ|47.173|8.928|7745
+schwyz|SZ|47.021|8.654|15181
+seen kreis 3|ZH|47.476|8.770|15434
+siebnen|SZ|47.174|8.898|7104
+sierre|VS|46.292|7.536|16790
+sirnach|TG|47.462|8.998|6463
+sissach|BL|47.464|7.809|5873
+sitten|VS|46.227|7.356|34708
+solothurn|SO|47.208|7.537|16777
+spiez|BE|46.685|7.691|12594
+spreitenbach|AG|47.423|8.368|11875
+stadt winterthur kreis 1|ZH|47.495|8.720|16182
+stafa|ZH|47.243|8.723|5737
+stans|NW|46.958|8.366|8393
+steffisburg|BE|46.778|7.632|15709
+steinhausen|ZG|47.195|8.486|8509
+suhr|AG|47.372|8.080|9374
+sumiswald|BE|47.027|7.745|5159
+sursee|LU|47.171|8.111|9953
+teufen|AR|47.391|9.386|5683
+thal|SG|47.467|9.566|6433
+thalwil|ZH|47.292|8.564|13296
+thalwil dorfkern|ZH|47.290|8.566|6829
+therwil|BL|47.499|7.557|9595
+thonex|GE|46.188|6.199|13057
+thun|BE|46.751|7.622|43723
+toss kreis 4|ZH|47.479|8.702|8672
+trimbach|SO|47.366|7.887|6220
+uetendorf|BE|46.774|7.573|5654
+unterageri|ZG|47.136|8.585|7973
+unterseen|BE|46.685|7.847|5150
+untersiggenthal|AG|47.502|8.256|6344
+urdorf|ZH|47.385|8.426|9205
+urtenen|BE|47.027|7.501|5258
+uster|ZH|47.347|8.721|34715
+uster kirch uster|ZH|47.346|8.718|10428
+uster ober uster|ZH|47.349|8.733|5100
+uznach|SG|47.224|8.983|5561
+uzwil|SG|47.437|9.134|12885
+veltheim kreis 5|ZH|47.514|8.717|8901
+vernier|GE|46.217|6.085|30086
+versoix|GE|46.284|6.162|11467
+vevey|VD|46.463|6.843|19891
+veyrier|GE|46.167|6.184|9800
+viganello|TI|46.013|8.969|6375
+villars sur glane|FR|46.791|7.117|10021
+villmergen|AG|47.350|8.248|5489
+visp|VS|46.294|7.881|7948
+wadenswil|ZH|47.227|8.669|13269
+wallisellen|ZH|47.415|8.597|11705
+wallisellen wallisellen ost|ZH|47.414|8.597|5031
+wattwil|SG|47.300|9.087|8089
+weinfelden|TG|47.567|9.100|9414
+wettingen|AG|47.466|8.327|18191
+wetzikon|ZH|47.326|8.798|24764
+wil|SG|47.462|9.046|23955
+willisau|LU|47.122|7.994|7780
+windisch|AG|47.479|8.218|6689
+winterthur|ZH|47.506|8.724|111840
+wittenbach|SG|47.461|9.386|8542
+wohlen|AG|47.351|8.275|13875
+wohlen|BE|46.971|7.357|9159
+wollerau|SZ|47.195|8.719|6883
+worb|BE|46.930|7.563|11053
+wulflingen kreis 6|ZH|47.510|8.683|12598
+wurenlos|AG|47.442|8.363|5497
+yverdon les bains|VD|46.779|6.641|30157
+zermatt|VS|46.020|7.749|6629
+zofingen|AG|47.288|7.946|11655
+zollikofen|BE|46.999|7.458|9121
+zollikon|ZH|47.340|8.574|5812
+zuchwil|SO|47.202|7.566|9268
+zug|ZG|47.172|8.517|30542
+zurich|ZH|47.367|8.550|415367
+zurich kreis 1|ZH|47.371|8.542|6185
+zurich kreis 10|ZH|47.408|8.501|36216
+zurich kreis 10 hongg|ZH|47.403|8.497|17117
+zurich kreis 10 wipkingen|ZH|47.395|8.525|15718
+zurich kreis 11|ZH|47.423|8.522|54260
+zurich kreis 11 affoltern|ZH|47.418|8.512|17241
+zurich kreis 11 oerlikon|ZH|47.408|8.543|17922
+zurich kreis 11 seebach|ZH|47.422|8.548|17851
+zurich kreis 12|ZH|47.404|8.576|28189
+zurich kreis 12 hirzenbach|ZH|47.402|8.586|11335
+zurich kreis 12 saatlen|ZH|47.411|8.565|5209
+zurich kreis 12 schwamendingen mitte|ZH|47.406|8.572|10476
+zurich kreis 2|ZH|47.338|8.521|29215
+zurich kreis 2 enge|ZH|47.361|8.531|8253
+zurich kreis 2 wollishofen|ZH|47.340|8.531|16073
+zurich kreis 3|ZH|47.358|8.503|46018
+zurich kreis 3 alt wiedikon|ZH|47.362|8.515|14931
+zurich kreis 3 friesenberg|ZH|47.364|8.504|9909
+zurich kreis 3 sihlfeld|ZH|47.374|8.512|20977
+zurich kreis 4 aussersihl|ZH|47.378|8.521|27273
+zurich kreis 4 hard|ZH|47.383|8.509|12976
+zurich kreis 4 langstrasse|ZH|47.378|8.529|10386
+zurich kreis 5|ZH|47.388|8.522|11737
+zurich kreis 5 gewerbeschule|ZH|47.385|8.530|9891
+zurich kreis 6|ZH|47.392|8.544|29951
+zurich kreis 6 oberstrass|ZH|47.389|8.550|9906
+zurich kreis 6 unterstrass|ZH|47.395|8.537|20045
+zurich kreis 7|ZH|47.373|8.580|33820
+zurich kreis 7 fluntern|ZH|47.380|8.561|7009
+zurich kreis 7 hirslanden|ZH|47.362|8.568|6769
+zurich kreis 7 hottingen|ZH|47.370|8.563|9934
+zurich kreis 7 witikon|ZH|47.358|8.591|9099
+zurich kreis 8|ZH|47.355|8.561|15519
+zurich kreis 8 muhlebach|ZH|47.357|8.557|5570
+zurich kreis 9|ZH|47.382|8.480|44878
+zurich kreis 9 albisrieden|ZH|47.374|8.490|16480
+zurich kreis 9 altstetten|ZH|47.389|8.485|28307

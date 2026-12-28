@@ -1,0 +1,17 @@
+ducos|MQ|14.575|-60.975|17394
+fort de france|MQ|14.604|-61.074|89995
+la trinite|MQ|14.738|-60.963|15040
+le francois|MQ|14.615|-60.903|19682
+le gros morne|MQ|14.700|-61.000|11025
+le lamentin|MQ|14.613|-61.000|40581
+le lorrain|MQ|14.833|-61.056|8341
+le marin|MQ|14.472|-60.870|7943
+le morne rouge|MQ|14.776|-61.136|5469
+le robert|MQ|14.678|-60.942|23814
+le vauclin|MQ|14.545|-60.838|7812
+les trois ilets|MQ|14.539|-61.034|5657
+riviere pilote|MQ|14.487|-60.903|13359
+saint esprit|MQ|14.550|-60.933|8508
+saint joseph|MQ|14.671|-61.039|16974
+sainte luce|MQ|14.468|-60.921|9196
+sainte marie|MQ|14.784|-60.992|20380

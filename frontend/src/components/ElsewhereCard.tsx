@@ -9,6 +9,7 @@ import { AutoApply } from "./AutoApply";
 import { Collapse } from "./Collapse";
 import { Icon } from "./Icon";
 import { CompanyLogo } from "./OfferImage";
+import { OfferTags } from "./OfferTags";
 import { StatusSelect } from "./StatusSelect";
 import { Alert } from "./ui";
 
@@ -20,6 +21,8 @@ export interface TrackedOffer {
   source?: string;
   contract_type?: string;
   published_at?: string;
+  /** Text of the offer, when it was read on its page. */
+  description?: string;
   status: string;
   applied_on?: string;
   notes?: string;
@@ -66,6 +69,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
             {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
             {source}
           </p>
+          <OfferTags offer={offer} accessible={offer.accessible} place={location} />
         </div>
       </div>
       {opened && !followed ? (

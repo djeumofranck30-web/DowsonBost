@@ -94,6 +94,23 @@ it("fills in the profile from the CV, for the candidate to check before saving",
   expect(saved()).toBeUndefined();
 });
 
+it("adds the chosen parts of LinkedIn after those of the profile", async () => {
+  const job = (title: string) => ({ title, company: "Nova", city: "", description: "", start: "2021", end: "", current: true });
+  const found = { ...EMPTY_BACKGROUND, headline: "Vendeuse", experiences: [job("Vendeuse")], skills: [{ name: "Caisse", level: "" }, { name: "python", level: "" }] };
+  const saved = setup({ "/api/me/background/from-linkedin": { background: found, target_job_title: "Vendeuse", experience_level: "" } });
+  await userEvent.type(screen.getByLabelText("Ajouter : Compétences"), "Python{Enter}");
+  await userEvent.click(screen.getByRole("button", { name: "Importer depuis LinkedIn" }));
+  await userEvent.upload(screen.getByLabelText(/Fichier de LinkedIn/), new File(["PK"], "export.zip", { type: "application/zip" }));
+  // « Python » is already there: only the other skill is offered.
+  expect(await screen.findByLabelText("Compétences (1)")).toBeChecked();
+  await userEvent.click(screen.getByLabelText("Expériences (1)"));
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter à mon profil" }));
+  expect(await screen.findByText(/Ajouté au formulaire/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+  await screen.findByText("Profil enregistré.");
+  expect(saved().background).toMatchObject({ headline: "Vendeuse", experiences: [], skills: [{ name: "Python" }, { name: "Caisse" }] });
+});
+
 it("never replaces what the candidate wrote", () => {
   const mine = { ...EMPTY_BACKGROUND, headline: "Moi", links: { linkedin: "https://a.example", github: "", portfolio: "" } };
   const found = {

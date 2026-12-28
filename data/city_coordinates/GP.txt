@@ -1,0 +1,22 @@
+anse bertrand|GP|16.472|-61.507|5146
+baie mahault|GP|16.267|-61.585|30837
+baillif|GP|16.020|-61.746|5705
+basse terre|GP|15.997|-61.732|11472
+capesterre belle eau|GP|16.045|-61.564|19821
+gourbeyre|GP|15.995|-61.692|8571
+grand bourg|GP|15.884|-61.315|5867
+lamentin|GP|16.270|-61.632|14891
+le gosier|GP|16.206|-61.493|28698
+le moule|GP|16.332|-61.347|22692
+les abymes|GP|16.273|-61.505|53514
+petit bourg|GP|16.192|-61.591|24994
+petit canal|GP|16.379|-61.487|8554
+pointe a pitre|GP|16.236|-61.535|15181
+pointe noire|GP|16.232|-61.789|7749
+port louis|GP|16.417|-61.530|5515
+saint claude|GP|16.025|-61.700|10134
+saint francois|GP|16.252|-61.273|12732
+sainte anne|GP|16.226|-61.381|22859
+sainte rose|GP|16.333|-61.697|20192
+trois rivieres|GP|15.976|-61.645|8812
+vieux habitants|GP|16.059|-61.767|7728

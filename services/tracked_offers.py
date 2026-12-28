@@ -30,6 +30,9 @@ MAX_TRACKED = 500
 MAX_AGE_DAYS = 730
 _JOB_FIELDS = ("title", "company", "location", "url", "source", "contract_type", "published_at")
 
+# The report of the offer is written when it is asked for.
+_TO_COMPARE = {"score_pending": 1, "details_pending": 1}
+
 
 def _holder(user_id: int) -> int:
     """The analysis that carries them. Its date moves on, so the yearly clean-up leaves it alone."""
@@ -60,7 +63,12 @@ def track(
 ) -> dict[str, Any]:
     """Follow an offer. One the candidate already has, by its address, changes status instead of doubling."""
     init_persistence_tables()
+    text = str(job.get("description") or "").strip()
     job = {name: str(job.get(name) or "").strip() for name in _JOB_FIELDS}
+    # Without it, ``with_text`` looks for the text later.
+    match = _TO_COMPARE if text else {"score_pending": 1}
+    if text:
+        job["description"] = text
     moment = _moment(applied_on if status != "saved" else None)
     applied_at, sent_on = _applied_at(status, moment)
     # Kept to apply to later: nothing was sent, by hand nor by the site.
@@ -105,7 +113,7 @@ def track(
                 """
             ),
             (
-                holder, user_id, key, _json_dumps(job), _json_dumps({"score_pending": 1}),
+                holder, user_id, key, _json_dumps(job), _json_dumps(match),
                 status, moment, method, sent_on[0] if sent_on else None, _db_text(notes),
             ),
         )
@@ -134,7 +142,7 @@ def with_text(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
     if not stored["description"]:
         return result
     job["description"] = stored["description"]
-    match = {"score_pending": 1, "details_pending": 1}
+    match = dict(_TO_COMPARE)
     with connect() as conn:
         conn.execute(
             adapt_sql("UPDATE analysis_results SET job_json = ? WHERE id = ? AND user_id = ?"),

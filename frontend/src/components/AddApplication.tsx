@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { t } from "../i18n";
 import { useTrackOffer } from "./ElsewhereCard";
 import { useFormOptions } from "./SearchFields";
@@ -40,7 +41,10 @@ export function AddApplication({ onClose }: { onClose: () => void }) {
   return (
     <Card title={t("Ajouter une candidature")}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted small">{t("Pour une offre trouvée ailleurs : vous la suivez ici avec les autres, et nous vous disons quand relancer.")}</p>
+        <p className="muted small">
+          {t("Pour une offre trouvée ailleurs : vous la suivez ici avec les autres, et nous vous disons quand relancer.")}{" "}
+          <Link to="/extension">{t("Enregistrer en un clic depuis n'importe quel site")}</Link>
+        </p>
         <div className="grid-3">
           <Field label={t("Métier")}>
             <TextInput autoFocus required maxLength={200} placeholder={t("ex. Vendeur")} value={values.title} onChange={set("title")} />
