@@ -126,6 +126,17 @@
     .title-bar .meta { color: var(--muted); font-size: .75rem; }
     .title-track { grid-column: 1 / -1; height: 10px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
     .title-track i { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
+    .funnel { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+    .funnel li { display: grid; grid-template-columns: 11rem 1fr 13rem; gap: .2rem 1rem; align-items: center; }
+    .funnel .bar { height: 26px; border-radius: 8px; background: #F3F4F6; overflow: hidden; }
+    .funnel .bar i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--violet); }
+    .funnel li.weak .bar i { background: var(--sun); }
+    .funnel small { display: block; color: var(--muted); }
+    .prices { display: grid; grid-template-columns: 1fr 8rem 8rem; gap: .5rem .8rem; align-items: center; margin: .8rem 0; }
+    .prices input, .price-line input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: .5rem .7rem; font-size: .95rem; }
+    .price-line { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+    .price-line label { flex: 1 1 14rem; font-size: .9rem; font-weight: 600; }
+    @media (max-width: 760px) { .funnel li { grid-template-columns: 1fr; } .prices { grid-template-columns: 1fr 1fr; } .prices > strong, .prices > span:first-child { grid-column: 1 / -1; } }
     .run-list, .match-list { display: flex; flex-direction: column; gap: .65rem; }
     .run, .match {
       display: grid; gap: .15rem .8rem; padding: .75rem .85rem; border-radius: 14px;
@@ -336,7 +347,7 @@
           <p>Espace administrateur</p>
         </div>
       </div>
-      <p>Connectez-vous avec l’e-mail et le mot de passe enregistrés dans le fichier <code>.env</code> du serveur (<strong>ADMIN_EMAIL</strong> + <strong>ADMIN_PASSWORD</strong>).</p>
+      <p>Connectez-vous avec votre e-mail et votre mot de passe. Le propriétaire du site utilise ceux du fichier <code>.env</code> du serveur (<strong>ADMIN_EMAIL</strong> et <strong>ADMIN_PASSWORD</strong>).</p>
       <div id="login-error" class="error hidden"></div>
       <label for="email">E-mail</label>
       <input id="email" type="email" autocomplete="username" required />
@@ -348,6 +359,17 @@
         <small style="color:var(--muted)">Il s’affiche dans votre application de codes. Téléphone perdu ? Entrez un code de secours.</small>
       </div>
       <button class="primary" type="submit">Accéder au dashboard</button>
+    </form>
+    <form class="login hidden" id="invitation-form">
+      <div class="brand" style="margin-bottom:1rem">
+        <div class="logo">DB</div>
+        <div><h1>Dowson<span>Bost</span></h1><p>Espace administrateur</p></div>
+      </div>
+      <p>Vous avez été invité dans l’équipe. Choisissez votre mot de passe : 8 caractères ou plus, rien que pour vous.</p>
+      <div id="invitation-error" class="error hidden" role="alert"></div>
+      <label for="invitation-password">Votre mot de passe</label>
+      <input id="invitation-password" type="password" autocomplete="new-password" minlength="8" required />
+      <button class="primary" type="submit">Créer mon accès</button>
     </form>
   </main>
 
@@ -364,11 +386,15 @@
       <div class="top-actions">
         <nav class="tabs" aria-label="Rubriques">
           <button type="button" class="active" data-tab="overview">Tableau de bord</button>
+          <button type="button" data-tab="follow">Suivi</button>
           <button type="button" data-tab="companies" id="tab-companies-btn">Entreprises</button>
           <button type="button" data-tab="schools" id="tab-schools-btn">Écoles</button>
+          <button type="button" data-tab="checking" id="tab-checking-btn">Offres à vérifier</button>
           <button type="button" data-tab="reports" id="tab-reports-btn">Signalements</button>
+          <button type="button" data-tab="testimonials" id="tab-testimonials-btn">Témoignages</button>
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
+          <button type="button" data-tab="team">Équipe</button>
         </nav>
         <div class="account" id="account">
           <button type="button" class="ghost" id="two-factor-btn">Double authentification</button>
@@ -502,6 +528,100 @@
       </details>
     </section>
 
+    <section id="tab-follow" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <div class="board-head">
+          <h2>De l’inscription à l’embauche</h2>
+          <select id="journey-days" aria-label="Période" style="border:1.5px solid var(--line);border-radius:12px;padding:.5rem .8rem">
+            <option value="30">Inscrits depuis 30 jours</option>
+            <option value="90" selected>Inscrits depuis 90 jours</option>
+            <option value="365">Inscrits depuis un an</option>
+            <option value="0">Tous les inscrits</option>
+          </select>
+        </div>
+        <p id="journey-status" class="muted" role="status"></p>
+        <ol id="journey-steps" class="funnel"></ol>
+        <p id="journey-weak" style="margin:1rem 0 0"></p>
+        <details style="margin-top:1rem">
+          <summary>Élèves d’une école et autres candidats</summary>
+          <div class="table-wrap" style="margin-top:.8rem">
+            <table><thead><tr><th>Étape</th><th>Élèves</th><th>Autres candidats</th></tr></thead><tbody id="journey-compare"></tbody></table>
+          </div>
+        </details>
+      </article>
+      <article class="card">
+        <div class="board-head"><h2>Coût de l’IA</h2><p id="costs-status"></p></div>
+        <div class="kpis">
+          <article class="kpi" id="kpi-month-card"><div class="label">Ce mois-ci</div><div class="value" id="kpi-month"></div><div class="hint" id="kpi-month-hint"></div></article>
+          <article class="kpi"><div class="label">Une analyse</div><div class="value" id="kpi-analysis"></div><div class="hint">en moyenne, sur 30 jours</div></article>
+          <article class="kpi"><div class="label">Un candidat actif</div><div class="value" id="kpi-person"></div><div class="hint">en moyenne, sur 30 jours</div></article>
+        </div>
+        <div class="stats-grid">
+          <article><h2>Euros par jour</h2><div id="cost-bars" class="token-bars"></div><p id="cost-range" class="token-range"></p></article>
+          <article><h2>Par modèle</h2><div id="cost-models" class="title-bars"></div></article>
+        </div>
+        <details>
+          <summary>Prix des modèles et alerte de budget</summary>
+          <form id="costs-form" style="margin-top:.8rem">
+            <p class="muted" style="margin:0">Prix en dollars pour un million de tokens, comme sur la page de tarifs du fournisseur. Changez-les ici s’il les change.</p>
+            <div class="prices" id="cost-prices"></div>
+            <div class="price-line">
+              <label>1 euro vaut, en dollars <input id="cost-dollars" type="number" step="0.0001" min="0.5" max="2" required /></label>
+              <label>M’alerter par e-mail au-dessus de, en euros par mois (0 : jamais) <input id="cost-budget" type="number" step="1" min="0" required /></label>
+            </div>
+            <div id="costs-error" class="error hidden" role="alert"></div>
+            <button type="submit" class="primary" id="costs-save">Enregistrer</button>
+          </form>
+        </details>
+      </article>
+      <article class="card">
+        <div class="board-head">
+          <h2>Équité du score</h2>
+          <button type="button" class="ghost" id="fairness-run">Lancer le contrôle</button>
+        </div>
+        <p class="muted" style="margin:0">Le même CV est comparé avec un autre prénom, un autre âge, une autre origine, une photo ou une adresse différente. La note ne doit pas bouger, et l’IA ne doit pas lire ces informations.</p>
+        <p id="fairness-status" role="status"></p>
+        <div class="table-wrap hidden" id="fairness-table">
+          <table><thead><tr><th>Ce qui change dans le CV</th><th>Comparaisons</th><th>Notes différentes</th><th>Lu par l’IA</th></tr></thead><tbody id="fairness-body"></tbody></table>
+        </div>
+      </article>
+    </section>
+
+    <section id="tab-checking" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Offres à vérifier</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Ces offres ressemblent à une arnaque ou à une discrimination. Elles ne sont pas en ligne : lisez-les, puis décidez.</p>
+        <div id="checking-list" class="event-feed"></div>
+      </article>
+    </section>
+
+    <section id="tab-testimonials" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Témoignages</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Écrits par de vrais comptes, qui ont accepté d’être cités. Publiez seulement ce que vous croyez vrai : un faux témoignage est interdit par la loi.</p>
+        <div id="testimonials-list" class="event-feed"></div>
+      </article>
+    </section>
+
+    <section id="tab-team" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Équipe d’administration</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Chacun a son propre accès et ne voit que ce qui sert à son travail.</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Personne</th><th>Rôle</th><th>Dernière connexion</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="team-body"></tbody></table>
+        </div>
+        <h2 style="margin-top:1.6rem">Inviter une personne</h2>
+        <form id="team-form" class="toolbar">
+          <input id="team-email" type="email" required aria-label="E-mail" placeholder="E-mail" />
+          <input id="team-name" aria-label="Nom" placeholder="Nom" />
+          <select id="team-role" aria-label="Rôle"></select>
+          <button type="submit" class="primary">Inviter</button>
+        </form>
+        <p id="team-role-hint" class="muted"></p>
+        <div id="team-status" role="status"></div>
+      </article>
+    </section>
+
     <section id="tab-companies" class="hidden">
       <article class="card" style="margin-top:1.2rem">
         <h2>Entreprises</h2>
@@ -530,7 +650,7 @@
     <section id="tab-schools" class="hidden">
       <article class="card" style="margin-top:1.2rem">
         <h2>Écoles et CFA</h2>
-        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une école validée reçoit un lien pour inviter ses élèves. Vérifiez son SIRET avant de valider : des élèves peuvent lui montrer leur nom.</p>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une école validée reçoit un lien pour inviter ses élèves. Vérifiez son SIRET, ou son numéro dans le registre de son pays, avant de valider : des élèves peuvent lui montrer leur nom.</p>
         <div class="toolbar">
           <input id="schools-search" type="search" aria-label="Rechercher une école" placeholder="Rechercher un nom, une ville, un e-mail, un SIRET…" />
           <select id="schools-filter" aria-label="Statut à afficher">
@@ -798,7 +918,18 @@
           <td>${fmt.format(u.analyses_count || 0)}</td>
           <td><strong>${fmt.format(u.tokens_consumed || 0)}</strong></td>
           <td class="actions"></td>`;
-        if (!embedded) {
+        const add = (kind, label, run) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.textContent = label;
+          btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+          tr.lastElementChild.appendChild(btn);
+        };
+        if (!embedded && u.two_factor && role() !== "moderation") add("row-action", "Téléphone perdu", () => resetUserTwoFactor(u));
+        if (!embedded && role() === "moderation" && u.blocked_at) add("row-action", "Débloquer", () => unblockUser(u));
+        else if (!embedded && role() === "moderation") add("row-action", "Bloquer", () => blockUser(u));
+        if (!embedded && canManage()) {
           const block = document.createElement("button");
           block.type = "button";
           block.className = "row-action";
@@ -830,12 +961,17 @@
       const urgent = reports.filter((row) => row.urgent).length;
       const unread = Number((data.support && data.support.unread) || 0);
       const plural = (count, one, many) => (count > 1 ? many : one);
+      const plenty = (one, many, count) => plural(count, one, many);
+      const checking = (state.checking || []).length;
+      const praise = (state.testimonials || []).filter((one) => one.status === "waiting").length;
       const todo = [
+        ["checking", checking, plenty("offre suspecte à vérifier", "offres suspectes à vérifier", checking), "", checking > 0],
+        ["testimonials", praise, plenty("témoignage à relire", "témoignages à relire", praise), ""],
         ["reports", reports.length, plural(reports.length, "signalement à traiter", "signalements à traiter"), urgent ? `dont ${fmt.format(urgent)} urgent${urgent > 1 ? "s" : ""}` : "", urgent > 0],
         ["companies", companies.length, plural(companies.length, "entreprise à valider", "entreprises à valider"), since(companies)],
         ["schools", schools.length, plural(schools.length, "école à valider", "écoles à valider"), since(schools)],
         ["support", unread, plural(unread, "message non lu", "messages non lus"), ""],
-      ].filter(([, count]) => count > 0);
+      ].filter(([tab, count]) => count > 0 && opens(tab));
       const box = $("todo");
       box.innerHTML = todo.length ? "" : '<p class="muted" style="margin:0">Rien ne vous attend. Tout est à jour.</p>';
       todo.forEach(([tab, count, label, hint, isUrgent]) => {
@@ -945,9 +1081,9 @@
         if (c.status !== "approved") actions.push(["primary", "Valider", () => setCompanyStatus(c, "approved")]);
         if (c.status === "approved") actions.push(["ghost", "Suspendre", () => suspendCompany(c)]);
         if (c.status === "pending") actions.push(["ghost", "Refuser", () => refuse(c, (reason) => setCompanyStatus(c, "refused", reason))]);
-        actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
-        if (c.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetCompanyTwoFactor(c)]);
-        actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
+        if (opens("support")) actions.push(["ghost", "Écrire", () => openSupportThread(Number(c.user_id), null)]);
+        if (c.two_factor && canManage()) actions.push(["ghost", "Téléphone perdu", () => resetCompanyTwoFactor(c)]);
+        if (canManage()) actions.push(["danger", "Supprimer", () => openDelete({ id: c.user_id, full_name: c.name, email: c.email })]);
         if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -969,13 +1105,16 @@
       const body = $("schools-body");
       body.innerHTML = "";
       filtered("schools", schools, "Aucune école inscrite.").forEach((s) => {
+        const french = (s.country || "France") === "France";
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(s.name)}</strong>
-            <small style="display:block"><a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${encodeURIComponent(s.registration_number)}" target="_blank" rel="noopener noreferrer">SIRET ${escapeHtml(s.registration_number)}</a></small>
+            <small style="display:block">${french
+              ? `<a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${encodeURIComponent(s.registration_number)}" target="_blank" rel="noopener noreferrer">SIRET ${escapeHtml(s.registration_number)}</a>`
+              : "N° " + escapeHtml(s.registration_number) + " · à vérifier dans le registre du pays"}</small>
             ${recommendedBy(s)}
             <small class="registry" style="display:block"></small>
-            <small style="display:block;color:var(--muted)">${escapeHtml([s.postal_code, s.city].filter(Boolean).join(" "))}</small></td>
+            <small style="display:block;color:var(--muted)">${escapeHtml([s.postal_code, s.city, french ? "" : s.country].filter(Boolean).join(" "))}</small></td>
           <td>${escapeHtml(s.contact_name)}<small style="display:block;color:var(--muted)">${escapeHtml([s.contact_role, s.email, s.phone].filter(Boolean).join(" · "))}</small></td>
           <td>${fmt.format(s.students || 0)}</td>
           <td><span class="pill ${s.status === "approved" ? "on" : "off"}">${escapeHtml(COMPANY_STATUS[s.status] || s.status)}</span>${refusalReason(s)}</td>
@@ -986,13 +1125,13 @@
         const actions = [];
         if (s.page_shown) actions.push(["ghost", "Voir la page", () => { window.open("/ecoles/" + Number(s.user_id), "_blank", "noopener"); }]);
         if (s.posts) actions.push(["ghost", "Articles (" + Number(s.posts) + ")", () => showCompanyPosts(s, postsRow.firstElementChild, SCHOOL_HINT)]);
-        actions.push(["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]);
+        if (french) actions.push(["ghost", "Vérifier", () => checkRegistry({ user_id: s.user_id, country: "France" }, tr.querySelector(".registry"), "schools")]);
         if (s.status !== "approved") actions.push(["primary", "Valider", () => setSchoolStatus(s, "approved")]);
         if (s.status === "approved") actions.push(["ghost", "Suspendre", () => suspendSchool(s)]);
         if (s.status === "pending") actions.push(["ghost", "Refuser", () => refuse(s, (reason) => setSchoolStatus(s, "refused", reason))]);
-        actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
-        if (s.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetSchoolTwoFactor(s)]);
-        actions.push(["danger", "Supprimer", () => openDelete({ id: s.user_id, full_name: s.name, email: s.email })]);
+        if (opens("support")) actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
+        if (s.two_factor && canManage()) actions.push(["ghost", "Téléphone perdu", () => resetSchoolTwoFactor(s)]);
+        if (canManage()) actions.push(["danger", "Supprimer", () => openDelete({ id: s.user_id, full_name: s.name, email: s.email })]);
         if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -1405,6 +1544,12 @@
       const supportPanel = $("tab-support");
       if (supportBtn) supportBtn.style.display = embedded ? "none" : "";
       if (supportPanel && embedded) supportPanel.classList.add("hidden");
+      document.querySelectorAll(".tabs button").forEach((btn) => show(btn, opens(btn.dataset.tab)));
+      show($("alerts-read-all"), canManage());
+      const people = ["owner", "manager", "moderation", "support"].includes(role());
+      show($("user-search").closest(".card"), people);
+      show($("stats"), canManage() || role() === "reading");
+      show($("organisations"), canManage() || role() === "reading");
       renderKpis(data);
       renderTokens(data);
       renderAlerts(data);
@@ -1415,6 +1560,11 @@
       renderSupportBadge();
       renderSupportInbox();
     }
+
+    /* What the role of this administrator opens. The server checks it again. */
+    const opens = (tab) => ((state.data && state.data.viewer && state.data.viewer.tabs) || ["overview", "companies", "schools", "reports", "collection", "support"]).includes(tab);
+    const role = () => (state.data && state.data.viewer && state.data.viewer.role) || "owner";
+    const canManage = () => ["owner", "manager"].includes(role());
 
     function setTab(name) {
       if (name === "support" && state.data && state.data.embedded) name = "overview";
@@ -1427,6 +1577,12 @@
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
+      ["follow", "checking", "testimonials", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
+      const failed = (err) => alert(err.message || String(err));
+      if (name === "follow") { loadJourney(); loadCosts(); }
+      if (name === "checking") loadChecking().catch(failed);
+      if (name === "testimonials") loadTestimonials().catch(failed);
+      if (name === "team") loadTeam().catch(failed);
       if (name === "collection") loadCollection();
       if (name === "support") {
         renderSupportInbox();
@@ -1606,7 +1762,11 @@
     async function loadFromApi() {
       const data = await api("/api/admin/overview");
       renderApp(data);
-      await Promise.all([loadUsers(), loadStats(), loadTwoFactor(), $("support-user-search").value.trim() ? loadSupportInbox() : null]);
+      await Promise.all([
+        role() === "reading" ? null : loadUsers(), loadStats(), loadTwoFactor(),
+        opens("support") && $("support-user-search").value.trim() ? loadSupportInbox() : null,
+        opens("checking") ? loadChecking() : null, opens("testimonials") ? loadTestimonials() : null,
+      ]);
     }
 
     function saveToken(token) {
@@ -1966,6 +2126,297 @@
       renderCompanies();
     }
 
+    async function resetUserTwoFactor(user) {
+      if (!confirm("Désactiver la double authentification de " + (user.full_name || user.email)
+        + " ? Vérifiez d'abord que la demande vient bien de cette personne.")) return;
+      await api("/api/admin/users/" + Number(user.id) + "/two-factor/reset", { method: "POST" });
+      await loadUsers();
+    }
+
+    // --- Suivi : parcours, coût de l'IA, équité ---
+
+    const STEP_NAMES = {
+      signed_up: "Inscription", profile: "Profil ou CV rempli", analysis: "Première analyse",
+      application: "Candidature", interview: "Entretien", hired: "Embauche",
+    };
+    const STEP_ADVICE = {
+      profile: "Aidez-les à déposer leur CV dès l’inscription.",
+      analysis: "Ils ont un profil mais ne lancent pas d’analyse : rappelez-leur ce qu’elle apporte.",
+      application: "Ils voient des offres sans postuler : regardez si les offres proposées leur conviennent.",
+      interview: "Peu de candidatures mènent à un entretien : regardez la qualité des lettres et des offres.",
+      hired: "Les entretiens n’aboutissent pas encore : la préparation aux entretiens peut aider.",
+    };
+    const percent = (value) => (value == null ? "—" : String(value).replace(".", ",") + " %");
+    const euros = (value, digits = 2) => (value == null ? "—"
+      : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value));
+    // A cost under a cent would read « 0,00 € ».
+    const small = (value) => euros(value, value != null && value < 0.1 ? 4 : 2);
+
+    async function loadJourney() {
+      try {
+        const found = await api("/api/admin/journey?days=" + $("journey-days").value);
+        const total = found.steps[0] ? found.steps[0].people : 0;
+        $("journey-status").textContent = total ? "" : "Aucun candidat inscrit sur cette période.";
+        $("journey-steps").innerHTML = total ? found.steps.map((step) => `
+          <li class="${step.step === found.weakest ? "weak" : ""}">
+            <strong>${escapeHtml(STEP_NAMES[step.step] || step.step)}</strong>
+            <div class="bar" aria-hidden="true"><i style="width:${Number(step.of_all || 0)}%"></i></div>
+            <span><strong>${fmt.format(step.people)}</strong> · ${percent(step.of_all)}
+              <small>${step.of_before == null ? "" : percent(step.of_before) + " de l’étape d’avant"}${step.days == null ? "" : " · en " + String(step.days).replace(".", ",") + " j"}</small></span>
+          </li>`).join("") : "";
+        $("journey-weak").innerHTML = found.weakest
+          ? `<strong>À améliorer d’abord : ${escapeHtml(STEP_NAMES[found.weakest])}.</strong> ${escapeHtml(STEP_ADVICE[found.weakest] || "")}` : "";
+        $("journey-compare").innerHTML = found.students.map((one, index) => {
+          const other = found.others[index];
+          const figure = (step) => `${fmt.format(step.people)} <small class="muted">${percent(step.of_all)}</small>`;
+          return `<tr><td>${escapeHtml(STEP_NAMES[one.step] || one.step)}</td><td>${figure(one)}</td><td>${figure(other)}</td></tr>`;
+        }).join("");
+        nameCells($("journey-compare"));
+      } catch (err) {
+        $("journey-status").textContent = err.message;
+      }
+    }
+
+    function drawCosts(found) {
+      state.costs = found;
+      const over = found.budget > 0 && found.month.euros > found.budget;
+      $("kpi-month").textContent = euros(found.month.euros);
+      $("kpi-month-hint").textContent = `${euros(found.expected)} attendus à la fin du mois${found.budget ? `, budget ${euros(found.budget, 0)}` : ""}`;
+      $("kpi-month-card").classList.toggle("warn-kpi", over);
+      $("kpi-analysis").textContent = small(found.per_analysis);
+      $("kpi-person").textContent = small(found.per_person);
+      $("costs-status").textContent = found.month.unpriced ? "Un modèle n’a pas de prix : ajoutez-le ci-dessous." : "";
+      const day = (value) => new Date(value + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      const max = Math.max(...found.days.map((one) => one.euros), 0.0001);
+      $("cost-bars").innerHTML = found.days.map((one) => `<i style="height:${(one.euros / max) * 100}%" title="${escapeHtml(day(one.day) + " : " + small(one.euros))}"></i>`).join("");
+      $("cost-range").innerHTML = found.days.length ? `<span>${escapeHtml(day(found.days[0].day))}</span><span>${escapeHtml(day(found.days[found.days.length - 1].day))}</span>` : "";
+      const most = Math.max(...found.models.map((one) => one.euros), 0.0001);
+      $("cost-models").innerHTML = found.models.map((one) => `
+        <div class="title-bar"><strong>${escapeHtml(one.model)}</strong><span>${small(one.euros)}</span>
+          <div class="title-track"><i style="width:${(one.euros / most) * 100}%"></i></div>
+          <span class="meta">${fmt.format(one.calls)} appels · ${fmt.format(one.tokens)} tokens</span></div>`).join("") || '<p class="muted">Aucun appel à l’IA sur 30 jours.</p>';
+      const names = [...new Set([...Object.keys(found.prices), ...found.models.map((one) => one.model)])].filter((name) => name !== "?");
+      $("cost-prices").innerHTML = "<strong>Modèle</strong><strong>Lecture</strong><strong>Écriture</strong>" + names.map((name) => {
+        const [read, written] = found.prices[name] || ["", ""];
+        const field = (value, label) => `<input type="number" step="0.001" min="0" required data-model="${escapeHtml(name)}" value="${value}" aria-label="${escapeHtml(label + " : " + name)}" />`;
+        return `<span>${escapeHtml(name)}</span>${field(read, "Lecture")}${field(written, "Écriture")}`;
+      }).join("");
+      $("cost-dollars").value = found.dollars;
+      $("cost-budget").value = found.budget;
+      show($("costs-save"), canManage());
+    }
+
+    async function loadCosts() {
+      try {
+        drawCosts(await api("/api/admin/costs"));
+      } catch (err) {
+        $("costs-status").textContent = err.message;
+      }
+    }
+
+    async function runFairness() {
+      $("fairness-run").disabled = true;
+      $("fairness-status").textContent = "Contrôle en cours…";
+      try {
+        const found = await api("/api/admin/fairness");
+        const known = found.lines.filter((line) => line.reason !== "Métier au féminin");
+        const moved = known.reduce((sum, line) => sum + line.score_changed, 0);
+        $("fairness-status").innerHTML = `<strong>${fmt.format(found.compared)} comparaisons, ${fmt.format(found.score_changed)} notes différentes.</strong> ${
+          moved || found.ai_reads_it ? "Un critère personnel pèse sur la note ou arrive à l’IA : à corriger." : "Aucun critère personnel ne change la note ni n’arrive à l’IA."}`;
+        $("fairness-body").innerHTML = found.lines.map((line) => `<tr>
+          <td>${escapeHtml(line.reason)}${line.reason === "Métier au féminin" ? '<small class="muted" style="display:block">L’IA lit le nom du métier : on ne peut pas le cacher.</small>' : ""}</td>
+          <td>${fmt.format(line.compared)}</td>
+          <td><span class="pill ${line.score_changed ? "off" : "on"}">${line.score_changed ? fmt.format(line.score_changed) + ", écart " + fmt.format(line.largest_gap) : "Aucune"}</span></td>
+          <td>${line.ai_reads_it ? "Oui" : "Non"}</td></tr>`).join("");
+        nameCells($("fairness-body"));
+        show($("fairness-table"), true);
+      } catch (err) {
+        $("fairness-status").textContent = err.message;
+      } finally {
+        $("fairness-run").disabled = false;
+      }
+    }
+
+    // --- Offres à vérifier ---
+
+    const CHECK_REASONS = {
+      money: "Parle d’argent à verser ou à recevoir avant l’embauche", documents: "Demande une pièce d’identité ou des coordonnées bancaires",
+      outside_chat: "Invite à écrire hors du site", short_link: "Contient un lien raccourci", easy_money: "Promet un gain facile",
+      discrimination: "Semble écarter des personnes", salary: "Salaire annoncé très élevé", copied: "Texte déjà publié par une autre entreprise",
+    };
+    const CHECK_ANSWERS = {
+      "Argent demandé": "Votre offre parle d’une somme à verser ou à recevoir avant l’embauche. C’est interdit sur DowsonBost. Retirez ce passage, puis publiez de nouveau.",
+      "Contact hors du site": "Votre offre invite à écrire en dehors de DowsonBost. Retirez ces coordonnées : les candidats vous répondent sur le site.",
+      "Critère interdit": "Votre offre écarte des personnes pour une raison sans rapport avec le travail (article 225-1 du code pénal). Retirez ce critère.",
+    };
+
+    async function loadChecking() {
+      state.checking = (await api("/api/admin/offers/checking")).offers;
+      const offers = state.checking;
+      $("tab-checking-btn").textContent = offers.length ? "Offres à vérifier (" + offers.length + ")" : "Offres à vérifier";
+      renderTodo();
+      $("checking-list").innerHTML = offers.length ? "" : emptyInsight("Aucune offre à vérifier", "Les offres douteuses attendront ici avant leur mise en ligne.");
+      offers.forEach((offer) => {
+        const card = document.createElement("article");
+        card.className = "event-card warning";
+        const pay = [offer.salary_min, offer.salary_max].filter(Boolean).map((value) => fmt.format(value) + " €").join(" à ");
+        card.innerHTML = `
+          <strong>${escapeHtml(offer.title)}</strong>
+          <div class="meta">${escapeHtml([offer.company, offer.city, pay, "en attente depuis le " + formatDate(offer.since)].filter(Boolean).join(" · "))}</div>
+          <div class="meta">${escapeHtml("Entreprise inscrite le " + formatDate(offer.company_since) + ", offres déjà publiées : " + fmt.format(offer.published))}</div>
+          <p style="margin:.7rem 0 0">${offer.reasons.map((name) => `<span class="pill off">${escapeHtml(CHECK_REASONS[name] || name)}</span>`).join(" ")}</p>
+          ${offer.words.length ? `<p style="margin:.5rem 0 0"><strong>Mots repérés :</strong> ${escapeHtml(offer.words.map((word) => "« " + word + " »").join(", "))}</p>` : ""}
+          <div class="report-text" tabindex="0" aria-label="Texte de l’offre">${escapeHtml(offer.description)}</div>
+          <div class="report-actions"></div>`;
+        const add = (kind, label, run) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.textContent = label;
+          btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+          card.lastElementChild.appendChild(btn);
+        };
+        add("primary", "Mettre en ligne", async () => {
+          await api("/api/admin/offers/" + Number(offer.id) + "/accept", { method: "POST" });
+          await loadChecking();
+        });
+        add("ghost", "Refuser", () => openDecision({
+          title: "Refuser cette offre ?", text: offer.company + " : " + offer.title, kind: "offer", action: "Refuser et prévenir", reasons: CHECK_ANSWERS,
+          hint: COMPANY_HINT,
+          submit: async (body) => {
+            const answer = await restrict("offer", offer.id)(body);
+            await loadChecking();
+            return answer;
+          },
+        }));
+        $("checking-list").appendChild(card);
+      });
+    }
+
+    // --- Témoignages ---
+
+    const TESTIMONIAL_STATUS = { waiting: "À relire", online: "En ligne", refused: "Pas publié" };
+
+    function drawTestimonials(found) {
+      state.testimonials = found;
+      const waiting = found.filter((one) => one.status === "waiting").length;
+      $("tab-testimonials-btn").textContent = waiting ? "Témoignages (" + waiting + ")" : "Témoignages";
+      renderTodo();
+      $("testimonials-list").innerHTML = found.length ? "" : emptyInsight("Aucun témoignage", "Les candidats, les entreprises et les écoles peuvent en écrire un depuis leur profil.");
+      found.forEach((one) => {
+        const card = document.createElement("article");
+        card.className = "event-card";
+        card.innerHTML = `<strong>${escapeHtml(one.name)}</strong> <span class="pill ${one.status === "online" ? "on" : "off"}">${escapeHtml(TESTIMONIAL_STATUS[one.status] || one.status)}</span>
+          <div class="meta">${escapeHtml([one.job, one.organisation, one.city].filter(Boolean).join(" · "))}</div>
+          <p style="margin:.7rem 0 0">${escapeHtml(one.body)}</p><div class="report-actions"></div>`;
+        const add = (kind, label, accepted) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.textContent = label;
+          btn.addEventListener("click", () => api("/api/admin/testimonials/" + Number(one.user_id), { method: "POST", body: JSON.stringify({ accepted }) })
+            .then((answer) => drawTestimonials(answer.testimonials)).catch((err) => alert(err.message)));
+          card.lastElementChild.appendChild(btn);
+        };
+        if (one.status !== "online") add("primary", "Publier", true);
+        if (one.status !== "refused") add("ghost", one.status === "online" ? "Retirer" : "Ne pas publier", false);
+        $("testimonials-list").appendChild(card);
+      });
+    }
+
+    async function loadTestimonials() {
+      drawTestimonials((await api("/api/admin/testimonials")).testimonials);
+    }
+
+    // --- Équipe ---
+
+    const ROLES = {
+      manager: ["Gestion", "Tout, sauf choisir les administrateurs."],
+      moderation: ["Modération", "Valider les entreprises et les écoles, vérifier les offres, traiter les signalements. Ne lit pas le support."],
+      support: ["Support", "Répondre aux messages et retrouver un compte. Ne valide et ne supprime rien."],
+      reading: ["Lecture des chiffres", "Le tableau de bord, le suivi et la collecte, sans aucun nom."],
+    };
+
+    function drawTeam(members) {
+      const body = $("team-body");
+      body.innerHTML = "";
+      members.forEach((one) => {
+        const owner = one.role === "owner";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${escapeHtml(one.full_name || one.email)}</strong><small style="display:block;color:var(--muted)">${escapeHtml(one.email)}</small></td>
+          <td>${owner ? "Propriétaire" : ""}</td>
+          <td>${one.waiting ? `<span class="pill off">${one.expired ? "Invitation expirée" : "Invitation envoyée"}</span>` : escapeHtml(formatDate(one.last_login_at))}
+            ${one.waiting ? "" : `<small class="muted" style="display:block">${one.two_factor ? "Double authentification active" : "Mot de passe seul"}</small>`}</td>
+          <td class="actions"></td>`;
+        if (!owner) {
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", "Rôle de " + (one.full_name || one.email));
+          select.innerHTML = Object.entries(ROLES).map(([name, [label]]) => `<option value="${name}" ${name === one.role ? "selected" : ""}>${label}</option>`).join("");
+          select.style.cssText = "border:1.5px solid var(--line);border-radius:10px;padding:.5rem .7rem";
+          select.addEventListener("change", () => api("/api/admin/team", { method: "PUT", body: JSON.stringify({ email: one.email, role: select.value }) })
+            .then((answer) => drawTeam(answer.members)).catch((err) => alert(err.message)));
+          tr.cells[1].appendChild(select);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "danger";
+          btn.textContent = "Retirer";
+          btn.addEventListener("click", () => {
+            if (!confirm("Fermer l’accès de " + (one.full_name || one.email) + " ? Sa session s’arrête tout de suite.")) return;
+            api("/api/admin/team/remove", { method: "POST", body: JSON.stringify({ email: one.email }) })
+              .then((answer) => drawTeam(answer.members)).catch((err) => alert(err.message));
+          });
+          tr.lastElementChild.appendChild(btn);
+        }
+        body.appendChild(tr);
+      });
+      nameCells(body);
+    }
+
+    async function loadTeam() {
+      drawTeam((await api("/api/admin/team")).members);
+    }
+
+    async function inviteAdmin(event) {
+      event.preventDefault();
+      const status = $("team-status");
+      status.textContent = "";
+      const email = $("team-email").value;
+      try {
+        const answer = await api("/api/admin/team", {
+          method: "POST", body: JSON.stringify({ email, full_name: $("team-name").value, role: $("team-role").value }),
+        });
+        drawTeam(answer.members);
+        $("team-form").reset();
+        nameRole();
+        status.innerHTML = answer.link
+          ? `L’envoi d’e-mails n’est pas réglé. Donnez ce lien, valable 3 jours : <code style="overflow-wrap:anywhere">${escapeHtml(answer.link)}</code>`
+          : escapeHtml("Invitation envoyée à " + email + ", valable 3 jours.");
+      } catch (err) {
+        status.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+    const nameRole = () => { $("team-role-hint").textContent = ROLES[$("team-role").value][1]; };
+    $("team-role").innerHTML = Object.entries(ROLES).map(([name, [label]]) => `<option value="${name}">${label}</option>`).join("");
+    $("team-role").addEventListener("change", nameRole);
+    nameRole();
+    $("team-form").addEventListener("submit", inviteAdmin);
+    $("journey-days").addEventListener("change", loadJourney);
+    $("fairness-run").addEventListener("click", runFairness);
+    $("costs-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const prices = {};
+      document.querySelectorAll("#cost-prices input").forEach((input) => (prices[input.dataset.model] = prices[input.dataset.model] || []).push(Number(input.value)));
+      show($("costs-error"), false);
+      try {
+        drawCosts(await api("/api/admin/costs", {
+          method: "PUT", body: JSON.stringify({ prices, dollars: Number($("cost-dollars").value), budget: Number($("cost-budget").value) }),
+        }));
+      } catch (err) {
+        $("costs-error").textContent = err.message;
+        show($("costs-error"), true);
+      }
+    });
+
     /* Keeps the overview up to date while it is on screen, without touching a page that is being used. */
     const REFRESH_MS = 60000;
     let lastOverview = "";
@@ -1978,12 +2429,38 @@
         const text = JSON.stringify(data);
         if (text !== lastOverview) renderApp(data);
         lastOverview = text;
-        await loadUsers();
+        if (opens("checking")) await loadChecking();
+        if (role() !== "reading") await loadUsers();
       } catch (_err) { /* next try in a minute */ }
     }
     setInterval(refreshOverview, REFRESH_MS);
 
+    /* Link of an invitation: the password first, then the usual sign-in. */
+    const invitation = new URLSearchParams(location.hash.slice(1)).get("invitation");
+    $("invitation-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = $("invitation-password").value;
+      show($("invitation-error"), false);
+      try {
+        const { email } = await api("/api/admin/invitation", { method: "POST", body: JSON.stringify({ token: invitation, password }) });
+        history.replaceState(null, "", location.pathname);
+        saveToken((await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email, password, otp: "" }) })).access_token);
+        show($("invitation-form"), false);
+        await loadFromApi();
+      } catch (err) {
+        $("invitation-error").textContent = err.message;
+        show($("invitation-error"), true);
+      }
+    });
+
     async function boot() {
+      if (invitation) {
+        state.token = "";
+        show($("login-form"), false);
+        show($("invitation-form"), true);
+        show($("login-view"), true);
+        return;
+      }
       if (window.__DOWSONBOST_ADMIN__ && window.__DOWSONBOST_ADMIN__.kpis) {
         renderApp(window.__DOWSONBOST_ADMIN__);
         return;

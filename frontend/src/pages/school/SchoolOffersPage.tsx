@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { del, get, post } from "../../api/client";
 import { Link } from "react-router-dom";
 import { offerPath, type BrowsedOffer, type ElsewhereOffer } from "../../api/company";
-import { useSchoolHome, useSchoolWeek } from "../../api/school";
+import { useSchoolHome, useSchoolWeek, useStudents } from "../../api/school";
 import { placeLine } from "../../components/Match";
 import { CompanyLogo } from "../../components/OfferImage";
 import { OfferSearch } from "../../components/OfferSearch";
 import { t } from "../../i18n";
-import { Alert, Button } from "../../components/ui";
+import { Alert, Button, Field } from "../../components/ui";
 import { formatDate } from "../../lib/format";
 import { DOMAINS } from "../ApprenticeshipsPage";
 
@@ -45,10 +45,16 @@ function SchoolOffer({ offer, searching, onPutAside }: { offer: BrowsedOffer | E
   const elsewhere = "url" in offer;
   const [sharedAt, setSharedAt] = useState(offer.shared_at ?? "");
   const [sentAt, setSentAt] = useState(offer.sent_at ?? "");
+  const [choosing, setChoosing] = useState(false);
+  const [groups, setGroups] = useState<number[]>([]);
+  const mine = useStudents(searching > 0).data?.groups ?? [];
   const which = elsewhere ? { url: offer.url } : { offer_id: offer.id };
   const send = useMutation({
-    mutationFn: () => post<{ sent_at: string; students: number }>("/school/sent-offers", which),
-    onSuccess: (answer) => setSentAt(answer.sent_at),
+    mutationFn: () => post<{ sent_at: string; students: number }>("/school/sent-offers", { ...which, groups }),
+    onSuccess: (answer) => {
+      setSentAt(answer.sent_at);
+      setChoosing(false);
+    },
   });
   const takeBack = useMutation({
     mutationFn: () => post("/school/sent-offers/take-back", which),
@@ -79,8 +85,8 @@ function SchoolOffer({ offer, searching, onPutAside }: { offer: BrowsedOffer | E
         </div>
       </div>
       <div className="row links">
-        {searching && !sentAt ? (
-          <Button type="button" className="btn btn-primary btn-small" busy={send.isPending} aria-label={t("Envoyer à mes élèves : {title}", { title: offer.title })} onClick={() => send.mutate()}>
+        {searching && !sentAt && !choosing ? (
+          <Button type="button" className="btn btn-primary btn-small" busy={send.isPending} aria-label={t("Envoyer à mes élèves : {title}", { title: offer.title })} onClick={() => (mine.length ? setChoosing(true) : send.mutate())}>
             {t("Envoyer à mes élèves")}
           </Button>
         ) : null}
@@ -107,6 +113,39 @@ function SchoolOffer({ offer, searching, onPutAside }: { offer: BrowsedOffer | E
         ) : null}
         {sharedAt && !sentAt ? <span className="tag tag-flat">{t("Partagée le {date}", { date: formatDate(sharedAt, false) })}</span> : null}
       </div>
+      {choosing ? (
+        <div className="confirm stack">
+          <Field label={t("À qui l'envoyer ?")} group>
+            <div className="chips">
+              <button type="button" className={`chip ${groups.length ? "" : "chip-on"}`} aria-pressed={!groups.length} onClick={() => setGroups([])}>
+                {t("Tous mes élèves")}
+              </button>
+              {mine.map((group) => {
+                const on = groups.includes(group.id);
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    className={`chip ${on ? "chip-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => setGroups(on ? groups.filter((id) => id !== group.id) : [...groups, group.id])}
+                  >
+                    {group.name}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+          <div className="row">
+            <Button type="button" busy={send.isPending} onClick={() => send.mutate()}>
+              {t("Envoyer")}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setChoosing(false)}>
+              {t("Annuler")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {sentAt ? (
         <div className="row" role="status">
           <span>
@@ -139,7 +178,7 @@ function Proposals({ searching }: { searching: number }) {
   return (
     <>
       <h2>{t("Proposées par des entreprises ({count})", { count: data.offers.length })}</h2>
-      <p className="muted small">{t("Des entreprises de toute la France vous proposent ces offres. Celles de votre région sont en premier.")}</p>
+      <p className="muted small">{t("Des entreprises de votre pays vous proposent ces offres. Celles de votre région sont en premier.")}</p>
       <div className="jobs">
         {data.offers.map((offer) => (
           <SchoolOffer key={offer.id} offer={offer} searching={searching} onPutAside={() => putAside.mutate(offer.id)} />
@@ -153,7 +192,8 @@ function Proposals({ searching }: { searching: number }) {
 
 /** Offers of every contract, for a school to send to its students. */
 export function SchoolOffersPage() {
-  const region = useSchoolWeek().data?.region;
+  const week = useSchoolWeek().data;
+  const region = week?.abroad ? undefined : week?.region;
   const home = useSchoolHome().data;
   const searching = home ? home.students - home.found : 0;
   return (

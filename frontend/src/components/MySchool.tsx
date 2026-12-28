@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { del, patch } from "../api/client";
-import { useMySchool, useStoreMySchool, type MySchool, type MySchoolAnswer } from "../api/school";
+import { useMySchool, useStoreMySchool, type Progress, type MySchool, type MySchoolAnswer } from "../api/school";
 import { t } from "../i18n";
-import { formatDate } from "../lib/format";
+import { formatDate, formatMoment } from "../lib/format";
 import { Alert, Button, Card, Checkbox } from "./ui";
 
 /** Said before joining, and again each time the choice can be changed. */
@@ -12,10 +12,60 @@ export function WhatSchoolSees({ school }: { school: string }) {
     <ul className="plain-list">
       <li>{t("{school} voit combien d'élèves ont trouvé un contrat. Vous êtes compté dans ce nombre.", { school })}</li>
       <li>{t("Votre nom reste caché, sauf si vous choisissez de le montrer.")}</li>
-      <li>{t("L'école ne voit jamais votre CV, vos candidatures, vos messages ni le nom de l'entreprise.")}</li>
+      <li>{t("L'école ne voit jamais votre CV, vos lettres, vos messages ni le nom des entreprises.")}</li>
+      <li>{t("Un suivi individuel n'existe que si vous l'acceptez : vos conseillers voient alors votre nom, le métier que vous cherchez et combien vous avez de candidatures et d'entretiens.")}</li>
       <li>{t("Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.")}</li>
       <li>{t("Si vous postulez à une offre partagée par votre école, l'entreprise vous compte parmi les candidatures venues d'écoles. Elle ne voit pas le nom de votre école.")}</li>
     </ul>
+  );
+}
+
+/** What the advisers of the school read about one student. The same on both sides. */
+export function ProgressLine({ progress }: { progress: Progress }) {
+  return (
+    <p className="muted small">
+      {[
+        progress.cv ? t("CV déposé") : t("Pas encore de CV"),
+        t("analyses : {count}", { count: progress.analyses }),
+        t("candidatures : {count}", { count: progress.applications }),
+        t("entretiens : {count}", { count: progress.interviews }),
+        progress.last_seen_at ? t("vu le {date}", { date: formatDate(progress.last_seen_at, false) }) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
+  );
+}
+
+/** The follow-up, once the student agreed: all that the school sees and writes is shown here. */
+function FollowUp({ school }: { school: MySchool }) {
+  const { progress, notes } = school;
+  if (!progress) return null;
+  return (
+    <div className="stack">
+      {progress.meets_at ? (
+        <Alert kind="info">
+          <strong>{t("Rendez-vous avec votre école : {date}", { date: formatMoment(progress.meets_at) })}</strong>
+          {progress.meets_place ? <p>{progress.meets_place}</p> : null}
+        </Alert>
+      ) : null}
+      <div>
+        <p className="field-label">{t("Votre école voit :")}</p>
+        <ProgressLine progress={progress} />
+      </div>
+      {notes?.length ? (
+        <ul className="plain-list">
+          {notes.map((note) => (
+            <li key={note.id}>
+              <span className="pre">{note.body}</span>{" "}
+              <span className="muted small">
+                {[note.author, formatDate(note.created_at, false)].filter(Boolean).join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -23,7 +73,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
   const store = useStoreMySchool();
   const [leaving, setLeaving] = useState(false);
   const change = useMutation({
-    mutationFn: (choice: { show_name?: boolean; found?: boolean }) => patch<MySchoolAnswer>("/me/school", choice),
+    mutationFn: (choice: { show_name?: boolean; found?: boolean; follow?: boolean }) => patch<MySchoolAnswer>("/me/school", choice),
     onSuccess: store,
   });
   const leave = useMutation({ mutationFn: () => del<MySchoolAnswer>("/me/school"), onSuccess: store });
@@ -31,6 +81,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
   return (
     <Card title={school.name} voice="school">
       <div className="stack">
+        {school.group ? <p className="muted">{t("Votre groupe : {group}", { group: school.group })}</p> : null}
         {school.found ? (
           <Alert kind="success">
             {school.found_by === "hire"
@@ -56,6 +107,14 @@ function SchoolChoices({ school }: { school: MySchool }) {
           busy={change.isPending}
           onChange={(event) => change.mutate({ show_name: event.target.checked })}
         />
+        <Checkbox
+          label={t("Accepter un suivi individuel : mon conseiller voit mon nom, le métier que je cherche et le nombre de mes candidatures et entretiens")}
+          checked={Boolean(school.follow)}
+          busy={change.isPending}
+          onChange={(event) => change.mutate({ follow: event.target.checked })}
+        />
+        <p className="muted small">{t("Jamais vos lettres, votre CV ni le nom des entreprises. Si vous arrêtez, les notes et le rendez-vous sont effacés.")}</p>
+        <FollowUp school={school} />
         <details>
           <summary>{t("Ce que mon école voit")}</summary>
           <WhatSchoolSees school={school.name} />

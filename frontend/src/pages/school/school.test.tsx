@@ -137,6 +137,7 @@ it("writes the public page of a school, that a visitor can read", async () => {
   mockApi({
     "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
     "/api/school": home,
+    "/api/school/team": { members: [], invitations: [] },
     "/api/school/page": (init?: RequestInit) => {
       if (init?.method !== "PUT") return page;
       bodies.push(JSON.parse(String(init.body)));

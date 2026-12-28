@@ -12,8 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const OWNER = { id: 1, full_name: "Marie Leroy", email: "marie@acme.fr", owner: true };
-const PAUL = { id: 2, full_name: "Paul Roy", email: "paul@acme.fr", owner: false };
+const OWNER = { id: 1, full_name: "Marie Leroy", email: "marie@acme.fr", owner: true, role: "owner", offers: [] };
+const PAUL = { id: 2, full_name: "Paul Roy", email: "paul@acme.fr", owner: false, role: "full", offers: [] };
 
 function open(me: typeof OWNER, path: string, routes: Record<string, unknown> = {}) {
   setToken("tok");
@@ -26,7 +26,8 @@ function open(me: typeof OWNER, path: string, routes: Record<string, unknown> = 
       },
       offers: [], unread: 0, support_unread: 0,
     },
-    "/api/company/team": { members: [OWNER, PAUL], invitations: [{ id: 9, email: "lea@acme.fr", expired: true }] },
+    "/api/company/team": { members: [OWNER, PAUL], invitations: [{ id: 9, email: "lea@acme.fr", expired: true, role: "read", offers: [] }] },
+    "/api/company/software": { keys: [], webhook: null },
     "/api/me/two-factor": { enabled: true, recovery_left: 3 },
     "/api/meta/company": { sizes: [], vat_prefixes: {}, diplomas: [], languages: [] },
     "/api/meta/options": { countries: ["France"], sectors: [], contract_types: [], experience_levels: [] },
@@ -53,7 +54,7 @@ it("lets the owner invite and remove colleagues", async () => {
   await userEvent.type(card.getByLabelText(/E-mail de votre collègue/), "tom@acme.fr");
   await userEvent.click(card.getByRole("button", { name: "Inviter" }));
   expect(await card.findByText("Invitation envoyée à tom@acme.fr.")).toBeInTheDocument();
-  expect(JSON.parse(called(fetchMock, "POST", "/api/company/team/invitations")![1]!.body as string)).toEqual({ email: "tom@acme.fr" });
+  expect(JSON.parse(called(fetchMock, "POST", "/api/company/team/invitations")![1]!.body as string)).toEqual({ email: "tom@acme.fr", role: "full", offers: [] });
 
   expect(card.queryByRole("button", { name: "Retirer Marie Leroy" })).not.toBeInTheDocument();
   await userEvent.click(card.getByRole("button", { name: "Retirer Paul Roy" }));

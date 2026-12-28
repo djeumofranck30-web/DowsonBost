@@ -174,4 +174,6 @@ def test_new_address_does_not_open_a_blocked_account(client, admin, candidate, m
     candidate("POST", "/users/me/email", {"email": "other@example.com", "password": LOGIN["password"]}, code=401)
     for email in ("new@example.com", LOGIN["email"], "third@example.com"):
         assert client.post("/auth/login", json={**LOGIN, "email": email}).status_code == 401
-    assert client.post("/auth/register", json={**CANDIDATE, "email": "new@example.com"}).status_code == 400
+    # Same answer as for a free address, so that nobody learns who is registered. It opens nothing.
+    client.post("/auth/register", json={**CANDIDATE, "email": "new@example.com"})
+    assert client.post("/auth/login", json={**LOGIN, "email": "new@example.com"}).status_code == 401

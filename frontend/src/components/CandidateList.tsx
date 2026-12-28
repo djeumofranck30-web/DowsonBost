@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { BackgroundView, hasBackground } from "./BackgroundView";
 import { Collapse } from "./Collapse";
 import { Empty } from "./Empty";
+import { KeepInPool } from "./KeepInPool";
 import { MatchSummary } from "./Match";
 import { ScoreBadge } from "./Score";
 import { useFormOptions } from "./SearchFields";
@@ -152,6 +153,7 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
           offerId={offerId}
           label={candidate.conversation_id || sent.length > 0 ? t("Reprendre la conversation") : t("Écrire")}
         />
+        <KeepInPool candidateId={candidate.id} name={candidate.name} />
         {free.length > 0 ? (
           <Button type="button" className="btn btn-secondary btn-small" aria-expanded={inviting} onClick={() => setInviting((v) => !v)}>
             {inviting ? t("Annuler") : t("Inviter à postuler")}

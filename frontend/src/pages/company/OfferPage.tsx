@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   APPLICATION_STATUSES,
+  CHECK_REASONS,
   offerPath,
   offerStatus,
   useCompanyHome,
@@ -22,7 +23,9 @@ import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { FinishOffer } from "../../components/FinishOffer";
+import { AnswersView, TestResult } from "../../components/HiringAnswers";
 import { CompanyInterview } from "../../components/Interview";
+import { KeepInPool } from "../../components/KeepInPool";
 import { ProposeToSchools } from "../../components/ProposeToSchools";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { canReject, MAX_TOGETHER, RejectApplications } from "../../components/RejectApplications";
@@ -70,6 +73,8 @@ function ApplicationDetail({ id }: { id: number }) {
           <p className="pre">{data.message}</p>
         </div>
       ) : null}
+      <AnswersView answers={data.answers} />
+      <TestResult test={data.test} />
       <MatchSummary match={data.match} />
       <BackgroundView value={data.background} />
       {data.cv_text.trim() ? (
@@ -99,6 +104,12 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           <h3>
             {application.name}
             {application.seen ? null : <span className="tag">{t("À lire")}</span>}
+            {application.unexpected ? (
+              <span className="tag tag-warn">{t("Réponses à vérifier : {count}", { count: application.unexpected })}</span>
+            ) : null}
+            {application.test?.status === "done" ? (
+              <span className="tag">{t("Test : {score} sur {total}", { score: application.test.score ?? 0, total: application.test.total })}</span>
+            ) : null}
             {application.asked_review ? <span className="tag tag-warn">{t("Demande un avis humain")}</span> : null}
           </h3>
           <p className="muted">{t("Reçue le {date}", { date: formatDate(application.created_at, false) })}</p>
@@ -109,6 +120,7 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           {open ? t("Masquer le dossier") : t("Voir le CV et les coordonnées")}
         </button>
         <WriteButton candidateId={application.candidate_id} offerId={application.offer_id} label={t("Écrire")} />
+        <KeepInPool candidateId={application.candidate_id} name={application.name} />
         <div className="job-status">
           <Select
             aria-label={t("Statut de la candidature")}
@@ -283,6 +295,17 @@ export function OfferPage() {
           </p>
         )
       ) : null}
+      {offer.status === "checking" ? (
+        <Alert kind="info">
+          <p>{t("Une personne relit cette offre avant sa mise en ligne, en général sous un jour ouvré. Voici pourquoi :")}</p>
+          <ul>
+            {offer.check_reasons?.map((reason) => (
+              <li key={reason}>{t(CHECK_REASONS[reason] ?? reason)}</li>
+            ))}
+          </ul>
+          <p>{t("Si vous corrigez le texte, l'offre est relue tout de suite.")}</p>
+        </Alert>
+      ) : null}
       {offer.status === "removed" ? (
         <Alert>
           {t("L'administrateur a retiré cette offre. Lisez ses raisons et répondez-lui dans la page Support.")}{" "}
@@ -296,7 +319,7 @@ export function OfferPage() {
           <Link className="btn btn-secondary" to={`/offres/nouvelle?copie=${id}`}>
             {t("Dupliquer")}
           </Link>
-          {offer.status === "published" ? (
+          {["published", "checking"].includes(offer.status) ? (
             <Button type="button" variant="secondary" busy={change.isPending} onClick={() => change.mutate("closed")}>
               {t("Fermer l'offre")}
             </Button>

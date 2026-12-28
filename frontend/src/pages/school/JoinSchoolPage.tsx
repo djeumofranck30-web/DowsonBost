@@ -29,12 +29,13 @@ export function JoinSchoolPage() {
   const newSearch = Boolean(user) && !user?.target_job_title?.trim();
   const invitation = useQuery({
     queryKey: ["school-invitation", code],
-    queryFn: () => post<{ name: string; city: string; domains?: string[] }>("/auth/school-invitation", { code }),
+    queryFn: () => post<{ name: string; city: string; domains?: string[]; group?: string; personal?: boolean }>("/auth/school-invitation", { code }),
     retry: false,
   });
   const domains = invitation.data?.domains ?? [];
   // Confirmed when the account was opened.
-  const known = domains.includes(user?.email?.split("@")[1]?.toLowerCase() ?? "");
+  const personal = Boolean(invitation.data?.personal);
+  const known = personal || domains.includes(user?.email?.split("@")[1]?.toLowerCase() ?? "");
   const ask = !known && (withoutEmail || !domains.length);
   const sendCode = useMutation({ mutationFn: () => post<{ message: string }>("/me/school/email-code", { code, email: email.trim() }) });
   const join = useMutation({
@@ -78,7 +79,9 @@ export function JoinSchoolPage() {
   const comeBack = () => returnLater(invitationPath(code));
   return (
     <AuthLayout title={name} subtitle={t("Votre école à {city} vous invite à chercher votre stage, votre alternance ou votre emploi sur DowsonBost.", { city })}>
+      {invitation.data.group ? <p className="muted">{t("Votre groupe : {group}", { group: invitation.data.group })}</p> : null}
       <WhatSchoolSees school={name} />
+      {personal ? <Alert kind="info">{t("Ce lien vous est personnel : si vous acceptez, {school} saura que vous l'avez rejointe. Le reste ne change pas.", { school: name })}</Alert> : null}
       {!user ? (
         <>
           <p>{t("Créez votre compte gratuit. Vous donnerez votre accord juste après.")}</p>

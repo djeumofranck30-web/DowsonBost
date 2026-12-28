@@ -9,7 +9,10 @@ import { useAuth } from "../auth/AuthContext";
 import { AreaPicker, useCountrySchemas } from "../components/AreaPicker";
 import { BackgroundFields } from "../components/BackgroundFields";
 import { LanguageSelect } from "../components/LanguageSelect";
+import { CalendarCard } from "../components/CalendarCard";
+import { MyPools } from "../components/MyPools";
 import { MySchoolCard } from "../components/MySchool";
+import { TestimonialCard } from "../components/TestimonialCard";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { ProfileProgress } from "../components/ProfileProgress";
 import { PreferredSectors, SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
@@ -349,6 +352,9 @@ export function ProfilePage() {
       <ProfileForm key={user.id} user={user} />
       <VisibilityCard />
       <MySchoolCard />
+      <MyPools />
+      <CalendarCard />
+      <TestimonialCard />
       <PhotoAndLanguageCard user={user} />
       <FoldCard title={t("Modèle de CV")} summary={t("Pour les CV adaptés et les lettres")}>
         <CvStyle preview={() => getBlob("/users/me/cv-style/preview")} hint={t("Exemple avec votre nom : vos vrais CV reprennent votre parcours.")} />

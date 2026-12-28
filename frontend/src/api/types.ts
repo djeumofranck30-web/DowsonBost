@@ -92,6 +92,9 @@ export interface User {
   account_type?: "candidate" | "company" | "school" | string;
   /** For a recruiter: the account that created the company, their own when they did. */
   company_id?: number;
+  /** What a recruiter may do in the company. */
+  company_role?: "owner" | "full" | "offers" | "read";
+  school_id?: number;
   visible_to_companies?: boolean;
   search_status?: string;
 }

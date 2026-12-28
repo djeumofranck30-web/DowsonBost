@@ -114,6 +114,11 @@ export function CompanyHomePage() {
           <Link className="btn btn-primary" to="/offres/nouvelle">
             {t("Déposer une offre")}
           </Link>
+          {["offers", "read"].includes(user?.company_role ?? "") ? null : (
+            <Link className="btn btn-secondary" to="/offres/importer">
+              {t("Importer plusieurs offres")}
+            </Link>
+          )}
           <Link className="btn btn-secondary" to={companyPath({ id: data.company.user_id, name: data.company.name })}>
             {t("Voir ma page publique")}
           </Link>

@@ -81,7 +81,7 @@ it("asks companies of the European Union for their VAT number", async () => {
 
 it("publishes an offer with its own ATS filters", async () => {
   const fetchMock = mockApi({ ...META, "/api/company/offers": { id: 9 } });
-  renderPage(<OfferFormPage />);
+  renderPage(<AuthProvider><OfferFormPage /></AuthProvider>);
   await screen.findByRole("option", { name: "75 · Paris" });
   type("Intitulé du poste", "Développeur Python");
   type(/^Description/, "Vous développez nos services internes avec une équipe de cinq personnes.");
@@ -111,7 +111,7 @@ it("searches candidates once the company is approved", async () => {
     match: { score: 78, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
   };
   mockApi({ ...META, "/api/company": home("approved"), "/api/company/candidates/search": { candidates: [candidate] } });
-  renderPage(<CandidateSearchPage />);
+  renderPage(<AuthProvider><CandidateSearchPage /></AuthProvider>);
   type("Poste recherché", "Développeur Python");
   const button = screen.getByRole("button", { name: "Rechercher" });
   await vi.waitFor(() => expect(button).toBeEnabled());
@@ -138,7 +138,7 @@ it("invites a candidate to apply to one of the open offers", async () => {
     "/api/company/candidates/search": { candidates: [candidate] },
     "/api/company/candidates/7/invite": { conversation_id: 2 },
   });
-  renderPage(<CandidateSearchPage />);
+  renderPage(<AuthProvider><CandidateSearchPage /></AuthProvider>);
   type("Poste recherché", "Python");
   type("Disponible au plus tard le", "2030-01-01");
   await userEvent.click(screen.getByLabelText("Seulement les candidats qui se disent disponibles"));
@@ -158,14 +158,14 @@ it("invites a candidate to apply to one of the open offers", async () => {
 
 it("keeps the search closed while the company waits for approval", async () => {
   mockApi({ ...META, "/api/company": home("pending") });
-  renderPage(<CandidateSearchPage />);
+  renderPage(<AuthProvider><CandidateSearchPage /></AuthProvider>);
   expect(await screen.findByText(/attend la validation de l'administrateur/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Rechercher" })).toBeDisabled();
 });
 
 it("counts the candidates who pass the filters while the offer is written", async () => {
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/candidates/count": { count: 12 } });
-  renderPage(<OfferFormPage />);
+  renderPage(<AuthProvider><OfferFormPage /></AuthProvider>);
   await screen.findByRole("option", { name: "75 · Paris" });
   type("Intitulé du poste", "Développeur Python");
   type(/Compétences obligatoires/, "Python");
@@ -188,7 +188,7 @@ it("shows the message and the CV file of an applicant", async () => {
       match: { score: 82, found: ["Python"], missing: [], preferred_found: [], preferred_missing: [], missing_languages: [], failed: [], unknown: [] },
     },
   });
-  renderPage(<OfferPage />);
+  renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   await userEvent.click(await screen.findByRole("button", { name: "Voir le CV et les coordonnées" }));
   expect(await screen.findByText("Disponible en janvier.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Télécharger le CV (PDF)" })).toBeInTheDocument();
@@ -205,7 +205,7 @@ it("shows the applications of one step", async () => {
       applications: [application(1, "Jeanne Martin", "received"), application(2, "Paul Roy", "interview"), application(3, "Lina Petit", "received")],
     },
   });
-  renderPage(<OfferPage />);
+  renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   expect(await screen.findByRole("button", { name: "Toutes (3)" })).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(screen.getByRole("button", { name: "Entretien (1)" }));
   expect(screen.getByRole("heading", { name: "Paul Roy" })).toBeInTheDocument();
@@ -228,7 +228,7 @@ it("rejects several applications after a confirmation", async () => {
     },
   });
   const sent = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/reject"));
-  renderPage(<OfferPage />);
+  renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   await userEvent.click(await screen.findByRole("button", { name: "Refuser plusieurs candidatures" }));
   expect(screen.queryByLabelText("Sélectionner Paul Roy")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Refuser la sélection (0)" })).toBeDisabled();
@@ -249,7 +249,7 @@ it("rejects several applications after a confirmation", async () => {
 it("starts a new offer from another one", async () => {
   const model = { ...EMPTY_OFFER, id: 3, title: "Vendeur", description: "Vous accueillez les clients et tenez la caisse du magasin.", contract_type: "CDI", country: "France", city: "Lyon", required_skills: ["Caisse"], image: "tok1", closes_on: "2026-01-31", status: "closed", published_at: "" };
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offers/3": model, "/api/company/offers": { id: 9 } });
-  renderPage(<OfferFormPage />, "/offres/nouvelle?copie=3");
+  renderPage(<AuthProvider><OfferFormPage /></AuthProvider>, "/offres/nouvelle?copie=3");
   expect(await screen.findByRole("heading", { name: "Dupliquer l'offre" })).toBeInTheDocument();
   expect(await screen.findByText(/^Copie de « Vendeur »/)).toBeInTheDocument();
   expect(screen.getByLabelText("Intitulé du poste")).toHaveValue("Vendeur");
@@ -261,7 +261,7 @@ it("starts a new offer from another one", async () => {
 
 it("shows the picture of an offer before it is published", async () => {
   const fetchMock = mockApi({ ...META, "/api/company": home("approved"), "/api/company/offer-images": { image: "tok1" }, "/api/company/offers": { id: 9 } });
-  renderPage(<OfferFormPage />);
+  renderPage(<AuthProvider><OfferFormPage /></AuthProvider>);
   await screen.findByText("Aperçu pour les candidats");
   type("Intitulé du poste", "Développeur Python");
   const field = screen.getByLabelText("Choisir l'image de l'offre");
@@ -284,7 +284,7 @@ it("shows how an offer is doing", async () => {
       "/api/company/offers/": { ...EMPTY_OFFER, id: 3, title: "Dev", status: "published", published_at: "2026-12-01T10:00:00Z", ...figures, applications, candidates: [] },
     });
   shown({ views: 8, days_to_hire: 19, schools: 2, from_schools: 1 }, [application]);
-  const page = renderPage(<OfferPage />);
+  const page = renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   const stats = await screen.findByRole("region", { name: "Statistiques de l'offre" });
   // The numbers run up to their value.
   await vi.waitFor(() => expect([...stats.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["8", "1", "13 %", "19 j"]), 3000);
@@ -292,7 +292,7 @@ it("shows how an offer is doing", async () => {
   expect(screen.getByText("Candidatures venues d'écoles : 1 sur 1")).toBeInTheDocument();
   page.unmount();
   shown({ views: 0, days_to_hire: null }, []);
-  renderPage(<OfferPage />);
+  renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   const empty = await screen.findByRole("region", { name: "Statistiques de l'offre" });
   expect([...empty.querySelectorAll(".stat-value")].map((e) => e.textContent)).toEqual(["0", "0", "–", "–"]);
   expect(screen.queryByText(/partagé cette offre|venues d'écoles|d'élève/)).toBeNull();
@@ -308,7 +308,7 @@ it("keeps an offer without a closing date online", async () => {
       auto_closes_on: kept ? "2027-02-24" : "2026-12-27", closing_soon: !kept,
     }),
   });
-  renderPage(<OfferPage />);
+  renderPage(<AuthProvider><OfferPage /></AuthProvider>);
   expect(await screen.findByText(/Elle se fermera le 27 déc. 2026/)).toBeInTheDocument();
   kept = true;
   await userEvent.click(screen.getByRole("button", { name: "Garder en ligne" }));

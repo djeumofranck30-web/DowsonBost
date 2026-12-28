@@ -30,6 +30,8 @@ const NAV: NavItem[] = [
   { icon: "briefcase", to: "/offres", label: msg("Offres des entreprises") },
   { icon: "graduate", to: "/alternance", label: msg("Alternance") },
   { icon: "building", to: "/entreprises", label: msg("Entreprises et écoles") },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
+  { icon: "trend", to: "/salaires", label: msg("Salaires et compétences") },
   { icon: "send", to: "/candidatures", label: msg("Candidatures") },
   { icon: "bell", to: "/alertes", label: msg("Alertes") },
   { icon: "chat", to: "/messages", label: msg("Messages") },
@@ -41,7 +43,10 @@ const COMPANY_NAV: NavItem[] = [
   { icon: "briefcase", to: "/", label: msg("Mes offres"), end: true },
   { icon: "chart", to: "/statistiques", label: msg("Statistiques") },
   { icon: "search", to: "/candidats", label: msg("Rechercher des candidats") },
+  { icon: "bookmark", to: "/vivier", label: msg("Vivier de candidats") },
   { icon: "chat", to: "/messages", label: msg("Messages") },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
+  { icon: "paper", to: "/contrats", label: msg("Contrats et stages") },
   { icon: "share", to: "/recommander", label: msg("Recommander") },
   { icon: "help", to: "/support", label: msg("Administrateur") },
   { icon: "building", to: "/profil", label: msg("Mon entreprise") },
@@ -49,7 +54,10 @@ const COMPANY_NAV: NavItem[] = [
 
 const SCHOOL_NAV: NavItem[] = [
   { icon: "graduate", to: "/", label: msg("Mes élèves"), end: true },
+  { icon: "people", to: "/eleves", label: msg("Classes et suivi") },
   { icon: "briefcase", to: "/offres", label: msg("Offres") },
+  { icon: "calendar", to: "/rencontres", label: msg("Forums et rencontres") },
+  { icon: "paper", to: "/contrats", label: msg("Contrats et stages") },
   { icon: "chart", to: "/bilan", label: msg("Bilan") },
   { icon: "share", to: "/recommander", label: msg("Recommander") },
   { icon: "help", to: "/support", label: msg("Administrateur") },
@@ -82,7 +90,10 @@ export function CompanyLayout() {
   const { data } = useCompanyHome();
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.unread ?? 0 }, [data]);
   const logo = data?.company?.logo ? <CompanyLogo company={data.company} size={36} /> : undefined;
-  return <Shell nav={COMPANY_NAV} unread={unread} logo={logo} fresh={data?.offers.length === 0} />;
+  const role = useAuth().user?.company_role;
+  // A recruiter limited to some offers does not see the people the whole company keeps.
+  const nav = useMemo(() => (role === "offers" ? COMPANY_NAV.filter((item) => item.to !== "/vivier") : COMPANY_NAV), [role]);
+  return <Shell nav={nav} unread={unread} logo={logo} fresh={data?.offers.length === 0} />;
 }
 
 export function SchoolLayout() {

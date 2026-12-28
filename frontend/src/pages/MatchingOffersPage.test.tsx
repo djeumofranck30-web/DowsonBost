@@ -33,6 +33,7 @@ it("sends the application only after the candidate has read what is shared", asy
       return { message: "ok" };
     },
     "/api/me/cv-file": { file: { kind: "pdf", uploaded_at: "2026-12-20T10:00:00Z" } },
+    "/api/company-offers/3": { ...offer, questions: [], test: null },
     "/api/company-offers": () => ({ offers: [{ ...offer, application_status: status }], applications: [], profile_ready: true, visible: false }),
   });
   const applied = () => fetchMock.mock.calls.some(([url]) => String(url).endsWith("/apply"));
@@ -52,7 +53,7 @@ it("sends the application only after the candidate has read what is shared", asy
   await userEvent.click(screen.getByRole("button", { name: "Envoyer ma candidature" }));
   expect(await screen.findByText("Candidature envoyée")).toBeInTheDocument();
   const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/apply"))![1]!;
-  expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier." });
+  expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier.", review: false, answers: {} });
 });
 
 it("tells the companies where the candidate stands", async () => {

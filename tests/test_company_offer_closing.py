@@ -40,7 +40,7 @@ def test_told_a_week_before_then_closed(approved, mails) -> None:  # noqa: F811
 
     set_dates(offer["id"], published_at=ago(54))
     assert run_due_company_offer_closings() == {"closed": 0, "told": 1}
-    assert mails == [(f"/offres/{offer['id']}", {"title": OFFER["title"], "days": 7})]
+    assert mails == [(f"/offres/{offer['id']}", {"offers": {offer["id"]}, "title": OFFER["title"], "days": 7})]
     assert approved("GET", path)["closing_soon"] is True
     assert run_due_company_offer_closings() == {"closed": 0, "told": 0}  # once
 

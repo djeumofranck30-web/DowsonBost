@@ -61,21 +61,33 @@ function PageForm({ page, approved }: { page: SchoolPageData; approved: boolean 
 }
 
 /** Where a school writes its public page and turns it on. */
+/** News of the school: every adviser may write them. */
+function News({ page }: { page: SchoolPageData }) {
+  return (
+    <PostsCard
+      kind="news"
+      author="school"
+      posts={page.school.posts ?? []}
+      help={t("Une porte ouverte, une réussite, une nouvelle formation. Vos articles sont sur votre page et sur l'accueil des candidats, tant que votre page est visible.")}
+    />
+  );
+}
+
+const useOwnPage = () => useQuery({ queryKey: KEY, queryFn: () => get<SchoolPageData>("/school/page") });
+
+export function SchoolNews() {
+  const { data } = useOwnPage();
+  return data ? <News page={data} /> : null;
+}
+
 export function SchoolPageCard({ approved }: { approved: boolean }) {
-  const { data, error } = useQuery({ queryKey: KEY, queryFn: () => get<SchoolPageData>("/school/page") });
+  const { data, error } = useOwnPage();
   return (
     <>
       <Card title={t("Page publique")}>
         {data ? <PageForm page={data} approved={approved} /> : error ? <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert> : <Loading rows={1} />}
       </Card>
-      {data ? (
-        <PostsCard
-          kind="news"
-          author="school"
-          posts={data.school.posts ?? []}
-          help={t("Une porte ouverte, une réussite, une nouvelle formation. Vos articles sont sur votre page et sur l'accueil des candidats, tant que votre page est visible.")}
-        />
-      ) : null}
+      {data ? <News page={data} /> : null}
     </>
   );
 }

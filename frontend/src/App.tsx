@@ -48,6 +48,14 @@ const JoinCompanyPage = page(() => import("./pages/company/JoinCompanyPage").the
 const OfferFormPage = page(() => import("./pages/company/OfferFormPage").then((file) => file.OfferFormPage));
 const OfferPage = page(() => import("./pages/company/OfferPage").then((file) => file.OfferPage));
 const RegisterCompanyPage = page(() => import("./pages/company/RegisterCompanyPage").then((file) => file.RegisterCompanyPage));
+const ContractsPage = page(() => import("./pages/ContractsPage").then((file) => file.ContractsPage));
+const EventsPage = page(() => import("./pages/EventsPage").then((file) => file.EventsPage));
+const ImportOffersPage = page(() => import("./pages/company/ImportOffersPage").then((file) => file.ImportOffersPage));
+const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((file) => file.InterviewRoomPage));
+const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
+const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
+const SchoolEventsPage = page(() => import("./pages/school/SchoolEventsPage").then((file) => file.SchoolEventsPage));
+const StudentsPage = page(() => import("./pages/school/StudentsPage").then((file) => file.StudentsPage));
 const JoinSchoolPage = page(() => import("./pages/school/JoinSchoolPage").then((file) => file.JoinSchoolPage));
 const RegisterSchoolPage = page(() => import("./pages/school/RegisterSchoolPage").then((file) => file.RegisterSchoolPage));
 const SchoolHomePage = page(() => import("./pages/school/SchoolHomePage").then((file) => file.SchoolHomePage));
@@ -62,6 +70,8 @@ const MENU: Record<string, Record<string, { load: () => Promise<unknown> }>> = {
     offres: MatchingOffersPage,
     emplois: AllOffersPage,
     alternance: ApprenticeshipsPage,
+    rencontres: EventsPage,
+    salaires: SalariesPage,
     candidatures: ApplicationsPage,
     messages: MessagesPage,
     entreprises: DirectoryPage,
@@ -72,11 +82,23 @@ const MENU: Record<string, Record<string, { load: () => Promise<unknown> }>> = {
     offres: OfferPage,
     "offres/nouvelle": OfferFormPage,
     candidats: CandidateSearchPage,
+    vivier: PoolPage,
     messages: MessagesPage,
+    rencontres: EventsPage,
+    contrats: ContractsPage,
     statistiques: CompanyStatsPage,
     profil: CompanyProfilePage,
   },
-  school: { "": SchoolHomePage, offres: SchoolOffersPage, bilan: SchoolReportPage, recommander: RecommendPage, profil: SchoolProfilePage },
+  school: {
+    "": SchoolHomePage,
+    eleves: StudentsPage,
+    offres: SchoolOffersPage,
+    rencontres: SchoolEventsPage,
+    contrats: ContractsPage,
+    bilan: SchoolReportPage,
+    recommander: RecommendPage,
+    profil: SchoolProfilePage,
+  },
 };
 
 // Someone who comes back: their page is downloaded while the server says who they are.
@@ -119,6 +141,9 @@ const CANDIDATE_ROUTES = (
     <Route path="emplois" element={<AllOffersPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="alternance" element={<ApprenticeshipsPage />} />
+    <Route path="rencontres" element={<EventsPage />} />
+    <Route path="salaires" element={<SalariesPage />} />
+    <Route path="entretien/:id" element={<InterviewRoomPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />
     <Route path="historique" element={<Navigate to="/" replace />} />
     <Route path="support" element={<SupportPage />} />
@@ -130,6 +155,7 @@ const COMPANY_ROUTES = (
     <Route index element={<CompanyHomePage />} />
     <Route path="offres" element={<Navigate to="/" replace />} />
     <Route path="offres/nouvelle" element={<OfferFormPage />} />
+    <Route path="offres/importer" element={<ImportOffersPage />} />
     <Route path="offres/:id" element={<OfferPage />} />
     <Route path="offres/:id/modifier" element={<OfferFormPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
@@ -138,6 +164,10 @@ const COMPANY_ROUTES = (
     <Route path="statistiques" element={<CompanyStatsPage />} />
     <Route path="recommander" element={<RecommendPage />} />
     <Route path="candidats" element={<CandidateSearchPage />} />
+    <Route path="vivier" element={<PoolPage />} />
+    <Route path="rencontres" element={<EventsPage />} />
+    <Route path="contrats" element={<ContractsPage />} />
+    <Route path="entretien/:id" element={<InterviewRoomPage />} />
     <Route path="messages" element={<MessagesPage side="company" />} />
     <Route path="support" element={<SupportPage />} />
     <Route path="profil" element={<CompanyProfilePage />} />
@@ -148,6 +178,9 @@ const SCHOOL_ROUTES = (
   <>
     <Route index element={<SchoolHomePage />} />
     <Route path="offres" element={<SchoolOffersPage />} />
+    <Route path="eleves" element={<StudentsPage />} />
+    <Route path="rencontres" element={<SchoolEventsPage />} />
+    <Route path="contrats" element={<ContractsPage />} />
     <Route path="bilan" element={<SchoolReportPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />

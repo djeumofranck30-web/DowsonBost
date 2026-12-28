@@ -6,9 +6,11 @@ import { del, get, post, put } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { ShareButton } from "../../components/CompanyPublic";
+import { CalendarCard } from "../../components/CalendarCard";
 import { ImagePicker } from "../../components/ImagePicker";
 import { LanguageSelect } from "../../components/LanguageSelect";
 import { CompanyLogo, imageUrl } from "../../components/OfferImage";
+import { TestimonialCard } from "../../components/TestimonialCard";
 import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
 import { t } from "../../i18n";
@@ -16,6 +18,7 @@ import { DataCard, PasswordCard } from "../ProfilePage";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 import { PageTextsCard, PostsCard } from "./ShowcaseCards";
 import { StatusNotice } from "./CompanyHomePage";
+import { SoftwareCard } from "./SoftwareCard";
 import { RecruiterCard, TeamCard } from "./TeamCards";
 
 const MAX_PHOTOS = 8;
@@ -174,6 +177,9 @@ export function CompanyProfilePage() {
       {data && !owner ? <RecruiterCard company={data.company} /> : null}
       {data ? <TeamCard approved={data.company.status === "approved"} owner={owner} /> : null}
       {data && owner ? <CompanyCards company={data.company} /> : null}
+      {data?.company.status === "approved" && owner ? <SoftwareCard /> : null}
+      <CalendarCard />
+      <TestimonialCard />
       {data ? null : <p className="muted">{t("Chargement…")}</p>}
       <FoldCard title={t("Langue de l'interface")}>
         <Field label={t("Langue de l'interface")}>

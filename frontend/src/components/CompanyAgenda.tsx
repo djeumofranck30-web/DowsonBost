@@ -91,7 +91,7 @@ export function CompanyAgenda({ agenda }: { agenda: AgendaItem[] }) {
                   {candidate} · {title}
                 </span>
                 {over ? <p className="muted small">{formatMoment(interview.starts_at!)}</p> : null}
-                {planned ? <Practical interview={interview} /> : null}
+                {planned ? <Practical interview={interview} id={item.id} /> : null}
                 {interview.answer ? <p className="pre small">{t("Message du candidat : {text}", { text: interview.answer })}</p> : null}
                 {planned ? <AddToCalendar event={agendaEvent(item)} /> : <NextStep item={item} onHired={setHired} />}
               </div>
