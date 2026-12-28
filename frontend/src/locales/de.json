@@ -1639,5 +1639,14 @@
   "Refuser": "Absagen",
   "Revoir le candidat": "Bewerber erneut treffen",
   "Comment s'est passé l'entretien ?": "Wie lief das Gespräch?",
-  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Notiert: {name} kommt in Ihr Team. Wenn die Stelle besetzt ist, schließen Sie das Angebot und antworten Sie den anderen Bewerbern."
+  "C'est noté : {name} rejoint votre équipe.": "Notiert: {name} kommt in Ihr Team.",
+  "L'offre est fermée. Candidats prévenus par e-mail : {count}.": "Das Angebot ist geschlossen. Per E-Mail benachrichtigte Bewerber: {count}.",
+  "L'offre est fermée.": "Das Angebot ist geschlossen.",
+  "Le poste « {title} » est-il pourvu ?": "Ist die Stelle „{title}“ besetzt?",
+  "Ces candidats recevront une réponse négative. Décochez ceux que vous voulez garder.": "Diese Bewerber erhalten eine Absage. Entfernen Sie das Häkchen bei denen, die Sie behalten möchten.",
+  "Les candidats ne verront plus cette offre.": "Bewerber sehen dieses Angebot nicht mehr.",
+  "Fermer l'offre et prévenir ({count})": "Angebot schließen und benachrichtigen ({count})",
+  "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Bewerber, die noch auf eine Antwort warten: {count}. Sie können alles auf einmal abschließen.",
+  "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "Kein anderer Bewerber wartet auf eine Antwort. Sie müssen nur noch das Angebot schließen.",
+  "Terminer ce recrutement": "Diese Einstellung abschließen"
 }

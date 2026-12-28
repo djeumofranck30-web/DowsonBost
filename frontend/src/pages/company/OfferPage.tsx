@@ -21,6 +21,7 @@ import { Collapse } from "../../components/Collapse";
 import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
+import { FinishOffer } from "../../components/FinishOffer";
 import { CompanyInterview } from "../../components/Interview";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
 import { canReject, MAX_TOGETHER, RejectApplications } from "../../components/RejectApplications";
@@ -300,6 +301,7 @@ export function OfferPage() {
       )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
+      {status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
       <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>

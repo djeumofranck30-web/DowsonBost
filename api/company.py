@@ -159,6 +159,10 @@ class RejectionBody(BaseModel):
     application_ids: list[int] = Field(min_length=1, max_length=company_offers.MAX_REJECTED_TOGETHER)
 
 
+class FinishBody(BaseModel):
+    application_ids: list[int] = Field(max_length=company_offers.MAX_REJECTED_TOGETHER)
+
+
 class NoteBody(BaseModel):
     body: str = Field(max_length=application_notes.MAX_NOTE)
 
@@ -483,6 +487,22 @@ def reject_offer_applications(
     """Several applications at once. ``rejected``: how many really changed."""
     company_id = int(user["company_id"])
     title, candidate_ids = company_offers.reject_applications(company_id, offer_id, body.application_ids)
+    if candidate_ids:
+        name = (companies.get_company(company_id) or {}).get("name", "")
+        background.add_task(_tell_rejected, candidate_ids, name, title)
+    return {"rejected": len(candidate_ids)}
+
+
+@router.post("/company/offers/{offer_id}/finish")
+def finish_offer(
+    offer_id: int,
+    body: FinishBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, int]:
+    """The job is filled: closes the offer and answers the other candidates."""
+    company_id = int(user["company_id"])
+    title, candidate_ids = company_offers.finish_offer(company_id, offer_id, body.application_ids)
     if candidate_ids:
         name = (companies.get_company(company_id) or {}).get("name", "")
         background.add_task(_tell_rejected, candidate_ids, name, title)

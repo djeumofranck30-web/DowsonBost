@@ -1639,5 +1639,14 @@
   "Refuser": "Reject",
   "Revoir le candidat": "Meet the candidate again",
   "Comment s'est passé l'entretien ?": "How did the interview go?",
-  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Noted: {name} is joining your team. If the job is filled, close it and answer the other candidates."
+  "C'est noté : {name} rejoint votre équipe.": "Noted: {name} is joining your team.",
+  "L'offre est fermée. Candidats prévenus par e-mail : {count}.": "The job is closed. Candidates told by e-mail: {count}.",
+  "L'offre est fermée.": "The job is closed.",
+  "Le poste « {title} » est-il pourvu ?": "Is the job “{title}” filled?",
+  "Ces candidats recevront une réponse négative. Décochez ceux que vous voulez garder.": "These candidates will get a negative answer. Untick those you want to keep.",
+  "Les candidats ne verront plus cette offre.": "Candidates will no longer see this job.",
+  "Fermer l'offre et prévenir ({count})": "Close the job and tell them ({count})",
+  "Candidats qui attendent encore une réponse : {count}. Vous pouvez tout terminer en une fois.": "Candidates still waiting for an answer: {count}. You can finish everything at once.",
+  "Aucun autre candidat n'attend de réponse. Il reste à fermer l'offre.": "No other candidate is waiting for an answer. Only the job is left to close.",
+  "Terminer ce recrutement": "Finish this hiring"
 }

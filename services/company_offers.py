@@ -793,6 +793,23 @@ def reject_applications(company_id: int, offer_id: int, application_ids: list[in
     return offer["title"], [int(row["user_id"]) for row in rows]
 
 
+def finish_offer(company_id: int, offer_id: int, application_ids: list[int]) -> tuple[str, list[int]]:
+    """The job is filled: the offer closes and the chosen applications are rejected. See ``reject_applications``."""
+    offer = get_offer(company_id, offer_id)
+    rejected = reject_applications(company_id, offer_id, application_ids)[1] if application_ids else []
+    with connect() as conn:
+        conn.execute(
+            adapt_sql(
+                """
+                UPDATE company_offers SET status = 'closed', updated_at = ?
+                WHERE id = ? AND user_id = ? AND status = 'published'
+                """
+            ),
+            (now_iso(), int(offer_id), int(company_id)),
+        )
+    return offer["title"], rejected
+
+
 def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:
     """The candidate, when they agreed to be found or applied to this company."""
     user = get_user_by_id(int(candidate_id))

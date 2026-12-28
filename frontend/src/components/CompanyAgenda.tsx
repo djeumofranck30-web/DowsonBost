@@ -6,6 +6,7 @@ import type { AgendaItem } from "../api/company";
 import { t } from "../i18n";
 import { agendaEvent } from "../lib/calendar";
 import { formatMoment } from "../lib/format";
+import { FinishOffer } from "./FinishOffer";
 import { Icon } from "./Icon";
 import { AddToCalendar, CalendarNote, Practical, ProposalForm } from "./Interview";
 import { Alert, Button, Card } from "./ui";
@@ -72,10 +73,10 @@ export function CompanyAgenda({ agenda }: { agenda: AgendaItem[] }) {
   return (
     <Card title={t("Vos entretiens")}>
       {hired ? (
-        <Alert kind="success">
-          {t("C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.", { name: hired.candidate })}{" "}
-          <Link to={`/offres/${hired.offer_id}`}>{t("Voir l'offre")}</Link>
-        </Alert>
+        <div className="stack">
+          <Alert kind="success">{t("C'est noté : {name} rejoint votre équipe.", { name: hired.candidate })}</Alert>
+          <FinishOffer key={hired.id} offerId={hired.offer_id} />
+        </div>
       ) : null}
       <ul className="week-tasks">
         {agenda.map((item) => {
