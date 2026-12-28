@@ -991,6 +991,7 @@
         if (s.status === "approved") actions.push(["ghost", "Suspendre", () => suspendSchool(s)]);
         if (s.status === "pending") actions.push(["ghost", "Refuser", () => refuse(s, (reason) => setSchoolStatus(s, "refused", reason))]);
         actions.push(["ghost", "Écrire", () => openSupportThread(Number(s.user_id), null)]);
+        if (s.two_factor) actions.push(["ghost", "Téléphone perdu", () => resetSchoolTwoFactor(s)]);
         actions.push(["danger", "Supprimer", () => openDelete({ id: s.user_id, full_name: s.name, email: s.email })]);
         if (!(state.data && state.data.embedded)) actions.forEach(([kind, label, run]) => {
           const btn = document.createElement("button");
@@ -1362,14 +1363,17 @@
 
     function renderCollection(data) {
       const failing = data.boards.filter((board) => board.error).length;
+      const read = data.boards.filter((board) => board.succeeded_at && !board.error).length;
       countTo("kpi-offers", data.offers);
       $("kpi-collected").textContent = formatDate(data.collected_at);
       $("kpi-collected-hint").textContent = !data.enabled ? "Collecte désactivée sur le serveur"
         : data.stopped ? "La collecte ne tourne plus : vérifiez le programme « scheduler » du serveur"
         : "une nouvelle lecture toutes les " + data.every_hours + " heures";
       $("kpi-collected-card").classList.toggle("warn-kpi", data.stopped);
-      $("kpi-boards").textContent = (data.boards.length - failing) + " / " + data.boards.length;
-      $("kpi-boards-hint").textContent = failing ? failing + " à vérifier" : "tout fonctionne";
+      $("kpi-boards").textContent = read + " / " + data.boards.length;
+      $("kpi-boards-hint").textContent = failing ? failing + " à vérifier"
+        : read === data.boards.length ? "tout fonctionne"
+        : !data.enabled ? "collecte désactivée" : (data.boards.length - read) + " en attente de lecture";
       $("kpi-boards-card").classList.toggle("warn-kpi", failing > 0);
       renderCountries(data.countries, data.offers);
       $("collection-france-travail").innerHTML = franceTravailState(data.france_travail);
@@ -1942,6 +1946,15 @@
         }
         target.appendChild(item);
       });
+    }
+
+    async function resetSchoolTwoFactor(school) {
+      if (!confirm("Désactiver la double authentification de " + school.name
+        + " ? Vérifiez d'abord au téléphone que la demande vient bien de l'école.")) return;
+      state.data.schools = (await api("/api/admin/schools/" + Number(school.user_id) + "/two-factor/reset", {
+        method: "POST",
+      })).schools;
+      renderSchools();
     }
 
     async function resetCompanyTwoFactor(company) {

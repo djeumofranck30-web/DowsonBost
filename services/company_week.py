@@ -102,15 +102,17 @@ def read_results(company_id: int, now: datetime | None = None) -> dict[str, int]
                 f"""
                 SELECT
                     (SELECT COUNT(*) FROM company_applications WHERE company_id = ? AND created_at >= ?) AS applications,
+                    (SELECT COUNT(*) FROM company_applications
+                     WHERE company_id = ? AND created_at >= ? AND from_school = 1) AS from_schools,
                     (SELECT COUNT(*) FROM company_follows WHERE company_id = ? AND created_at >= ?) AS followers,
                     (SELECT COUNT(DISTINCT h.user_id) FROM school_shares h
                      JOIN company_offers o ON o.id = h.offer_id JOIN schools s ON s.user_id = h.user_id
                      WHERE o.user_id = ? AND h.shared_at >= ? AND s.status = '{STATUS_APPROVED}') AS schools
                 """
             ),
-            (int(company_id), since) * 3,
+            (int(company_id), since) * 4,
         ).fetchone()
-    return {kind: int(row[kind]) for kind in ("applications", "followers", "schools")}
+    return {kind: int(row[kind]) for kind in ("applications", "from_schools", "followers", "schools")}
 
 
 # --- The page and the e-mail ----------------------------------------------

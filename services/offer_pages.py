@@ -24,7 +24,7 @@ import requests
 from config import get_app_base_url
 from observability import get_logger
 from services.company_offers import open_offers
-from world_geo import COUNTRY_NAME_TO_CODE
+from world_geo import COUNTRY_NAME_TO_CODE, FRENCH_COUNTRY_SPELLINGS
 
 logger = get_logger(__name__)
 
@@ -192,7 +192,8 @@ def missing_page() -> str:
 def offer_page(offer: dict[str, Any]) -> str:
     company, base = offer["company"], get_app_base_url()
     url = f"{base}{offer_path(offer)}"
-    place = offer["city"] or offer["region"] or offer["country"]
+    country = FRENCH_COUNTRY_SPELLINGS.get(offer["country"], offer["country"])
+    place = offer["city"] or offer["region"] or country
     title = f"{offer['title']} · {company['name']} · {place}"
     summary = " ".join(offer["description"].split())
     if len(summary) > 160:
@@ -217,7 +218,7 @@ def offer_page(offer: dict[str, Any]) -> str:
     )
     published = date.fromisoformat(offer["published_at"][:10]).strftime("%d/%m/%Y")
     closing = f" · à pourvoir avant le {date.fromisoformat(offer['closes_on']):%d/%m/%Y}" if offer["closes_on"] else ""
-    where = ", ".join(dict.fromkeys(part for part in (offer["city"], offer["region"], offer["country"]) if part))
+    where = ", ".join(dict.fromkeys(part for part in (offer["city"], offer["region"], country) if part))
     # Replaced by the interface as soon as it starts.
     body = (
         f'<main class="welcome-wrap"><h1>{escape(offer["title"])}</h1>'

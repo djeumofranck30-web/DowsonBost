@@ -244,7 +244,7 @@ def test_resolve_apply_email_reads_thales_listing_page() -> None:
         text = html
 
     with (
-        patch("services.application.requests.get", return_value=_Resp()) as mocked,
+        patch("services.application.fetch_page", return_value=_Resp()) as mocked,
         patch("services.hunter.find_recruiter_email") as hunter,
     ):
         assert extract_apply_email(job) is None
@@ -282,7 +282,7 @@ def test_indeed_thales_listing_uses_hunter_company_domain() -> None:
         text = "<html><body>Postuler en ligne</body></html>"
 
     with (
-        patch("services.application.requests.get", return_value=_Empty()) as page,
+        patch("services.application.fetch_page", return_value=_Empty()) as page,
         patch("services.hunter.hunter_api_key", return_value="hunter-test"),
         patch("services.hunter._hunter_get", return_value=payload) as hunter,
     ):

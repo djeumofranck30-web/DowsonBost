@@ -31,6 +31,7 @@ def web(monkeypatch):
         pages[url].json.return_value = data if data is not None else {}
 
     monkeypatch.setattr(offer_status.requests, "get", get)
+    monkeypatch.setattr(offer_status, "fetch_page", get)
     return add
 
 

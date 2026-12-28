@@ -15,9 +15,17 @@ import mimetypes
 from pathlib import Path
 from typing import Any
 
+from starlette.datastructures import MutableHeaders
 from starlette.responses import FileResponse, RedirectResponse, Response
 
 ASSETS_CACHE = "public, max-age=31536000, immutable"
+# The same as (protection) in deploy/Caddyfile.
+PROTECTION = {
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 
 def _goes_to_api_unchanged(path: str) -> bool:
@@ -35,6 +43,15 @@ class SingleHostApp:
         if scope["type"] not in ("http", "websocket"):
             await self.api(scope, receive, send)  # lifespan: API startup and shutdown
             return
+
+        async def send_protected(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message).update(PROTECTION)
+            await send(message)
+
+        await self._answer(scope, receive, send_protected)
+
+    async def _answer(self, scope: dict, receive: Any, send: Any) -> None:
         path = scope.get("path") or "/"
         if _goes_to_api_unchanged(path):
             await self.api(scope, receive, send)

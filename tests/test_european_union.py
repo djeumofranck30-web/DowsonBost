@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -12,7 +14,7 @@ from job_providers import configured_providers, countries_with_few_offers
 from public_job_services import search_offers
 from services import cv_analysis, job_search
 from services.job_titles import offer_languages
-from world_geo import COUNTRY_OPTIONS
+from world_geo import COUNTRY_OPTIONS, FRENCH_COUNTRY_SPELLINGS
 
 FOREM = {
     "titreoffre": "Comptable (F/H/X)", "nomemployeur": "ACME", "lieuxtravaillocalite": ["MALMEDY"],
@@ -137,3 +139,10 @@ def test_each_country_is_first_asked_in_its_language(monkeypatch):
         local_titles={"Suede": "Redovisningsekonom"},
     )
     assert searches == [("Redovisningsekonom", "Suede"), ("Comptable", "France"), ("Comptable", "Suede")]
+
+
+def test_countries_are_written_with_their_accents_on_both_sides():
+    """Stored without: the interface and the page of an offer add them."""
+    path = Path(__file__).resolve().parents[1] / "frontend/src/locales/countries/fr.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == FRENCH_COUNTRY_SPELLINGS
+    assert set(FRENCH_COUNTRY_SPELLINGS) <= set(COUNTRY_OPTIONS)

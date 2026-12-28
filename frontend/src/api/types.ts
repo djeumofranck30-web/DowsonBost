@@ -113,7 +113,6 @@ export interface AnalysisJob {
   progress_label: string;
   analysis_id: number | null;
   error_message: string;
-  notices_json?: unknown;
   job_provider?: string;
   analysis_depth?: string;
   created_at?: string;

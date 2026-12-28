@@ -295,14 +295,25 @@ def admin_company_posts(company_id: int, user: dict[str, Any] = Depends(current_
 def admin_reset_company_two_factor(
     company_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, Any]:
-    """The company lost its phone and its recovery codes."""
-    company = get_company(int(company_id))
-    if not company or not disable(user_account(company_id)):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
-    owner = get_user_by_id(int(company_id)) or {}
-    record_two_factor_change(user_id=int(company_id), email=str(owner.get("email") or ""), enabled=False, by_admin=True)
-    background.add_task(notify, int(company_id), "two_factor_off", "/profil")
+    _reset_two_factor(get_company(int(company_id)), int(company_id), background)
     return {"companies": list_companies()}
+
+
+@router.post("/schools/{school_id}/two-factor/reset")
+def admin_reset_school_two_factor(
+    school_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, Any]:
+    _reset_two_factor(get_school(int(school_id)), int(school_id), background)
+    return {"schools": list_schools()}
+
+
+def _reset_two_factor(owner: dict[str, Any] | None, user_id: int, background: BackgroundTasks) -> None:
+    """The company or the school lost its phone and its recovery codes."""
+    if not owner or not disable(user_account(user_id)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
+    account = get_user_by_id(user_id) or {}
+    record_two_factor_change(user_id=user_id, email=str(account.get("email") or ""), enabled=False, by_admin=True)
+    background.add_task(notify, user_id, "two_factor_off", "/profil")
 
 
 @router.get("/support/conversations")

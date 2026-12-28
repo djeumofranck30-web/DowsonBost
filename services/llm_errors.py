@@ -1,4 +1,4 @@
-"""User-facing LLM failure messages — never dump raw SDK JSON."""
+"""User-facing LLM failure messages — never the raw text of an engine."""
 
 from __future__ import annotations
 
@@ -33,18 +33,14 @@ def is_llm_unavailable_error(exc: BaseException | str) -> bool:
     return any(marker in text for marker in _UNAVAILABLE_MARKERS)
 
 
-def public_llm_error(exc: BaseException | str) -> str:
-    """Short message suitable for UI error banners."""
-    raw = str(exc or "").strip()
-    lower = raw.lower()
+def public_llm_error(exc: BaseException | str, otherwise: str = "api.ai_unavailable") -> str:
+    """What the candidate reads: a cause they can understand, never the technical text.
+
+    That text may name the keys of the server; it stays in the logs and in the administrator's journal.
+    """
+    lower = str(exc or "").lower()
     if any(marker in lower for marker in _QUOTA_MARKERS):
         return t("api.ai_quota")
-    if "absente" in lower and "groq" in lower:
-        return t("api.ai_no_key")
-    if "vide" in lower:
+    if re.search(r"(?:réponse|reponse)[\w ]* vide|aucun texte", lower):
         return t("api.ai_empty")
-    cleaned = re.sub(r"\{.*", "", raw, flags=re.S)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .:")
-    if not cleaned:
-        return t("api.ai_unavailable")
-    return cleaned[:220]
+    return t(otherwise)

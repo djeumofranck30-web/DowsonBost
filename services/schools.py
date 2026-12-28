@@ -305,6 +305,7 @@ def list_schools() -> list[dict[str, Any]]:
                 CASE WHEN s.status = 'approved' AND s.page_online = 1 AND s.description <> ''
                     THEN 1 ELSE 0 END AS page_shown,
                 (SELECT COUNT(*) FROM company_posts p WHERE p.user_id = s.user_id) AS posts,
+                (SELECT COUNT(*) FROM two_factor f WHERE f.user_id = s.user_id AND f.enabled = 1) AS two_factor,
                 (SELECT COUNT(*) FROM school_students m WHERE m.school_id = s.user_id) AS students
             FROM schools s JOIN users u ON u.id = s.user_id
             ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC

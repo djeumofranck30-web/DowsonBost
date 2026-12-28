@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from database import adapt_sql, connect
+from persistence import upsert_active_cv_document
 from services.companies import now_iso
 from services.data_retention import purge_old_data
 from services.offer_store import BOARD, replace_offers
@@ -715,3 +716,39 @@ def test_a_company_proposes_five_offers_a_week(school, approved):  # noqa: F811
     with connect() as conn:
         conn.execute("UPDATE offer_proposals SET proposed_at = '2020-01-01T00:00:00+00:00'")
     approved("POST", f"/company/offers/{offers[5]}/schools")
+
+
+def test_a_school_no_longer_approved_cannot_act_on_students(school, candidate, admin, approved):  # noqa: F811
+    offer = approved("POST", "/company/offers", OFFER)
+    school("PUT", "/school/email-domains", {"domains": []})
+    candidate("POST", "/me/school", {"code": school("GET", "/school")["code"], "agreed": True, "ask": True})
+    admin("POST", f"/api/admin/schools/{school.user['id']}/status", {"status": "refused"})
+    school("POST", "/school/requests", {"students": [candidate.user["id"]], "accept": True}, code=403)
+    school("POST", "/school/shares", {"offer_id": offer["id"]}, code=403)
+    school("POST", "/school/sent-offers", {"offer_id": offer["id"]}, code=403)
+    assert candidate("GET", "/me/school")["school"] is None
+
+
+def test_the_company_counts_the_applications_from_schools(client, school, candidate, approved, admin):  # noqa: F811
+    """Of the students of a school that shared the offer. Nothing says which application it is."""
+    shared, other = approved("POST", "/company/offers", OFFER), approved("POST", "/company/offers", OFFER)
+    join(candidate, school)
+    school("POST", "/school/sent-offers", {"offer_id": shared["id"]})
+    visitor = {**CANDIDATE, "email": "autre@example.com"}
+    assert client.post("/auth/register", json=visitor).status_code == 200
+    someone = Session(client, visitor["email"])
+    upsert_active_cv_document(someone.user["id"], "cv", "Python, Docker.", {"competences_techniques": ["Python"]})
+    candidate("POST", f"/company-offers/{shared['id']}/apply")
+    candidate("POST", f"/company-offers/{other['id']}/apply")
+    someone("POST", f"/company-offers/{shared['id']}/apply")
+
+    offers = {offer["id"]: offer for offer in approved("GET", "/company")["offers"]}
+    assert [(offers[o["id"]]["from_schools"], offers[o["id"]]["applications"]) for o in (shared, other)] == [(1, 2), (0, 1)]
+    assert approved("GET", f"/company/offers/{shared['id']}")["from_schools"] == 1
+    assert approved("GET", "/company/week")["results"]["from_schools"] == 1
+    received = approved("GET", f"/company/offers/{shared['id']}/applications")["applications"]
+    assert len(received) == 2 and "school" not in str([sorted(item) for item in received])
+    assert "from_school" not in approved("GET", f"/company/applications/{received[0]['id']}")
+    # Students who leave keep their application where it was counted; one taken back is no longer counted.
+    candidate("DELETE", "/me/school")
+    assert approved("GET", f"/company/offers/{shared['id']}")["from_schools"] == 1

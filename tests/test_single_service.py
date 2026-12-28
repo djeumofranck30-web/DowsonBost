@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.single_host import SingleHostApp
+from api.single_host import PROTECTION, SingleHostApp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -105,3 +106,12 @@ def test_migration_workflow_never_publishes_the_export():
     assert "deploy/migrate_to_neon.sh" in workflow
     assert "upload-artifact" not in workflow
     assert "secrets.OLD_DATABASE_URL" in workflow and "secrets.NEON_DATABASE_URL" in workflow
+
+
+@pytest.mark.parametrize("path", ["/", "/analyse", "/api/health", "/dashboard"])
+def test_every_answer_carries_the_protections_of_caddy(tmp_path, path):
+    headers = _client(tmp_path).get(path).headers
+    caddy = (Path(__file__).resolve().parents[1] / "deploy" / "Caddyfile").read_text(encoding="utf-8")
+    for name, value in PROTECTION.items():
+        assert headers[name] == value
+        assert f'{name} "{value}"' in caddy

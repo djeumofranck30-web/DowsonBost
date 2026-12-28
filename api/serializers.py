@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from services.llm_errors import public_llm_error
+
 
 def _json_safe(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, float, bool)):
@@ -49,6 +51,10 @@ def public_analysis_summary(row: dict[str, Any]) -> dict[str, Any]:
 def public_analysis_job(job: dict[str, Any] | None) -> dict[str, Any] | None:
     if not job:
         return None
+    error = str(job.get("error_message") or "")
+    # Without notices, the analysis stopped on an error and this is its technical text.
+    if error and not job.get("notices_json"):
+        error = public_llm_error(error, "api.technical_problem")
     return _json_safe(
         {
             "id": job.get("id"),
@@ -58,8 +64,7 @@ def public_analysis_job(job: dict[str, Any] | None) -> dict[str, Any] | None:
             "progress_label": job.get("progress_label") or "",
             "analysis_id": job.get("analysis_id"),
             "cv_fingerprint": job.get("cv_fingerprint") or "",
-            "error_message": job.get("error_message") or "",
-            "notices_json": job.get("notices_json") or [],
+            "error_message": error,
             "job_provider": job.get("job_provider") or "",
             "analysis_depth": job.get("analysis_depth") or "standard",
             "created_at": job.get("created_at"),

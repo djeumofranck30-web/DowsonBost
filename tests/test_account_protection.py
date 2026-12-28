@@ -156,6 +156,30 @@ def test_one_place_cannot_try_many_accounts(client):
     assert codes == [401] * 50 + [429]
 
 
+def test_guesses_from_many_places_are_counted_together(client):
+    _register(client)
+    assert _login(client, ip="198.51.100.7").status_code == 200
+    codes = [_login(client, password="x", ip=f"203.0.113.{i}").status_code for i in range(31)]
+    assert codes == [401] * 30 + [429]
+    # The owner still signs in where they usually do, another account everywhere.
+    assert _login(client, ip="198.51.100.7").status_code == 200
+    assert _login(client, ip="203.0.113.99").status_code == 429
+    assert _login(client, ip="203.0.113.99", email="other@example.com").status_code == 401
+
+
+def test_nobody_learns_who_is_registered(client, codes):
+    _register(client)
+    refused = [_login(client, password="x", email=email).json() for email in ("jane@example.com", "nobody@example.com")]
+    assert refused[0] == refused[1]
+    for path, bodies in (
+        ("code", [{"full_name": "Jane Doe"}, {"full_name": "Wrong Name"}, {"full_name": "Jane Doe", "email": "no@example.com"}]),
+        ("request", [{}, {"email": "no@example.com"}]),
+    ):
+        answers = [client.post(f"/auth/password-reset/{path}", json={"email": "jane@example.com", **body}) for body in bodies]
+        assert {(answer.status_code, answer.text) for answer in answers} == {(200, answers[0].text)}
+    assert [email for email, _ in codes] == ["jane@example.com"]
+
+
 def test_limit_ends_after_the_window(client, monkeypatch):
     now = [1000.0]
     monkeypatch.setattr("api.throttle.time.monotonic", lambda: now[0])

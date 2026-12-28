@@ -50,6 +50,16 @@ export function Alert({ kind = "error", children }: { kind?: "error" | "success"
   );
 }
 
+/** Instead of a page that could not be read: its title stays, for those who move by headings. */
+export function PageProblem({ title, error }: { title: string; error: unknown }) {
+  return (
+    <div className="page">
+      <h1>{title}</h1>
+      <Alert>{error instanceof Error ? error.message : t("Chargement impossible.")}</Alert>
+    </div>
+  );
+}
+
 export function Button({
   variant = "primary",
   busy = false,

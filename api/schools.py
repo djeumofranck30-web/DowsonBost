@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
-from api.deps import current_candidate, current_school
+from api.deps import approved_school, current_candidate, current_school
 from api.throttle import check_public_form_limit, check_school_code_limit
 from constants import COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from services import (
@@ -175,7 +175,7 @@ def browse_offers(
 
 
 @router.post("/school/shares")
-def share_offer(body: ShareBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
+def share_offer(body: ShareBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, str]:
     return {"shared_at": school_shares.share(int(user["id"]), offer_id=body.offer_id, url=body.url)}
 
 
@@ -286,7 +286,7 @@ def _tell_students(student_ids: list[int], kind: str, school: str) -> None:
 
 @router.post("/school/requests")
 def answer_requests(
-    body: AnswerBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
+    body: AnswerBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)
 ) -> dict[str, int]:
     """One student or a whole class at once."""
     school_id = int(user["id"])

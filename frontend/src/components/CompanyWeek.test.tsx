@@ -13,7 +13,7 @@ it("lists what waits for the company, each with its page, and stops the e-mail o
   const mock = mockApi({
     "/api/company/week": {
       tasks: [{ ...task, kind: "waiting", days: 5 }, { ...task, kind: "messages", offer_id: null, title: "" }, { ...task, kind: "restart", offer_id: 6, count: 0 }],
-      results: { applications: 3, followers: 0, schools: 2 }, summary: true, email: true, agenda: [],
+      results: { applications: 3, from_schools: 1, followers: 0, schools: 2 }, summary: true, email: true, agenda: [],
     },
   });
   renderPage(<CompanyWeek />);
@@ -29,7 +29,7 @@ it("lists what waits for the company, each with its page, and stops the e-mail o
 });
 
 it("says when nothing waits", async () => {
-  mockApi({ "/api/company/week": { tasks: [], results: { applications: 0, followers: 0, schools: 0 }, summary: false, email: false, agenda: [] } });
+  mockApi({ "/api/company/week": { tasks: [], results: { applications: 0, from_schools: 0, followers: 0, schools: 0 }, summary: false, email: false, agenda: [] } });
   renderPage(<CompanyWeek />);
   expect(await screen.findByText("Rien ne vous attend. Tout est à jour.")).toBeInTheDocument();
   expect(screen.queryByText("Vos résultats des 7 derniers jours")).not.toBeInTheDocument();
@@ -40,7 +40,7 @@ it("gathers the interviews of every offer, without saying them twice", async () 
   const interview = { status: "accepted", slots: [], starts_at: "2035-01-08T09:00:00+00:00", duration: 45, mode: "video", place: "https://visio.example.com/a", note: "", answer: "" };
   mockApi({
     "/api/company/week": {
-      tasks: [{ ...task, kind: "interviews" }], results: { applications: 0, followers: 0, schools: 0 }, summary: false, email: false,
+      tasks: [{ ...task, kind: "interviews" }], results: { applications: 0, from_schools: 0, followers: 0, schools: 0 }, summary: false, email: false,
       agenda: [
         { id: 5, offer_id: 4, title: "Vendeur", candidate: "Léa Petit", over: false, interview },
         { id: 6, offer_id: 7, title: "Caissier", candidate: "Karim Benali", over: false, interview: { ...interview, status: "declined", starts_at: null, answer: "Plutôt jeudi" } },
@@ -60,7 +60,7 @@ it("gathers the interviews of every offer, without saying them twice", async () 
 
 it("asks what comes next after an interview, and confirms before telling the candidate", async () => {
   const interview = { status: "accepted", slots: [], starts_at: "2026-01-08T09:00:00+00:00", duration: 45, mode: "phone", place: "", note: "", answer: "" };
-  const done = { tasks: [], results: { applications: 0, followers: 0, schools: 0 }, summary: false, email: false };
+  const done = { tasks: [], results: { applications: 0, from_schools: 0, followers: 0, schools: 0 }, summary: false, email: false };
   let agenda: object[] = [{ id: 5, offer_id: 4, title: "Vendeur", candidate: "Léa Petit", over: true, interview }];
   const mock = mockApi({
     "/api/company/applications/5": () => {

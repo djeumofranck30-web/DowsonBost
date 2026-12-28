@@ -87,13 +87,17 @@ def test_the_results_of_the_week_are_worth_a_mail(client, admin, approved, candi
 
     assert client.post("/auth/register-school", json=SCHOOL).status_code == 200
     school = Session(client, SCHOOL["email"])
+    status = f"/api/admin/schools/{school.user['id']}/status"
+    admin("POST", status, {"status": "approved"})
     school("POST", "/school/shares", {"offer_id": offer["id"]})
-    assert approved("GET", "/company/week")["results"] == {"applications": 0, "followers": 0, "schools": 0}  # to approve
-    admin("POST", f"/api/admin/schools/{school.user['id']}/status", {"status": "approved"})
+    admin("POST", status, {"status": "refused"})
+    nothing = {"applications": 0, "from_schools": 0, "followers": 0, "schools": 0}
+    assert approved("GET", "/company/week")["results"] == nothing
+    admin("POST", status, {"status": "approved"})
     candidate("POST", f"/company-offers/{offer['id']}/apply", {"message": ""})
     candidate("PUT", f"/me/followed-companies/{approved.user['id']}")
     results = approved("GET", "/company/week")["results"]
-    assert results == {"applications": 1, "followers": 1, "schools": 1}
+    assert results == {"applications": 1, "from_schools": 0, "followers": 1, "schools": 1}
     monkeypatch.setattr(week, "read_tasks", lambda *_: [])
     monkeypatch.setattr(week, "read_results", lambda *_: results)
     assert week.run_due_company_weeks(MONDAY)["sent"] == 1

@@ -14,6 +14,7 @@ from observability import get_logger
 from persistence import get_active_cv_document, get_analysis_apply_context, save_result_match
 from services.ai_cache import save_ai_answers
 from services.cv_analysis import match_cv_to_job
+from services.llm_errors import public_llm_error
 
 logger = get_logger(__name__)
 
@@ -64,7 +65,7 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
         )
     except Exception as exc:  # noqa: BLE001 — quota, missing keys, network
         logger.warning("Match details failed for result %s: %s", result.get("result_id"), exc)
-        raise MatchDetailsUnavailable(str(exc)) from exc
+        raise MatchDetailsUnavailable(public_llm_error(exc)) from exc
     finally:
         bind_usage_user_id(None)
     if report.get("_fallback"):

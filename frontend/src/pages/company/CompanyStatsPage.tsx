@@ -8,6 +8,7 @@ import { Alert, Button, Card, Loading, Select } from "../../components/ui";
 import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
+import { FromSchools } from "./OfferPage";
 
 const RANKINGS = { applications: msg("Candidatures"), views: msg("Vues"), hired: msg("Recrutements") };
 type Ranking = keyof typeof RANKINGS;
@@ -35,6 +36,7 @@ function RankedOffer({ offer, by, best }: { offer: CompanyOffer; by: Ranking; be
       <p className="rank-figures">
         {figure("views", t("Vues : {count}", { count: count(offer, "views") }))}
         {figure("applications", t("Candidatures : {count}", { count: count(offer, "applications") }))}
+        {offer.from_schools ? <span className="muted">{t("Venues d'écoles : {count}", { count: offer.from_schools })}</span> : null}
         {figure("hired", t("Recrutements : {count}", { count: count(offer, "hired") }))}
       </p>
     </li>
@@ -122,6 +124,11 @@ export function CompanyStatsPage() {
               viewRate(total("applications"), total("views")),
               { icon: "check", value: total("hired"), label: t("recrutements") },
             ]}
+          />
+          <FromSchools
+            count={offers.reduce((sum, offer) => sum + (offer.from_schools ?? 0), 0)}
+            total={total("applications")}
+            shared={offers.some((offer) => offer.schools)}
           />
           <Card
             title={t("Vos offres qui marchent le mieux")}

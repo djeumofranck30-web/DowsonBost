@@ -217,10 +217,7 @@ def parallel_match_summary() -> str:
         parts.append(f"{counts['openai']} OpenAI")
     workers = min(PARALLEL_MATCH_MAX_WORKERS, counts["total"])
     if counts["total"] == 1:
-        slots = collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER)
-        provider, key = slots[0]
-        labels = {"groq": "Groq", "gemini": "Gemini", "openai": "OpenAI"}
-        return f"1 clé {labels.get(provider, provider)} ({key[:8]}…)"
+        return parts[0]
     return f"{counts['total']} clés ({' + '.join(parts)}) · {workers} workers parallèles"
 
 
@@ -237,8 +234,7 @@ def gemini_key_status() -> tuple[str, str]:
         return "invalid", "Clé AIza trop courte (copie incomplète ?)"
     if key.startswith("AQ.") and len(key) < 20:
         return "invalid", "Clé AQ. trop courte (copie incomplète ?)"
-    prefix = key[:8] if key.startswith("AIza") else key[:6]
-    return "ok", f"Format OK ({prefix}…)"
+    return "ok", "Format OK"
 
 
 def validate_groq_api_key(key: str = "") -> tuple[bool, str]:
@@ -1401,8 +1397,6 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
     ``LLM_HEDGE_DELAY_SEC`` gets a backup, and the first reply wins. When every key
     is busy or over its limit, the call waits for its turn (services/ai_turns.py).
     """
-    from services.llm_errors import public_llm_error
-
     all_slots = _slots_one_provider_after_another(collect_parallel_llm_slots())
     if not all_slots:
         raise RuntimeError(
@@ -1486,4 +1480,5 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
             if result:
                 return result
 
-    raise RuntimeError(public_llm_error("\n".join(errors[:4]) or "Aucun moteur IA disponible"))
+    # Technical, for the logs and the administrator: ``public_llm_error`` writes what the candidate reads.
+    raise RuntimeError("\n".join(errors[:4]) or "Aucun moteur IA disponible")

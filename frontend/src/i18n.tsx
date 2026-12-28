@@ -38,7 +38,8 @@ function browserLanguage(): Language {
 
 /** Downloads the texts of one language only. */
 async function fetchTexts(language: Language): Promise<Record<string, string>> {
-  if (language === "fr") return {};
+  // Countries are stored without accents.
+  if (language === "fr") return (await import("./locales/countries/fr.json")).default;
   const [countries, interfaceTexts] = await Promise.all([
     import(`./locales/countries/${language}.json`),
     import(`./locales/${language}.json`),
@@ -75,7 +76,7 @@ export function useLanguage(): Language {
 /** Marks a French text defined outside a component; it is translated later with `t`. */
 export const msg = (text: string) => text;
 
-const translate = (text: string) => (getLanguage() === "fr" ? text : (texts[text] ?? text));
+const translate = (text: string) => texts[text] ?? text;
 
 /** French text in the current language, with its `{name}` parts filled in. */
 export function t(text: string, values: Record<string, string | number> = {}): string {

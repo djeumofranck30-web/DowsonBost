@@ -55,6 +55,7 @@ export function CompanyWeek() {
   const tasks = data.tasks.filter((task) => !agenda.length || !["interviews", "decide"].includes(task.kind));
   const got: Array<[IconName, string]> = [
     ...(results.applications ? [["user", t("Candidatures reçues : {count}", { count: results.applications })] as [IconName, string]] : []),
+    ...(results.from_schools ? [["graduate", t("Dont venues d'écoles : {count}", { count: results.from_schools })] as [IconName, string]] : []),
     ...(results.followers ? [["bookmark", t("Nouveaux abonnés : {count}", { count: results.followers })] as [IconName, string]] : []),
     ...(results.schools ? [["graduate", t("Écoles qui ont partagé vos offres : {count}", { count: results.schools })] as [IconName, string]] : []),
   ];

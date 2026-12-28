@@ -158,6 +158,7 @@ def _figures(row: Any) -> dict[str, Any]:
     return {
         "views": int(row["views"]),
         "schools": int(row["schools"]),
+        "from_schools": int(row["from_schools"]),
         "days_to_hire": row["days_to_hire"],
         "auto_closes_on": closes_automatically_on(row),
         # The company was told that it closes soon.
@@ -165,10 +166,11 @@ def _figures(row: Any) -> dict[str, Any]:
     }
 
 
-# Schools that shared the offer with their students: how many, never which ones.
+# Schools that shared the offer with their students, and applications of these students: how many, never which ones.
 _SCHOOLS = f"""
     (SELECT COUNT(*) FROM school_shares h JOIN schools s ON s.user_id = h.user_id
-     WHERE h.offer_id = o.id AND s.status = '{STATUS_APPROVED}') AS schools
+     WHERE h.offer_id = o.id AND s.status = '{STATUS_APPROVED}') AS schools,
+    (SELECT COUNT(*) FROM company_applications a WHERE a.offer_id = o.id AND a.from_school = 1) AS from_schools
 """
 
 
@@ -510,16 +512,21 @@ def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "") -> di
                 """
                 INSERT INTO company_applications
                     (user_id, company_id, offer_id, score, match_json, cv_text, message, cv_file_id,
-                     created_at, updated_at)
+                     from_school, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?,
-                    (SELECT MAX(id) FROM cv_files WHERE user_id = ? AND is_active = 1), ?, ?)
+                    (SELECT MAX(id) FROM cv_files WHERE user_id = ? AND is_active = 1),
+                    (SELECT COUNT(*) FROM school_students m
+                     JOIN schools s ON s.user_id = m.school_id AND s.status = ?
+                     JOIN school_shares h ON h.user_id = m.school_id AND h.offer_id = ?
+                     WHERE m.user_id = ?), ?, ?)
                 ON CONFLICT (user_id, offer_id) DO NOTHING
                 """
             ),
             (
                 int(user["id"]), offer["company_id"], offer["id"], offer["match"]["score"],
                 _json_dumps(offer["match"]), cv_text,
-                message.replace("\x00", "").strip()[:MAX_APPLICATION_MESSAGE], int(user["id"]), now, now,
+                message.replace("\x00", "").strip()[:MAX_APPLICATION_MESSAGE], int(user["id"]),
+                STATUS_APPROVED, offer["id"], int(user["id"]), now, now,
             ),
         ).rowcount
     if not added:
@@ -544,7 +551,7 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 """
-                SELECT a.id, a.offer_id, a.status, a.created_at, a.message, o.title, c.name AS company
+                SELECT a.id, a.offer_id, a.status, a.created_at, a.message, a.from_school, o.title, c.name AS company
                 FROM company_applications a
                 JOIN company_offers o ON o.id = a.offer_id
                 JOIN companies c ON c.user_id = a.company_id
