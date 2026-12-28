@@ -312,7 +312,8 @@ def test_submit_application_automatically_fails_when_mail_not_configured(
     )
     assert result["success"] is False
     assert result["method"] == "email_not_configured"
-    assert "resend" in result["message"].lower() or "smtp" in result["message"].lower()
+    # The settings of the server are not the candidate's business.
+    assert result["message"] and not any(name in result["message"].lower() for name in ("resend", "smtp", "brevo"))
 
 
 def test_job_listing_open_script_embeds_safe_url():
