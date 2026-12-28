@@ -36,7 +36,8 @@ from i18n import t
 
 LIMITS_FILE_VARIABLE = "API_LIMITS_FILE"
 # What is counted, one row each time.
-_LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW = "login", "place", "cv", "form", "view"
+_LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW, _SOFTWARE = "login", "place", "cv", "form", "view", "software"
+SOFTWARE_MAX_PER_MINUTE = 120
 
 _lock = threading.Lock()
 _store: sqlite3.Connection | None = None
@@ -154,6 +155,19 @@ def check_school_code_limit(user_id: int) -> None:
 
 def check_report_limit(request: Request) -> None:
     _count_form(f"report:{client_ip(request)}", REPORT_MAX_PER_IP)
+
+
+def check_software_limit(request: Request, company_id: int | None) -> None:
+    """Calls of a recruitment software. Without a valid key: as few tries as for a sign-in."""
+    if company_id is None:
+        _count_form(f"key:{client_ip(request)}", LOGIN_MAX_FAILURES_PER_IP)
+        return
+    now = time.monotonic()
+    with _counting() as store:
+        _forget_before(store, _SOFTWARE, now - 60)
+        if _count(store, _SOFTWARE, str(company_id))[0] >= SOFTWARE_MAX_PER_MINUTE:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=t("company.error.api_limit"))
+        _add(store, _SOFTWARE, str(company_id), now)
 
 
 def _count_form(visitor: str, limit: int) -> None:

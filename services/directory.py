@@ -12,7 +12,7 @@ from database import adapt_sql, connect
 from job_filters import normalize_text
 from services.companies import STATUS_APPROVED
 from services.company_showcase import COMPANY, SCHOOL
-from services.schools import region_of
+from services.schools import COUNTRY, region_of
 
 KINDS = (COMPANY, SCHOOL)
 PAGE_SIZE = 20
@@ -35,18 +35,23 @@ def _companies() -> list[dict[str, Any]]:
     return [{"kind": COMPANY, **dict(row), "trainings": "", "region": ""} for row in rows]
 
 
+def listed_schools(country: str) -> list[dict[str, Any]]:
+    return [school for school in _schools() if school["country"] == country]
+
+
 def _schools() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(
             f"""
-            SELECT user_id AS id, name, city, postal_code, trainings FROM schools
+            SELECT user_id AS id, name, city, postal_code, country, trainings FROM schools
             WHERE status = '{STATUS_APPROVED}' AND page_online = 1 AND description <> ''
             """
         ).fetchall()
     return [
         {
             "kind": SCHOOL, **{key: row[key] for key in ("id", "name", "city", "trainings")},
-            "region": region_of(row["postal_code"]), "logo": "", "country": "France", "sector": "", "offers": 0,
+            "region": region_of(row["postal_code"]) if row["country"] == COUNTRY else "",
+            "logo": "", "country": row["country"], "sector": "", "offers": 0,
         }
         for row in rows
     ]

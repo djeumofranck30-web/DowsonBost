@@ -6,7 +6,7 @@ import re
 import unicodedata
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, company_owner, current_candidate, current_company
@@ -20,20 +20,26 @@ from services import (
     apprenticeships,
     application_notes,
     companies,
+    company_api,
     company_chat,
     company_images,
     company_offer_alerts,
     company_offer_closing,
     company_offers,
     company_replies,
+    company_roles,
     company_showcase,
     company_team,
     company_week,
     cv_files,
     interviews,
     offer_browse,
+    offer_import,
     offer_proposals,
+    offer_questions,
     recommendations,
+    talent_pool,
+    video_rooms,
 )
 from services.ats_match import DIPLOMA_LEVELS
 from services.eu_vat import VAT_PREFIXES
@@ -100,6 +106,27 @@ class SearchBody(Criteria):
     available_only: bool = False
 
 
+class Question(BaseModel):
+    text: str = Field(max_length=1000)
+    kind: str
+    options: list[str] = Field(default_factory=list, max_length=20)
+    # What the company hopes to read: never told to the candidate.
+    expected: list[str] = Field(default_factory=list, max_length=20)
+    required: bool = True
+
+
+class TestQuestion(BaseModel):
+    text: str = Field(max_length=2000)
+    options: list[str] = Field(max_length=20)
+    answer: str = Field(max_length=1000)
+
+
+class SkillsTest(BaseModel):
+    # 0: as long as they want.
+    minutes: int = Field(default=0, ge=0, le=offer_questions.MAX_MINUTES)
+    questions: list[TestQuestion] = Field(default_factory=list, max_length=offer_questions.MAX_TEST_QUESTIONS)
+
+
 class OfferBody(Criteria):
     description: str = Field(default="", max_length=20000)
     salary_min: int = 0
@@ -108,6 +135,9 @@ class OfferBody(Criteria):
     status: str = "draft"
     # Token of the picture, "" to remove it, None to leave it as it is.
     image: str | None = Field(default=None, max_length=64)
+    # None to leave them as they are.
+    questions: list[Question] | None = Field(default=None, max_length=offer_questions.MAX_QUESTIONS)
+    test: SkillsTest | None = None
 
 
 class PageBody(BaseModel):
@@ -168,8 +198,28 @@ class NoteBody(BaseModel):
     body: str = Field(max_length=application_notes.MAX_NOTE)
 
 
-class TeamInvitationBody(BaseModel):
+class RoleBody(BaseModel):
+    role: str = company_roles.FULL
+    # Only for someone limited to some offers.
+    offers: list[int] = Field(default_factory=list, max_length=company_offers.MAX_OFFERS_PER_COMPANY)
+
+
+class TeamInvitationBody(RoleBody):
     email: EmailStr
+
+
+class PoolBody(BaseModel):
+    note: str = Field(default="", max_length=talent_pool.MAX_NOTE)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+    remind_on: str = Field(default="", max_length=20)
+
+
+class KeyBody(BaseModel):
+    name: str = Field(max_length=200)
+
+
+class WebhookBody(BaseModel):
+    url: str = Field(default="", max_length=600)
 
 
 class InvitationToken(BaseModel):
@@ -198,6 +248,18 @@ class ApplicationBody(BaseModel):
     message: str = Field(default="", max_length=company_offers.MAX_APPLICATION_MESSAGE)
     # The score is too low: a person of the company is asked to read the file all the same.
     review: bool = False
+    # By number of the question.
+    answers: dict[str, str] = Field(default_factory=dict, max_length=20)
+
+
+class TestStart(BaseModel):
+    # A third more, for a disability for instance. The company does not know.
+    extra_time: bool = False
+
+
+class TestAnswers(BaseModel):
+    answers: list[str] = Field(max_length=offer_questions.MAX_TEST_QUESTIONS)
+    done: bool = False
 
 
 class InterviewBody(BaseModel):
@@ -206,6 +268,8 @@ class InterviewBody(BaseModel):
     duration: int = Field(default=30, ge=5, le=480)
     mode: str
     place: str = Field(default="", max_length=interviews.MAX_PLACE)
+    # Video call in DowsonBost: no link to give.
+    in_site: bool = False
     note: str = Field(default="", max_length=interviews.MAX_NOTE)
     timezone: str = Field(default="", max_length=60)
 
@@ -242,7 +306,7 @@ def _profile(user: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _cv_response(data: bytes, kind: str, name: str) -> Response:
+def cv_response(data: bytes, kind: str, name: str) -> Response:
     """Always a download: a file written by someone else is never opened inside the site."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^A-Za-z0-9]+", "-", plain).strip("-")
@@ -256,6 +320,18 @@ def _cv_response(data: bytes, kind: str, name: str) -> Response:
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+def _unread(user: dict[str, Any]) -> int:
+    company_id = int(user["company_id"])
+    if not company_roles.is_limited(user):
+        return company_chat.unread_count(company_chat.COMPANY, company_id)
+    return sum(one["unread"] for one in _conversations(user))
+
+
+def _conversations(user: dict[str, Any]) -> list[dict[str, Any]]:
+    found = company_chat.list_conversations(company_chat.COMPANY, int(user["company_id"]))
+    return company_roles.conversations_of(user, found)
 
 
 @router.post("/auth/register-company", dependencies=[Depends(check_public_form_limit)])
@@ -294,15 +370,25 @@ def read_company(user: dict[str, Any] = Depends(current_company)) -> dict[str, A
     company_id = int(user["company_id"])
     return {
         "company": _profile(user),
-        "offers": company_offers.list_offers(company_id),
-        "unread": company_chat.unread_count(company_chat.COMPANY, company_id),
+        "offers": company_roles.only_theirs(user, company_offers.list_offers(company_id)),
+        "unread": _unread(user),
+        "video": video_rooms.available(),
         "support_unread": user_support_unread(int(user["id"])),
     }
 
 
 @router.get("/company/week")
 def read_company_week(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_week.read_company_week(int(user["company_id"]), int(user["id"]))
+    week = company_week.read_company_week(int(user["company_id"]), int(user["id"]))
+    if company_roles.is_limited(user):
+        week["agenda"] = company_roles.only_theirs(user, week["agenda"], "offer_id")
+        week["tasks"] = company_week.tasks_of(
+            company_roles.entrusted(int(user["id"])), week["tasks"], week["agenda"], _unread(user)
+        )
+        week["results"] = company_week.read_results(
+            int(user["company_id"]), offers=company_roles.entrusted(int(user["id"]))
+        )
+    return week
 
 
 @router.put("/company/week")
@@ -443,8 +529,47 @@ def read_company_image(token: str) -> Response:
 
 
 @router.post("/company/offers")
-def post_offer(body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status)
+def post_offer(
+    body: OfferBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, Any]:
+    offer = company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status)
+    company_roles.entrust_own(user, offer["id"])
+    _tell_check(background, user, offer)
+    return offer
+
+
+def _tell_check(background: BackgroundTasks, user: dict[str, Any], offer: dict[str, Any]) -> None:
+    """Somebody has to read it before it goes online."""
+    if offer["status"] == "checking":
+        name = str((companies.get_company(int(user["company_id"])) or {}).get("name") or "")
+        background.add_task(companies.notify_admins, name, "offer_to_check")
+
+
+@router.get("/company/import-offers/template")
+def read_import_template(user: dict[str, Any] = Depends(current_company)) -> Response:
+    return Response(
+        offer_import.template(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="offres-dowsonbost.csv"'},
+    )
+
+
+@router.post("/company/import-offers")
+def import_offers(
+    background: BackgroundTasks,
+    file: UploadFile = File(...),
+    save: bool = Form(default=False),
+    publish: bool = Form(default=False),
+    user: dict[str, Any] = Depends(current_company),
+) -> dict[str, Any]:
+    """Without ``save``: what each line would become."""
+    data = file.file.read(offer_import.MAX_BYTES + 1)
+    lines = offer_import.import_offers(int(user["company_id"]), data, save=save, publish=publish)
+    for line in lines:
+        if line["status"] == "checking":
+            _tell_check(background, user, line)
+            break
+    return {"lines": lines}
 
 
 @router.get("/company/offers/{offer_id}")
@@ -453,8 +578,12 @@ def read_offer(offer_id: int, user: dict[str, Any] = Depends(current_company)) -
 
 
 @router.put("/company/offers/{offer_id}")
-def put_offer(offer_id: int, body: OfferBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
-    return company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status, offer_id)
+def put_offer(
+    offer_id: int, body: OfferBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_company)
+) -> dict[str, Any]:
+    offer = company_offers.save_offer(int(user["company_id"]), body.model_dump(), body.status, offer_id)
+    _tell_check(background, user, offer)
+    return offer
 
 
 @router.post("/company/offers/{offer_id}/renew")
@@ -495,6 +624,9 @@ def reject_offer_applications(
     if candidate_ids:
         name = (companies.get_company(company_id) or {}).get("name", "")
         background.add_task(_tell_rejected, candidate_ids, name, title)
+        background.add_task(
+            company_api.call, company_id, "application.updated", application_ids=body.application_ids, status="rejected"
+        )
     return {"rejected": len(candidate_ids)}
 
 
@@ -522,6 +654,9 @@ def finish_offer(
     if candidate_ids:
         name = (companies.get_company(company_id) or {}).get("name", "")
         background.add_task(_tell_rejected, candidate_ids, name, title)
+        background.add_task(
+            company_api.call, company_id, "application.updated", application_ids=body.application_ids, status="rejected"
+        )
     return {"rejected": len(candidate_ids)}
 
 
@@ -541,7 +676,7 @@ def read_application(application_id: int, user: dict[str, Any] = Depends(approve
 @router.get("/company/applications/{application_id}/cv")
 def read_application_cv(application_id: int, user: dict[str, Any] = Depends(approved_company)) -> Response:
     name = company_offers.get_application(int(user["company_id"]), application_id)["name"]
-    return _cv_response(*cv_files.read_application_cv(int(user["company_id"]), application_id), name)
+    return cv_response(*cv_files.read_application_cv(int(user["company_id"]), application_id), name)
 
 
 @router.patch("/company/applications/{application_id}")
@@ -558,7 +693,13 @@ def patch_application(
             companies.notify, changed["candidate_id"], body.status, "/candidatures",
             sender=name, title=changed["offer_title"],
         )
+    if changed:
+        _tell_software(background, user["company_id"], "application.updated", application_id, body.status)
     return {"ok": True}
+
+
+def _tell_software(background: BackgroundTasks, company_id: int, event: str, application_id: int, status: str) -> None:
+    background.add_task(company_api.call, int(company_id), event, application_id=int(application_id), status=status)
 
 
 @router.get("/company/replies")
@@ -638,6 +779,7 @@ def invite_candidate(
     background: BackgroundTasks,
     user: dict[str, Any] = Depends(approved_company),
 ) -> dict[str, int]:
+    company_roles.check_offer(user, body.offer_id)
     sent = company_chat.invite(int(user["company_id"]), candidate_id, body.offer_id, body.message, int(user["id"]))
     name = (companies.get_company(int(user["company_id"])) or {}).get("name", "")
     background.add_task(
@@ -648,13 +790,15 @@ def invite_candidate(
 
 @router.get("/company/conversations")
 def read_company_conversations(user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
-    return {"conversations": company_chat.list_conversations(company_chat.COMPANY, int(user["company_id"]))}
+    return {"conversations": _conversations(user)}
 
 
 @router.post("/company/conversations")
 def post_company_conversation(
     body: ConversationStart, user: dict[str, Any] = Depends(approved_company)
 ) -> dict[str, int]:
+    if not company_roles.offers_with(int(user["company_id"]), body.candidate_id):
+        company_roles.check_offer(user, body.offer_id)
     return {"id": company_chat.start_conversation(int(user["company_id"]), body.candidate_id, body.offer_id)}
 
 
@@ -695,12 +839,18 @@ def read_team(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]
 @router.post("/company/team/invitations", dependencies=[Depends(check_public_form_limit)])
 def post_team_invitation(body: TeamInvitationBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
     """``link`` is only given when the site cannot send e-mails."""
-    return company_team.invite(int(user["id"]), user["full_name"], str(body.email))
+    return company_team.invite(int(user["id"]), user["full_name"], str(body.email), body.role, body.offers)
 
 
 @router.delete("/company/team/invitations/{invitation_id}")
 def delete_team_invitation(invitation_id: int, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
     company_team.cancel_invitation(int(user["id"]), invitation_id)
+    return {"ok": True}
+
+
+@router.put("/company/team/{member_id}")
+def put_team_role(member_id: int, body: RoleBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_roles.set_role(int(user["id"]), member_id, body.role, body.offers)
     return {"ok": True}
 
 
@@ -725,6 +875,67 @@ def read_team_invitation(body: InvitationToken) -> dict[str, str]:
 @router.post("/auth/join-company", dependencies=[Depends(check_public_form_limit)])
 def join_company(body: JoinBody) -> dict[str, str]:
     return {"email": company_team.join(body.token, body.full_name, body.password, body.preferred_language)}
+
+
+# --- Pool of candidates ----------------------------------------------------
+
+
+@router.get("/company/pool")
+def read_pool(user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    return {"people": talent_pool.list_pool(int(user["company_id"]))}
+
+
+@router.put("/company/pool/{candidate_id}")
+def keep_candidate(
+    candidate_id: int,
+    body: PoolBody,
+    background: BackgroundTasks,
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, bool]:
+    company_id = int(user["company_id"])
+    if talent_pool.keep(company_id, int(user["id"]), candidate_id, **body.model_dump()):
+        name = (companies.get_company(company_id) or {}).get("name", "")
+        background.add_task(companies.notify, candidate_id, "pool", "/profil", sender=name)
+    return {"ok": True}
+
+
+@router.delete("/company/pool/{candidate_id}")
+def forget_candidate(candidate_id: int, user: dict[str, Any] = Depends(approved_company)) -> dict[str, bool]:
+    talent_pool.remove(int(user["company_id"]), candidate_id)
+    return {"ok": True}
+
+
+# --- Recruitment software --------------------------------------------------
+
+
+@router.get("/company/software")
+def read_software_link(user: dict[str, Any] = Depends(company_owner)) -> dict[str, Any]:
+    return company_api.read_link(int(user["id"]))
+
+
+@router.post("/company/software/keys")
+def post_software_key(body: KeyBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, str]:
+    """The only time the key is shown."""
+    company_offers.require_approved(int(user["id"]))
+    return {"key": company_api.create_key(int(user["id"]), body.name)}
+
+
+@router.delete("/company/software/keys/{key_id}")
+def delete_software_key(key_id: int, user: dict[str, Any] = Depends(company_owner)) -> dict[str, bool]:
+    company_api.delete_key(int(user["id"]), key_id)
+    return {"ok": True}
+
+
+@router.put("/company/software/webhook")
+def put_webhook(body: WebhookBody, user: dict[str, Any] = Depends(company_owner)) -> dict[str, Any]:
+    company_api.set_webhook(int(user["id"]), body.url)
+    return company_api.read_link(int(user["id"]))
+
+
+@router.post("/company/software/webhook/test")
+def try_webhook(user: dict[str, Any] = Depends(company_owner)) -> dict[str, Any]:
+    company_api.call(int(user["id"]), "ping")
+    return company_api.read_link(int(user["id"]))
 
 
 # --- Candidate ------------------------------------------------------------
@@ -795,17 +1006,33 @@ def apply_to_company_offer(
     user: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, bool]:
     offer = company_offers.apply_to_offer(
-        user, offer_id, body.message if body else "", review=bool(body and body.review)
+        user, offer_id, body.message if body else "", review=bool(body and body.review),
+        answers=body.answers if body else {},
     )
     background.add_task(
         company_team.notify_team, offer["company_id"], "application", f"/offres/{offer['id']}",
-        sender=user["full_name"], title=offer["title"],
+        offers={int(offer["id"])}, sender=user["full_name"], title=offer["title"],
     )
     background.add_task(
         companies.notify, int(user["id"]), "applied", "/candidatures",
         sender=offer["company"]["name"], title=offer["title"],
     )
+    _tell_software(background, offer["company_id"], "application.created", offer["application_id"], "received")
     return {"ok": True}
+
+
+@router.post("/company-offers/{offer_id}/test")
+def start_skills_test(
+    offer_id: int, body: TestStart, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    return offer_questions.start_test(int(user["id"]), offer_id, body.extra_time)
+
+
+@router.put("/company-offers/{offer_id}/test")
+def answer_skills_test(
+    offer_id: int, body: TestAnswers, user: dict[str, Any] = Depends(current_candidate)
+) -> dict[str, Any]:
+    return offer_questions.answer_test(int(user["id"]), offer_id, body.answers, body.done)
 
 
 @router.get("/company-applications")
@@ -818,7 +1045,8 @@ def withdraw_company_application(
     application_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_candidate)
 ) -> dict[str, bool]:
     interview = interviews.agreed(int(user["id"]), application_id)
-    company_offers.withdraw_application(int(user["id"]), application_id)
+    company_id = company_offers.withdraw_application(int(user["id"]), application_id)
+    _tell_software(background, company_id, "application.withdrawn", application_id, "withdrawn")
     if interview:
         background.add_task(interviews.tell, "company", interview, "withdrawn")
     return {"ok": True}
@@ -856,6 +1084,18 @@ def follow_company(company_id: int, user: dict[str, Any] = Depends(current_candi
 def unfollow_company(company_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
     company_showcase.unfollow(int(user["id"]), company_id)
     return {"followed": False}
+
+
+@router.get("/me/pools")
+def read_my_pools(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    """Companies that keep this profile for later."""
+    return {"companies": talent_pool.companies_keeping(int(user["id"]))}
+
+
+@router.delete("/me/pools/{company_id}")
+def leave_pool(company_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, bool]:
+    talent_pool.remove(company_id, int(user["id"]))
+    return {"ok": True}
 
 
 @router.put("/me/visibility")
@@ -899,7 +1139,7 @@ def delete_my_cv_file(user: dict[str, Any] = Depends(current_candidate)) -> dict
 
 @router.get("/me/cv-file/content")
 def download_my_cv_file(user: dict[str, Any] = Depends(current_candidate)) -> Response:
-    return _cv_response(*cv_files.read_cv_file(int(user["id"])), user["full_name"])
+    return cv_response(*cv_files.read_cv_file(int(user["id"])), user["full_name"])
 
 
 @router.get("/me/company-conversations")
@@ -924,7 +1164,10 @@ def post_my_message(
     sent = company_chat.send_message(company_chat.CANDIDATE, int(user["id"]), conversation_id, body.body)
     if sent["notify"]:
         name = company_offers.short_name(user["full_name"])
-        background.add_task(company_team.notify_team, sent["notify"], "message", "/messages", sender=name)
+        offers = company_roles.offers_with(sent["notify"], int(user["id"]))
+        background.add_task(
+            company_team.notify_team, sent["notify"], "message", "/messages", offers=offers, sender=name
+        )
     return {"ok": True}
 
 

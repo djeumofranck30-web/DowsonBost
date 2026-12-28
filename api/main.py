@@ -44,6 +44,10 @@ from api.security import create_access_token
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
+from api.meetings import router as meetings_router
+from api.follow_up import router as follow_up_router
+from api.student_life import router as student_life_router
+from api.recruitment_link import router as recruitment_router
 from api.reports import router as reports_router
 from api.recommendations import router as recommendations_router
 from api.schools import router as schools_router
@@ -90,12 +94,16 @@ app.include_router(candidate_router)
 app.include_router(meta_router)
 app.include_router(applying_router)
 app.include_router(company_router)
+app.include_router(meetings_router)
+app.include_router(recruitment_router)
 app.include_router(offer_pages_router)
 app.include_router(background_router)
 app.include_router(google_router)
 app.include_router(two_factor_router)
 app.include_router(reports_router)
 app.include_router(schools_router)
+app.include_router(student_life_router)
+app.include_router(follow_up_router)
 app.include_router(recommendations_router)
 
 

@@ -20,7 +20,7 @@ from services import offer_proposals, student_offers
 from services.companies import STATUS_APPROVED
 from services.company_week import _ASLEEP_DAYS, _iso, _set, _wants_email, set_company_summary
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
-from services.schools import _known_school, region_of
+from services.schools import COUNTRY, _known_school, place_of
 
 logger = get_logger(__name__)
 
@@ -32,7 +32,7 @@ _OFFERS_SHOWN = 3
 set_school_summary = set_company_summary
 
 
-def _news(school_id: int, region: str, now: datetime) -> tuple[dict[str, int], list[dict[str, Any]]]:
+def _news(school_id: int, region: str, now: datetime, country: str = COUNTRY) -> tuple[dict[str, int], list[dict[str, Any]]]:
     """The numbers, and the first offers of the region."""
     since = _iso(now - timedelta(days=WEEK_DAYS))
     with connect() as conn:
@@ -47,21 +47,21 @@ def _news(school_id: int, region: str, now: datetime) -> tuple[dict[str, int], l
             ),
             (since, since, int(school_id), since, int(school_id)),
         ).fetchone()
-    filters = student_offers.Filters(title="", place=region, domain="", days=WEEK_DAYS, page=1, contract=[])
-    page = student_offers.browse(filters)
+    filters = student_offers.Filters(title="", place=region if country == COUNTRY else "", domain="", days=WEEK_DAYS, page=1, contract=[])
+    page = student_offers.browse(filters, country)
     numbers = {name: int(row[name]) for name in ("joined", "found", "followers")}
     numbers["proposals"] = offer_proposals.count_waiting(school_id, since)
     return {**numbers, "offers": page["total"]}, page["offers"]
 
 
-def read_school_week(school_id: int) -> dict[str, Any]:
+def read_school_week(school_id: int, user_id: int) -> dict[str, Any]:
     """The card of the home page."""
     school = _known_school(school_id)
-    region = region_of(school["postal_code"])
+    region = place_of(school)
     numbers = {"joined": 0, "found": 0, "followers": 0, "offers": 0, "proposals": 0}
     if school["status"] == STATUS_APPROVED:
-        numbers = _news(school_id, region, datetime.now(timezone.utc))[0]
-    return {"region": region, **numbers, "summary": _wants_email(school_id), "email": email_configured()}
+        numbers = _news(school_id, region, datetime.now(timezone.utc), str(school["country"]))[0]
+    return {"region": region, "abroad": school["country"] != COUNTRY, **numbers, "summary": _wants_email(user_id), "email": email_configured()}
 
 
 # --- The e-mail of Monday -------------------------------------------------
@@ -73,8 +73,10 @@ def _schools_due(now: datetime) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT u.id, u.email, u.full_name, u.preferred_language, c.name AS school, c.postal_code
-                FROM schools c JOIN users u ON u.id = c.user_id
+                SELECT u.id, u.email, u.full_name, u.preferred_language, c.name AS school, c.postal_code, c.city,
+                    c.country, c.user_id AS school_id
+                FROM users u LEFT JOIN company_members m ON m.user_id = u.id
+                JOIN schools c ON c.user_id = COALESCE(m.company_id, u.id)
                 LEFT JOIN user_notification_settings s ON s.user_id = u.id
                 WHERE u.blocked_at = '' AND u.email_verified = 1
                     AND c.status = '{STATUS_APPROVED}' AND u.last_login_at >= ?
@@ -106,7 +108,7 @@ def _item(offer: dict[str, Any], base: str, locale: str) -> Item:
 def _write(school: dict[str, Any], region: str, numbers: dict[str, int], offers: list[dict[str, Any]]) -> None:
     locale, base = str(school["preferred_language"] or "fr"), get_app_base_url()
     lines = [t(f"school.week.{kind}", locale=locale, count=numbers[kind]) for kind in ("proposals", "offers", "joined", "found", "followers") if numbers[kind]]
-    search = urlencode({"days": WEEK_DAYS, **({"place": region} if region else {})})
+    search = urlencode({"days": WEEK_DAYS, **({"place": region} if region and school["country"] == COUNTRY else {})})
     html_body, text_body = render_email(
         locale=locale,
         heading=t("school.week.heading", locale=locale),
@@ -136,8 +138,8 @@ def run_due_school_weeks(now: datetime | None = None) -> dict[str, int]:
         return counts
     for school in _schools_due(now):
         try:
-            region = region_of(school["postal_code"])
-            numbers, offers = _news(int(school["id"]), region, now)
+            region = place_of(school)
+            numbers, offers = _news(int(school["school_id"]), region, now, str(school["country"]))
             news = any(numbers.values())
             if news:
                 _write(school, region, numbers, offers)

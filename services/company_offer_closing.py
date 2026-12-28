@@ -86,7 +86,7 @@ def run_due_company_offer_closings() -> dict[str, int]:
     for offer in _offers_to_announce():
         told = notify_team(
             offer["user_id"], "offer_closing", f"/offres/{offer['id']}",
-            title=offer["title"], days=COMPANY_OFFER_NOTICE_DAYS,
+            offers={int(offer["id"])}, title=offer["title"], days=COMPANY_OFFER_NOTICE_DAYS,
         )
         if not told:
             continue  # tried again at the next run

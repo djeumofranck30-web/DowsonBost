@@ -53,7 +53,9 @@ def test_invitation_link(client, approved):  # noqa: F811
     first = invite(approved, "Paul@Acme.fr ")
     token = invite(approved)  # the second one replaces the first
     assert client.post("/auth/team-invitation", json={"token": first}).status_code == 404
-    assert client.post("/auth/team-invitation", json={"token": token}).json() == {"company": "Acme", "email": PAUL}
+    assert client.post("/auth/team-invitation", json={"token": token}).json() == {
+        "company": "Acme", "email": PAUL, "kind": "company",
+    }
     team = approved("GET", "/company/team")
     assert [(item["email"], item["expired"]) for item in team["invitations"]] == [(PAUL, False)]
     with connect() as conn:

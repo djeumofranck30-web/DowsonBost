@@ -86,7 +86,7 @@ def test_each_side_keeps_to_its_routes(school, candidate, company):  # noqa: F81
 def test_the_student_agrees_and_chooses_what_is_seen(client, school, candidate):  # noqa: F811
     code = school("GET", "/school")["code"]
     assert client.post("/auth/school-invitation", json={"code": code}).json() == {
-        "name": "CFA des Ateliers", "city": "Lyon", "domains": ["example.com"],
+        "name": "CFA des Ateliers", "city": "Lyon", "domains": ["example.com"], "group": "", "personal": False,
     }
     candidate("POST", "/me/school", {"code": code, "agreed": False}, code=400)
     assert candidate("GET", "/me/school") == {"school": None, "request": None}
@@ -271,7 +271,7 @@ def test_a_school_shows_its_page_when_it_wants(client, admin):  # noqa: F811
     assert (saved["online"], saved["wanted"], seen()) == (False, True, 404)  # not approved yet
     admin("POST", f"/api/admin/schools/{number}/status", {"status": "approved"})
     shown = client.get(f"/schools/{number}").json()["school"]
-    assert set(shown) == {"id", "name", "city", "region", "website", "description", "trainings", "posts"}
+    assert set(shown) == {"id", "name", "city", "country", "region", "website", "description", "trainings", "posts"}
     assert shown["website"] == "https://cfa.fr"
     assert "/ecoles/" not in client.get("/sitemap.xml").text
     school("PUT", "/school/page", {**body, "online": False})

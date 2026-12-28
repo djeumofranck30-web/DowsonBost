@@ -48,6 +48,7 @@ def _purge_company_data(conn: Any, cutoff: str, team_cutoff: str) -> tuple[int, 
     delete_unused_cv_files(conn)
     conn.execute(adapt_sql("DELETE FROM company_team_invitations WHERE expires_at < ?"), (team_cutoff,))
     conn.execute(adapt_sql("DELETE FROM company_invitations WHERE created_at < ?"), (cutoff,))
+    conn.execute(adapt_sql("DELETE FROM company_pool WHERE created_at < ?"), (cutoff,))
     old_chats = """
         SELECT k.id FROM company_conversations k
         WHERE k.created_at < ? AND NOT EXISTS (
@@ -118,6 +119,16 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
         )
         conn.execute(
             adapt_sql("DELETE FROM signup_echoes WHERE created_at < ?"), ((moment - timedelta(days=2)).isoformat(),)
+        )
+        conn.execute(
+            adapt_sql("DELETE FROM school_invitations WHERE created_at < ?"), (_months_before(moment, 3).isoformat(),)
+        )
+        conn.execute(
+            adapt_sql("DELETE FROM school_events WHERE starts_at < ?"), (_months_before(moment, 12).isoformat(),)
+        )
+        conn.execute(
+            adapt_sql("DELETE FROM school_notes WHERE created_at < ?"),
+            (_months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),),
         )
         conn.execute(adapt_sql("DELETE FROM school_join_codes WHERE expires_at < ?"), (moment.isoformat(),))
         conn.execute(

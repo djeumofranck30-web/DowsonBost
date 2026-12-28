@@ -15,6 +15,7 @@ from persistence import init_persistence_tables
 from services.companies import STATUS_APPROVED
 from services.company_chat import COMPANY, unread_count
 from services.company_offers import count_to_invite, list_offers
+from services.company_roles import OFFERS, entrusted
 from services.interviews import agenda, count_to_decide
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
 
@@ -93,8 +94,23 @@ def read_tasks(company_id: int, now: datetime | None = None) -> list[dict[str, A
     return tasks
 
 
-def read_results(company_id: int, now: datetime | None = None) -> dict[str, int]:
-    """What the last seven days brought, whoever did it: numbers only."""
+def tasks_of(
+    offers: set[int], tasks: list[dict[str, Any]], agenda_: list[dict[str, Any]], unread: int
+) -> list[dict[str, Any]]:
+    """For a recruiter limited to some offers."""
+    kept = [task for task in tasks if task["offer_id"] in offers]
+    common = {task["kind"]: task for task in tasks if task["offer_id"] is None}
+    if "decide" in common and (over := sum(1 for one in agenda_ if one["over"])):
+        kept.append({**common["decide"], "count": over})
+    if unread:
+        kept.append({"kind": "messages", "count": unread, "offer_id": None, "title": "", "days": 0})
+    return kept
+
+
+def read_results(
+    company_id: int, now: datetime | None = None, *, offers: set[int] | None = None
+) -> dict[str, int]:
+    """What the last seven days brought, whoever did it: numbers only. ``offers``: applications to these alone."""
     since = _iso((now or datetime.now(timezone.utc)) - timedelta(days=7))
     with connect() as conn:
         row = conn.execute(
@@ -112,6 +128,18 @@ def read_results(company_id: int, now: datetime | None = None) -> dict[str, int]
             ),
             (int(company_id), since) * 4,
         ).fetchone()
+        if offers is not None:
+            rows = conn.execute(
+                adapt_sql(
+                    "SELECT offer_id, from_school FROM company_applications WHERE company_id = ? AND created_at >= ?"
+                ),
+                (int(company_id), since),
+            ).fetchall()
+            mine = [one for one in rows if one["offer_id"] in offers]
+            return {
+                "applications": len(mine), "from_schools": sum(int(one["from_school"]) for one in mine),
+                "followers": 0, "schools": 0,
+            }
     return {kind: int(row[kind]) for kind in ("applications", "from_schools", "followers", "schools")}
 
 
@@ -175,7 +203,8 @@ def _recruiters_due(now: datetime) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                SELECT u.id, u.email, u.full_name, u.preferred_language, c.user_id AS company_id, c.name AS company
+                SELECT u.id, u.email, u.full_name, u.preferred_language, c.user_id AS company_id, c.name AS company,
+                    m.role
                 FROM users u
                 LEFT JOIN company_members m ON m.user_id = u.id
                 JOIN companies c ON c.user_id = COALESCE(m.company_id, u.id)
@@ -239,6 +268,9 @@ def run_due_company_weeks(now: datetime | None = None) -> dict[str, int]:
             if company_id not in known:
                 known[company_id] = (_worth_writing(read_tasks(company_id, now), now), read_results(company_id, now))
             tasks, results = known[company_id]
+            if person["role"] == OFFERS:
+                offers = entrusted(int(person["id"]))
+                tasks, results = tasks_of(offers, tasks, [], 0), read_results(company_id, now, offers=offers)
             news = bool(tasks) or any(results.values())
             if news:
                 _write(person, tasks, results)

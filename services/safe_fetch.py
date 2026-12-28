@@ -67,15 +67,30 @@ class _PublicAdapter(HTTPAdapter):
         self.poolmanager.pool_classes_by_scheme = {"http": _PublicHTTPPool, "https": _PublicHTTPSPool}
 
 
+def _session() -> requests.Session:
+    session = requests.Session()
+    # A proxy of the environment would connect in our place, without the check.
+    session.trust_env = False
+    session.max_redirects = 5
+    for scheme in ("http://", "https://"):
+        session.mount(scheme, _PublicAdapter())
+    return session
+
+
+def post_json(url: str, body: str, headers: dict[str, str], *, timeout: float) -> int:
+    """Sends a text to an address given by a company. Only the code of the answer is read, and no redirection followed."""
+    with _session() as session:
+        with session.post(
+            url, data=body.encode(), timeout=timeout, stream=True, allow_redirects=False,
+            headers={"User-Agent": PAGE_HEADERS["User-Agent"], "Content-Type": "application/json", **headers},
+        ) as response:
+            return response.status_code
+
+
 def fetch_page(url: str, *, timeout: float) -> requests.Response:
     """The page, cut at ``MAX_BYTES``. Raises ``requests.RequestException`` like ``requests.get``."""
     until = time.monotonic() + 2 * timeout
-    with requests.Session() as session:
-        # A proxy of the environment would connect in our place, without the check.
-        session.trust_env = False
-        session.max_redirects = 5
-        for scheme in ("http://", "https://"):
-            session.mount(scheme, _PublicAdapter())
+    with _session() as session:
         with session.get(url, timeout=timeout, headers=PAGE_HEADERS, stream=True) as response:
             body = bytearray()
             for chunk in response.iter_content(65_536):

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from auth import AccountBlocked, admin_password_mark, get_user_by_id
 from i18n import t
 from api.security import decode_access_token
+from services import company_roles
+from services.admin_team import allowed, role_of
 from services.two_factor import admin_account, is_enabled
 
 bearer = HTTPBearer(auto_error=False)
@@ -53,15 +55,24 @@ def current_candidate(user: dict[str, Any] = Depends(current_user)) -> dict[str,
     return user
 
 
-def current_company(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+def current_company(request: Request, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """A recruiter, for what their role allows: see ``services.company_roles``."""
     if user["account_type"] != "company":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.companies_only"))
+    company_roles.check(user, request.method, request.url.path, request.path_params)
     return user
 
 
 def current_school(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     if user["account_type"] != "school":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("school.error.schools_only"))
+    return user
+
+
+def school_owner(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    """Legal details, public page and team: only for the account that created the school."""
+    if user["school_id"] != user["id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.owner_only"))
     return user
 
 
@@ -85,12 +96,13 @@ def approved_school(user: dict[str, Any] = Depends(current_school)) -> dict[str,
     from services.companies import STATUS_APPROVED
     from services.schools import get_school
 
-    if (get_school(int(user["id"])) or {}).get("status") != STATUS_APPROVED:
+    if (get_school(int(user["school_id"])) or {}).get("status") != STATUS_APPROVED:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("school.error.not_approved"))
     return user
 
 
 def current_admin(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict[str, Any]:
     if credentials is None or credentials.scheme.lower() != "bearer":
@@ -105,6 +117,9 @@ def current_admin(
     if not mark or payload.get("pwd") != mark:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t("auth.session.password_changed"))
     _require_second_factor(payload, is_enabled(admin_account(str(payload.get("email") or ""))))
+    role = role_of(str(payload.get("email") or ""))
+    if not allowed(role, request.method, request.url.path.split("/api/admin", 1)[-1]):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Votre rôle n'ouvre pas cette partie.")
     try:
         user_id = int(payload.get("sub") or 0)
     except (TypeError, ValueError):
@@ -115,4 +130,5 @@ def current_admin(
         "full_name": "Administrateur",
         "is_admin": True,
         "admin_authenticated": True,
+        "admin_role": role,
     }

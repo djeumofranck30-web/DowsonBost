@@ -108,12 +108,17 @@ def _number(target_id: str) -> int:
 # --- Offers ---------------------------------------------------------------
 
 
-def _read_offer(target_id: str, _viewer: int | None) -> dict[str, Any] | None:
+def _read_offer(target_id: str, viewer: int | None) -> dict[str, Any] | None:
     from services.company_offers import open_offers
+    from services.offer_checks import waiting_offers
 
     offers = open_offers(_number(target_id))
     if not offers:
-        return None
+        waiting = [one for one in waiting_offers() if one["id"] == _number(target_id)] if viewer is None else []
+        return {
+            "author_id": waiting[0]["company_id"], "author_name": waiting[0]["company"],
+            "title": waiting[0]["title"], "excerpt": waiting[0]["description"], "path": "/",
+        } if waiting else None
     offer = offers[0]
     return {
         "author_id": offer["company_id"], "author_name": offer["company"]["name"],

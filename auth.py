@@ -984,7 +984,8 @@ _ACCOUNT_SELECT_SQL = f"""
     CASE WHEN password_hash = '' THEN 0 ELSE 1 END AS has_password,
     CASE WHEN google_sub = '' THEN 0 ELSE 1 END AS google_linked,
     (SELECT COUNT(*) FROM two_factor WHERE two_factor.user_id = users.id AND two_factor.enabled = 1) AS two_factor,
-    (SELECT company_id FROM company_members WHERE company_members.user_id = users.id) AS member_of
+    (SELECT company_id FROM company_members WHERE company_members.user_id = users.id) AS member_of,
+    (SELECT role FROM company_members WHERE company_members.user_id = users.id) AS member_role
 """
 
 
@@ -1135,6 +1136,9 @@ def _row_to_user(row: Any, include_created: bool = False) -> dict:
     if user["account_type"] == "company" and _row_has(row, "member_of"):
         # Its own number for the account that created the company, see ``services.company_team``.
         user["company_id"] = int(row["member_of"] or user["id"])
+        user["company_role"] = row["member_role"] or "owner"
+    if user["account_type"] == "school" and _row_has(row, "member_of"):
+        user["school_id"] = int(row["member_of"] or user["id"])
     if include_created:
         user["created_at"] = row["created_at"]
     return user
@@ -1222,11 +1226,15 @@ def admin_password_mark(email: str) -> str | None:
 
     # The same address can be set twice, with two passwords.
     passwords = [password for account, password in get_admin_accounts() if account == email]
-    return _password_mark("\n".join(passwords)) if passwords else None
+    if passwords:
+        return _password_mark("\n".join(passwords))
+    from services.admin_team import password_mark
+
+    return password_mark(email)
 
 
 def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | None]:
-    """Authenticate against ADMIN_EMAIL / ADMIN_PASSWORD secrets only."""
+    """Against ADMIN_EMAIL / ADMIN_PASSWORD, then the administrators that this owner invited."""
     email = (email or "").strip().lower()
     password = (password or "").strip()
     if not email or not password:
@@ -1248,7 +1256,15 @@ def authenticate_admin(email: str, password: str) -> tuple[bool, str, dict | Non
             matched = True
             break
     if not matched:
-        return False, "E-mail ou mot de passe administrateur incorrect.", None
+        from services.admin_team import sign_in
+
+        if email in {account for account, _ in accounts} or not (member := sign_in(email, password)):
+            return False, "E-mail ou mot de passe administrateur incorrect.", None
+        # Never the number of a candidate account with the same address.
+        return True, "Connexion administrateur réussie.", {
+            "id": 0, "email": email, "full_name": member["full_name"] or "Administrateur",
+            "is_admin": True, "admin_authenticated": True,
+        }
 
     existing = get_user_by_email(email)
     profile = {

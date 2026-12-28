@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
-from api.deps import approved_school, current_candidate, current_school
+from api.deps import approved_school, current_candidate, current_school, school_owner
 from api.throttle import check_public_form_limit, check_school_code_limit
 from auth import account_exists
 from constants import COMPANY_IMAGE_MAX_UPLOAD_BYTES
@@ -15,6 +15,7 @@ from services import (
     companies,
     company_images,
     company_showcase,
+    company_team,
     directory,
     offer_proposals,
     recommendations,
@@ -37,12 +38,15 @@ class SchoolDetails(BaseModel):
     phone: str = Field(max_length=60)
     contact_role: str = Field(default="", max_length=200)
     name: str = Field(max_length=300)
-    registration_number: str = Field(max_length=60)
+    registration_number: str = Field(default="", max_length=60)
     postal_code: str = Field(max_length=40)
     city: str = Field(max_length=200)
+    country: str = Field(default="France", max_length=80)
 
     def details(self) -> dict[str, Any]:
-        return self.model_dump(include={"name", "registration_number", "postal_code", "city", "contact_role"})
+        return self.model_dump(
+            include={"name", "registration_number", "postal_code", "city", "country", "contact_role"}
+        )
 
 
 class SchoolRegistration(SchoolDetails):
@@ -86,6 +90,8 @@ class DomainsBody(BaseModel):
 class StudentBody(BaseModel):
     show_name: bool | None = None
     found: bool | None = None
+    # The school sees their progress: a choice of its own.
+    follow: bool | None = None
 
 
 class SchoolPageBody(BaseModel):
@@ -110,6 +116,8 @@ class ShareBody(BaseModel):
 
     offer_id: int | None = None
     url: str = Field(default="", max_length=2000)
+    # Only these groups of students; none: all of them.
+    groups: list[int] = Field(default_factory=list, max_length=100)
 
 
 class SchoolWeekBody(BaseModel):
@@ -140,12 +148,12 @@ def register_school(body: SchoolRegistration, background: BackgroundTasks) -> di
 
 @router.get("/school")
 def read_school(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return {**schools.school_home(int(user["id"])), "support_unread": user_support_unread(int(user["id"]))}
+    return {**schools.school_home(int(user["school_id"])), "support_unread": user_support_unread(int(user["id"]))}
 
 
 @router.get("/school/week")
 def read_school_week(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return school_week.read_school_week(int(user["id"]))
+    return school_week.read_school_week(int(user["school_id"]), int(user["id"]))
 
 
 @router.put("/school/week")
@@ -156,13 +164,13 @@ def put_school_week(body: SchoolWeekBody, user: dict[str, Any] = Depends(current
 
 @router.get("/school/report")
 def read_report(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return school_report.read_report(int(user["id"]))
+    return school_report.read_report(int(user["school_id"]))
 
 
 @router.post("/school/ask-news")
 def ask_news(background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)) -> dict[str, int]:
     """Writes to the students without news for a month: did they find a contract?"""
-    name, students = school_report.ask_news(int(user["id"]))
+    name, students = school_report.ask_news(int(user["school_id"]))
     background.add_task(school_report.write, name, students)
     return {"asked": len(students)}
 
@@ -172,25 +180,26 @@ def browse_offers(
     filters: student_offers.Filters = Depends(), user: dict[str, Any] = Depends(current_school)
 ) -> dict[str, Any]:
     """Offers of every contract, to send to the students."""
-    found = student_offers.browse(filters)
-    school_shares.mark_shared(int(user["id"]), found["offers"])
+    country = str((schools.get_school(int(user["school_id"])) or {}).get("country") or student_offers.COUNTRY)
+    found = student_offers.browse(filters, country)
+    school_shares.mark_shared(int(user["school_id"]), found["offers"])
     return found
 
 
 @router.post("/school/shares")
 def share_offer(body: ShareBody, user: dict[str, Any] = Depends(approved_school)) -> dict[str, str]:
-    return {"shared_at": school_shares.share(int(user["id"]), offer_id=body.offer_id, url=body.url)}
+    return {"shared_at": school_shares.share(int(user["school_id"]), offer_id=body.offer_id, url=body.url)}
 
 
 @router.get("/school/proposals")
 def read_proposals(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
     """Offers that companies propose, those of its region first."""
-    return {"offers": offer_proposals.waiting_for(int(user["id"]))}
+    return {"offers": offer_proposals.waiting_for(int(user["school_id"]))}
 
 
 @router.delete("/school/proposals/{offer_id}")
 def put_proposal_aside(offer_id: int, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
-    offer_proposals.put_aside(int(user["id"]), offer_id)
+    offer_proposals.put_aside(int(user["school_id"]), offer_id)
     return {"ok": True}
 
 
@@ -199,24 +208,25 @@ def send_offer(
     body: ShareBody, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
 ) -> dict[str, Any]:
     """On the home page of the students who still search."""
-    sent = school_shares.send(int(user["id"]), offer_id=body.offer_id, url=body.url)
-    background.add_task(school_shares.tell, int(user["id"]), sent.pop("name"), sent.pop("offer"))
+    school_id = int(user["school_id"])
+    sent = school_shares.send(school_id, offer_id=body.offer_id, url=body.url, groups=body.groups)
+    background.add_task(school_shares.tell, school_id, sent.pop("name"), sent.pop("offer"), body.groups)
     return sent
 
 
 @router.post("/school/sent-offers/take-back")
 def take_offer_back(body: ShareBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
-    school_shares.take_back(int(user["id"]), offer_id=body.offer_id, url=body.url)
+    school_shares.take_back(int(user["school_id"]), offer_id=body.offer_id, url=body.url)
     return {"ok": True}
 
 
 @router.put("/school")
 def put_school(
-    body: SchoolDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)
+    body: SchoolDetails, background: BackgroundTasks, user: dict[str, Any] = Depends(school_owner)
 ) -> dict[str, str]:
-    before = (schools.get_school(int(user["id"])) or {}).get("status")
+    before = (schools.get_school(int(user["school_id"])) or {}).get("status")
     school = schools.update_school(
-        int(user["id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
+        int(user["school_id"]), contact_name=body.contact_name, phone=body.phone, details=body.details()
     )
     if school["status"] == companies.STATUS_PENDING != before:
         _tell_admins(background, school["name"])
@@ -225,23 +235,23 @@ def put_school(
 
 @router.get("/school/page")
 def read_own_page(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return school_pages.own_page(int(user["id"]))
+    return school_pages.own_page(int(user["school_id"]))
 
 
 @router.put("/school/page")
-def put_page(body: SchoolPageBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
-    return school_pages.save_page(int(user["id"]), **body.model_dump())
+def put_page(body: SchoolPageBody, user: dict[str, Any] = Depends(school_owner)) -> dict[str, Any]:
+    return school_pages.save_page(int(user["school_id"]), **body.model_dump())
 
 
 @router.post("/school/post-images")
 def post_image(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
     data = file.file.read(COMPANY_IMAGE_MAX_UPLOAD_BYTES + 1)
-    return {"image": company_images.upload_offer_image(int(user["id"]), data)}
+    return {"image": company_images.upload_offer_image(int(user["school_id"]), data)}
 
 
 @router.post("/school/posts")
 def add_post(body: SchoolPostBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
-    company_showcase.save_post(int(user["id"]), body.news())
+    company_showcase.save_post(int(user["school_id"]), body.news())
     return {"ok": True}
 
 
@@ -249,13 +259,13 @@ def add_post(body: SchoolPostBody, user: dict[str, Any] = Depends(current_school
 def change_post(
     post_id: int, body: SchoolPostBody, user: dict[str, Any] = Depends(current_school)
 ) -> dict[str, bool]:
-    company_showcase.save_post(int(user["id"]), body.news(), post_id)
+    company_showcase.save_post(int(user["school_id"]), body.news(), post_id)
     return {"ok": True}
 
 
 @router.delete("/school/posts/{post_id}")
 def remove_post(post_id: int, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
-    company_showcase.delete_post(int(user["id"]), post_id)
+    company_showcase.delete_post(int(user["school_id"]), post_id)
     return {"ok": True}
 
 
@@ -279,7 +289,7 @@ def read_school_page(school_id: int) -> dict[str, Any]:
 @router.put("/school/email-domains")
 def put_email_domains(body: DomainsBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, list[str]]:
     """End of the addresses of its students: the link accepts no other."""
-    return {"domains": school_emails.save_domains(int(user["id"]), body.domains)}
+    return {"domains": school_emails.save_domains(int(user["school_id"]), body.domains)}
 
 
 def _tell_students(student_ids: list[int], kind: str, school: str) -> None:
@@ -292,7 +302,7 @@ def answer_requests(
     body: AnswerBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_school)
 ) -> dict[str, int]:
     """One student or a whole class at once."""
-    school_id = int(user["id"])
+    school_id = int(user["school_id"])
     done = school_requests.answer(school_id, body.students, body.accept)
     name = str((schools.get_school(school_id) or {}).get("name") or "")
     background.add_task(_tell_students, done, "student_accepted" if body.accept else "student_refused", name)
@@ -300,8 +310,8 @@ def answer_requests(
 
 
 @router.post("/school/link")
-def renew_link(user: dict[str, Any] = Depends(current_school)) -> dict[str, str]:
-    return {"code": schools.renew_code(int(user["id"]))}
+def renew_link(user: dict[str, Any] = Depends(school_owner)) -> dict[str, str]:
+    return {"code": schools.renew_code(int(user["school_id"]))}
 
 
 @router.post("/auth/school-invitation")
@@ -338,7 +348,7 @@ def join_school(
         user, body.code, body.show_name, body.contracts, email=body.email, email_code=body.email_code, ask=body.ask
     )
     if waiting:
-        background.add_task(companies.notify, waiting, "student_asks", "/")
+        background.add_task(company_team.notify_team, waiting, "student_asks", "/")
     return _mine(user)
 
 
@@ -350,7 +360,7 @@ def take_request_back(user: dict[str, Any] = Depends(current_candidate)) -> dict
 
 @router.patch("/me/school")
 def patch_my_school(body: StudentBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
-    schools.update_student(int(user["id"]), show_name=body.show_name, found=body.found)
+    schools.update_student(int(user["id"]), show_name=body.show_name, found=body.found, follow=body.follow)
     return _mine(user)
 
 

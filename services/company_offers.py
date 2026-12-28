@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from auth import SEARCH_STATUSES, get_user_by_id
@@ -19,6 +19,16 @@ from services.company_images import check_owner, delete_if_unused, list_photos
 from services.company_showcase import page_content
 from services.cv_files import delete_unused_cv_files
 from services.interviews import attach_interviews, close
+from services.offer_checks import CHECKING, keep_reasons, look
+from services.offer_questions import (
+    attach_tests,
+    clean_hiring,
+    for_candidate,
+    read_answers,
+    read_hiring,
+    save_hiring,
+    test_details,
+)
 from services.schools import follow_hires
 from services.skills import LANGUAGES
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
@@ -161,6 +171,8 @@ def _figures(row: Any) -> dict[str, Any]:
         "schools": int(row["schools"]),
         "from_schools": int(row["from_schools"]),
         "days_to_hire": row["days_to_hire"],
+        # Why it waits for the administrator, see ``offer_checks``.
+        "check_reasons": _json_loads(row["check_reasons"], []) if row["status"] == CHECKING else [],
         "auto_closes_on": closes_automatically_on(row),
         # The company was told that it closes soon.
         "closing_soon": bool(row["closing_notice_at"]) and row["status"] == "published" and not row["closes_on"],
@@ -183,7 +195,7 @@ def get_offer(company_id: int, offer_id: int) -> dict[str, Any]:
         ).fetchone()
     if not row:
         raise CompanyError("api.offer_not_found", status=404)
-    return {**_offer_from_row(row), **_figures(row)}
+    return {**_offer_from_row(row), **_figures(row), **read_hiring(offer_id)}
 
 
 def list_offers(company_id: int) -> list[dict[str, Any]]:
@@ -214,10 +226,18 @@ def list_offers(company_id: int) -> list[dict[str, Any]]:
     ]
 
 
+def _cleared_text(conn: Any, offer_id: int | None) -> str:
+    row = conn.execute(
+        adapt_sql("SELECT cleared_text FROM company_offers WHERE id = ?"), (int(offer_id or 0),)
+    ).fetchone()
+    return row["cleared_text"] if row else ""
+
+
 def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int | None = None) -> dict[str, Any]:
     """Create or change an offer. Only a complete one can be published.
 
-    ``image``: token of a picture, "" to remove it, None to leave it as it is.
+    ``image``: token of a picture, "" to remove it, None to leave it as it is. The same for ``questions`` and
+    ``test``. An offer that looks like a fraud waits for the administrator instead of going online.
     """
     if status not in OFFER_STATUSES:
         raise CompanyError("company.error.status")
@@ -228,11 +248,20 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
     before = get_offer(company_id, offer_id) if offer_id is not None else None
     if before and before["status"] == "removed":  # by the administrator, see ``reports``
         raise CompanyError("company.error.offer_removed", status=403)
+    hiring = read_hiring(offer_id or 0)
+    hiring = clean_hiring(
+        hiring["questions"] if data.get("questions") is None else data["questions"],
+        hiring["test"] if data.get("test") is None else data["test"],
+    )
     old_image = before["image"] if before else ""
     image = old_image if data.get("image") is None else str(data["image"])
     with connect() as conn:
         if image and image != old_image:
             check_owner(conn, company_id, image)
+        found: list[str] = []
+        if status == "published":
+            found = look(conn, company_id, offer, hiring, _cleared_text(conn, offer_id))
+            status = CHECKING if found else status
         if before is None:
             count = conn.execute(
                 adapt_sql("SELECT COUNT(*) AS n FROM company_offers WHERE user_id = ?"), (int(company_id),)
@@ -279,6 +308,8 @@ def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int
             )
         if old_image != image:
             delete_if_unused(conn, old_image)
+        save_hiring(conn, int(offer_id), hiring)
+        keep_reasons(conn, int(offer_id), found)
     return get_offer(company_id, int(offer_id))
 
 
@@ -495,6 +526,7 @@ def offer_for_candidate(user: dict[str, Any], offer_id: int) -> dict[str, Any]:
         "invited": invited,
         "profile_ready": candidate["has_background"],
         "can_apply": match["can_apply"] or invited or _wrote_about(int(user["id"]), offer),
+        **for_candidate(offer["id"]),
     }
 
 
@@ -511,7 +543,10 @@ def _check_review_limit(user_id: int) -> None:
         raise CompanyError("company.error.review_limit", status=429, count=MAX_REVIEWS_A_DAY)
 
 
-def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "", *, review: bool = False) -> dict[str, Any]:
+def apply_to_offer(
+    user: dict[str, Any], offer_id: int, message: str = "", *, review: bool = False,
+    answers: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Send the profile, the CV (file and text) and a message to the company. Returns the offer.
 
     ``review``: the score is too low, and the candidate asks that a person reads the file all the same. A
@@ -526,6 +561,7 @@ def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "", *, re
         if not review:
             raise CompanyError("company.error.criteria", status=403)
         _check_review_limit(int(user["id"]))
+    answered = read_answers(offer["id"], answers or {})
     now = now_iso()
     with connect() as conn:
         added = conn.execute(
@@ -533,38 +569,39 @@ def apply_to_offer(user: dict[str, Any], offer_id: int, message: str = "", *, re
                 """
                 INSERT INTO company_applications
                     (user_id, company_id, offer_id, score, match_json, cv_text, message, cv_file_id,
-                     from_school, asked_review, created_at, updated_at)
+                     from_school, asked_review, answers_json, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?,
                     (SELECT MAX(id) FROM cv_files WHERE user_id = ? AND is_active = 1),
                     (SELECT COUNT(*) FROM school_students m
                      JOIN schools s ON s.user_id = m.school_id AND s.status = ?
                      JOIN school_shares h ON h.user_id = m.school_id AND h.offer_id = ?
-                     WHERE m.user_id = ?), ?, ?, ?)
-                ON CONFLICT (user_id, offer_id) DO NOTHING
+                     WHERE m.user_id = ?), ?, ?, ?, ?)
+                ON CONFLICT (user_id, offer_id) DO NOTHING RETURNING id
                 """
             ),
             (
                 int(user["id"]), offer["company_id"], offer["id"], offer["match"]["score"],
                 _json_dumps(offer["match"]), cv_text,
                 message.replace("\x00", "").strip()[:MAX_APPLICATION_MESSAGE], int(user["id"]),
-                STATUS_APPROVED, offer["id"], int(user["id"]), int(asked_review), now, now,
+                STATUS_APPROVED, offer["id"], int(user["id"]), int(asked_review), _json_dumps(answered), now, now,
             ),
-        ).rowcount
+        ).fetchone()
     if not added:
         raise CompanyError("company.error.already_applied")
-    return offer
+    return {**offer, "application_id": int(added["id"])}
 
 
-def withdraw_application(user_id: int, application_id: int) -> None:
-    """Deletes the copy of the CV the company had."""
+def withdraw_application(user_id: int, application_id: int) -> int:
+    """Deletes the copy of the CV the company had. Returns the number of the company."""
     with connect() as conn:
         removed = conn.execute(
-            adapt_sql("DELETE FROM company_applications WHERE id = ? AND user_id = ?"),
+            adapt_sql("DELETE FROM company_applications WHERE id = ? AND user_id = ? RETURNING company_id"),
             (int(application_id), int(user_id)),
-        ).rowcount
+        ).fetchone()
         delete_unused_cv_files(conn)
     if not removed:
         raise CompanyError("company.error.application", status=404)
+    return int(removed["company_id"])
 
 
 def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
@@ -581,7 +618,7 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
             ),
             (int(user_id),),
         ).fetchall()
-    return attach_interviews("user_id", user_id, [dict(row) for row in rows])
+    return attach_tests("user_id", user_id, attach_interviews("user_id", user_id, [dict(row) for row in rows]))
 
 
 def set_search_status(user_id: int, status: str) -> None:
@@ -710,6 +747,8 @@ def _application_from_row(row: Any) -> dict[str, Any]:
         "score": int(row["score"]),
         "seen": bool(row["seen_at"]) or row["status"] != "received",
         "asked_review": bool(row["asked_review"]),
+        # Answers to the questions of the offer that are not the ones hoped for: for a person to weigh.
+        "unexpected": sum(1 for one in _json_loads(row["answers_json"], []) if one["ok"] is False),
         "created_at": row["created_at"],
     }
 
@@ -732,7 +771,28 @@ def list_applications(company_id: int, offer_id: int) -> list[dict[str, Any]]:
             adapt_sql(f"{_APPLICATIONS_SQL} AND a.offer_id = ? ORDER BY a.score DESC, a.id"),
             (int(company_id), int(offer_id)),
         ).fetchall()
-    return attach_interviews("company_id", company_id, [_application_from_row(row) for row in rows])
+    applications = attach_interviews("company_id", company_id, [_application_from_row(row) for row in rows])
+    return attach_tests("company_id", company_id, applications)
+
+
+def applications_since(company_id: int, since: str, offer_id: int | None = None) -> list[dict[str, Any]]:
+    """For a recruitment software: those that changed after a moment, the oldest change first."""
+    clause, values = "", [int(company_id)]
+    if offer_id is not None:
+        clause, values = " AND a.offer_id = ?", [int(company_id), int(offer_id)]
+    if since:
+        try:
+            moment = datetime.fromisoformat(since.replace("Z", "+00:00").replace(" ", "+"))
+        except ValueError as exc:
+            raise CompanyError("company.error.since") from exc
+        moment = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+        clause += " AND a.updated_at > ?"
+        values.append(moment.astimezone(timezone.utc).replace(microsecond=0).isoformat())
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(f"{_APPLICATIONS_SQL}{clause} ORDER BY a.updated_at, a.id LIMIT 1000"), tuple(values)
+        ).fetchall()
+    return [{**_application_from_row(row), "updated_at": row["updated_at"]} for row in rows]
 
 
 def get_application(company_id: int, application_id: int) -> dict[str, Any]:
@@ -750,6 +810,8 @@ def get_application(company_id: int, application_id: int) -> dict[str, Any]:
         **{key: row[key] or "" for key in details},
         "background": application_view(load_background(row["background_json"], dict(row))),
         "match": json.loads(row["match_json"] or "{}"),
+        "answers": _json_loads(row["answers_json"], []),
+        "test": test_details(application_id),
     }
 
 
