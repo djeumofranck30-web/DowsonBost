@@ -89,6 +89,24 @@ def test_propose_then_accept(approved, candidate, application, outbox):  # noqa:
     candidate("POST", application["answer"], {"starts_at": first}, code=400)  # already answered
 
 
+def test_the_agenda_of_the_company(approved, candidate, application, monkeypatch):  # noqa: F811
+    def agenda() -> list[tuple]:
+        return [(item["candidate"], item["interview"]["status"]) for item in approved("GET", "/company/week")["agenda"]]
+
+    slot = moment(days=3)
+    approved("PUT", application["path"], plan(slot))
+    assert agenda() == []  # no answer yet
+    candidate("POST", application["answer"], {"starts_at": slot})
+    assert agenda() == [("Jeanne Martin", "accepted")]
+    assert interviews.agenda(approved.user["id"] + 1) == []  # another company
+    monkeypatch.setattr(interviews, "_AGENDA_HOURS", -24 * 4)  # four days later
+    assert agenda() == []
+    candidate("POST", application["answer"], {"message": "Plutôt jeudi"})
+    assert agenda() == [("Jeanne Martin", "declined")]
+    approved("PATCH", f"/company/applications/{application['id']}", {"status": "rejected"})
+    assert agenda() == []
+
+
 def test_decline_then_new_dates_then_cancel(approved, candidate, application, outbox):  # noqa: F811
     slot = moment(days=3)
     accept(approved, candidate, application, slot)

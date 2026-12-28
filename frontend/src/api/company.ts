@@ -242,7 +242,18 @@ export interface CompanyTask {
   days: number;
 }
 
+/** An interview to come, or one the candidate declined: new dates are needed. */
+export interface AgendaItem {
+  /** Of the application. */
+  id: number;
+  offer_id: number;
+  title: string;
+  candidate: string;
+  interview: Interview;
+}
+
 export interface CompanyWeekData {
+  agenda: AgendaItem[];
   tasks: CompanyTask[];
   /** What the last seven days brought. */
   results: { applications: number; followers: number; schools: number };

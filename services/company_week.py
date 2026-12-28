@@ -15,6 +15,7 @@ from persistence import init_persistence_tables
 from services.companies import STATUS_APPROVED
 from services.company_chat import COMPANY, unread_count
 from services.company_offers import count_to_invite, list_offers
+from services.interviews import agenda
 from services.my_week import SUMMARY_HOUR, ZONE, week_start
 
 logger = get_logger(__name__)
@@ -138,6 +139,7 @@ def read_company_week(company_id: int, user_id: int) -> dict[str, Any]:
     """The card of the home page. The e-mail is a choice of each recruiter."""
     return {
         "tasks": read_tasks(company_id),
+        "agenda": agenda(company_id),
         "results": read_results(company_id),
         "summary": _wants_email(user_id),
         "email": email_configured(),

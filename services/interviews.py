@@ -33,6 +33,10 @@ REMINDER_HOURS = 24
 # Someone who has just agreed on a date does not need to hear about it again.
 _QUIET_HOURS = 3
 
+# Still shown after its start: the link of the video call is needed when someone is late.
+_AGENDA_HOURS = 2
+_AGENDA_LIMIT = 20
+
 _OPEN = ("proposed", "accepted")
 _SIDES = {"candidate": ("user_id", "/candidatures"), "company": ("company_id", "/offres/{offer_id}")}
 
@@ -93,6 +97,38 @@ def attach_interviews(owner: str, owner_id: int, applications: list[dict[str, An
         ).fetchall()
     found = {int(row["application_id"]): _view(row) for row in rows}
     return [{**application, "interview": found.get(int(application["id"]))} for application in applications]
+
+
+def agenda(company_id: int) -> list[dict[str, Any]]:
+    """Interviews to come for all the offers, then the candidates to whom new dates must be proposed."""
+    since = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=_AGENDA_HOURS)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                """
+                SELECT i.*, a.offer_id, o.title, u.full_name AS candidate
+                FROM company_interviews i
+                JOIN company_applications a ON a.id = i.application_id
+                JOIN company_offers o ON o.id = a.offer_id
+                JOIN users u ON u.id = a.user_id
+                WHERE i.company_id = ? AND ((i.status = 'accepted' AND i.starts_at > ?)
+                    OR (i.status = 'declined' AND a.status NOT IN ('hired', 'rejected')))
+                ORDER BY CASE WHEN i.status = 'accepted' THEN 0 ELSE 1 END, i.starts_at, i.application_id
+                LIMIT ?
+                """
+            ),
+            (int(company_id), since.isoformat(), _AGENDA_LIMIT),
+        ).fetchall()
+    return [
+        {
+            "id": int(row["application_id"]),
+            "offer_id": int(row["offer_id"]),
+            "title": row["title"],
+            "candidate": row["candidate"],
+            "interview": _view(row),
+        }
+        for row in rows
+    ]
 
 
 def _load(owner: str, owner_id: int, application_id: int) -> dict[str, Any]:
