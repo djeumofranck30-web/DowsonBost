@@ -55,6 +55,7 @@ const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((f
 const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
 const PracticePage = page(() => import("./pages/PracticePage").then((file) => file.PracticePage));
 const PracticeRunPage = page(() => import("./pages/PracticeRunPage").then((file) => file.PracticeRunPage));
+const NewJobPage = page(() => import("./pages/NewJobPage").then((file) => file.NewJobPage));
 const CareerChangePage = page(() => import("./pages/CareerChangePage").then((file) => file.CareerChangePage));
 const SalariesPage = page(() => import("./pages/SalariesPage").then((file) => file.SalariesPage));
 const SchoolEventsPage = page(() => import("./pages/school/SchoolEventsPage").then((file) => file.SchoolEventsPage));
@@ -148,6 +149,7 @@ const CANDIDATE_ROUTES = (
     <Route path="salaires" element={<SalariesPage />} />
     <Route path="simulation" element={<PracticePage />} />
     <Route path="simulation/:id" element={<PracticeRunPage />} />
+    <Route path="nouveau-poste" element={<NewJobPage />} />
     <Route path="reconversion" element={<CareerChangePage />} />
     <Route path="entretien/:id" element={<InterviewRoomPage />} />
     <Route path="messages" element={<MessagesPage side="candidate" />} />

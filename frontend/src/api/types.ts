@@ -1,3 +1,4 @@
+import type { NewJobSummary } from "./newJob";
 import type { SentOffers } from "./school";
 import type { Background } from "./background";
 
@@ -296,6 +297,8 @@ export interface Today {
   school?: SentOffers | null;
   /** Name of the school of a student without news for a month: did they find? */
   school_question?: string;
+  /** The trial period under way, or an accepted offer to follow. */
+  new_job?: NewJobSummary | null;
 }
 
 /** « Ma semaine »: everything is counted since Monday, except the follow-ups. */

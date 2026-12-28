@@ -1,15 +1,16 @@
-"""REST routes of what a candidate alone sees: the journeys to the offers, and the jobs near their own."""
+"""REST routes of what a candidate alone sees: the journeys to the offers, the jobs near their own,
+and their first weeks in a new job."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from api.deps import current_candidate
 from persistence import get_active_cv_document
-from services import career_changes, travel
+from services import career_changes, new_job, travel
 
 router = APIRouter(tags=["career"])
 
@@ -61,3 +62,60 @@ def read_career_change(
     _: dict[str, Any] = Depends(current_candidate),
 ) -> dict[str, Any]:
     return career_changes.details(code, place, country)
+
+
+class NewJobBody(BaseModel):
+    title: str = Field(max_length=160)
+    company: str = Field(default="", max_length=160)
+    contract: Literal["cdi", "cdd", "interim", "apprenticeship", "other"]
+    status: Literal["employee", "supervisor", "manager"] = "employee"
+    started_on: str = Field(max_length=10)
+    contract_end: str = Field(default="", max_length=10)
+    trial_end: str = Field(default="", max_length=10)
+    remind: bool = True
+
+
+class MoodBody(BaseModel):
+    mood: int = Field(ge=1, le=new_job.MOODS)
+    note: str = Field(default="", max_length=new_job.MAX_NOTE)
+    day: str = Field(max_length=10)
+
+
+class StepBody(BaseModel):
+    step: Literal["contract", "papers", "people", "goals", "payslip", "health", "talk", "decision"]
+    done: bool
+
+
+class EndingBody(BaseModel):
+    ending: Literal["", "kept", "stopped"]
+
+
+@router.get("/me/new-job")
+def read_new_job(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"job": new_job.read(int(user["id"]))}
+
+
+@router.put("/me/new-job")
+def save_new_job(body: NewJobBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"job": new_job.save(int(user["id"]), body.model_dump())}
+
+
+@router.delete("/me/new-job")
+def forget_new_job(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    new_job.forget(int(user["id"]))
+    return {"job": None}
+
+
+@router.put("/me/new-job/steps")
+def tick_new_job_step(body: StepBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"job": new_job.set_step(int(user["id"]), body.step, body.done)}
+
+
+@router.post("/me/new-job/moods")
+def add_new_job_mood(body: MoodBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"job": new_job.add_mood(int(user["id"]), body.mood, body.note, body.day)}
+
+
+@router.put("/me/new-job/ending")
+def end_new_job(body: EndingBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    return {"job": new_job.set_ending(int(user["id"]), body.ending)}

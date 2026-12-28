@@ -13,6 +13,7 @@ import { Hero } from "../components/Hero";
 import { JobCard } from "../components/JobCard";
 import { isActive, JobProgress } from "../components/JobProgress";
 import { useWorkspace } from "../components/Layout";
+import { NewJobCard } from "../components/NewJobCard";
 import { ProfileMeter } from "../components/ProfileProgress";
 import { Stats } from "../components/Stats";
 import { Alert, Card, Loading } from "../components/ui";
@@ -130,6 +131,8 @@ export function DashboardPage() {
       <Alert>{today.error instanceof Error ? today.error.message : ""}</Alert>
 
       {today.data?.school_question ? <SchoolQuestion school={today.data.school_question} /> : null}
+
+      {today.data?.new_job ? <NewJobCard job={today.data.new_job} /> : null}
 
       {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
 

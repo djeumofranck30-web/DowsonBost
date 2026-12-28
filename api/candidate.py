@@ -58,7 +58,7 @@ from persistence import (
     save_notification_settings,
     update_application_status,
 )
-from services import push, school_report, school_shares, tracked_offers
+from services import new_job, push, school_report, school_shares, tracked_offers
 from services.analysis_queue import (
     enqueue_analysis_job,
     get_analysis_job,
@@ -287,6 +287,7 @@ def read_today(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, A
             "followups": applications_needing_followup(user_id),
             "school": school_shares.sent_to(user),
             "school_question": school_report.question_for(user_id),
+            "new_job": new_job.for_home(user_id),
         }
 
 
