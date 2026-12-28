@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg import DataError
 from pydantic import BaseModel, EmailStr, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+import email_service
 from auth import (
     AccountBlocked,
     EmailNotConfirmed,
@@ -198,11 +199,12 @@ def login(body: LoginRequest, request: Request) -> TokenResponse:
     response_model=MessageResponse,
     dependencies=[Depends(check_public_form_limit)],
 )
-def password_reset_code(body: PasswordResetCodeRequest) -> MessageResponse:
-    ok, message, _expires = request_password_reset_code(str(body.email), body.full_name)
-    if not ok:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    return MessageResponse(message=message)
+def password_reset_code(body: PasswordResetCodeRequest, background: BackgroundTasks) -> MessageResponse:
+    """The same answer, as fast, with or without an account: nobody learns who is registered."""
+    if not email_service.email_configured():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("email.service_not_configured"))
+    background.add_task(request_password_reset_code, str(body.email), body.full_name)
+    return MessageResponse(message=t("auth.reset.code_sent"))
 
 
 @app.post("/auth/password-reset/verify")
@@ -218,11 +220,9 @@ def password_reset_verify(body: PasswordResetVerifyRequest) -> dict[str, Any]:
     response_model=MessageResponse,
     dependencies=[Depends(check_public_form_limit)],
 )
-def password_reset_request(body: PasswordResetRequest) -> MessageResponse:
-    ok, message = request_password_reset_email(body.email)
-    if not ok:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
-    return MessageResponse(message=message)
+def password_reset_request(body: PasswordResetRequest, background: BackgroundTasks) -> MessageResponse:
+    background.add_task(request_password_reset_email, body.email)
+    return MessageResponse(message=t("auth.reset.email_sent"))
 
 
 @app.post("/auth/password-reset/confirm", response_model=MessageResponse)

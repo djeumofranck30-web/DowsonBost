@@ -23,6 +23,8 @@ from constants import (
     CV_PREFILL_MAX_PER_USER,
     CV_PREFILL_MAX_TOTAL,
     CV_PREFILL_WINDOW_SECONDS,
+    LOGIN_KNOWN_PLACE_SECONDS,
+    LOGIN_MAX_FAILURES_EVERYWHERE,
     LOGIN_MAX_FAILURES_PER_ACCOUNT,
     LOGIN_MAX_FAILURES_PER_IP,
     LOGIN_WINDOW_SECONDS,
@@ -34,7 +36,7 @@ from i18n import t
 
 LIMITS_FILE_VARIABLE = "API_LIMITS_FILE"
 # What is counted, one row each time.
-_LOGIN, _CV_READING, _FORM, _VIEW = "login", "cv", "form", "view"
+_LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW = "login", "place", "cv", "form", "view"
 
 _lock = threading.Lock()
 _store: sqlite3.Connection | None = None
@@ -112,11 +114,17 @@ class LoginAttempt:
 
     def __init__(self, request: Request, email: str, area: str = "user") -> None:
         ip = client_ip(request)
-        account = f"{area}:{ip}:{email.strip().lower()}"
+        email = email.strip().lower()
+        account = f"{area}:{ip}:{email}"
         limits = {account: LOGIN_MAX_FAILURES_PER_ACCOUNT, ip: LOGIN_MAX_FAILURES_PER_IP}
-        self._account, self._ip, self._at = account, ip, time.monotonic()
+        self._account, self._at = account, time.monotonic()
         with _counting() as store:
             _forget_before(store, _LOGIN, self._at - LOGIN_WINDOW_SECONDS)
+            _forget_before(store, _KNOWN_PLACE, self._at - LOGIN_KNOWN_PLACE_SECONDS)
+            # Guesses sent from many addresses. The owner, where they usually sign in, still can.
+            if email and not _count(store, _KNOWN_PLACE, account)[0]:
+                limits[f"{area}:*:{email}"] = LOGIN_MAX_FAILURES_EVERYWHERE
+            self._others = [key for key in limits if key != account]
             for key, limit in limits.items():
                 number, oldest = _count(store, _LOGIN, key)
                 if number >= limit:
@@ -128,9 +136,10 @@ class LoginAttempt:
         """Logged in: forget this account's failures and this attempt."""
         with _counting() as store:
             store.execute("DELETE FROM hits WHERE kind = ? AND sender = ?", (_LOGIN, self._account))
-            store.execute(
-                "DELETE FROM hits WHERE kind = ? AND sender = ? AND at = ?", (_LOGIN, self._ip, self._at)
-            )
+            for key in self._others:
+                store.execute("DELETE FROM hits WHERE kind = ? AND sender = ? AND at = ?", (_LOGIN, key, self._at))
+            store.execute("DELETE FROM hits WHERE kind = ? AND sender = ?", (_KNOWN_PLACE, self._account))
+            _add(store, _KNOWN_PLACE, self._account, self._at)
 
 
 def check_public_form_limit(request: Request) -> None:

@@ -65,6 +65,12 @@ def current_school(user: dict[str, Any] = Depends(current_user)) -> dict[str, An
     return user
 
 
+def current_company_or_school(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    if user["account_type"] == "candidate":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("company.error.companies_only"))
+    return user
+
+
 def company_owner(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
     """Legal details, public page and team: only for the account that created the company."""
     if user["company_id"] != user["id"]:
@@ -77,6 +83,16 @@ def approved_company(user: dict[str, Any] = Depends(current_company)) -> dict[st
     from services.company_offers import require_approved
 
     require_approved(int(user["company_id"]))
+    return user
+
+
+def approved_school(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    """Its students, and what it sends them, are closed to a school waiting for approval, refused or suspended."""
+    from services.companies import STATUS_APPROVED
+    from services.schools import get_school
+
+    if (get_school(int(user["id"])) or {}).get("status") != STATUS_APPROVED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("school.error.not_approved"))
     return user
 
 

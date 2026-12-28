@@ -1,4 +1,4 @@
-"""Turning two-factor authentication on and off: same routes for companies and administrators."""
+"""Turning two-factor authentication on and off: same routes for companies, schools and administrators."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from api.deps import current_admin, current_company
+from api.deps import current_admin, current_company_or_school
 from api.security import create_access_token, create_admin_token
 from api.throttle import LoginAttempt
 from auth import authenticate_admin, user_password_matches
@@ -30,7 +30,7 @@ class Owner:
     new_token: Callable[[], str]
 
 
-def company_owner(user: dict[str, Any] = Depends(current_company)) -> Owner:
+def account_owner(user: dict[str, Any] = Depends(current_company_or_school)) -> Owner:
     user_id, email = int(user["id"]), str(user["email"])
     return Owner(
         account=two_factor.user_account(user_id),
@@ -112,5 +112,5 @@ def _add_routes(prefix: str, owner_of: Callable[..., Owner]) -> None:
         return two_factor.status(owner.account)
 
 
-_add_routes("/me/two-factor", company_owner)
+_add_routes("/me/two-factor", account_owner)
 _add_routes("/api/admin/two-factor", admin_owner)

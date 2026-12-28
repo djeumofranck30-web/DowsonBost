@@ -24,6 +24,7 @@ from email_service import (
     sent_message_ids,
 )
 from job_filters import wanted_contracts
+from services.safe_fetch import fetch_page
 from cv_layout import (
     application_document_attachments,
     cv_text_for_candidate,
@@ -66,10 +67,6 @@ _SKIP_PAGE_HOSTS = (
     "x.com",
     "youtube.",
 )
-_PAGE_FETCH_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; DowsonBost/1.0)",
-    "Accept": "text/html,application/xhtml+xml",
-}
 RECRUITER_PREFETCH_MAX_WORKERS = 8
 RECRUITER_PREFETCH_PAGE_TIMEOUT_SEC = 4
 
@@ -222,7 +219,7 @@ def extract_apply_email_from_pages(
     wait = max(2, int(timeout or 8))
     for url in urls[:limit]:
         try:
-            response = requests.get(url, timeout=wait, headers=_PAGE_FETCH_HEADERS)
+            response = fetch_page(url, timeout=wait)
         except requests.RequestException:
             continue
         if response.status_code >= 400 or not response.text:

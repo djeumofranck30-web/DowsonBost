@@ -133,6 +133,9 @@ TWO_FACTOR_RECOVERY_CODES = 10
 LOGIN_WINDOW_SECONDS = 900
 LOGIN_MAX_FAILURES_PER_ACCOUNT = 5
 LOGIN_MAX_FAILURES_PER_IP = 50
+# For one address from all the places together. A place that signed in lately is not stopped by the others.
+LOGIN_MAX_FAILURES_EVERYWHERE = 30
+LOGIN_KNOWN_PLACE_SECONDS = 30 * 86400
 # Sign-ups and password resets sent by one visitor in the same window.
 PUBLIC_FORM_MAX_PER_IP = 40
 # Contents reported by one visitor in the same window: each one sends e-mails.

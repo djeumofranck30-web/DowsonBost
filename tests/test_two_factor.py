@@ -1,4 +1,4 @@
-"""Two-factor authentication of companies and administrators."""
+"""Two-factor authentication of companies, schools and administrators."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ import pytest
 
 from database import connect
 from services import two_factor
-from tests.test_company_api import COMPANY, Session, admin, client  # noqa: F401
+from tests.test_company_api import COMPANY, Session, admin, candidate, client  # noqa: F401
+from tests.test_schools import SCHOOL, school  # noqa: F401
 
 LOGIN = {"email": COMPANY["email"], "password": COMPANY["password"]}
 BOSS = {"email": "boss@example.com", "password": "AdminPass123!"}
@@ -187,3 +188,18 @@ def test_deleting_the_account_forgets_the_key(company, clock):
     company("DELETE", "/users/me")
     with connect() as conn:
         assert conn.execute("SELECT COUNT(*) AS n FROM two_factor").fetchone()["n"] == 0
+
+
+def test_a_school_protects_its_account_too(client, school, admin, clock, candidate):  # noqa: F811
+    _turn_on(school, clock)
+    login = {"email": SCHOOL["email"], "password": SCHOOL["password"]}
+    assert client.post("/auth/login", json=login).status_code == 428
+    [listed] = admin("GET", "/api/admin/overview")["schools"]
+    assert listed["two_factor"] == 1
+    # Phone lost: only the administrator removes it.
+    path = f"/api/admin/schools/{school.user['id']}/two-factor/reset"
+    [listed] = admin("POST", path)["schools"]
+    assert listed["two_factor"] == 0
+    admin("POST", path, code=404)
+    assert client.post("/auth/login", json=login).status_code == 200
+    candidate("GET", "/me/two-factor", code=403)

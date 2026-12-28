@@ -9,6 +9,7 @@ import re
 import secrets
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Any, Iterator
 
 import bcrypt
@@ -1398,6 +1399,18 @@ def require_code(account: str, otp: str, email: str) -> bool:
     return True
 
 
+@lru_cache(maxsize=1)
+def _no_account_hash() -> str:
+    return _hash_password(secrets.token_hex(16))
+
+
+def _login_refused() -> str:
+    """The same words with or without an account: nobody learns who is registered."""
+    from services.google_sign_in import google_configured
+
+    return t("auth.login.invalid_google" if google_configured() else "auth.login.invalid")
+
+
 def authenticate_user(
     email: str, password: str, code: str = "", otp: str = ""
 ) -> tuple[bool, str, dict | None]:
@@ -1427,12 +1440,15 @@ def authenticate_user(
             (email,),
         ).fetchone()
 
+    # As long without an account, or with one opened by Google.
+    known_hash = str(row["password_hash"]) if row else ""
+    matches = _verify_password(password, known_hash or _no_account_hash()) and bool(known_hash)
     if not row:
         _login_failed(email, "E-mail inconnu")
-        return False, t("auth.login.unknown_email"), None
-    if not _verify_password(password, row["password_hash"]):
+        return False, _login_refused(), None
+    if not matches:
         _login_failed(email, "Mot de passe incorrect")
-        return False, t("auth.login.invalid" if row["password_hash"] else "auth.google.no_password"), None
+        return False, _login_refused(), None
 
     if row["blocked_at"]:
         raise AccountBlocked

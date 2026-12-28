@@ -175,6 +175,61 @@ COUNTRY_NAME_TO_CODE: dict[str, str] = {c["name"]: c["code"] for c in ISO_COUNTR
 COUNTRY_CODE_TO_NAME: dict[str, str] = {c["code"]: c["name"] for c in ISO_COUNTRIES}
 
 
+# Names are stored without accents; this is how they are written in French. The interface has the same list:
+# frontend/src/locales/countries/fr.json.
+FRENCH_COUNTRY_SPELLINGS = {
+    "Algerie": "Algérie",
+    "Armenie": "Arménie",
+    "Azerbaidjan": "Azerbaïdjan",
+    "Bahrein": "Bahreïn",
+    "Benin": "Bénin",
+    "Bielorussie": "Biélorussie",
+    "Bosnie-Herzegovine": "Bosnie-Herzégovine",
+    "Bresil": "Brésil",
+    "Coree du Nord": "Corée du Nord",
+    "Coree du Sud": "Corée du Sud",
+    "Cote d Ivoire": "Côte d'Ivoire",
+    "Egypte": "Égypte",
+    "Emirats arabes unis": "Émirats arabes unis",
+    "Equateur": "Équateur",
+    "Erythree": "Érythrée",
+    "Etats-Unis": "États-Unis",
+    "Ethiopie": "Éthiopie",
+    "Georgie": "Géorgie",
+    "Grece": "Grèce",
+    "Guinee": "Guinée",
+    "Guinee equatoriale": "Guinée équatoriale",
+    "Guinee-Bissau": "Guinée-Bissau",
+    "Guyane francaise": "Guyane française",
+    "Haiti": "Haïti",
+    "Indonesie": "Indonésie",
+    "Israel": "Israël",
+    "Jamaique": "Jamaïque",
+    "Koweit": "Koweït",
+    "La Reunion": "La Réunion",
+    "Montenegro": "Monténégro",
+    "Nepal": "Népal",
+    "Norvege": "Norvège",
+    "Nouvelle-Caledonie": "Nouvelle-Calédonie",
+    "Nouvelle-Zelande": "Nouvelle-Zélande",
+    "Ouzbekistan": "Ouzbékistan",
+    "Papouasie-Nouvelle-Guinee": "Papouasie-Nouvelle-Guinée",
+    "Perou": "Pérou",
+    "Polynesie francaise": "Polynésie française",
+    "Republique democratique du Congo": "République démocratique du Congo",
+    "Sao Tome-et-Principe": "Sao Tomé-et-Principe",
+    "Senegal": "Sénégal",
+    "Slovenie": "Slovénie",
+    "Suede": "Suède",
+    "Taiwan": "Taïwan",
+    "Tchequie": "Tchéquie",
+    "Thailande": "Thaïlande",
+    "Trinite-et-Tobago": "Trinité-et-Tobago",
+    "Turkmenistan": "Turkménistan",
+    "Yemen": "Yémen",
+}
+
+
 def normalize_country_name(value: str) -> str:
     raw = (value or "").strip()
     if not raw:

@@ -252,7 +252,6 @@ def build_matching_results(
         t(
             "analysis.progress.match_keys",
             offers=len(candidates),
-            keys=parallel_match_summary(),
         ),
     )
 

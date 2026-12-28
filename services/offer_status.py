@@ -22,7 +22,7 @@ from france_travail import offer_is_online
 from job_filters import normalize_text
 from job_providers import has_official_france_travail, provider_secrets_from_getter
 from observability import get_logger
-from services.application import _PAGE_FETCH_HEADERS
+from services.safe_fetch import fetch_page
 
 logger = get_logger(__name__)
 
@@ -104,7 +104,7 @@ def _postings(page: str) -> list[dict[str, Any]]:
 
 def _from_page(url: str) -> str:
     try:
-        response = requests.get(url, timeout=TIMEOUT_SEC, headers=_PAGE_FETCH_HEADERS)
+        response = fetch_page(url, timeout=TIMEOUT_SEC)
     except requests.RequestException:
         return UNKNOWN
     if response.status_code in (404, 410):

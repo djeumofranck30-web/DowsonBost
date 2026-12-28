@@ -13,7 +13,7 @@ from persistence import (
     utc_now_iso,
 )
 from services.application_notes import notes_about_candidate, notes_of_company
-from services.companies import get_company
+from services.companies import STATUS_APPROVED, get_company
 from services.company_chat import COMPANY, list_conversations, read_messages
 from services.company_images import list_photos
 from services.company_offers import applications_of_candidate, invitations_of_candidate, list_offers
@@ -33,17 +33,22 @@ from services.schools import get_school, school_of_student
 def _company_data(user_id: int, side: str) -> dict[str, Any]:
     if side == "school":  # it writes to nobody but the administrator
         return {"school_posts": list_posts(user_id, removed=True)}
+    company = get_company(user_id) if side == COMPANY else None
+    # What candidates wrote is closed to a company that is not approved, or suspended: here too.
+    candidates_closed = side == COMPANY and (company or {}).get("status") != STATUS_APPROVED
     data: dict[str, Any] = {
-        "company_conversations": [
+        "company_conversations": []
+        if candidates_closed
+        else [
             {**conversation, "messages": read_messages(side, user_id, conversation["id"], mark=False)}
             for conversation in list_conversations(side, user_id)
         ]
     }
     if side == COMPANY:
-        data["company"] = get_company(user_id)
+        data["company"] = company
         data["company_offers"] = list_offers(user_id)
         data["company_photos"] = list_photos(user_id)
-        data["company_application_notes"] = notes_of_company(user_id)
+        data["company_application_notes"] = [] if candidates_closed else notes_of_company(user_id)
         data["company_replies"] = list_replies(user_id)
         data["company_posts"] = list_posts(user_id, removed=True)
     return data

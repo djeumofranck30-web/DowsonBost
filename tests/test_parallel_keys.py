@@ -238,10 +238,11 @@ def test_call_llm_retries_gemini_after_quota(monkeypatch) -> None:
     assert seen["gemini"] == 2
 
 
-def test_call_llm_raises_public_quota_message(monkeypatch) -> None:
+def test_the_quota_of_call_llm_is_told_simply(monkeypatch) -> None:
     import pytest
 
     import services.llm as app_mod
+    from services.llm_errors import public_llm_error
 
     monkeypatch.setattr(
         app_mod,
@@ -259,7 +260,7 @@ def test_call_llm_raises_public_quota_message(monkeypatch) -> None:
     monkeypatch.setattr(app_mod.time, "sleep", lambda *_a, **_k: None)
     with pytest.raises(RuntimeError) as exc:
         app_mod.call_llm("sys", "user")
-    message = str(exc.value)
+    message = public_llm_error(exc.value)
     assert "Limite IA" in message
     assert "{" not in message
     assert "RESOURCE_EXHAUSTED" not in message

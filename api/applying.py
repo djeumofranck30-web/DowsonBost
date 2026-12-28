@@ -59,8 +59,9 @@ from services.application import (
     submit_application_automatically,
 )
 from services.refused_applications import is_refused_address, watch_application
-from services.interview_prep import write_interview_prep
+from services.interview_prep import InterviewPrepUnavailable, write_interview_prep
 from services.llm import call_llm
+from services.llm_errors import public_llm_error
 from services.llm_usage import bind_usage_user_id
 from services.offer_status import CLOSED, UNKNOWN, check_offer
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
@@ -223,7 +224,8 @@ def generate_documents(
         )
     except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
         logger.warning("Document generation failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)) from exc
+        reason = public_llm_error(exc)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=reason)) from exc
     save_generated_documents(user_id, int(result_id), cover_letter_text=letter, adapted_cv_text=adapted)
     save_confirmed_skills(user_id, int(result_id), confirmed)
     return {"cover_letter_text": letter, "adapted_cv_text": adapted}
@@ -255,7 +257,8 @@ def prepare_interview(
         )
     except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
         logger.warning("Interview preparation failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.interview_failed", reason=exc)) from exc
+        reason = str(exc) if isinstance(exc, InterviewPrepUnavailable) else public_llm_error(exc)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=t("api.interview_failed", reason=reason)) from exc
     save_interview_prep(int(user["id"]), int(result_id), prep)
     return prep
 
@@ -298,8 +301,10 @@ def download_document(
             original_cv=cv_text,
         )
     except LatexError as exc:
+        logger.warning("Document of result %s not printed: %s", result_id, exc)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.documents_failed", reason=exc)
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=t("api.documents_failed", reason=public_llm_error(exc, "api.technical_problem")),
         ) from exc
     if body.picture:
         return Response(pdf_picture(content), media_type="image/png")
@@ -384,7 +389,8 @@ def apply_automatically(
         raise
     except Exception as exc:  # noqa: BLE001 — keep the error readable in the interface
         logger.warning("Automatic application failed for result %s: %s", result_id, exc)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=exc)) from exc
+        reason = public_llm_error(exc, "api.technical_problem")
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=t("api.send_failed", reason=reason)) from exc
     finally:
         if sending_id and not sent:
             cancel_daily_sending(sending_id)

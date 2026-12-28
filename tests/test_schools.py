@@ -715,3 +715,14 @@ def test_a_company_proposes_five_offers_a_week(school, approved):  # noqa: F811
     with connect() as conn:
         conn.execute("UPDATE offer_proposals SET proposed_at = '2020-01-01T00:00:00+00:00'")
     approved("POST", f"/company/offers/{offers[5]}/schools")
+
+
+def test_a_school_no_longer_approved_cannot_act_on_students(school, candidate, admin, approved):  # noqa: F811
+    offer = approved("POST", "/company/offers", OFFER)
+    school("PUT", "/school/email-domains", {"domains": []})
+    candidate("POST", "/me/school", {"code": school("GET", "/school")["code"], "agreed": True, "ask": True})
+    admin("POST", f"/api/admin/schools/{school.user['id']}/status", {"status": "refused"})
+    school("POST", "/school/requests", {"students": [candidate.user["id"]], "accept": True}, code=403)
+    school("POST", "/school/shares", {"offer_id": offer["id"]}, code=403)
+    school("POST", "/school/sent-offers", {"offer_id": offer["id"]}, code=403)
+    assert candidate("GET", "/me/school")["school"] is None
