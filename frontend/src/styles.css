@@ -96,6 +96,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .input:is(:focus, :focus-within) { outline: 2px solid transparent; border-color: var(--link); box-shadow: 0 0 0 1px var(--link), 0 0 0 4px var(--primary-soft); }
 .input:disabled { background: var(--bg); color: var(--muted); }
 .checkbox { display: flex; gap: .5rem; align-items: center; }
+/* 24 px at least, to be easy to touch. */
+.checkbox input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; }
 
 .btn {
   font: inherit; font-weight: 650; border-radius: 10px; padding: .65rem 1.15rem;
@@ -913,6 +915,7 @@ body:has(.voice-panel) :is(.content, .welcome-foot, .auth-main) { padding-bottom
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  *::details-content { transition: none !important; } /* on its own: older browsers drop the whole rule */
 }
 
 /* Colours chosen by the person (« Contrastes » in Windows): shapes made of a background need an edge. */

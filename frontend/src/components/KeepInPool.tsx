@@ -65,7 +65,7 @@ export function KeepInPool({ candidateId, name }: { candidateId: number; name: s
   return kept ? (
     <span className="tag tag-flat">{t("Dans votre vivier")}</span>
   ) : (
-    <button type="button" className="link-button" aria-label={t("Garder {name} dans le vivier", { name })} onClick={() => setOpen(true)}>
+    <button type="button" className="link-button" aria-label={`${t("Garder pour plus tard")} : ${name}`} onClick={() => setOpen(true)}>
       {t("Garder pour plus tard")}
     </button>
   );

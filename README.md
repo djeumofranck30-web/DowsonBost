@@ -105,6 +105,11 @@ En local, le même espace est servi par l'API sur `http://localhost:8000/dashboa
 python -m pytest tests/
 ```
 
+Dans `frontend/`, `npm run build && npm run e2e` joue des parcours complets dans un navigateur (inscription,
+validation, offre, candidature, recrutement, classe d'une école) et contrôle l'accessibilité de chaque page
+(WCAG 2.2, niveau AA). Le vrai serveur tourne sur une base vide, sans réseau, avec une fausse IA et une fausse
+messagerie : `frontend/e2e/server.py`. La première fois : `npx playwright install chromium`.
+
 ## Héberger DowsonBost
 
 L'appli s'auto-héberge avec Docker sur n'importe quel serveur Linux (OVH,

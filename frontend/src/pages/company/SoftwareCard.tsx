@@ -115,7 +115,7 @@ export function SoftwareCard() {
         ) : null}
         <details>
           <summary>{t("Exemples pour le développeur")}</summary>
-          <pre className="code">{EXAMPLE(base, t("votre clé"))}</pre>
+          <pre className="code" tabIndex={0}>{EXAMPLE(base, t("votre clé"))}</pre>
           <p className="muted small">
             {t("Adresses : {list}. Chaque appel reçu porte une signature HMAC SHA-256 du contenu dans X-DowsonBost-Signature.", {
               list: "GET, POST /v1/offers · PUT /v1/offers/{id} · GET /v1/applications · GET, PATCH /v1/applications/{id} · GET /v1/applications/{id}/cv",
