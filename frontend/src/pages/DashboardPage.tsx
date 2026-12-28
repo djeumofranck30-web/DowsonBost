@@ -7,6 +7,7 @@ import type { AnalysisSummary, ApplicationEntry, Today } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyNews } from "../components/CompanyNews";
 import { FollowupPanel } from "../components/FollowupPanel";
+import { SchoolQuestion } from "../components/MySchool";
 import { MyWeek } from "../components/MyWeek";
 import { Hero } from "../components/Hero";
 import { JobCard } from "../components/JobCard";
@@ -127,6 +128,8 @@ export function DashboardPage() {
         </Alert>
       ) : null}
       <Alert>{today.error instanceof Error ? today.error.message : ""}</Alert>
+
+      {today.data?.school_question ? <SchoolQuestion school={today.data.school_question} /> : null}
 
       {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
 

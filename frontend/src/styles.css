@@ -985,3 +985,11 @@ nav.switch { align-self: flex-start; }
   .week-tasks li { grid-template-columns: auto 1fr; }
   .week-tasks .btn { grid-column: 2; justify-self: start; }
 }
+
+/* The report of a school, on paper or as a PDF. */
+@media print {
+  .sidebar, .skip-link, .voice-launchers, .no-print, .content > footer { display: none; }
+  .shell { display: block; background: none; }
+  .content { padding: 0; }
+  .card, .stat { box-shadow: none; break-inside: avoid; }
+}

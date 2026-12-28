@@ -71,6 +71,26 @@ export interface MySchoolAnswer {
   request?: { name: string; asked_at: string; refused: boolean } | null;
 }
 
+/** Numbers only. */
+export interface SchoolReport {
+  name: string;
+  city: string;
+  made_at: string;
+  students: number;
+  found: number;
+  /** Among them, by a company of DowsonBost. */
+  hired_here: number;
+  searching: number;
+  /** Still searching, without news for 30 days. */
+  silent: number;
+  /** Among them, those the school has not written to this month. */
+  to_ask: number;
+  /** Null while too few students found. */
+  median_days: number | null;
+  /** "2026-12", the latest first. */
+  months: Array<{ month: string; joined: number; found: number }>;
+}
+
 /** What changed in seven days. */
 export interface SchoolWeek {
   /** Empty when the postal code is unknown. */

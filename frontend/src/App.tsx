@@ -52,6 +52,7 @@ const JoinSchoolPage = page(() => import("./pages/school/JoinSchoolPage").then((
 const RegisterSchoolPage = page(() => import("./pages/school/RegisterSchoolPage").then((file) => file.RegisterSchoolPage));
 const SchoolHomePage = page(() => import("./pages/school/SchoolHomePage").then((file) => file.SchoolHomePage));
 const SchoolOffersPage = page(() => import("./pages/school/SchoolOffersPage").then((file) => file.SchoolOffersPage));
+const SchoolReportPage = page(() => import("./pages/school/SchoolReportPage").then((file) => file.SchoolReportPage));
 const SchoolProfilePage = page(() => import("./pages/school/SchoolProfilePage").then((file) => file.SchoolProfilePage));
 
 /** Pages of the menu, by kind of account and start of their address: see `loadSoon`. */
@@ -75,7 +76,7 @@ const MENU: Record<string, Record<string, { load: () => Promise<unknown> }>> = {
     statistiques: CompanyStatsPage,
     profil: CompanyProfilePage,
   },
-  school: { "": SchoolHomePage, offres: SchoolOffersPage, recommander: RecommendPage, profil: SchoolProfilePage },
+  school: { "": SchoolHomePage, offres: SchoolOffersPage, bilan: SchoolReportPage, recommander: RecommendPage, profil: SchoolProfilePage },
 };
 
 // Someone who comes back: their page is downloaded while the server says who they are.
@@ -147,6 +148,7 @@ const SCHOOL_ROUTES = (
   <>
     <Route index element={<SchoolHomePage />} />
     <Route path="offres" element={<SchoolOffersPage />} />
+    <Route path="bilan" element={<SchoolReportPage />} />
     <Route path="emplois/:id" element={<PublicOfferPage />} />
     <Route path="entreprises/:id" element={<CompanyPage />} />
     <Route path="ecoles/:id" element={<SchoolPage />} />

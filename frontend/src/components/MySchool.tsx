@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { del, patch } from "../api/client";
 import { useMySchool, useStoreMySchool, type MySchool, type MySchoolAnswer } from "../api/school";
@@ -75,6 +75,44 @@ function SchoolChoices({ school }: { school: MySchool }) {
           )}
         </details>
         <Alert>{problem instanceof Error ? problem.message : ""}</Alert>
+      </div>
+    </Card>
+  );
+}
+
+/** Asked once a month to those who still search, so that the figures of the school stay right. */
+export function SchoolQuestion({ school }: { school: string }) {
+  const queryClient = useQueryClient();
+  const store = useStoreMySchool();
+  const answer = useMutation({
+    mutationFn: (found: boolean) => patch<MySchoolAnswer>("/me/school", { found }),
+    onSuccess: store,
+  });
+  // The rest of the home page moves only once the answer has been read.
+  const later = () => void queryClient.invalidateQueries({ queryKey: ["today"] });
+  if (answer.isSuccess) {
+    return (
+      <Alert kind="success">
+        {answer.variables ? t("Bravo ! Votre école vous compte parmi ceux qui ont trouvé.") : t("C'est noté, bon courage pour la suite. Nous vous le redemanderons dans un mois.")}{" "}
+        <button type="button" className="link-button" onClick={later}>
+          {t("Fermer")}
+        </button>
+      </Alert>
+    );
+  }
+  return (
+    <Card title={t("Avez-vous trouvé un contrat ?")}>
+      <div className="stack">
+        <p>{t("{school} voit seulement combien d'élèves ont trouvé, et votre nom si vous avez choisi de le montrer.", { school })}</p>
+        <div className="row">
+          <Button type="button" busy={answer.isPending} onClick={() => answer.mutate(true)}>
+            {t("Oui, j'ai trouvé")}
+          </Button>
+          <Button type="button" variant="secondary" busy={answer.isPending} onClick={() => answer.mutate(false)}>
+            {t("Je cherche encore")}
+          </Button>
+        </div>
+        <Alert>{answer.error instanceof Error ? answer.error.message : ""}</Alert>
       </div>
     </Card>
   );

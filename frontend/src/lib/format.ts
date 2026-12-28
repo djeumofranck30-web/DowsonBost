@@ -7,6 +7,12 @@ export function formatDate(value: string | null | undefined, withTime = true): s
   return date.toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
 }
 
+/** "2026-12" gives "décembre 2026". */
+export function formatMonth(month: string): string {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(year, number - 1, 1).toLocaleDateString(getLanguage() === "en" ? "en-GB" : getLanguage(), { month: "long", year: "numeric" });
+}
+
 /** "mardi 5 janvier 2027 à 10:00", in the time zone of the device. */
 export function formatMoment(value: string): string {
   return new Date(value).toLocaleString(getLanguage() === "en" ? "en-GB" : getLanguage(), { dateStyle: "full", timeStyle: "short" });

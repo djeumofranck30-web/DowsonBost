@@ -613,3 +613,62 @@ def test_without_an_address_the_school_decides(client, school, candidate, mails)
     candidate("POST", "/me/school", link, code=400)
     purge_old_data(datetime.now(timezone.utc) + timedelta(days=100))
     assert candidate("GET", "/me/school")["request"] is None
+
+
+def test_the_report_of_a_school_and_the_students_without_news(client, school, candidate, mails):  # noqa: F811
+    _, sent = mails
+    join(candidate, school)
+    report = school("GET", "/school/report")
+    this_month = now_iso()[:7]
+    assert (report["students"], report["searching"], report["silent"], report["to_ask"]) == (1, 1, 0, 0)
+    assert report["months"][0] == {"month": this_month, "joined": 1, "found": 0} and len(report["months"]) == 12
+    question = lambda: candidate("GET", "/me/today")["school_question"]  # noqa: E731
+    assert question() == ""
+
+    def back_in_time():
+        with connect() as conn:
+            conn.execute("UPDATE school_students SET joined_at = '2026-01-10T00:00:00+00:00', checked_at = ''")
+
+    back_in_time()
+    assert question() == "CFA des Ateliers"
+    assert school("GET", "/school/report")["to_ask"] == 1
+    assert school("POST", "/school/ask-news") == {"asked": 1}
+    assert school("POST", "/school/ask-news") == {"asked": 0}  # once a month
+    assert sent == [(CANDIDATE["email"], "student_news")]
+    report = school("GET", "/school/report")
+    assert (report["silent"], report["to_ask"]) == (1, 0)
+
+    candidate("PATCH", "/me/school", {"found": False})  # still searching: these are news
+    assert question() == "" and school("GET", "/school/report")["silent"] == 0
+    back_in_time()
+    candidate("PATCH", "/me/school", {"found": True})
+    assert question() == ""
+    report = school("GET", "/school/report")
+    assert (report["found"], report["hired_here"], report["median_days"]) == (1, 0, None)  # one student: no delay
+    assert candidate.user["full_name"] not in str(report)
+    for path in ("/school/report", "/school/offers"):
+        candidate("GET", path, code=403)
+    with connect() as conn:
+        conn.execute("UPDATE schools SET status = 'pending'")
+    school("GET", "/school/report", code=403)
+    school("POST", "/school/ask-news", code=403)
+
+
+def test_the_delay_needs_three_students(school):  # noqa: F811
+    from services.school_report import read_report
+
+    with connect() as conn:
+        for number, day in enumerate(("03", "11", "21"), 1):
+            conn.execute(
+                adapt_sql("INSERT INTO users (full_name, email, password_hash, created_at) VALUES ('E', ?, 'x', ?)"),
+                (f"e{number}@example.com", now_iso()),
+            )
+            conn.execute(
+                adapt_sql(
+                    "INSERT INTO school_students (user_id, school_id, joined_at, found_at, found_by)"
+                    " SELECT id, ?, '2026-01-01T00:00:00+00:00', ?, 'hire' FROM users WHERE email = ?"
+                ),
+                (school.user["id"], f"2026-01-{day}T00:00:00+00:00", f"e{number}@example.com"),
+            )
+    report = read_report(school.user["id"])
+    assert (report["median_days"], report["hired_here"], report["found"]) == (10, 3, 3)
