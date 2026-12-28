@@ -34,7 +34,8 @@ Deux montages possibles :
 
 ## Serveur conseillé
 
-2 vCPU, 4 Go de RAM, 40 Go de disque, Ubuntu 24.04 ou Debian 12.
+4 vCPU, 8 Go de RAM, 40 Go de disque, Ubuntu 24.04 ou Debian 12. 2 vCPU et 4 Go suffisent pour
+les premiers essais. Pour grandir ensuite : [Ajouter une machine](#ajouter-une-machine).
 
 ## 1. Préparer le serveur
 
@@ -210,6 +211,47 @@ environ 200 Mo de mémoire par processus.
 Un candidat qui attend son tour voit déjà un **premier classement sans IA**, fait en
 quelques secondes avec les offres préparées à l'avance. Les scores de l'IA
 arrivent ensuite, par petits groupes, sur la même page.
+
+### Ajouter une machine
+
+Le site grandit par étapes. Passez à la suivante seulement quand la précédente ne suffit plus.
+
+| Étape | Quand | Quoi faire |
+| ----- | ----- | ---------- |
+| 1. Une machine | Au démarrage | 4 vCPU et 8 Go : tout sur le même VPS |
+| 2. Une machine plus grosse | Les processeurs dépassent souvent 70 % | Changer de VPS chez OVH, puis redémarrer : rien d'autre à régler |
+| 3. Des machines en plus | Le plus gros VPS ne suffit plus, ou une panne ne doit plus arrêter l'API | La marche à suivre ci-dessous |
+| 4. Une base à part | La base occupe plus de la moitié de la première machine | Une base PostgreSQL gérée, avec une copie de secours |
+
+Une machine ajoutée sert l'API et mène des analyses. Elle ne garde rien : les comptes, les CV et
+les photos restent dans la base de la première machine. Si une machine ajoutée tombe, les autres
+continuent, et ses analyses reprennent ailleurs au bout de 5 minutes. La **première machine reste
+indispensable** jusqu'à l'étape 4 : elle porte la base et l'entrée du site.
+
+1. Chez OVH, mettez les machines dans le même **réseau privé** (vRack ou réseau privé Public Cloud ;
+   vérifiez que votre offre le propose). La liaison avec la base n'est pas chiffrée : ne passez
+   jamais par les adresses publiques.
+2. Sur la première machine, dans `.env` (avec ses adresses privées) :
+
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.network.yml
+   PRIVATE_IP=10.0.0.1
+   API_SERVERS=api:8000 10.0.0.2:8000
+   POSTGRES_MAX_CONNECTIONS=300
+   ```
+
+3. Sur la nouvelle machine : clonez le dépôt, copiez ce même `.env`, enlevez la ligne
+   `COMPOSE_FILE`, mettez son adresse dans `PRIVATE_IP` et ajoutez `MAIN_PRIVATE_IP=10.0.0.1`.
+   `JWT_SECRET` doit être **le même** sur toutes les machines.
+4. Sur la première machine `docker compose up -d --build`, puis sur la nouvelle
+   `docker compose -f docker-compose.machine2.yml up -d --build`.
+
+Caddy envoie chaque demande à l'API la moins occupée et n'appelle plus une machine en panne.
+Le `scheduler`, les sauvegardes et la base ne tournent **que sur la première machine** : deux
+`scheduler` enverraient des e-mails en double. Mettez à jour toutes les machines ensemble.
+
+Comptez jusqu'à 20 connexions à la base par processus de l'API : `POSTGRES_MAX_CONNECTIONS` doit
+dépasser leur total. `DATABASE_POOL_MAX` dans `.env` baisse ce nombre.
 
 ### Candidatures refusées par la messagerie du recruteur
 

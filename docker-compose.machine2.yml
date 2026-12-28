@@ -1,0 +1,58 @@
+# Une machine de plus pour DowsonBost : elle sert l'API et mène des analyses, avec la base de la
+# première machine. Rien n'y est conservé : on peut l'arrêter ou la supprimer à tout moment.
+#
+#   copiez le .env de la première machine, ajoutez MAIN_PRIVATE_IP et changez PRIVATE_IP
+#   docker compose -f docker-compose.machine2.yml up -d --build
+#
+# Guide : deploy/README.md, « Ajouter une machine ».
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  build: .
+  image: dowsonbost-app
+  env_file:
+    - .env
+  environment: &app-env
+    DATABASE_URL: postgresql://${POSTGRES_USER:-dowsonbost}@${MAIN_PRIVATE_IP:?MAIN_PRIVATE_IP manquant dans .env}:5432/${POSTGRES_DB:-dowsonbost}
+    DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    DATABASE_POOL_MODE: pool
+    DATABASE_SSLMODE: disable
+    # La même clé partout : un compte connecté par une machine doit l'être sur l'autre.
+    JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env, le même que sur la première machine}
+    # Un mot de passe refusé compte pour toutes les machines.
+    API_LIMITS_SHARED: "1"
+    APP_BASE_URL: ${APP_BASE_URL:-https://${APP_DOMAIN}}
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      FRONTEND_INDEX_URL: http://frontend/
+      API_WORKERS: ${API_WORKERS:-}
+    # Sur le réseau privé seulement : le port ne doit jamais être ouvert sur internet.
+    ports:
+      - "${PRIVATE_IP:?PRIVATE_IP manquant dans .env}:8000:8000"
+    command: ["python", "scripts/run_api.py"]
+
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      ANALYSIS_WORKER_CONCURRENCY: ${ANALYSIS_WORKER_CONCURRENCY:-100}
+      FIRST_RANKING_PROCESSES: ${FIRST_RANKING_PROCESSES:-}
+    command: ["python", "scripts/run_analysis_worker.py"]
+
+  # Seulement pour la page que l'API complète pour chaque offre.
+  frontend:
+    build: ./frontend
+    image: dowsonbost-frontend
+    restart: unless-stopped
+    logging: *logging

@@ -39,7 +39,8 @@ def test_caddy_serves_react_at_root_and_api():
     assert "{$APP_DOMAIN}" in caddy
     assert "handle_path /api/*" in caddy and "reverse_proxy frontend:80" in caddy
     assert "handle /dashboard*" in caddy and "handle /api/admin/*" in caddy
-    assert "{$API_DOMAIN}" in caddy and "reverse_proxy api:8000" in caddy
+    assert "{$API_DOMAIN}" in caddy and caddy.count("import api\n") == 8
+    assert "reverse_proxy {$API_SERVERS:api:8000}" in caddy
     assert "web:8501" not in caddy
     vite = (ROOT / "frontend/vite.config.ts").read_text(encoding="utf-8")
     assert 'base: "/"' in vite
@@ -83,3 +84,15 @@ def test_backups_are_read_again_and_can_leave_the_server():
     assert backup.index('check "$FILE"') < backup.index("-delete")
     for script_name in ("backup.sh", "offsite.sh"):
         subprocess.run(["sh", "-n", str(ROOT / "deploy" / script_name)], check=True)
+
+
+def test_another_machine_shares_the_database_and_never_opens_it_to_the_internet():
+    second = yaml.safe_load((ROOT / "docker-compose.machine2.yml").read_text(encoding="utf-8"))["services"]
+    # One machine only sends the e-mails and keeps the data.
+    assert set(second) == {"api", "worker", "frontend"}
+    environment = second["api"]["environment"]
+    assert environment["API_LIMITS_SHARED"] == "1" and "JWT_SECRET" in environment
+    first = yaml.safe_load((ROOT / "docker-compose.network.yml").read_text(encoding="utf-8"))["services"]
+    assert first["api"]["environment"] == {"API_LIMITS_SHARED": "1"}
+    for ports in (second["api"]["ports"], first["db"]["ports"]):
+        assert all(port.startswith("${PRIVATE_IP:?") for port in ports)

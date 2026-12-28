@@ -3,10 +3,16 @@
 Counted in a small file in memory that all the processes of the API share
 (``API_LIMITS_FILE``, set by scripts/run_api.py), or inside the process when it is alone.
 Not in the database: an attack must not wake it or fill it.
+
+With several machines (``API_LIMITS_SHARED=1``), they are counted in PostgreSQL after all: a limit
+counted by each machine would be as many times looser. The senders are written there as a keyed
+fingerprint, never an address nor an e-mail.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
 import math
 import os
@@ -16,9 +22,11 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 from fastapi import HTTPException, Request, status
 
+from config import get_jwt_secret
 from constants import (
     CV_PREFILL_MAX_PER_USER,
     CV_PREFILL_MAX_TOTAL,
@@ -32,9 +40,12 @@ from constants import (
     PUBLIC_FORM_MAX_PER_IP,
     REPORT_MAX_PER_IP,
 )
+from database import connect, database_backend
 from i18n import t
 
 LIMITS_FILE_VARIABLE = "API_LIMITS_FILE"
+LIMITS_SHARED_VARIABLE = "API_LIMITS_SHARED"
+_LIMITS_LOCK_ID = 7305  # with the one of ``database.lock_schema_changes``
 # What is counted, one row each time.
 _LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW, _SOFTWARE = "login", "place", "cv", "form", "view", "software"
 _PRACTICE = "practice"
@@ -43,6 +54,7 @@ MAX_PRACTICES_A_DAY = 10
 
 _lock = threading.Lock()
 _store: sqlite3.Connection | None = None
+_shared_table_ready = False
 
 
 def _open_store() -> sqlite3.Connection:
@@ -58,10 +70,58 @@ def _open_store() -> sqlite3.Connection:
     return store
 
 
+def _shared() -> bool:
+    return os.getenv(LIMITS_SHARED_VARIABLE, "").strip() == "1" and database_backend() == "postgres"
+
+
+def _now() -> float:
+    # The clock that never goes back starts with each machine: useless between two of them.
+    return time.time() if _shared() else time.monotonic()
+
+
+class _SharedStore:
+    """The same table in PostgreSQL, for several machines."""
+
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    def execute(self, sql: str, values: tuple[Any, ...] = ()) -> Any:
+        from psycopg.rows import tuple_row
+
+        if "sender" in sql:  # always the second value
+            values = (values[0], _fingerprint(values[1]), *values[2:])
+        rows = self._conn.execute(re.sub(r"\bhits\b", "api_limits", sql).replace("?", "%s"), values)
+        rows.row_factory = tuple_row
+        return rows
+
+
+def _fingerprint(sender: str) -> str:
+    return hmac.new(get_jwt_secret().encode(), f"limits:{sender}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
 @contextmanager
-def _counting() -> Iterator[sqlite3.Connection]:
+def _counting_together() -> Iterator[_SharedStore]:
+    global _shared_table_ready
+    with connect() as conn:
+        # Held until the end of the transaction, by one request of all the machines.
+        conn.execute(f"SELECT pg_advisory_xact_lock({_LIMITS_LOCK_ID})")
+        if not _shared_table_ready:
+            # Unlogged: written without the journal of the database, and emptied if it crashes.
+            conn.execute("CREATE UNLOGGED TABLE IF NOT EXISTS api_limits (kind TEXT, sender TEXT, at DOUBLE PRECISION)")
+            conn.execute("CREATE INDEX IF NOT EXISTS api_limits_by_sender ON api_limits (kind, sender, at)")
+            conn.execute("CREATE INDEX IF NOT EXISTS api_limits_by_time ON api_limits (kind, at)")
+        yield _SharedStore(conn)
+    _shared_table_ready = True
+
+
+@contextmanager
+def _counting() -> Iterator[Any]:
     """One request at a time, in all the processes: parallel attempts cannot slip through."""
     global _store
+    if _shared():
+        with _counting_together() as shared:
+            yield shared
+        return
     with _lock:
         if _store is None:
             _store = _open_store()
@@ -74,11 +134,11 @@ def _counting() -> Iterator[sqlite3.Connection]:
         _store.execute("COMMIT")
 
 
-def _forget_before(store: sqlite3.Connection, kind: str, at: float) -> None:
+def _forget_before(store: Any, kind: str, at: float) -> None:
     store.execute("DELETE FROM hits WHERE kind = ? AND at <= ?", (kind, at))
 
 
-def _count(store: sqlite3.Connection, kind: str, sender: str) -> tuple[int, float]:
+def _count(store: Any, kind: str, sender: str) -> tuple[int, float]:
     """How many, and the time of the oldest."""
     number, oldest = store.execute(
         "SELECT COUNT(*), MIN(at) FROM hits WHERE kind = ? AND sender = ?", (kind, sender)
@@ -86,7 +146,7 @@ def _count(store: sqlite3.Connection, kind: str, sender: str) -> tuple[int, floa
     return int(number), float(oldest or 0.0)
 
 
-def _add(store: sqlite3.Connection, kind: str, sender: str, at: float) -> None:
+def _add(store: Any, kind: str, sender: str, at: float) -> None:
     store.execute("INSERT INTO hits (kind, sender, at) VALUES (?, ?, ?)", (kind, sender, at))
 
 
@@ -120,7 +180,7 @@ class LoginAttempt:
         email = email.strip().lower()
         account = f"{area}:{ip}:{email}"
         limits = {account: LOGIN_MAX_FAILURES_PER_ACCOUNT, ip: LOGIN_MAX_FAILURES_PER_IP}
-        self._account, self._at = account, time.monotonic()
+        self._account, self._at = account, _now()
         with _counting() as store:
             _forget_before(store, _LOGIN, self._at - LOGIN_WINDOW_SECONDS)
             _forget_before(store, _KNOWN_PLACE, self._at - LOGIN_KNOWN_PLACE_SECONDS)
@@ -164,7 +224,7 @@ def check_software_limit(request: Request, company_id: int | None) -> None:
     if company_id is None:
         _count_form(f"key:{client_ip(request)}", LOGIN_MAX_FAILURES_PER_IP)
         return
-    now = time.monotonic()
+    now = _now()
     with _counting() as store:
         _forget_before(store, _SOFTWARE, now - 60)
         if _count(store, _SOFTWARE, str(company_id))[0] >= SOFTWARE_MAX_PER_MINUTE:
@@ -173,7 +233,7 @@ def check_software_limit(request: Request, company_id: int | None) -> None:
 
 
 def _count_form(visitor: str, limit: int) -> None:
-    now = time.monotonic()
+    now = _now()
     with _counting() as store:
         _forget_before(store, _FORM, now - LOGIN_WINDOW_SECONDS)
         number, oldest = _count(store, _FORM, visitor)
@@ -189,7 +249,7 @@ def count_view(request: Request, kind: str, number: int, add: Callable[[int], No
     """
     if _ROBOT.search(request.headers.get("user-agent", "")):
         return
-    visitor, now = f"{kind}:{int(number)}:{client_ip(request)}", time.monotonic()
+    visitor, now = f"{kind}:{int(number)}:{client_ip(request)}", _now()
     with _counting() as store:
         _forget_before(store, _VIEW, now - OFFER_VIEW_WINDOW_SECONDS)
         if _count(store, _VIEW, visitor)[0]:
@@ -200,7 +260,7 @@ def count_view(request: Request, kind: str, number: int, add: Callable[[int], No
 
 def check_cv_reading_limit(user_id: int) -> None:
     """Refuse with 429 past the limit of this candidate, or of all candidates together."""
-    now = time.monotonic()
+    now = _now()
     with _counting() as store:
         _forget_before(store, _CV_READING, now - CV_PREFILL_WINDOW_SECONDS)
         own = _count(store, _CV_READING, str(int(user_id)))[0]
@@ -214,7 +274,7 @@ def check_cv_reading_limit(user_id: int) -> None:
 
 def check_practice_limit(user_id: int) -> None:
     """Interview simulations of one candidate in a day: each may ask the AI for the questions, then for the review."""
-    now = time.monotonic()
+    now = _now()
     with _counting() as store:
         _forget_before(store, _PRACTICE, now - 86_400)
         if _count(store, _PRACTICE, str(int(user_id)))[0] >= MAX_PRACTICES_A_DAY:
