@@ -1630,5 +1630,14 @@
   "Partir d'un plan à compléter": "Partire da uno schema da completare",
   "Complétez ou effacez les lignes « … » de la description avant de publier.": "Completi o cancelli le righe «…» della descrizione prima di pubblicare.",
   "Vos entretiens": "I suoi colloqui",
-  "Voir la candidature": "Vedere la candidatura"
+  "Voir la candidature": "Vedere la candidatura",
+  "Entretiens passés, décision à prendre : {count}": "Colloqui fatti, decisione da prendere: {count}",
+  "Recruter {name} ?": "Assumere {name}?",
+  "Refuser {name} ?": "Rifiutare {name}?",
+  "Le candidat est prévenu tout de suite.": "Il candidato viene avvisato subito.",
+  "Recruter": "Assumere",
+  "Refuser": "Rifiutare",
+  "Revoir le candidat": "Rivedere il candidato",
+  "Comment s'est passé l'entretien ?": "Com'è andato il colloquio?",
+  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Fatto: {name} entra nella sua squadra. Se il posto è coperto, chiuda l'offerta e risponda agli altri candidati."
 }

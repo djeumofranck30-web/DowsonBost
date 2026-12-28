@@ -1630,5 +1630,14 @@
   "Partir d'un plan à compléter": "Partir de um plano para completar",
   "Complétez ou effacez les lignes « … » de la description avant de publier.": "Complete ou apague as linhas «…» da descrição antes de publicar.",
   "Vos entretiens": "As suas entrevistas",
-  "Voir la candidature": "Ver a candidatura"
+  "Voir la candidature": "Ver a candidatura",
+  "Entretiens passés, décision à prendre : {count}": "Entrevistas feitas, decisão a tomar: {count}",
+  "Recruter {name} ?": "Contratar {name}?",
+  "Refuser {name} ?": "Recusar {name}?",
+  "Le candidat est prévenu tout de suite.": "O candidato é avisado de imediato.",
+  "Recruter": "Contratar",
+  "Refuser": "Recusar",
+  "Revoir le candidat": "Rever o candidato",
+  "Comment s'est passé l'entretien ?": "Como correu a entrevista?",
+  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Anotado: {name} junta-se à sua equipa. Se o lugar está preenchido, feche a oferta e responda aos outros candidatos."
 }

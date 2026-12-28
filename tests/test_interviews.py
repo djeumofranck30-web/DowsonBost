@@ -91,18 +91,24 @@ def test_propose_then_accept(approved, candidate, application, outbox):  # noqa:
 
 def test_the_agenda_of_the_company(approved, candidate, application, monkeypatch):  # noqa: F811
     def agenda() -> list[tuple]:
-        return [(item["candidate"], item["interview"]["status"]) for item in approved("GET", "/company/week")["agenda"]]
+        return [(item["candidate"], item["interview"]["status"], item["over"]) for item in approved("GET", "/company/week")["agenda"]]
 
     slot = moment(days=3)
     approved("PUT", application["path"], plan(slot))
     assert agenda() == []  # no answer yet
     candidate("POST", application["answer"], {"starts_at": slot})
-    assert agenda() == [("Jeanne Martin", "accepted")]
+    assert agenda() == [("Jeanne Martin", "accepted", False)]
     assert interviews.agenda(approved.user["id"] + 1) == []  # another company
-    monkeypatch.setattr(interviews, "_AGENDA_HOURS", -24 * 4)  # four days later
-    assert agenda() == []
+    decide = interviews.count_to_decide
+    assert decide(approved.user["id"], datetime.now(timezone.utc)) == 0
+    assert decide(approved.user["id"], datetime.now(timezone.utc) + timedelta(days=4)) == 1
+    with monkeypatch.context() as later:
+        later.setattr(interviews, "_AGENDA_HOURS", -24 * 4)  # as if four days had passed
+        assert agenda() == [("Jeanne Martin", "accepted", True)]
+        later.setattr(interviews, "_OUTCOME_DAYS", -4)  # too long ago
+        assert agenda() == []
     candidate("POST", application["answer"], {"message": "Plutôt jeudi"})
-    assert agenda() == [("Jeanne Martin", "declined")]
+    assert agenda() == [("Jeanne Martin", "declined", False)]
     approved("PATCH", f"/company/applications/{application['id']}", {"status": "rejected"})
     assert agenda() == []
 

@@ -1630,5 +1630,14 @@
   "Partir d'un plan à compléter": "Start from an outline to fill in",
   "Complétez ou effacez les lignes « … » de la description avant de publier.": "Fill in or delete the “…” lines of the description before publishing.",
   "Vos entretiens": "Your interviews",
-  "Voir la candidature": "See the application"
+  "Voir la candidature": "See the application",
+  "Entretiens passés, décision à prendre : {count}": "Interviews over, decision to make: {count}",
+  "Recruter {name} ?": "Hire {name}?",
+  "Refuser {name} ?": "Reject {name}?",
+  "Le candidat est prévenu tout de suite.": "The candidate is told right away.",
+  "Recruter": "Hire",
+  "Refuser": "Reject",
+  "Revoir le candidat": "Meet the candidate again",
+  "Comment s'est passé l'entretien ?": "How did the interview go?",
+  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Noted: {name} is joining your team. If the job is filled, close it and answer the other candidates."
 }

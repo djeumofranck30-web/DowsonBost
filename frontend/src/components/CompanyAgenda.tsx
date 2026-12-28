@@ -1,42 +1,107 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { patch } from "../api/client";
 import type { AgendaItem } from "../api/company";
 import { t } from "../i18n";
 import { agendaEvent } from "../lib/calendar";
 import { formatMoment } from "../lib/format";
 import { Icon } from "./Icon";
-import { AddToCalendar, CalendarNote, Practical } from "./Interview";
-import { Card } from "./ui";
+import { AddToCalendar, CalendarNote, Practical, ProposalForm } from "./Interview";
+import { Alert, Button, Card } from "./ui";
 
-/** Every interview of the company in one place, whatever the offer. */
+type Decision = "hired" | "rejected";
+type Step = Decision | "dates";
+
+/** What comes next for one candidate. An e-mail leaves with each decision, so it is asked twice. */
+function NextStep({ item, onHired }: { item: AgendaItem; onHired: (item: AgendaItem) => void }) {
+  const { id, candidate, over } = item;
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState<Step | null>(null);
+  const decide = useMutation({
+    mutationFn: (status: Decision) => patch(`/company/applications/${id}`, { status }),
+    onSuccess: async (_, status) => {
+      if (status === "hired") onHired(item);
+      await queryClient.invalidateQueries({ queryKey: ["company"] });
+    },
+  });
+  if (open === "dates") return <ProposalForm application={item} onDone={() => setOpen(null)} />;
+  if (open) {
+    return (
+      <div className="confirm stack">
+        <p>
+          <strong>{open === "hired" ? t("Recruter {name} ?", { name: candidate }) : t("Refuser {name} ?", { name: candidate })}</strong>
+        </p>
+        <p>{t("Le candidat est prévenu tout de suite.")}</p>
+        <div className="row">
+          <Button type="button" variant={open === "hired" ? "primary" : "danger"} busy={decide.isPending} onClick={() => decide.mutate(open)}>
+            {t("Confirmer")}
+          </Button>
+          <Button type="button" variant="secondary" disabled={decide.isPending} onClick={() => setOpen(null)}>
+            {t("Annuler")}
+          </Button>
+        </div>
+        <Alert>{decide.error instanceof Error ? decide.error.message : ""}</Alert>
+      </div>
+    );
+  }
+  const choice = (next: Step, label: string) => (
+    <button type="button" className={`btn btn-small ${next === "hired" ? "btn-primary" : "btn-secondary"}`} aria-label={`${label} : ${candidate}`} onClick={() => setOpen(next)}>
+      {label}
+    </button>
+  );
+  return (
+    <div className="row links">
+      {over ? choice("hired", t("Recruter")) : null}
+      {choice("dates", over ? t("Revoir le candidat") : t("Proposer d'autres dates"))}
+      {over ? choice("rejected", t("Refuser")) : null}
+    </div>
+  );
+}
+
+function headline({ over, interview }: AgendaItem): string {
+  if (over) return t("Comment s'est passé l'entretien ?");
+  return interview.status === "accepted" ? formatMoment(interview.starts_at!) : t("Le candidat n'est pas disponible à ces dates");
+}
+
+/** Every interview of the company in one place, whatever the offer, and what to do after each. */
 export function CompanyAgenda({ agenda }: { agenda: AgendaItem[] }) {
-  if (!agenda.length) return null;
+  const [hired, setHired] = useState<AgendaItem | null>(null);
+  if (!agenda.length && !hired) return null;
+  const isPlanned = ({ over, interview }: AgendaItem) => !over && interview.status === "accepted";
   return (
     <Card title={t("Vos entretiens")}>
+      {hired ? (
+        <Alert kind="success">
+          {t("C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.", { name: hired.candidate })}{" "}
+          <Link to={`/offres/${hired.offer_id}`}>{t("Voir l'offre")}</Link>
+        </Alert>
+      ) : null}
       <ul className="week-tasks">
         {agenda.map((item) => {
-          const { id, interview, candidate, title, offer_id } = item;
-          const planned = interview.status === "accepted";
-          const action = planned ? t("Voir la candidature") : t("Proposer d'autres dates");
+          const { id, interview, candidate, title, offer_id, over } = item;
+          const planned = isPlanned(item);
           return (
             <li key={id}>
-              <Icon name={planned ? "clock" : "replay"} />
+              <Icon name={over ? "check" : planned ? "clock" : "replay"} />
               <div>
-                <strong>{planned ? formatMoment(interview.starts_at!) : t("Le candidat n'est pas disponible à ces dates")}</strong>
+                <strong>{headline(item)}</strong>
                 <span>
                   {candidate} · {title}
                 </span>
+                {over ? <p className="muted small">{formatMoment(interview.starts_at!)}</p> : null}
                 {planned ? <Practical interview={interview} /> : null}
                 {interview.answer ? <p className="pre small">{t("Message du candidat : {text}", { text: interview.answer })}</p> : null}
-                <AddToCalendar event={agendaEvent(item)} />
+                {planned ? <AddToCalendar event={agendaEvent(item)} /> : <NextStep item={item} onHired={setHired} />}
               </div>
-              <Link className="btn btn-secondary btn-small" to={`/offres/${offer_id}`} aria-label={`${action} : ${candidate}`}>
-                {action}
+              <Link className="btn btn-secondary btn-small" to={`/offres/${offer_id}`} aria-label={`${t("Voir la candidature")} : ${candidate}`}>
+                {t("Voir la candidature")}
               </Link>
             </li>
           );
         })}
       </ul>
-      {agenda.some((item) => item.interview.status === "accepted") ? <CalendarNote /> : null}
+      {agenda.some(isPlanned) ? <CalendarNote /> : null}
     </Card>
   );
 }

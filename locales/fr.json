@@ -1229,5 +1229,6 @@
   "admin.reminder.schools_start": "Bonjour {contact},\n\nAucun élève de {name} n'est encore inscrit sur DowsonBost. Dans votre espace, copiez votre lien d'invitation et envoyez-le à vos élèves.\n\nQuelque chose vous bloque ? Répondez-nous dans votre espace DowsonBost, nous vous aiderons.\n\nL'équipe DowsonBost",
   "company.mail.support_reply_text": "{message}",
   "company.error.reply_empty": "Donnez un nom et un texte à cette réponse.",
-  "company.error.reply_limit": "Vous avez déjà 20 réponses prêtes. Supprimez-en une."
+  "company.error.reply_limit": "Vous avez déjà 20 réponses prêtes. Supprimez-en une.",
+  "company.week.decide": "{count} entretien(s) passé(s) : décidez de la suite"
 }

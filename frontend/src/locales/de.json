@@ -1630,5 +1630,14 @@
   "Partir d'un plan à compléter": "Mit einer Gliederung zum Ausfüllen beginnen",
   "Complétez ou effacez les lignes « … » de la description avant de publier.": "Füllen Sie die Zeilen „…“ der Beschreibung aus oder löschen Sie sie, bevor Sie veröffentlichen.",
   "Vos entretiens": "Ihre Gespräche",
-  "Voir la candidature": "Bewerbung ansehen"
+  "Voir la candidature": "Bewerbung ansehen",
+  "Entretiens passés, décision à prendre : {count}": "Gespräche vorbei, Entscheidung offen: {count}",
+  "Recruter {name} ?": "{name} einstellen?",
+  "Refuser {name} ?": "{name} absagen?",
+  "Le candidat est prévenu tout de suite.": "Der Bewerber wird sofort benachrichtigt.",
+  "Recruter": "Einstellen",
+  "Refuser": "Absagen",
+  "Revoir le candidat": "Bewerber erneut treffen",
+  "Comment s'est passé l'entretien ?": "Wie lief das Gespräch?",
+  "C'est noté : {name} rejoint votre équipe. Si le poste est pourvu, fermez l'offre et répondez aux autres candidats.": "Notiert: {name} kommt in Ihr Team. Wenn die Stelle besetzt ist, schließen Sie das Angebot und antworten Sie den anderen Bewerbern."
 }
