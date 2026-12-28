@@ -37,6 +37,7 @@ def main() -> int:
     from services.refused_applications import run_due_refused_applications
     from services.ai_costs import run_budget_alert
     from services.school_events import run_due_event_reminders
+    from services.school_outcomes import run_due_outcome_questions
     from services.school_week import run_due_school_weeks
     from services.site_health import record_tasks_done
     from services.talent_pool import run_due_pool_reminders
@@ -57,6 +58,7 @@ def main() -> int:
     print(f"Company offers without a date: {run_due_company_offer_closings()}", flush=True)
     print(f"Weeks of the companies: {run_due_company_weeks()}", flush=True)
     print(f"Weeks of the schools: {run_due_school_weeks()}", flush=True)
+    print(f"Former students asked about their work: {run_due_outcome_questions()}", flush=True)
     print(f"Week of the administrators: {run_due_admin_week()}", flush=True)
     print(f"People to write to again: {run_due_pool_reminders()}", flush=True)
     print(f"Calls to the recruitment software: {run_due_webhook_calls()}", flush=True)

@@ -17,7 +17,16 @@ from database import adapt_sql, connect, database_backend, existing_columns, is_
 from france_geo import find_region_for_department_code
 from i18n import normalize_locale, t
 from job_filters import CONTRACT_TYPES, wanted_contracts
-from services import companies, school_emails, school_events, school_requests, school_students
+from services import (
+    companies,
+    school_alerts,
+    school_emails,
+    school_events,
+    school_outcomes,
+    school_requests,
+    school_students,
+    school_visits,
+)
 from world_geo import COUNTRY_OPTIONS, normalize_country_name
 from services.companies import (
     STATUS_APPROVED,
@@ -109,6 +118,9 @@ def ensure_school_tables(conn: Any) -> None:
     school_events.ensure_event_tables(conn)
     school_students.ensure_student_tables(conn)
     school_requests.ensure_request_table(conn)
+    school_alerts.ensure_alert_columns(conn)
+    school_visits.ensure_visit_tables(conn)
+    school_outcomes.ensure_outcome_table(conn)
 
 
 # --- The school -----------------------------------------------------------
@@ -471,14 +483,20 @@ def update_student(
             )
         if found is not None:
             conn.execute(
-                adapt_sql("UPDATE school_students SET found_at = ?, found_by = ?, checked_at = ? WHERE user_id = ?"),
-                (now_iso() if found else "", BY_STUDENT if found else "", now_iso(), int(user_id)),
+                adapt_sql(
+                    """
+                    UPDATE school_students SET found_at = ?, found_by = ?, checked_at = ?,
+                        searching_since = CASE WHEN found_at <> '' THEN ? ELSE searching_since END WHERE user_id = ?
+                    """
+                ),
+                (now_iso() if found else "", BY_STUDENT if found else "", now_iso(), now_iso(), int(user_id)),
             )
 
 
 def leave(user_id: int) -> None:
     school_students.set_follow(user_id, False)
     with connect() as conn:
+        school_outcomes.forget(conn, user_id)
         conn.execute(adapt_sql("DELETE FROM school_students WHERE user_id = ?"), (int(user_id),))
 
 
@@ -497,6 +515,11 @@ def follow_hires(conn: Any, user_id: int) -> None:
     )
     if hired != bool(student["found_at"]):
         conn.execute(
-            adapt_sql("UPDATE school_students SET found_at = ?, found_by = ? WHERE user_id = ?"),
-            (now_iso() if hired else "", BY_HIRE if hired else "", int(user_id)),
+            adapt_sql(
+                """
+                UPDATE school_students SET found_at = ?, found_by = ?,
+                    searching_since = CASE WHEN found_at <> '' THEN ? ELSE searching_since END WHERE user_id = ?
+                """
+            ),
+            (now_iso() if hired else "", BY_HIRE if hired else "", now_iso(), int(user_id)),
         )

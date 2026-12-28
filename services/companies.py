@@ -66,6 +66,7 @@ _NOTIFIED = {
     "interview_cancelled": "interviews",
     "interview_reminder": "interviews",
     "student_accepted": "messages",
+    "student_visit": "messages",
 }
 
 
@@ -284,7 +285,7 @@ def delete_company_links(conn: Any, user_id: int) -> None:
     for table in (
         "company_conversations", "company_tests", "company_interviews", "company_application_notes",
         "company_applications", "company_invitations", "company_follows",
-        "company_saved_offers",
+        "company_saved_offers", "recruitment_reviews",
     ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
     conn.execute(adapt_sql("DELETE FROM company_replies WHERE company_id = ?"), (user_id,))

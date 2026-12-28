@@ -11,6 +11,7 @@ from constants import (
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
     REPORT_RETENTION_MONTHS,
+    SCHOOL_OUTCOME_MONTHS,
     SCHOOL_RETENTION_MONTHS,
 )
 from database import adapt_sql, connect
@@ -110,8 +111,24 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
             _months_before(moment, 1).isoformat(),
         )
         conn.execute(
-            adapt_sql("DELETE FROM school_students WHERE joined_at < ?"),
-            (_months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),),
+            adapt_sql(
+                """
+                DELETE FROM school_students WHERE joined_at < ? AND NOT EXISTS (
+                    SELECT 1 FROM school_groups g WHERE g.id = school_students.group_id AND g.ends_on >= ?
+                )
+                """
+            ),
+            (
+                _months_before(moment, SCHOOL_RETENTION_MONTHS).isoformat(),
+                # The question at twelve months is still to be asked.
+                _months_before(moment, SCHOOL_OUTCOME_MONTHS).date().isoformat(),
+            ),
+        )
+        for table in ("school_placements", "school_visits", "school_outcomes"):
+            conn.execute(f"DELETE FROM {table} WHERE user_id NOT IN (SELECT user_id FROM school_students)")
+        conn.execute(
+            adapt_sql("DELETE FROM recruitment_reviews WHERE updated_at < ?"),
+            (_months_before(moment, COMPANY_RETENTION_MONTHS).isoformat(),),
         )
         # Not answered, or refused: the student may ask again.
         conn.execute(

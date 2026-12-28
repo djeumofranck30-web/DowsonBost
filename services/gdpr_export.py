@@ -24,6 +24,7 @@ from services.cv_files import current_cv_file
 from services.offer_browse import saved_offers
 from services.offer_questions import answers_of
 from services.push import devices_of
+from services.recruitment_reviews import reviews_about, reviews_of
 from services.reports import reports_of
 from services.recommendations import recommendation_data
 from services.school_requests import request_of
@@ -54,6 +55,7 @@ def _company_data(user_id: int, side: str) -> dict[str, Any]:
         data["company_application_notes"] = [] if candidates_closed else notes_of_company(user_id)
         data["company_pool"] = [] if candidates_closed else list_pool(user_id)
         data["company_replies"] = list_replies(user_id)
+        data["company_reviews"] = reviews_about(user_id)
         data["company_posts"] = list_posts(user_id, removed=True)
     return data
 
@@ -172,6 +174,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "kept_by_companies": companies_keeping(user_id),
         "company_invitations": invitations_of_candidate(user_id),
         "reports": reports_of(user_id),
+        "recruitment_reviews": reviews_of(user_id),
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),

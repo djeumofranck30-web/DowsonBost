@@ -1871,7 +1871,7 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", image: "Image", candidate: "Compte candidat" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", review: "Avis sur un recrutement", image: "Image", candidate: "Compte candidat" };
     const SUSPEND_SCHOOL = "Suspendre l’école : sa page et son lien d’invitation ne sont plus en ligne";
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
@@ -1888,6 +1888,7 @@
       school_account: [["suspend_school", SUSPEND_SCHOOL]],
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
+      review: [["review", "Retirer l’avis"]],
       image: [["image", "Retirer l’image", true]],
       candidate: [["block", "Bloquer le compte : le candidat ne peut plus se connecter"]],
     };

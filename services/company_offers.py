@@ -456,6 +456,12 @@ def company_page(company_id: int, *, owner: bool = False) -> dict[str, Any]:
     }
 
 
+def require_page(company_id: int) -> None:
+    company = get_company(company_id)
+    if not company or company["status"] != STATUS_APPROVED:
+        raise CompanyError("company.error.page_not_found", status=404)
+
+
 def candidate_of(user: dict[str, Any]) -> dict[str, Any]:
     # Compared with every offer: the score of a place is only computed once.
     return {**build_candidate(user, get_active_cv_document(int(user["id"]))), "places": {}}
@@ -609,7 +615,7 @@ def applications_of_candidate(user_id: int) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 """
-                SELECT a.id, a.offer_id, a.status, a.created_at, a.message, a.from_school, o.title, c.name AS company
+                SELECT a.id, a.offer_id, a.company_id, a.status, a.created_at, a.message, a.from_school, o.title, c.name AS company
                 FROM company_applications a
                 JOIN company_offers o ON o.id = a.offer_id
                 JOIN companies c ON c.user_id = a.company_id
