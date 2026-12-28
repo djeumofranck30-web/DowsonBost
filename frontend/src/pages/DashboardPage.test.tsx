@@ -128,3 +128,14 @@ it("shows a student what their school sent, three offers at first", async () => 
   await userEvent.click(screen.getByRole("button", { name: "Voir les 4 offres de mon école" }));
   expect(screen.getByText("Stage 4")).toBeInTheDocument();
 });
+
+it("asks a student without news whether they found a contract", async () => {
+  const fetchMock = open({
+    "/api/me/workspace": workspace([]),
+    "/api/me/today": { offers: [], followups: [], school_question: "CFA des Ateliers" },
+    "/api/me/school": { school: null },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Je cherche encore" }));
+  expect(await screen.findByText(/^C'est noté, bon courage/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ found: false }]);
+});

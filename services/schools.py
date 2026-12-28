@@ -94,6 +94,8 @@ def ensure_school_tables(conn: Any) -> None:
     for table, column in (
         ("school_shares", "sent_at"),  # shown on the home page of the students, see ``services.school_shares``
         ("school_students", "told_at"),  # last notification about such an offer
+        ("school_students", "checked_at"),  # last time the student said whether they still search
+        ("school_students", "news_asked_at"),  # last e-mail about it, see ``services.school_report``
         ("school_students", "email_key"),  # fingerprint of the address of the school
     ):
         if column not in existing_columns(conn, table):
@@ -424,8 +426,8 @@ def update_student(user_id: int, *, show_name: bool | None = None, found: bool |
             )
         if found is not None:
             conn.execute(
-                adapt_sql("UPDATE school_students SET found_at = ?, found_by = ? WHERE user_id = ?"),
-                (now_iso() if found else "", BY_STUDENT if found else "", int(user_id)),
+                adapt_sql("UPDATE school_students SET found_at = ?, found_by = ?, checked_at = ? WHERE user_id = ?"),
+                (now_iso() if found else "", BY_STUDENT if found else "", now_iso(), int(user_id)),
             )
 
 

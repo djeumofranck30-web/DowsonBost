@@ -282,6 +282,8 @@ export interface Today {
   followups: ApplicationEntry[];
   /** Offers their school sent, for a student who still searches. */
   school?: SentOffers | null;
+  /** Name of the school of a student without news for a month: did they find? */
+  school_question?: string;
 }
 
 /** « Ma semaine »: everything is counted since Monday, except the follow-ups. */

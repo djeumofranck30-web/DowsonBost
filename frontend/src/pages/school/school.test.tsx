@@ -288,3 +288,31 @@ it("lets a school name its addresses and answer the requests", async () => {
   await waitFor(() => expect(screen.queryByText("Paul Roy")).toBeNull());
   expect(bodies).toEqual([{ domains: ["cfa.fr"] }, { students: [7], accept: true }, { students: [8], accept: false }]);
 });
+
+it("shows the report of a school and asks the students without news", async () => {
+  setToken("token");
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  let to_ask = 2;
+  mockApi({
+    "/api/users/me": { id: 5, full_name: "Nora", account_type: "school" },
+    "/api/school": home,
+    "/api/school/ask-news": () => {
+      to_ask = 0;
+      return { asked: 2 };
+    },
+    "/api/school/report": () => ({
+      name: CFA, city: "Lyon", made_at: "2026-12-28T10:00:00Z", students: 8, found: 3, hired_here: 1, searching: 5, silent: 2, to_ask, median_days: 24,
+      months: [{ month: "2026-12", joined: 2, found: 1 }, { month: "2026-11", joined: 0, found: 0 }, { month: "2026-10", joined: 6, found: 2 }, { month: "2026-09", joined: 0, found: 0 }],
+    }),
+  });
+  open("/bilan");
+  expect(await screen.findByText("décembre 2026")).toBeInTheDocument();
+  expect(screen.getByText("novembre 2026")).toBeInTheDocument();
+  expect(screen.queryByText("septembre 2026")).toBeNull(); // nobody had joined yet
+  expect(screen.getByText(/en 24 jours ou moins/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Leur demander par e-mail (2)" }));
+  expect(await screen.findByText(/^E-mails envoyés : 2/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Imprimer ou enregistrer en PDF" }));
+  expect(print).toHaveBeenCalled();
+});

@@ -18,6 +18,7 @@ from services import (
     recommendations,
     school_emails,
     school_pages,
+    school_report,
     school_requests,
     school_shares,
     school_week,
@@ -147,6 +148,19 @@ def read_school_week(user: dict[str, Any] = Depends(current_school)) -> dict[str
 def put_school_week(body: SchoolWeekBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
     school_week.set_school_summary(int(user["id"]), body.summary)
     return {"summary": body.summary}
+
+
+@router.get("/school/report")
+def read_report(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return school_report.read_report(int(user["id"]))
+
+
+@router.post("/school/ask-news")
+def ask_news(background: BackgroundTasks, user: dict[str, Any] = Depends(current_school)) -> dict[str, int]:
+    """Writes to the students without news for a month: did they find a contract?"""
+    name, students = school_report.ask_news(int(user["id"]))
+    background.add_task(school_report.write, name, students)
+    return {"asked": len(students)}
 
 
 @router.get("/school/offers")

@@ -868,5 +868,7 @@
   "company.mail.student_accepted_subject": "{company} ha accettato la Sua richiesta",
   "company.mail.student_accepted_text": "Ora fa parte di {company} su DowsonBost. La Sua scuola può inviarLe offerte.",
   "company.mail.student_refused_subject": "{company} non ha accettato la Sua richiesta",
-  "company.mail.student_refused_text": "{company} non ha accettato la Sua richiesta su DowsonBost. Se è un errore, ne parli con la Sua scuola. Il Suo account resta aperto e nient'altro cambia."
+  "company.mail.student_refused_text": "{company} non ha accettato la Sua richiesta su DowsonBost. Se è un errore, ne parli con la Sua scuola. Il Suo account resta aperto e nient'altro cambia.",
+  "company.mail.student_news_subject": "Ha trovato un contratto?",
+  "company.mail.student_news_text": "{company} vorrebbe sapere se sta ancora cercando. Risponda con un clic dalla Sua pagina iniziale di DowsonBost. La scuola vede solo quanti studenti hanno trovato, e il Suo nome se ha scelto di mostrarlo."
 }
