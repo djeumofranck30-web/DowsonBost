@@ -95,11 +95,11 @@ def send(
                 """
                 SELECT name, (
                     SELECT COUNT(*) FROM school_students s WHERE s.school_id = c.user_id AND s.found_at = ''
-                        AND (? = '' OR ? LIKE '%,' || s.group_id || ',%')
+                        AND (? = '' OR REPLACE(?, ',' || s.group_id || ',', '') <> ?)
                 ) AS students FROM schools c WHERE user_id = ? AND status = ?
                 """
             ),
-            (group_text, group_text, int(school_id), STATUS_APPROVED),
+            (group_text, group_text, group_text, int(school_id), STATUS_APPROVED),
         ).fetchone()
     if not school:
         raise CompanyError("company.error.not_approved", status=403)
@@ -138,11 +138,11 @@ def tell(school_id: int, name: str, offer: dict[str, Any], groups: list[int] | N
                 adapt_sql(
                     """
                     SELECT user_id FROM school_students s WHERE school_id = ? AND found_at = '' AND told_at < ?
-                        AND (? = '' OR ? LIKE '%,' || s.group_id || ',%')
+                        AND (? = '' OR REPLACE(?, ',' || s.group_id || ',', '') <> ?)
                         AND EXISTS (SELECT 1 FROM push_devices p WHERE p.user_id = s.user_id AND p.offers = 1)
                     """
                 ),
-                (int(school_id), _since(days=1), group_text, group_text),
+                (int(school_id), _since(days=1), group_text, group_text, group_text),
             ).fetchall()
         for row in rows:
             user = get_user_by_id(int(row["user_id"]))
@@ -170,7 +170,7 @@ def sent_to(user: dict[str, Any]) -> dict[str, Any] | None:
                 FROM school_students s
                 JOIN schools c ON c.user_id = s.school_id AND c.status = ?
                 JOIN school_shares h ON h.user_id = s.school_id AND h.sent_at >= ?
-                    AND (h.group_ids = '' OR h.group_ids LIKE '%,' || s.group_id || ',%')
+                    AND (h.group_ids = '' OR REPLACE(h.group_ids, ',' || s.group_id || ',', '') <> h.group_ids)
                 WHERE s.user_id = ? AND s.found_at = '' ORDER BY h.sent_at DESC
                 """
             ),

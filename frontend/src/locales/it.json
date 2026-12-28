@@ -1095,7 +1095,6 @@
   "Je ne peux plus venir": "Non posso più venire",
   "Ajouter à mon agenda": "Aggiungi al mio calendario",
   "Google Agenda": "Google Calendar",
-  "L'agenda ne suit pas les changements : si la date change, ajoutez-la de nouveau.": "Il calendario non segue le modifiche: se la data cambia, aggiungila di nuovo.",
   "Entretien : {title}, {company}": "Colloquio: {title}, {company}",
   "Aucune date ne me convient": "Nessuna data mi va bene",
   "Sur place": "In sede",
@@ -2133,5 +2132,6 @@
   "Être prévenu à chaque candidature": "Essere avvisato a ogni candidatura",
   "écran partagé": "schermo condiviso",
   "élèves : {count}": "studenti: {count}",
-  "votre clé": "la Sua chiave"
+  "votre clé": "la Sua chiave",
+  "Cette copie ne suit pas les changements de date. Pour un agenda toujours à jour, activez la synchronisation dans votre profil.": "Questa copia non segue i cambi di data. Per un'agenda sempre aggiornata, attiva la sincronizzazione nel tuo profilo."
 }

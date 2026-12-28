@@ -1050,3 +1050,4 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
   .content { padding: 0; }
   .card, .stat { box-shadow: none; break-inside: avoid; }
 }
+.week-tasks li > div > .btn { justify-self: start; }

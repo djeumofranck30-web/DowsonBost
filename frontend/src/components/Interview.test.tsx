@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../auth/AuthContext";
 import type { Application, Interview, MyApplication } from "../api/company";
 import { formatMoment } from "../lib/format";
 import { mockApi, renderPage } from "../test/utils";
@@ -26,7 +27,7 @@ it("lets a company propose dates in its own time", async () => {
     "/api/company/applications/5/interview": { ok: true },
     "/api/company": { company: { address: "1 rue de Paris", postal_code: "75001", city: "Paris" }, offers: [] },
   });
-  renderPage(<CompanyInterview application={received()} />);
+  renderPage(<AuthProvider><CompanyInterview application={received()} /></AuthProvider>);
   await userEvent.click(screen.getByRole("button", { name: "Proposer un entretien" }));
   fireEvent.change(screen.getByLabelText("Date 1"), { target: { value: "2035-01-08T10:00" } });
   await userEvent.click(screen.getByRole("button", { name: "Ajouter une date" }));
@@ -44,14 +45,14 @@ it("lets a company propose dates in its own time", async () => {
 
 it("asks twice before cancelling, and offers nothing once the application is refused", async () => {
   const fetchMock = mockApi({ "/api/company": { ok: true, offers: [] } });
-  const { unmount } = renderPage(<CompanyInterview application={received({ interview: interview({ status: "accepted", starts_at: SLOTS[0] }) })} />);
+  const { unmount } = renderPage(<AuthProvider><CompanyInterview application={received({ interview: interview({ status: "accepted", starts_at: SLOTS[0] }) })} /></AuthProvider>);
   expect(screen.getByText(`Entretien confirmé : ${formatMoment(SLOTS[0])}`)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Annuler l'entretien" }));
   expect(sent(fetchMock, "DELETE")).toEqual([]);
   await userEvent.click(screen.getByRole("button", { name: "Confirmer l'annulation" }));
   await waitFor(() => expect(sent(fetchMock, "DELETE")).toHaveLength(1));
   unmount();
-  renderPage(<CompanyInterview application={received({ status: "rejected", interview: interview({ status: "cancelled" }) })} />);
+  renderPage(<AuthProvider><CompanyInterview application={received({ status: "rejected", interview: interview({ status: "cancelled" }) })} /></AuthProvider>);
   expect(screen.getByText("Entretien annulé")).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

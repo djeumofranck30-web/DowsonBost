@@ -11,6 +11,7 @@ from typing import Any
 
 from constants import OFFER_STORE_FRESH_HOURS
 from database import adapt_sql, connect
+from france_geo import find_region_for_department_code
 from job_filters import infer_job_salary_min, normalize_text
 from services.ats_match import build_candidate
 from services.company_offers import open_offers
@@ -71,8 +72,8 @@ def salaries(title: str, place: str, country: str) -> dict[str, Any]:
             continue
         pay = infer_job_salary_min(job, country)
         if pay and pay >= 12_000:
-            known = _PLACES.get(str(job["area"]), "")
-            found.append((pay, f"{job['location']} {known}", known))
+            area = str(job["area"])
+            found.append((pay, f"{job['location']} {_PLACES.get(area, '')}", find_region_for_department_code(area)))
     region = next((region for _, where, region in found if region and place.strip() and place_fits(where, place)), "")
     scopes = [("place", place.strip()), ("region", region), ("country", "")]
     answer = {"country": country, "scope": "", "figures": None}

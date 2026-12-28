@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
+import { useReadOnly } from "../../auth/readOnly";
 import { AtsFields, ContractField, PlaceFields, WorkModeField } from "../../components/CriteriaFields";
 import { QuestionsCard, TestCard } from "../../components/HiringFields";
 import { ImagePicker } from "../../components/ImagePicker";
@@ -196,6 +197,7 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
 }
 
 export function OfferFormPage() {
+  const readOnly = useReadOnly();
   const { id } = useParams();
   const copied = useSearchParams()[0].get("copie");
   const source = id ?? copied;
@@ -204,6 +206,7 @@ export function OfferFormPage() {
     queryFn: () => get<CompanyOffer>(`/company/offers/${source}`),
     enabled: Boolean(source),
   });
+  if (readOnly) return <Navigate to={source ? `/offres/${source}` : "/"} replace />;
   return (
     <div className="page">
       <Link to={source ? `/offres/${source}` : "/"}>{t("Retour")}</Link>

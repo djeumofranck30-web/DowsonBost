@@ -14,6 +14,7 @@ import {
   type OfferStatus,
 } from "../../api/company";
 import { del, get, patch, post, put } from "../../api/client";
+import { useReadOnly } from "../../auth/readOnly";
 import { Icon } from "../../components/Icon";
 import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
@@ -90,6 +91,7 @@ function ApplicationDetail({ id }: { id: number }) {
 /** `choice`: box to tick while several applications are being chosen. */
 function ApplicationCard({ application, choice }: { application: Application; choice?: ReactNode }) {
   const queryClient = useQueryClient();
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const change = useMutation({
     mutationFn: (status: string) => patch(`/company/applications/${application.id}`, { status }),
@@ -125,7 +127,7 @@ function ApplicationCard({ application, choice }: { application: Application; ch
           <Select
             aria-label={t("Statut de la candidature")}
             value={application.status}
-            disabled={change.isPending}
+            disabled={change.isPending || readOnly}
             onChange={(e) => change.mutate(e.target.value)}
           >
             {Object.entries(APPLICATION_STATUSES).map(([status, label]) => (
@@ -215,6 +217,7 @@ export function OfferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = useCompanyHome().data?.company.status;
+  const readOnly = useReadOnly();
   const [step, setStep] = useState("");
   // Applications ticked to be rejected together; null outside of that choice.
   const [chosen, setChosen] = useState<number[] | null>(null);
@@ -283,9 +286,11 @@ export function OfferPage() {
                 date: formatDate(offer.auto_closes_on, false),
               })}
             </p>
-            <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
-              {t("Garder en ligne")}
-            </Button>
+            {readOnly ? null : (
+              <Button type="button" busy={renew.isPending} onClick={() => renew.mutate()}>
+                {t("Garder en ligne")}
+              </Button>
+            )}
           </Alert>
         ) : (
           <p className="muted small">
@@ -313,6 +318,8 @@ export function OfferPage() {
         </Alert>
       ) : (
         <div className="row" data-voice="actions">
+          {readOnly ? null : (
+          <>
           <Link className={`btn ${offer.expired ? "btn-primary" : "btn-secondary"}`} to={`/offres/${id}/modifier`}>
             {offer.expired ? t("Prolonger") : t("Modifier")}
           </Link>
@@ -333,6 +340,8 @@ export function OfferPage() {
               {t("Supprimer")}
             </Button>
           ) : null}
+          </>
+          )}
           {status === "approved" && offer.status === "published" && !offer.expired ? (
             <>
               <Link className="btn btn-secondary" to={offerPath(offer)}>
@@ -345,8 +354,8 @@ export function OfferPage() {
       )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
-      {status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
-      {status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
+      {!readOnly && status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
+      {!readOnly && status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
       <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>
@@ -373,7 +382,7 @@ export function OfferPage() {
           </Empty>
         ) : null}
         {received.length > 0 ? <StepFilter applications={received} value={step} onChange={chooseStep} /> : null}
-        {received.length > 0 ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
+        {received.length > 0 && !readOnly ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
         {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
           {shown.map((application) => (

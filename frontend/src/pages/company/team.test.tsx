@@ -129,3 +129,23 @@ it("says when an invitation is over", async () => {
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Rejoindre l'équipe" })).not.toBeInTheDocument();
 });
+
+it("shows a recruiter who only reads nothing they cannot do", async () => {
+  const offer = {
+    id: 7, title: "Comptable", description: "Tenue des comptes", status: "published", expired: false, published_at: "2026-12-01", country: "France",
+    city: "Lyon", region: "", contract_type: "CDI", work_mode: "", required_skills: [], preferred_skills: [], languages: [], certifications: [],
+    min_score: 0, applications: 1, new_applications: 0,
+  };
+  open({ ...PAUL, role: "read", company_role: "read" } as typeof OWNER, "/offres/7", {
+    "/api/company/offers/7": offer,
+    "/api/company/offers/7/applications": {
+      applications: [{ id: 3, offer_id: 7, candidate_id: 5, name: "Léa Petit", status: "received", score: 80, seen: true, created_at: "2026-12-02", notes: [], interview: null, test: null }],
+    },
+    "/api/company/offers/7/candidates": { candidates: [] },
+  });
+  expect(await screen.findByRole("heading", { name: "Léa Petit" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Statut de la candidature")).toBeDisabled();
+  for (const name of ["Écrire", "Fermer l'offre", "Refuser plusieurs candidatures", "Proposer un entretien", "Ajouter une note"])
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Modifier" })).not.toBeInTheDocument();
+});

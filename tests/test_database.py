@@ -446,3 +446,19 @@ def test_shared_connections_are_limited_in_each_process(monkeypatch):
         thread.join()
     assert most[0] == 3
     assert all(database._pool_turns.acquire(blocking=False) for _ in range(3))
+
+
+def test_no_query_holds_a_percent_sign_that_postgres_would_read_as_a_value():
+    """SQLite accepts ``LIKE '%,'``; psycopg takes the sign for a placeholder and refuses the query."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    found = [
+        f"{path.relative_to(root)}: {line.strip()}"
+        for folder in ("services", "api")
+        for path in (root / folder).rglob("*.py")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if re.search(r"\b(I?LIKE|LOWER|REPLACE)\b.*'[^']*%", line)
+    ]
+    assert found == []

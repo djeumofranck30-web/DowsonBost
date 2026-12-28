@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { del, post, put } from "../api/client";
 import { IN_SITE, INTERVIEW_MODES, roomPath, useCompanyHome, type Application, type Interview, type MyApplication } from "../api/company";
+import { useReadOnly } from "../auth/readOnly";
 import { t } from "../i18n";
 import { googleCalendarLink, interviewEvent, interviewFile, type CalendarEvent } from "../lib/calendar";
 import { downloadText } from "../lib/download";
@@ -178,6 +179,7 @@ export function CompanyInterview({ application }: { application: Application }) 
   const interview = application.interview;
   const queryClient = useQueryClient();
   const [proposing, setProposing] = useState(false);
+  const readOnly = useReadOnly();
   const [asking, setAsking] = useState(false);
   const cancel = useMutation({
     mutationFn: () => del(`/company/applications/${application.id}/interview`),
@@ -187,7 +189,7 @@ export function CompanyInterview({ application }: { application: Application }) 
     },
   });
   const over = ["hired", "rejected"].includes(application.status);
-  if (over && !interview) return null;
+  if ((over || readOnly) && !interview) return null;
   const upcoming =
     interview?.status === "accepted" ? !isPast(interview.starts_at!) : interview?.status === "proposed" && !interview.slots.every(isPast);
   return (
@@ -223,7 +225,7 @@ export function CompanyInterview({ application }: { application: Application }) 
       ) : null}
       {proposing && !over ? (
         <ProposalForm application={application} onDone={() => setProposing(false)} />
-      ) : (
+      ) : readOnly ? null : (
         <div className="row links">
           {over ? null : (
             <Button type="button" className="btn btn-secondary btn-small" onClick={() => setProposing(true)}>
@@ -258,7 +260,7 @@ export function AddToCalendar({ event }: { event: CalendarEvent | null }) {
 }
 
 export function CalendarNote() {
-  return <p className="muted small">{t("L'agenda ne suit pas les changements : si la date change, ajoutez-la de nouveau.")}</p>;
+  return <p className="muted small">{t("Cette copie ne suit pas les changements de date. Pour un agenda toujours à jour, activez la synchronisation dans votre profil.")}</p>;
 }
 
 /** Candidate side: pick a date, or say that none suits. */

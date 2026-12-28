@@ -1095,7 +1095,6 @@
   "Je ne peux plus venir": "I can no longer come",
   "Ajouter à mon agenda": "Add to my calendar",
   "Google Agenda": "Google Calendar",
-  "L'agenda ne suit pas les changements : si la date change, ajoutez-la de nouveau.": "The calendar does not follow changes: if the date changes, add it again.",
   "Entretien : {title}, {company}": "Interview: {title}, {company}",
   "Aucune date ne me convient": "No date suits me",
   "Sur place": "On site",
@@ -2133,5 +2132,6 @@
   "Être prévenu à chaque candidature": "Be told of each application",
   "écran partagé": "shared screen",
   "élèves : {count}": "students: {count}",
-  "votre clé": "your key"
+  "votre clé": "your key",
+  "Cette copie ne suit pas les changements de date. Pour un agenda toujours à jour, activez la synchronisation dans votre profil.": "This copy does not follow changes of date. For a calendar that is always up to date, turn on synchronisation in your profile."
 }
