@@ -11,13 +11,13 @@ const ACCOUNT: HelpAnswer[] = [
   {
     question: msg("Comment changer mon mot de passe ou protéger mon compte ?"),
     answer: msg("Les deux se trouvent dans votre profil. La double vérification demande en plus un code affiché par votre téléphone."),
-    to: "/profil",
+    to: "/profil?onglet=compte",
     link: msg("Ouvrir mon profil"),
   },
   {
     question: msg("Comment supprimer mon compte ou recevoir mes données ?"),
     answer: msg("Ouvrez votre profil, puis « Mes données » : vous y téléchargez une copie de tout, et vous pouvez supprimer votre compte vous-même."),
-    to: "/profil",
+    to: "/profil?onglet=compte",
     link: msg("Ouvrir mon profil"),
   },
 ];
@@ -67,7 +67,7 @@ export const HELP: Record<string, HelpAnswer[]> = {
     {
       question: msg("Comment inviter un collègue ?"),
       answer: msg("Dans « Mon entreprise », rubrique « Mon équipe ». Votre collègue reçoit un lien personnel, valable 7 jours."),
-      to: "/profil",
+      to: "/profil?onglet=equipe",
       link: msg("Ouvrir mon entreprise"),
     },
     {

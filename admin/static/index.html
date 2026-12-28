@@ -327,6 +327,8 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+    /* "Couper les animations", chosen on the site. */
+    [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; }
     @media (max-width: 980px) {
       .grid { grid-template-columns: 1fr; }
       .stats-kpis { grid-template-columns: 1fr 1fr; }
@@ -353,9 +355,10 @@
       .account { display: none; order: -1; }
       .account.open { display: grid; }
       .account .ghost { min-height: 44px; padding: .5rem .9rem; text-align: center; }
-      .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .tabs { gap: .1rem; }
-      .tabs button { padding: .3rem 0; font-size: .78rem; }
+      /* One line that slides under the finger, faded where it goes on. */
+      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -.7rem; padding: 0 1.4rem 0 .7rem; border-radius: 0; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tabs button { flex: none; padding: .4rem .8rem; font-size: .88rem; }
       .toolbar input, .toolbar select { flex: 1 1 100%; width: 100%; }
       /* Each row becomes a card, with the name of the column before the value. */
       .table-wrap { overflow: visible; }
@@ -909,13 +912,16 @@
       return d.toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
+    if (localStorage.getItem("dowsonbost.motion") === "off") document.documentElement.dataset.motion = "off";
+    const isStill = () => document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     /* Runs a figure from its previous value to the new one. */
     function countTo(id, value) {
       const el = $(id);
       const target = Number(value || 0);
       const start = Number(el.dataset.value || 0);
       el.dataset.value = target;
-      if (start === target || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (start === target || isStill()) {
         el.textContent = fmt.format(target);
         return;
       }
@@ -1740,6 +1746,9 @@
       document.querySelectorAll(".tabs button").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === name);
       });
+      const tabs = document.querySelector(".tabs"); // on a phone, the line slides to the tab that is open
+      const open = tabs.querySelector(".active");
+      if (open) tabs.scrollTo({ left: open.offsetLeft - (tabs.clientWidth - open.offsetWidth) / 2, behavior: isStill() ? "auto" : "smooth" });
       show($("tab-overview"), name === "overview");
       show($("tab-companies"), name === "companies");
       show($("tab-schools"), name === "schools");

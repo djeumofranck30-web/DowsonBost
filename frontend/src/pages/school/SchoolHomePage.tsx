@@ -9,7 +9,7 @@ import { FirstSteps, type FirstStep } from "../../components/FirstSteps";
 import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
 import { Stats } from "../../components/Stats";
-import { Alert, Button, Card, Checkbox, Loading, TextInput } from "../../components/ui";
+import { Alert, Button, Card, Checkbox, FoldCard, Loading, TextInput } from "../../components/ui";
 import { useAuth } from "../../auth/AuthContext";
 import { t } from "../../i18n";
 import { isSchoolOwner } from "./SchoolTeamCard";
@@ -54,7 +54,7 @@ function InvitationCard({ home }: { home: SchoolHome }) {
     },
   });
   return (
-    <Card title={t("Inviter vos élèves")}>
+    <FoldCard title={t("Inviter vos élèves")} summary={t("Votre lien à envoyer")} open={home.students === 0}>
       <div className="stack">
         <p>{t("Envoyez ce lien à vos élèves, par e-mail ou dans votre groupe de classe. Chacun crée son compte et donne son accord.")}</p>
         <div className="invite-link">
@@ -91,7 +91,7 @@ function InvitationCard({ home }: { home: SchoolHome }) {
         ) : null}
         <Alert>{renew.error instanceof Error ? renew.error.message : ""}</Alert>
       </div>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -180,10 +180,21 @@ function WeekCard() {
   );
 }
 
+const NAMES_SHOWN = 5;
+
+/** The first names only: groups, invitations by name and follow-up are on their own page. */
 function StudentsCard({ home }: { home: SchoolHome }) {
   const hidden = home.students - home.named.length;
+  const [all, setAll] = useState(false);
   return (
-    <Card title={t("Vos élèves")}>
+    <Card
+      title={t("Vos élèves")}
+      actions={
+        <Link className="btn btn-secondary btn-small" to="/eleves">
+          {t("Ouvrir la page des élèves")}
+        </Link>
+      }
+    >
       {home.students === 0 ? (
         <Empty picture="people" title={t("Aucun élève pour le moment.")}>
           <p className="muted">{t("Ils apparaîtront ici dès qu'ils ouvriront votre lien et donneront leur accord.")}</p>
@@ -192,13 +203,20 @@ function StudentsCard({ home }: { home: SchoolHome }) {
         <div className="stack">
           {home.named.length > 0 ? (
             <ul className="team students">
-              {home.named.map((student) => (
+              {(all ? home.named : home.named.slice(0, NAMES_SHOWN)).map((student) => (
                 <li className="app-row" key={student.id}>
                   <h3>{student.name}</h3>
                   <span className={`tag tag-flat ${student.found ? "" : "tag-warn"}`}>{student.found ? t("A trouvé") : t("Cherche encore")}</span>
                 </li>
               ))}
             </ul>
+          ) : null}
+          {!all && home.named.length > NAMES_SHOWN ? (
+            <div>
+              <button type="button" className="link-button" onClick={() => setAll(true)}>
+                {t("Voir les {count} élèves", { count: home.named.length })}
+              </button>
+            </div>
           ) : null}
           {hidden > 0 ? (
             <p className="muted">
@@ -210,22 +228,6 @@ function StudentsCard({ home }: { home: SchoolHome }) {
           <p className="muted small">{t("Vous ne voyez ni les CV, ni les candidatures : chaque élève décide de ce qu'il montre.")}</p>
         </div>
       )}
-    </Card>
-  );
-}
-
-/** Groups, invitations by name and follow-up are on their own page. */
-function StudentsLink() {
-  return (
-    <Card title={t("Classes, liste d'élèves et suivi")}>
-      <div className="stack">
-        <p>{t("Invitez toute une classe avec votre fichier, rangez vos élèves par groupe, et accompagnez ceux qui le souhaitent.")}</p>
-        <div>
-          <Link className="btn btn-secondary" to="/eleves">
-            {t("Ouvrir la page des élèves")}
-          </Link>
-        </div>
-      </div>
     </Card>
   );
 }
@@ -250,7 +252,7 @@ function schoolSteps({ school, students, shared }: SchoolHome): FirstStep[] {
       title: t("Montrez votre école"),
       why: t("Votre page publique présente vos formations aux familles et aux entreprises. Vous choisissez de la montrer ou non."),
       done: Boolean(school.page_online && school.description),
-      link: { to: "/profil", label: t("Préparer ma page") },
+      link: { to: "/profil?onglet=page", label: t("Préparer ma page") },
     },
   ];
 }
@@ -280,7 +282,6 @@ export function SchoolHomePage() {
           <SchoolRequests requests={data.requests} />
           <WeekCard />
           <InvitationCard home={data} />
-          <StudentsLink />
           <StudentsCard home={data} />
           <RecommendInvite />
         </>

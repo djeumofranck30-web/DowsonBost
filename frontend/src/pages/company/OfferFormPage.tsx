@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EMPTY_OFFER, useCompanyHome, type CompanyOffer, type OfferContent, type OfferStatus } from "../../api/company";
 import { get, post, put } from "../../api/client";
@@ -10,8 +10,11 @@ import { QuestionsCard, TestCard } from "../../components/HiringFields";
 import { ImagePicker } from "../../components/ImagePicker";
 import { placeLine } from "../../components/Match";
 import { OfferBanner } from "../../components/OfferImage";
-import { Alert, Button, Card, Field, TextArea, TextInput } from "../../components/ui";
+import { openPanelOf, Panel, usePanel } from "../../components/Panels";
+import { Stairs } from "../../components/Stairs";
+import { Alert, Button, Card, Field, FoldCard, showInvalid, TextArea, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
+import { prefersStill } from "../../lib/motion";
 
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
@@ -99,6 +102,9 @@ const NO_TEST = { minutes: 0, questions: [] };
 /** Lines of the plan still empty: candidates must not read them. */
 const isUnfinished = (text: string) => /^\s*(- )?…\s*$/m.test(text);
 
+const STEPS = ["poste", "profil", "publication"] as const;
+type Step = (typeof STEPS)[number];
+
 /** `offer`: the one to change. `model`: the one to start from, for a new offer. */
 function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffer }) {
   const navigate = useNavigate();
@@ -117,86 +123,146 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
     },
   });
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    setUnfinished(isUnfinished(value.description));
-    if (!isUnfinished(value.description)) save.mutate("published");
+  const form = useRef<HTMLFormElement>(null);
+  const { current, way, open } = usePanel(STEPS, STEPS[0]);
+  const at = STEPS.indexOf(current);
+  const online = offer?.status === "published";
+
+  function go(step: number) {
+    open(STEPS[step]);
+    form.current?.scrollIntoView?.({ behavior: prefersStill() ? "instant" : "smooth", block: "start" });
   }
 
-  return (
-    <form className="stack" onSubmit={submit}>
-      <Card title={t("Le poste")} voice="job">
-        <div className="stack">
-          <Field label={t("Intitulé du poste")}>
-            <TextInput
-              required
-              minLength={2}
-              maxLength={160}
-              placeholder={t("ex. Développeur Python")}
-              value={value.title}
-              onChange={(e) => set({ title: e.target.value })}
-            />
-          </Field>
-          <Field label={t("Description")} hint={t("Missions, équipe, avantages. 50 caractères au moins, sans critère d'âge, de sexe ou d'origine.")}>
-            <TextArea rows={8} required minLength={50} maxLength={12000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
-          </Field>
-          {value.description.trim() ? null : (
-            <div>
-              <button type="button" className="link-button" onClick={() => set({ description: plan() })}>
-                {t("Partir d'un plan à compléter")}
-              </button>
-            </div>
-          )}
-          <div className="grid-2">
-            <ContractField value={value.contract_type} onChange={(contract_type) => set({ contract_type })} />
-            <WorkModeField value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
-          </div>
-          <PlaceFields value={value} onChange={set} />
-          <div className="grid-2">
-            <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif")}>
-              <TextInput type="number" min={0} value={value.salary_min || ""} onChange={(e) => set({ salary_min: Number(e.target.value) || 0 })} />
-            </Field>
-            <Field label={t("Salaire maximum (€ brut par an)")} hint={t("Facultatif")}>
-              <TextInput type="number" min={0} value={value.salary_max || ""} onChange={(e) => set({ salary_max: Number(e.target.value) || 0 })} />
-            </Field>
-            <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
-              <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
-            </Field>
-          </div>
-        </div>
-      </Card>
+  /** The first field to correct before this step, shown to the recruiter. */
+  function stops(before: number): boolean {
+    const wrong = Array.from(form.current?.elements ?? []).find(
+      (field) => field.matches(":invalid:not(fieldset)") && STEPS.indexOf(field.closest<HTMLElement>("[data-panel]")?.dataset.panel as Step) < before,
+    ) as HTMLInputElement | undefined;
+    if (wrong) {
+      openPanelOf(wrong);
+      wrong.reportValidity();
+      return true;
+    }
+    const rough = isUnfinished(value.description);
+    setUnfinished(rough);
+    if (rough) open(STEPS[0]);
+    return rough;
+  }
 
-      <PictureCard id={offer?.id} offer={value} onChange={(image) => set({ image })} />
-      <Card title={t("Filtres ATS")} voice="criteria">
-        <div className="stack">
-          <p className="muted">
-            {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
-          </p>
-          <AtsFields forOffer value={value} onChange={set} />
-          <CandidateCount offer={value} />
-        </div>
-      </Card>
+  /** Going back is always possible; an offer already written opens on any step. */
+  const openStep = (step: number) => (step <= at || offer || !stops(step)) && go(step);
 
-      <Card title={t("Accueil des personnes handicapées")}>
-        <AccommodationChoice value={value.accommodations ?? []} onChange={(accommodations) => set({ accommodations })} />
-      </Card>
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!online && at < STEPS.length - 1) openStep(at + 1); // the Enter key
+    else if (!stops(STEPS.length)) save.mutate("published");
+  }
 
-      <QuestionsCard value={value.questions ?? []} onChange={(questions) => set({ questions })} />
-      <TestCard value={value.test ?? NO_TEST} onChange={(test) => set({ test })} />
-
-      <p className="muted small">{t("Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.")}</p>
-      <Alert>{unfinished && isUnfinished(value.description) ? t("Complétez ou effacez les lignes « … » de la description avant de publier.") : ""}</Alert>
-      <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
-      <div className="row" data-voice={offer?.status === "published" ? undefined : "publish"}>
-        <Button type="submit" busy={save.isPending}>
-          {offer?.status === "published" ? t("Enregistrer") : t("Publier l'offre")}
+  const draft = online ? null : (
+    <Button type="button" variant="secondary" disabled={save.isPending || value.title.trim().length < 2} onClick={() => save.mutate("draft")}>
+      {t("Garder en brouillon")}
+    </Button>
+  );
+  const goOn = (
+    <div className="row">
+      <Button type="button" onClick={() => openStep(at + 1)}>
+        {t("Continuer")}
+      </Button>
+      {online ? (
+        <Button type="submit" variant="secondary" busy={save.isPending}>
+          {t("Enregistrer")}
         </Button>
-        {offer?.status !== "published" ? (
-          <Button type="button" variant="secondary" disabled={save.isPending || value.title.trim().length < 2} onClick={() => save.mutate("draft")}>
-            {t("Garder en brouillon")}
-          </Button>
-        ) : null}
+      ) : null}
+      {draft}
+    </div>
+  );
+
+  return (
+    <form className="stack offer-form" onSubmit={submit} onInvalidCapture={showInvalid} noValidate ref={form}>
+      <Stairs
+        label={t("Étapes de l'offre")}
+        steps={[
+          { id: STEPS[0], label: t("Le poste") },
+          { id: STEPS[1], label: t("Le candidat recherché") },
+          { id: STEPS[2], label: t("La publication") },
+        ]}
+        at={at}
+        onOpen={openStep}
+      />
+      <Alert>{unfinished && isUnfinished(value.description) ? t("Complétez ou effacez les lignes « … » de la description avant de publier.") : ""}</Alert>
+      <div className="panels" data-way={way || undefined}>
+        <Panel id={STEPS[0]} current={current}>
+          <Card title={t("Le poste")} voice="job">
+            <div className="stack">
+              <Field label={t("Intitulé du poste")}>
+                <TextInput
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  placeholder={t("ex. Développeur Python")}
+                  value={value.title}
+                  onChange={(e) => set({ title: e.target.value })}
+                />
+              </Field>
+              <Field label={t("Description")} hint={t("Missions, équipe, avantages. 50 caractères au moins, sans critère d'âge, de sexe ou d'origine.")}>
+                <TextArea rows={8} required minLength={50} maxLength={12000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
+              </Field>
+              {value.description.trim() ? null : (
+                <div>
+                  <button type="button" className="link-button" onClick={() => set({ description: plan() })}>
+                    {t("Partir d'un plan à compléter")}
+                  </button>
+                </div>
+              )}
+              <div className="grid-2">
+                <ContractField value={value.contract_type} onChange={(contract_type) => set({ contract_type })} />
+                <WorkModeField value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
+              </div>
+              <PlaceFields value={value} onChange={set} />
+              <div className="grid-2">
+                <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif")}>
+                  <TextInput type="number" min={0} value={value.salary_min || ""} onChange={(e) => set({ salary_min: Number(e.target.value) || 0 })} />
+                </Field>
+                <Field label={t("Salaire maximum (€ brut par an)")} hint={t("Facultatif")}>
+                  <TextInput type="number" min={0} value={value.salary_max || ""} onChange={(e) => set({ salary_max: Number(e.target.value) || 0 })} />
+                </Field>
+                <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
+                  <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
+                </Field>
+              </div>
+            </div>
+          </Card>
+          {goOn}
+        </Panel>
+        <Panel id={STEPS[1]} current={current}>
+          <Card title={t("Vos critères")} voice="criteria">
+            <div className="stack">
+              <p className="muted">
+                {t("Ces critères notent chaque candidat sur 100. Votre offre s'affiche seulement chez ceux qui atteignent le score minimum et cherchent ce contrat dans cette zone.")}
+              </p>
+              <AtsFields forOffer value={value} onChange={set} />
+              <CandidateCount offer={value} />
+            </div>
+          </Card>
+          {goOn}
+        </Panel>
+        <Panel id={STEPS[2]} current={current}>
+          <PictureCard id={offer?.id} offer={value} onChange={(image) => set({ image })} />
+          <FoldCard title={t("Accueil des personnes handicapées")} summary={t("Facultatif")} open={Boolean(offer?.accommodations?.length)}>
+            <AccommodationChoice value={value.accommodations ?? []} onChange={(accommodations) => set({ accommodations })} />
+          </FoldCard>
+          <QuestionsCard value={value.questions ?? []} onChange={(questions) => set({ questions })} />
+          <TestCard value={value.test ?? NO_TEST} onChange={(test) => set({ test })} />
+          <p className="muted small">{t("Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.")}</p>
+          <div className="row" data-voice={online ? undefined : "publish"}>
+            <Button type="submit" busy={save.isPending}>
+              {online ? t("Enregistrer") : t("Publier l'offre")}
+            </Button>
+            {draft}
       </div>
+      </Panel>
+      </div>
+      <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
     </form>
   );
 }

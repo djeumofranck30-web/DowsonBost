@@ -61,7 +61,7 @@ export function SupportPage({ tour = true }: { tour?: boolean }) {
 
   return (
     <div className="page">
-      <h1 data-voice="title">{t("Support")}</h1>
+      <h1 data-voice="title">{t("Aide")}</h1>
       <p className="muted">{t("Cherchez une réponse, ou écrivez-nous : vous suivez votre demande jusqu'au bout.")}</p>
       <HelpAnswers kind={user?.account_type ?? "candidate"} onWrite={write} />
       <div className="support">

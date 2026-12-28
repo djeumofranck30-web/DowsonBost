@@ -4,6 +4,7 @@ import { del, put } from "../api/client";
 import { offerPath, useSavedOffers, type SavedOffer } from "../api/company";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
+import { sparkle } from "../lib/confetti";
 import { formatDate } from "../lib/format";
 import { Icon } from "./Icon";
 import { Alert, Card } from "./ui";
@@ -31,7 +32,7 @@ export function SaveOffer({ offer }: { offer: { id: number; title: string } }) {
         aria-label={saved ? t("Ne plus garder : {title}", { title: offer.title }) : t("Enregistrer : {title}", { title: offer.title })}
         aria-pressed={saved}
         aria-disabled={change.isPending}
-        onClick={() => change.isPending || change.mutate(!saved)}
+        onClick={({ currentTarget }) => change.isPending || change.mutate(!saved, { onSuccess: () => saved || sparkle(currentTarget) })}
       >
         <Icon name="bookmark" size={18} />
         {saved ? t("Enregistrée") : t("Enregistrer")}

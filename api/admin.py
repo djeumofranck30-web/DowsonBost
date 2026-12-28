@@ -379,7 +379,7 @@ def _reset_two_factor(owner: dict[str, Any] | None, user_id: int, background: Ba
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aucune double authentification active.")
     account = get_user_by_id(user_id) or {}
     record_two_factor_change(user_id=user_id, email=str(account.get("email") or ""), enabled=False, by_admin=True)
-    background.add_task(notify, user_id, "two_factor_off", "/profil")
+    background.add_task(notify, user_id, "two_factor_off", "/profil?onglet=compte")
 
 
 @router.get("/support/conversations")

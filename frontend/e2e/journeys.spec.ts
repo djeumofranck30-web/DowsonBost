@@ -43,7 +43,9 @@ test("a company signs up, is approved, publishes an offer, and hires a candidate
     await recruiter.getByLabel(/^Description/).fill(OFFER.description);
     await recruiter.getByLabel("Département").selectOption("69");
     await recruiter.getByLabel("Ville").fill("Lyon");
+    await recruiter.getByRole("button", { name: "Continuer" }).click();
     await recruiter.getByLabel("Compétences obligatoires").fill("Accueil, Excel");
+    await recruiter.getByRole("button", { name: "Continuer" }).click();
     await recruiter.getByRole("button", { name: "Publier l'offre" }).click();
     await expect(recruiter.getByRole("heading", { name: "Assistante administrative" })).toBeVisible();
     await expect(recruiter.getByText("Publiée", { exact: true }).first()).toBeVisible();

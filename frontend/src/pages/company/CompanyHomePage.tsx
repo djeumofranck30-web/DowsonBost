@@ -64,7 +64,7 @@ export function StatusNotice({ status, owner = true, reason = "" }: { status: st
         {t("Votre compte n'a pas été validé. Corrigez les informations de l'entreprise pour une nouvelle vérification.")}{" "}
         {owner ? (
           <>
-            <Link to="/profil">{t("Corriger")}</Link> ·{" "}
+            <Link to="/profil?onglet=infos">{t("Corriger")}</Link> ·{" "}
           </>
         ) : null}
         <Link to="/support">{t("Écrire à l'administrateur")}</Link>
@@ -121,9 +121,11 @@ export function CompanyHomePage() {
               {t("Importer plusieurs offres")}
             </Link>
           )}
-          <Link className="btn btn-secondary" to={companyPath({ id: data.company.user_id, name: data.company.name })}>
-            {t("Voir ma page publique")}
-          </Link>
+          {isOwner(user) ? null : ( // the owner finds it in "Mon entreprise", where it is written
+            <Link className="btn btn-secondary" to={companyPath({ id: data.company.user_id, name: data.company.name })}>
+              {t("Voir ma page publique")}
+            </Link>
+          )}
         </div>
       </Hero>
       <StatusNotice status={data.company.status} owner={isOwner(user)} reason={data.company.refusal_reason} />
@@ -133,7 +135,7 @@ export function CompanyHomePage() {
       {data.company.status === "approved" && user?.two_factor === false ? (
         <Alert kind="info">
           {t("Protégez les CV que vous recevez : ajoutez un code sur votre téléphone à chaque connexion.")}{" "}
-          <Link to="/profil">{t("Activer la double authentification")}</Link>
+          <Link to="/profil?onglet=compte">{t("Activer la double authentification")}</Link>
         </Alert>
       ) : null}
       {data.offers.length > 0 ? (

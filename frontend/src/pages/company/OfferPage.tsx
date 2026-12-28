@@ -361,7 +361,7 @@ export function OfferPage() {
       {!readOnly && status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
-      <FoldCard title={t("L'offre")} summary={t("Description et filtres ATS")}>
+      <FoldCard title={t("L'offre")} summary={t("Description et critères")}>
         <div className="stack">
           <p className="pre">{offer.description}</p>
           <Requirements offer={offer} />

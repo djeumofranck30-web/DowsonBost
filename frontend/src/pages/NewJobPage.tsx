@@ -332,7 +332,7 @@ function Over({ job, france, onSaved, onForget }: { job: NewJob; france: boolean
         <div className="row">
           {kept ? (
             <>
-              <Link className="btn btn-primary" to="/profil">
+              <Link className="btn btn-primary" to="/profil?onglet=parcours">
                 {t("Mettre à jour mon profil")}
               </Link>
               <Link className="btn btn-secondary" to="/parrainage">

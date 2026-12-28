@@ -18,7 +18,7 @@ import { ScoreBadge } from "../components/Score";
 import { QuestionFields } from "../components/SkillsTest";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
-import { celebrate } from "../lib/confetti";
+import { celebrate, sendPlane } from "../lib/confetti";
 import { formatDate } from "../lib/format";
 import { OffersSwitch } from "./AllOffersPage";
 
@@ -122,6 +122,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
   const apply = useMutation({
     mutationFn: () => post(`/company-offers/${offer.id}/apply`, { message, review: refused, answers }),
     onSuccess: () => {
+      sendPlane();
       celebrate();
       setConfirming(false);
       for (const key of [["company-applications"], ["control-center"], ["workspace"]]) queryClient.invalidateQueries({ queryKey: key });
@@ -170,7 +171,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
         </Alert>
       ) : refused ? (
         <Alert kind="info">
-          {t("L'entreprise demande des critères que votre profil ne montre pas encore. S'il manque quelque chose, ajoutez-le :")} <Link to="/profil">{t("Compléter mon profil")}</Link>
+          {t("L'entreprise demande des critères que votre profil ne montre pas encore. S'il manque quelque chose, ajoutez-le :")} <Link to="/profil?onglet=parcours">{t("Compléter mon profil")}</Link>
           <p>
             {t("Ce score est un calcul. Vous pouvez demander qu'une personne de l'entreprise lise quand même votre dossier.")}{" "}
             <button type="button" className="link-button" onClick={() => setConfirming(true)}>
@@ -275,7 +276,7 @@ export function MatchingOffersPage() {
         {data?.offers.length === 0 ? (
           <Empty picture="offers" title={t("Aucune offre ne correspond à votre profil pour le moment.")}>
             <p className="muted">{t("Ajoutez vos compétences et vos langues : plus d'offres pourront vous correspondre.")}</p>
-            <Link className="btn btn-primary" to="/profil">
+            <Link className="btn btn-primary" to="/profil?onglet=parcours">
               {t("Compléter mon profil")}
             </Link>
             <Link to="/emplois">{t("Voir toutes les offres")}</Link>

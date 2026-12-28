@@ -1,3 +1,4 @@
+import { openPanelOf } from "../components/Panels";
 import { isPhone } from "../components/Tour";
 import { prefersStill } from "../lib/motion";
 import type { Step } from "./guides";
@@ -8,7 +9,8 @@ const GAP = 20;
 export function targetOf(step: Step): HTMLElement | null {
   if (!step.target) return null;
   for (const element of document.querySelectorAll<HTMLElement>(`[data-voice="${step.target}"]`)) {
-    if (element.checkVisibility?.() === false) continue;
+    // In another part of the page, it is shown when its turn comes.
+    if (element.checkVisibility?.() === false && !element.closest("[data-panel][hidden]")) continue;
     const entry = element.matches(".jobs, .app-list") ? element.firstElementChild : null;
     return entry instanceof HTMLElement ? entry : element;
   }
@@ -20,6 +22,7 @@ export const isOnStage = (step: Step) => !step.target || targetOf(step) !== null
 
 /** Brings the element into the part of the page that nothing covers; resolves once the page has stopped moving. */
 export function reveal(element: HTMLElement, panel: HTMLElement | null): Promise<void> {
+  openPanelOf(element);
   const { top, bottom, height } = element.getBoundingClientRect();
   const menu = isPhone() ? (document.querySelector<HTMLElement>(".sidebar")?.offsetHeight ?? 0) : 0;
   const ceiling = menu + GAP;

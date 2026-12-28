@@ -1,6 +1,7 @@
-import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type SyntheticEvent, type TextareaHTMLAttributes } from "react";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
+import { openPanelOf } from "./Panels";
 
 interface FieldProps {
   label: string;
@@ -137,9 +138,18 @@ export function FoldCard({
 export function openCard(id: string) {
   const card = document.getElementById(id);
   if (!(card instanceof HTMLDetailsElement)) return;
+  openPanelOf(card);
   card.open = true;
   card.scrollIntoView?.({ behavior: "smooth", block: "start" });
   card.querySelector("summary")?.focus({ preventScroll: true });
+}
+
+/** For `onInvalidCapture` on a form: the browser cannot point at a wrong field that is folded or in another part of the page. */
+export function showInvalid(event: SyntheticEvent) {
+  const field = event.target as HTMLElement;
+  if (field.closest("form")?.querySelector(":invalid:not(form, fieldset)") !== field) return; // only the first one is shown
+  openPanelOf(field);
+  for (let fold = field.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) fold.open = true;
 }
 
 /** `busy`: the last choice is being saved. The box waits, without losing the keyboard. */
@@ -149,6 +159,20 @@ export function Checkbox({ label, busy = false, onChange, ...props }: InputHTMLA
       <input type="checkbox" aria-disabled={busy || undefined} onChange={busy ? () => undefined : onChange} {...props} />
       <span>{label}</span>
     </label>
+  );
+}
+
+/** Shown while a whole page arrives: the steps of the logo rise in turn. */
+export function PageWaiting() {
+  return (
+    <p className="muted center waiting">
+      <span className="waiting-steps" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      {t("Chargement…")}
+    </p>
   );
 }
 

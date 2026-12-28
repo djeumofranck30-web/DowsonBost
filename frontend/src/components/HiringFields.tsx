@@ -1,6 +1,6 @@
 import type { HiringQuestion, QuestionKind, SkillsTest } from "../api/company";
 import { msg, t } from "../i18n";
-import { Button, Card, Checkbox, Field, Select, TextArea, TextInput } from "./ui";
+import { Button, Checkbox, Field, FoldCard, Select, TextArea, TextInput } from "./ui";
 
 const MAX_QUESTIONS = 5;
 const MAX_TEST = 10;
@@ -28,7 +28,7 @@ const filled = (options: string[]) => options.map((option) => option.trim()).fil
 export function QuestionsCard({ value, onChange }: { value: HiringQuestion[]; onChange: (questions: HiringQuestion[]) => void }) {
   const set = (at: number, change: Partial<HiringQuestion>) => onChange(value.map((one, index) => (index === at ? { ...one, ...change } : one)));
   return (
-    <Card title={t("Questions aux candidats")}>
+    <FoldCard title={t("Questions aux candidats")} summary={t("Facultatif")} open={value.length > 0}>
       <div className="stack">
         <p className="muted small">
           {t("Facultatif. Le candidat y répond en postulant : permis, horaires, date de début. Vous voyez d'un coup d'œil les réponses différentes de celle que vous attendez. Personne n'est refusé automatiquement.")}
@@ -82,7 +82,7 @@ export function QuestionsCard({ value, onChange }: { value: HiringQuestion[]; on
           </div>
         ) : null}
       </div>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -92,7 +92,7 @@ export function TestCard({ value, onChange }: { value: SkillsTest; onChange: (te
   const set = (at: number, change: Partial<SkillsTest["questions"][number]>) =>
     onChange({ ...value, questions: questions.map((one, index) => (index === at ? { ...one, ...change } : one)) });
   return (
-    <Card title={t("Test de compétences")}>
+    <FoldCard title={t("Test de compétences")} summary={t("Facultatif")} open={questions.length > 0}>
       <div className="stack">
         <p className="muted small">
           {t("Facultatif. Un court questionnaire à choix multiples que le candidat passe une seule fois, après avoir postulé. Vous lisez son résultat dans son dossier.")}
@@ -142,6 +142,6 @@ export function TestCard({ value, onChange }: { value: SkillsTest; onChange: (te
           </div>
         ) : null}
       </div>
-    </Card>
+    </FoldCard>
   );
 }

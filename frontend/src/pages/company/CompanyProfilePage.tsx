@@ -10,10 +10,11 @@ import { CalendarCard } from "../../components/CalendarCard";
 import { ImagePicker } from "../../components/ImagePicker";
 import { LanguageSelect } from "../../components/LanguageSelect";
 import { CompanyLogo, imageUrl } from "../../components/OfferImage";
+import { Panel, Tabs } from "../../components/Panels";
 import { TestimonialCard } from "../../components/TestimonialCard";
 import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
-import { t } from "../../i18n";
+import { msg, t } from "../../i18n";
 import { DataCard, PasswordCard } from "../ProfilePage";
 import { CompanyFields, ContactFields, EMPTY_COMPANY } from "./CompanyFields";
 import { PageTextsCard, PostsCard } from "./ShowcaseCards";
@@ -151,50 +152,68 @@ function PublicPageCard({ company }: { company: CompanyHome["company"] }) {
   );
 }
 
-/** Only for the owner of the account. */
-function CompanyCards({ company }: { company: CompanyHome["company"] }) {
-  return (
-    <>
-      <LogoCard company={company} />
-      <PublicPageCard company={company} />
-      <PageTextsCard company={company} />
-      <PostsCard kind="job_sheet" posts={company.posts} />
-      <PostsCard kind="testimonial" posts={company.posts} />
-      <PostsCard kind="news" posts={company.posts} />
-      <CompanyForm company={company} />
-    </>
-  );
-}
+const TABS = [
+  { id: "page", label: msg("Ma page"), owner: true },
+  { id: "infos", label: msg("Informations"), owner: true },
+  { id: "equipe", label: msg("Mon équipe") },
+  { id: "compte", label: msg("Mon compte") },
+];
 
 export function CompanyProfilePage() {
   const { data } = useCompanyHome();
   const { user } = useAuth();
   const owner = isOwner(user);
+  const company = data?.company;
+  const approved = company?.status === "approved";
   return (
     <div className="page">
       <h1>{t("Mon entreprise")}</h1>
-      <StatusNotice status={data?.company.status} owner={owner} />
-      {data && !owner ? <RecruiterCard company={data.company} /> : null}
-      {data ? <TeamCard approved={data.company.status === "approved"} owner={owner} /> : null}
-      {data && owner ? <CompanyCards company={data.company} /> : null}
-      {data?.company.status === "approved" && owner ? <SoftwareCard /> : null}
-      <CalendarCard />
-      <TestimonialCard />
-      {data ? null : <p className="muted">{t("Chargement…")}</p>}
-      <FoldCard title={t("Langue de l'interface")}>
-        <Field label={t("Langue de l'interface")}>
-          <LanguageSelect />
-        </Field>
-      </FoldCard>
-      <TwoFactorCard />
-      <PasswordCard />
-      <DataCard
-        warning={
-          owner
-            ? t("Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.")
-            : t("Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.")
-        }
-      />
+      <StatusNotice status={company?.status} owner={owner} />
+      {company ? null : <p className="muted">{t("Chargement…")}</p>}
+      <Tabs label={t("Mon entreprise")} tabs={TABS.filter((tab) => owner || !tab.owner).map(({ id, label }) => ({ id, label: t(label) }))}>
+        {(tab) => (
+          <>
+            {company && owner ? (
+              <>
+                <Panel id="page" current={tab}>
+                  <LogoCard company={company} />
+                  <PublicPageCard company={company} />
+                  <PageTextsCard company={company} />
+                  <PostsCard kind="job_sheet" posts={company.posts} />
+                  <PostsCard kind="testimonial" posts={company.posts} />
+                  <PostsCard kind="news" posts={company.posts} />
+                </Panel>
+                <Panel id="infos" current={tab}>
+                  <CompanyForm company={company} />
+                  {approved ? <SoftwareCard /> : null}
+                </Panel>
+              </>
+            ) : null}
+            <Panel id="equipe" current={tab}>
+              {company && !owner ? <RecruiterCard company={company} /> : null}
+              {company ? <TeamCard approved={approved} owner={owner} /> : null}
+            </Panel>
+            <Panel id="compte" current={tab}>
+              <TwoFactorCard />
+              <PasswordCard />
+              <CalendarCard />
+              <FoldCard title={t("Langue de l'interface")}>
+                <Field label={t("Langue de l'interface")}>
+                  <LanguageSelect />
+                </Field>
+              </FoldCard>
+              <TestimonialCard />
+              <DataCard
+                warning={
+                  owner
+                    ? t("Supprimer votre compte supprime aussi l'entreprise, ses offres, ses candidatures et les comptes de vos collègues.")
+                    : t("Vos offres, vos notes et vos messages restent à l'entreprise, sans votre nom.")
+                }
+              />
+            </Panel>
+          </>
+        )}
+      </Tabs>
     </div>
   );
 }

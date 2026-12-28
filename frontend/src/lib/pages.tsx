@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
-import { t } from "../i18n";
+import { PageWaiting } from "../components/ui";
 
 /**
  * A page downloaded when it is opened: a phone does not wait for the pages of the other accounts.
@@ -12,7 +12,7 @@ export function page<P extends object>(load: () => Promise<ComponentType<P>>) {
 
 /** The menu stays in place while the page arrives. */
 export function PageArrival({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<p className="muted center">{t("Chargement…")}</p>}>{children}</Suspense>;
+  return <Suspense fallback={<PageWaiting />}>{children}</Suspense>;
 }
 
 /** Downloads the other pages once this one is shown, so that they open at once. Returns how to give up. */

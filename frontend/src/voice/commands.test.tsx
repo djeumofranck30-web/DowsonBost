@@ -95,7 +95,7 @@ it("never sends, publishes or deletes by voice", async () => {
   await waitFor(() => expect(FakeRecognition.opened).toBe(1));
   FakeRecognition.last.say("envoie ma candidature");
   expect(await panel.findByText(/Par sécurité/)).toBeInTheDocument();
-  expect(here()).toBe("Support");
+  expect(here()).toBe("Aide");
   expect(fetchMock.mock.calls.filter(([, options]) => options?.method && options.method !== "GET")).toEqual([]);
 });
 

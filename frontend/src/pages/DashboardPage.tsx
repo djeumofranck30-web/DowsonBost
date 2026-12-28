@@ -16,9 +16,10 @@ import { isActive, JobProgress } from "../components/JobProgress";
 import { useWorkspace } from "../components/Layout";
 import { NewJobCard } from "../components/NewJobCard";
 import { ProfileMeter } from "../components/ProfileProgress";
+import { Stairs } from "../components/Stairs";
 import { Stats } from "../components/Stats";
 import { Tools } from "../components/Tools";
-import { Alert, Card, Loading } from "../components/ui";
+import { Alert, Card, FoldCard, Loading } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { t } from "../i18n";
 
@@ -27,6 +28,7 @@ const SchoolSent = lazy(() => import("../components/SchoolSent").then((found) =>
 
 const RECENT_ANALYSES = 5;
 const FOLLOWUPS_SHOWN = 3;
+const OFFERS_SHOWN = 3;
 
 function FollowupRow({ entry }: { entry: ApplicationEntry }) {
   const [writing, setWriting] = useState(false);
@@ -53,7 +55,7 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
 function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
   const [all, setAll] = useState(false);
   return (
-    <Card title={t("Mes analyses")} voice="analyses">
+    <FoldCard title={t("Mes analyses")} summary={t("Vos recherches précédentes et leurs offres")} voice="analyses">
       <table className="table">
         <thead>
           <tr>
@@ -80,7 +82,7 @@ function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
           {t("Voir les {count} analyses", { count: analyses.length })}
         </button>
       ) : null}
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -103,6 +105,7 @@ export function DashboardPage() {
   const counts = data.control_center;
   const offers = today.data?.offers ?? [];
   const followups = today.data?.followups ?? [];
+  const [latest] = data.analyses;
 
   return (
     <div className="page">
@@ -118,9 +121,16 @@ export function DashboardPage() {
         progress={job && isActive(job) ? job.progress_percent : undefined}
       >
         {data.analyses.length > 0 ? (
-          <Link className="btn btn-primary" to="/analyse">
-            {t("Nouvelle analyse")}
-          </Link>
+          <div className="row">
+            {offers.length > 0 ? (
+              <Link className="btn btn-primary" to={`/analyse/${latest.id}`}>
+                {t("Voir toutes mes offres")}
+              </Link>
+            ) : null}
+            <Link className={`btn ${offers.length > 0 ? "btn-secondary" : "btn-primary"}`} to="/analyse">
+              {t("Nouvelle analyse")}
+            </Link>
+          </div>
         ) : null}
       </Hero>
 
@@ -136,19 +146,6 @@ export function DashboardPage() {
       {today.data?.school_outcome ? <OutcomeQuestion {...today.data.school_outcome} /> : null}
 
       {today.data?.new_job ? <NewJobCard job={today.data.new_job} /> : null}
-
-      {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
-
-      {counts?.found ? (
-        <Stats
-          items={[
-            { icon: "briefcase", value: counts.found, label: t("offres trouvées") },
-            { icon: "send", value: counts.applied ?? 0, label: t("candidatures envoyées") },
-            { icon: "clock", value: counts.waiting ?? 0, label: t("en attente de réponse") },
-            { icon: "chat", value: counts.response_rate ?? 0, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
-          ]}
-        />
-      ) : null}
 
       {today.data?.school ? (
         <Suspense fallback={<Loading rows={1} />}>
@@ -174,11 +171,24 @@ export function DashboardPage() {
         <>
           <h2>{t("Vos meilleures offres du moment")}</h2>
           <div className="jobs" data-voice="offers">
-            {offers.map((offer) => (
+            {offers.slice(0, OFFERS_SHOWN).map((offer) => (
               <JobCard key={offer.result_id} result={offer} />
             ))}
           </div>
         </>
+      ) : null}
+
+      {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
+
+      {counts?.applied ? (
+        <Stats
+          items={[
+            { icon: "briefcase", value: counts.found ?? 0, label: t("offres trouvées") },
+            { icon: "send", value: counts.applied, label: t("candidatures envoyées") },
+            { icon: "clock", value: counts.waiting ?? 0, label: t("en attente de réponse") },
+            { icon: "chat", value: counts.response_rate ?? 0, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
+          ]}
+        />
       ) : null}
 
       {data.analyses.length > 0 ? (
@@ -188,6 +198,15 @@ export function DashboardPage() {
         </>
       ) : (
         <Card title={t("Pour commencer")} voice="start">
+          <Stairs
+            label={t("Votre parcours")}
+            at={0}
+            steps={[
+              { id: "cv", label: t("Importez votre CV") },
+              { id: "offres", label: t("Voyez vos offres classées") },
+              { id: "suivi", label: t("Postulez, puis suivez tout") },
+            ]}
+          />
           <p>
             {data.profile.target_job_title
               ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {
@@ -205,7 +224,7 @@ export function DashboardPage() {
             <div className="row">
               {analyse}
               {progress.next ? (
-                <Link className="btn btn-secondary" to="/profil">
+                <Link className="btn btn-secondary" to={["search", "area"].includes(progress.next.card) ? "/profil" : "/profil?onglet=parcours"}>
                   {t("Compléter mon profil")}
                 </Link>
               ) : null}

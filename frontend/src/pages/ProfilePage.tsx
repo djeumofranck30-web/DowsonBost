@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type SyntheticEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { del, get, getBlob, patch, post, setToken } from "../api/client";
 import { EMPTY_BACKGROUND, fillEmptyParts, type Background, type CvReading } from "../api/background";
@@ -16,7 +16,8 @@ import { TestimonialCard } from "../components/TestimonialCard";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { ProfileProgress } from "../components/ProfileProgress";
 import { PreferredSectors, SearchFields, searchValuesFrom, useFormOptions, type SearchValues } from "../components/SearchFields";
-import { Alert, Button, Field, FoldCard, Select, TextInput } from "../components/ui";
+import { Panel, Tabs } from "../components/Panels";
+import { Alert, Button, Field, FoldCard, Select, showInvalid, TextInput } from "../components/ui";
 import { MyCvFile } from "../components/CvFile";
 import { CvStyle } from "../components/CvStyle";
 import { EmailCard } from "../components/EmailCard";
@@ -50,13 +51,15 @@ function areaSummary(area: SearchArea): string {
   );
 }
 
-/** The browser cannot point at a wrong field inside a folded card: unfold it first. */
-function unfoldInvalid(event: SyntheticEvent) {
-  const card = (event.target as HTMLElement).closest("details");
-  if (card) card.open = true;
-}
+const TABS = [
+  { id: "recherche", label: msg("Ma recherche") },
+  { id: "parcours", label: msg("Mon parcours") },
+  { id: "compte", label: msg("Mon compte") },
+] as const;
+type ProfileTab = (typeof TABS)[number]["id"];
 
-function ProfileForm({ user }: { user: User }) {
+/** One form for the search and the background: a change in one is saved with the other. */
+function ProfileForm({ user, tab }: { user: User; tab: ProfileTab }) {
   const { setUser } = useAuth();
   const queryClient = useQueryClient();
   const [identity, setIdentity] = useState({
@@ -119,28 +122,8 @@ function ProfileForm({ user }: { user: User }) {
   }
 
   return (
-    <form onSubmit={onSubmit} onInvalidCapture={unfoldInvalid} className="page">
-      <ProfileProgress user={user} background={background} onRead={onRead} onImport={onImport} />
-
-      <FoldCard title={t("Identité")} summary={shorten([identity.full_name, user.email, identity.phone])}>
-        <div className="grid-2">
-          <Field label={t("Nom complet")}>
-            <TextInput
-              required
-              minLength={2}
-              value={identity.full_name}
-              onChange={(e) => setIdentity({ ...identity, full_name: e.target.value })}
-            />
-          </Field>
-          <Field label="E-mail" hint={t("Pour le changer, ouvrez « Adresse e-mail » plus bas.")}>
-            <TextInput value={user.email} disabled />
-          </Field>
-          <Field label={t("Téléphone")}>
-            <TextInput value={identity.phone} onChange={(e) => setIdentity({ ...identity, phone: e.target.value })} />
-          </Field>
-        </div>
-      </FoldCard>
-
+    <form onSubmit={onSubmit} onInvalidCapture={showInvalid} className="page" hidden={tab === "compte"}>
+      <Panel id="recherche" current={tab}>
       <FoldCard voice="search" id="search" title={t("Recherche")} open>
         <div className="stack">
           <SearchFields value={search} onChange={setSearch} optional={searchLater}>
@@ -184,12 +167,36 @@ function ProfileForm({ user }: { user: User }) {
         <AreaPicker value={area} onChange={setArea} />
       </FoldCard>
 
-      <h2>{t("Mon parcours")}</h2>
+      </Panel>
+
+      <Panel id="parcours" current={tab}>
+      <ProfileProgress user={user} background={background} onRead={onRead} onImport={onImport} />
+
+      <FoldCard title={t("Identité")} summary={shorten([identity.full_name, user.email, identity.phone])}>
+        <div className="grid-2">
+          <Field label={t("Nom complet")}>
+            <TextInput
+              required
+              minLength={2}
+              value={identity.full_name}
+              onChange={(e) => setIdentity({ ...identity, full_name: e.target.value })}
+            />
+          </Field>
+          <Field label="E-mail" hint={t("Pour le changer, ouvrez « Adresse e-mail » dans « Mon compte ».")}>
+            <TextInput value={user.email} disabled />
+          </Field>
+          <Field label={t("Téléphone")}>
+            <TextInput value={identity.phone} onChange={(e) => setIdentity({ ...identity, phone: e.target.value })} />
+          </Field>
+        </div>
+      </FoldCard>
+
       <BackgroundFields value={background} onChange={(change) => setBackground((current) => ({ ...current, ...change }))} />
+      </Panel>
 
       <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>
       <Alert kind="success">{save.isSuccess ? save.data.message || t("Profil enregistré.") : ""}</Alert>
-      <div data-voice="save">
+      <div className="save-bar" data-voice="save">
         <Button type="submit" busy={save.isPending}>
           {t("Enregistrer le profil")}
         </Button>
@@ -350,27 +357,40 @@ export function DataCard({ warning }: { warning?: string }) {
 
 export function ProfilePage() {
   const { user } = useAuth();
+  const fromLinkedIn = new URLSearchParams(window.location.search).has("linkedin");
   if (!user) return null;
   return (
     <div className="page">
       <h1>{t("Profil")}</h1>
-      <ProfileForm key={user.id} user={user} />
-      <VisibilityCard />
-      <MySchoolCard />
-      <MyPools />
-      <CalendarCard />
-      <TestimonialCard />
-      <PhotoAndLanguageCard user={user} />
-      <FoldCard title={t("Modèle de CV")} summary={t("Pour les CV adaptés et les lettres")}>
-        <CvStyle preview={() => getBlob("/users/me/cv-style/preview")} hint={t("Exemple avec votre nom : vos vrais CV reprennent votre parcours.")} />
-      </FoldCard>
-      <EmailCard user={user} />
-      <PasswordCard />
-      <TwoFactorCard />
-      <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
-        <MyCvFile removable />
-      </FoldCard>
-      <DataCard />
+      <Tabs label={t("Profil")} tabs={TABS.map(({ id, label }) => ({ id, label: t(label) }))} first={fromLinkedIn ? "parcours" : undefined}>
+        {(tab) => (
+          <>
+            <ProfileForm key={user.id} user={user} tab={tab} />
+            <Panel id="recherche" current={tab}>
+              <VisibilityCard />
+              <MySchoolCard />
+              <MyPools />
+            </Panel>
+            <Panel id="parcours" current={tab}>
+              <FoldCard title={t("Mon fichier CV")} summary={t("Joint à vos candidatures sur DowsonBost")}>
+                <MyCvFile removable />
+              </FoldCard>
+              <FoldCard title={t("Modèle de CV")} summary={t("Pour les CV adaptés et les lettres")}>
+                <CvStyle preview={() => getBlob("/users/me/cv-style/preview")} hint={t("Exemple avec votre nom : vos vrais CV reprennent votre parcours.")} />
+              </FoldCard>
+            </Panel>
+            <Panel id="compte" current={tab}>
+              <PhotoAndLanguageCard user={user} />
+              <EmailCard user={user} />
+              <PasswordCard />
+              <TwoFactorCard />
+              <CalendarCard />
+              <TestimonialCard />
+              <DataCard />
+            </Panel>
+          </>
+        )}
+      </Tabs>
     </div>
   );
 }

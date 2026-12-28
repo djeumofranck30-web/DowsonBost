@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext";
+import { prefersStill } from "../lib/motion";
 import { mockApi, renderPage } from "../test/utils";
 import { Layout } from "./Layout";
 
@@ -82,4 +83,31 @@ it("takes the closed parts out of the menu, and says when they come back", async
   expect(screen.queryByText("Page")).toBeNull();
   await userEvent.click(screen.getByRole("link", { name: "Alternance" }));
   expect(screen.getByText("Page")).toBeInTheDocument();
+});
+
+it("folds the other pages under one button, open on one of them", async () => {
+  await open("/profil");
+  const more = screen.getByRole("button", { name: "Voir plus" });
+  const others = document.getElementById("menu-more")!;
+  expect(others).toHaveAttribute("inert");
+  expect(others).not.toContainElement(screen.getByRole("link", { name: "Alternance" }));
+  await userEvent.click(more);
+  expect(more).toHaveAttribute("aria-expanded", "true");
+  expect(others).not.toHaveAttribute("inert");
+});
+
+it("does not hide the page being read", async () => {
+  await open("/salaires");
+  expect(document.getElementById("menu-more")).not.toHaveAttribute("inert");
+  expect(screen.queryByRole("button", { name: "Voir plus" })).toBeNull();
+});
+
+it("stops the animations of the site, and starts them again", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  await open("/profil");
+  await userEvent.click(screen.getByRole("button", { name: "Couper les animations" }));
+  expect(document.documentElement).toHaveAttribute("data-motion", "off");
+  expect(prefersStill()).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "Remettre les animations" }));
+  expect(prefersStill()).toBe(false);
 });

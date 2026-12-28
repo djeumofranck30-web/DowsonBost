@@ -1,8 +1,38 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+
+/** Also read by index.html, before the first drawing, and by the pages of the administrator. */
+const STORAGE_KEY = "dowsonbost.motion";
+const listeners = new Set<() => void>();
 
 /** True when the device asks for no animation, or cannot tell. */
-export function prefersStill(): boolean {
+export function deviceIsStill(): boolean {
   return typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const isOn = () => localStorage.getItem(STORAGE_KEY) !== "off";
+
+/** The choice of the person on this site: animations, unless they stopped them. */
+export function setMotion(on: boolean): void {
+  if (on) localStorage.removeItem(STORAGE_KEY);
+  else localStorage.setItem(STORAGE_KEY, "off");
+  document.documentElement.dataset.motion = on ? "on" : "off";
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useMotion(): boolean {
+  return useSyncExternalStore(subscribe, isOn);
+}
+
+/** True when nothing should move, because of the device or of the person. */
+export function prefersStill(): boolean {
+  return deviceIsStill() || !isOn();
 }
 
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
