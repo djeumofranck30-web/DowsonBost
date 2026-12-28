@@ -209,6 +209,17 @@ def ensure_company_tables(conn: Any) -> None:
             updated_at TEXT NOT NULL
         )
         """,
+        # See ``company_replies``.
+        f"""
+        CREATE TABLE IF NOT EXISTS company_replies (
+            id {pk},
+            company_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS company_replies_company_idx ON company_replies (company_id)",
         "CREATE INDEX IF NOT EXISTS company_application_notes_application_idx ON company_application_notes (application_id)",
         "CREATE INDEX IF NOT EXISTS company_application_notes_company_idx ON company_application_notes (company_id)",
         "CREATE INDEX IF NOT EXISTS company_application_notes_user_idx ON company_application_notes (user_id)",
@@ -263,6 +274,7 @@ def delete_company_links(conn: Any, user_id: int) -> None:
         "company_saved_offers",
     ):
         conn.execute(adapt_sql(f"DELETE FROM {table} WHERE user_id = ? OR company_id = ?"), (user_id, user_id))
+    conn.execute(adapt_sql("DELETE FROM company_replies WHERE company_id = ?"), (user_id,))
     delete_unused_cv_files(conn)
 
 

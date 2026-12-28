@@ -25,6 +25,7 @@ from services import (
     company_offer_alerts,
     company_offer_closing,
     company_offers,
+    company_replies,
     company_showcase,
     company_team,
     company_week,
@@ -129,6 +130,11 @@ class PostBody(BaseModel):
     image: str = Field(default="", max_length=64)
     # The person of a testimonial agreed to appear on the page.
     consent: bool = False
+
+
+class ReplyBody(BaseModel):
+    name: str = Field(max_length=200)
+    body: str = Field(max_length=company_replies.MAX_BODY)
 
 
 class ConversationStart(BaseModel):
@@ -517,6 +523,21 @@ def patch_application(
             sender=name, title=changed["offer_title"],
         )
     return {"ok": True}
+
+
+@router.get("/company/replies")
+def read_replies(user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return {"replies": company_replies.list_replies(int(user["company_id"]))}
+
+
+@router.post("/company/replies")
+def post_reply(body: ReplyBody, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return {"replies": company_replies.add_reply(int(user["company_id"]), body.name, body.body)}
+
+
+@router.delete("/company/replies/{reply_id}")
+def delete_reply(reply_id: int, user: dict[str, Any] = Depends(current_company)) -> dict[str, Any]:
+    return {"replies": company_replies.delete_reply(int(user["company_id"]), reply_id)}
 
 
 @router.post("/company/applications/{application_id}/notes")

@@ -7,6 +7,7 @@ import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { ErrorBoundary } from "./components/Problem";
 import { loadLanguage } from "./i18n";
+import { reloadWhenOutdated } from "./lib/pages";
 import "@fontsource-variable/figtree";
 import "@fontsource-variable/schibsted-grotesk";
 import "./styles.css";
@@ -31,5 +32,6 @@ function start() {
   );
 }
 
+reloadWhenOutdated();
 // Without its texts, the interface is shown in French.
 void loadLanguage().catch(() => undefined).then(start);

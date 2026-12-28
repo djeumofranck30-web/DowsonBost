@@ -74,12 +74,33 @@ function PictureCard({ id, offer, onChange }: { id?: number; offer: OfferContent
   );
 }
 
+/** Questions a candidate asks. The recruiter fills them in. */
+const plan = () =>
+  [
+    t("Ce que vous ferez :"),
+    "- …",
+    "- …",
+    "",
+    t("Avec qui vous travaillerez :"),
+    "…",
+    "",
+    t("Ce que nous vous proposons (horaires, avantages, formation) :"),
+    "- …",
+    "",
+    t("Comment se passe le recrutement :"),
+    "…",
+  ].join("\n");
+
+/** Lines of the plan still empty: candidates must not read them. */
+const isUnfinished = (text: string) => /^\s*(- )?…\s*$/m.test(text);
+
 /** `offer`: the one to change. `model`: the one to start from, for a new offer. */
 function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffer }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [value, setValue] = useState<OfferContent>(offer ?? (model ? { ...model, closes_on: "" } : EMPTY_OFFER));
   const set = (change: Partial<OfferContent>) => setValue((current) => ({ ...current, ...change }));
+  const [unfinished, setUnfinished] = useState(false);
   const save = useMutation({
     mutationFn: (status: OfferStatus) => {
       const body = { ...value, status };
@@ -93,7 +114,8 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    save.mutate("published");
+    setUnfinished(isUnfinished(value.description));
+    if (!isUnfinished(value.description)) save.mutate("published");
   }
 
   return (
@@ -113,6 +135,13 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
           <Field label={t("Description")} hint={t("Missions, équipe, avantages. 50 caractères au moins, sans critère d'âge, de sexe ou d'origine.")}>
             <TextArea rows={8} required minLength={50} maxLength={12000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
           </Field>
+          {value.description.trim() ? null : (
+            <div>
+              <button type="button" className="link-button" onClick={() => set({ description: plan() })}>
+                {t("Partir d'un plan à compléter")}
+              </button>
+            </div>
+          )}
           <div className="grid-2">
             <ContractField value={value.contract_type} onChange={(contract_type) => set({ contract_type })} />
             <WorkModeField value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
@@ -144,6 +173,7 @@ function OfferForm({ offer, model }: { offer?: CompanyOffer; model?: CompanyOffe
       </Card>
 
       <p className="muted small">{t("Une fois publiée, l'offre a une page ouverte à tous, qui peut apparaître dans Google.")}</p>
+      <Alert>{unfinished && isUnfinished(value.description) ? t("Complétez ou effacez les lignes « … » de la description avant de publier.") : ""}</Alert>
       <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
       <div className="row" data-voice={offer?.status === "published" ? undefined : "publish"}>
         <Button type="submit" busy={save.isPending}>

@@ -81,11 +81,12 @@ def read_tasks(company_id: int, now: datetime | None = None) -> list[dict[str, A
     for offer in online:
         if offer["closing_soon"] or (offer["closes_on"] and offer["closes_on"] <= soon):
             tasks.append(task("closing", 1, offer))
-    for offer in online[:_OFFERS_READ]:
-        if found := count_to_invite(company_id, offer):
+    read = online[:_OFFERS_READ]
+    for offer, found in zip(read, count_to_invite(company_id, read)):
+        if found:
             tasks.append(task("invite", found, offer))
     if offers and not online:  # nothing online any more: the latest offer can start again
-        tasks.append(task("restart", count_to_invite(company_id, offers[0]), offers[0]))
+        tasks.append(task("restart", count_to_invite(company_id, offers[:1])[0], offers[0]))
     return tasks
 
 

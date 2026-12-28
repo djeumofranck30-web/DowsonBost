@@ -847,5 +847,7 @@
   "admin.reminder.companies_start": "Hola, {contact}:\n\n{name} no tiene ofertas en línea en DowsonBost. Publicar una oferta lleva unos minutos y después le mostramos los candidatos que encajan.\n\n¿Algo se lo impide? Respóndanos en su espacio DowsonBost y le ayudaremos.\n\nEl equipo de DowsonBost",
   "admin.reminder.schools_away": "Hola, {contact}:\n\nHay alumnos de {name} inscritos en DowsonBost. En su espacio puede ver cuántos han encontrado un contrato y enviarles ofertas.\n\n¿Necesita ayuda? Respóndanos en su espacio DowsonBost.\n\nEl equipo de DowsonBost",
   "admin.reminder.schools_start": "Hola, {contact}:\n\nTodavía no hay alumnos de {name} inscritos en DowsonBost. En su espacio, copie su enlace de invitación y envíelo a sus alumnos.\n\n¿Algo se lo impide? Respóndanos en su espacio DowsonBost y le ayudaremos.\n\nEl equipo de DowsonBost",
-  "company.mail.support_reply_text": "{message}"
+  "company.mail.support_reply_text": "{message}",
+  "company.error.reply_empty": "Ponga un nombre y un texto a esta respuesta.",
+  "company.error.reply_limit": "Ya tiene 20 respuestas preparadas. Elimine una."
 }

@@ -1,51 +1,89 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { getToken } from "./api/client";
 import { useAuth } from "./auth/AuthContext";
-import { MessagesPage } from "./components/Chat";
 import { CompanyLayout, Layout, SchoolLayout } from "./components/Layout";
 import { Problem } from "./components/Problem";
-import { VoiceAssistant } from "./voice/VoiceAssistant";
-import { AlertsPage } from "./pages/AlertsPage";
-import { AllOffersPage } from "./pages/AllOffersPage";
-import { AnalysisPage } from "./pages/AnalysisPage";
-import { AnalysisResultsPage } from "./pages/AnalysisResultsPage";
-import { ApprenticeshipsPage } from "./pages/ApprenticeshipsPage";
-import { ApplicationsPage } from "./pages/ApplicationsPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
-import { GoogleReturnPage } from "./pages/GoogleReturnPage";
 import { HomePage } from "./pages/HomePage";
-import { LegalPage } from "./pages/LegalPage";
 import { LoginPage } from "./pages/LoginPage";
-import { MatchingOfferPage, MatchingOffersPage } from "./pages/MatchingOffersPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { PublicOfferPage, VisitorOfferPage } from "./pages/PublicOfferPage";
-import { RulesPage } from "./pages/RulesPage";
-import { TermsPage } from "./pages/TermsPage";
-import { RecommendPage } from "./pages/RecommendPage";
-import { RecommendationPage } from "./pages/RecommendationPage";
-import { RegisterPage } from "./pages/RegisterPage";
-import { SupportPage } from "./pages/SupportPage";
-import { CompanyPage, PublicCompanyPage } from "./pages/CompanyPage";
-import { DirectoryPage } from "./pages/DirectoryPage";
-import { PublicSchoolPage, SchoolPage } from "./pages/SchoolPage";
-import { CandidateSearchPage } from "./pages/company/CandidateSearchPage";
-import { CompanyHomePage } from "./pages/company/CompanyHomePage";
-import { CompanyProfilePage } from "./pages/company/CompanyProfilePage";
-import { CompanyStatsPage } from "./pages/company/CompanyStatsPage";
-import { JoinCompanyPage } from "./pages/company/JoinCompanyPage";
-import { OfferFormPage } from "./pages/company/OfferFormPage";
-import { OfferPage } from "./pages/company/OfferPage";
-import { RegisterCompanyPage } from "./pages/company/RegisterCompanyPage";
-import { JoinSchoolPage } from "./pages/school/JoinSchoolPage";
-import { RegisterSchoolPage } from "./pages/school/RegisterSchoolPage";
-import { SchoolHomePage } from "./pages/school/SchoolHomePage";
-import { SchoolOffersPage } from "./pages/school/SchoolOffersPage";
-import { SchoolProfilePage } from "./pages/school/SchoolProfilePage";
+import { loadSoon, page, PageArrival } from "./lib/pages";
 import { focusMain, usePageChange } from "./lib/pageChange";
 import { forgetReturn, returnLater } from "./lib/returnTo";
 import { t, useLanguage } from "./i18n";
+
+const MessagesPage = page(() => import("./components/Chat").then((file) => file.MessagesPage));
+const VoiceAssistant = page(() => import("./voice/VoiceAssistant").then((file) => file.VoiceAssistant));
+const AlertsPage = page(() => import("./pages/AlertsPage").then((file) => file.AlertsPage));
+const AllOffersPage = page(() => import("./pages/AllOffersPage").then((file) => file.AllOffersPage));
+const AnalysisPage = page(() => import("./pages/AnalysisPage").then((file) => file.AnalysisPage));
+const AnalysisResultsPage = page(() => import("./pages/AnalysisResultsPage").then((file) => file.AnalysisResultsPage));
+const ApprenticeshipsPage = page(() => import("./pages/ApprenticeshipsPage").then((file) => file.ApprenticeshipsPage));
+const ApplicationsPage = page(() => import("./pages/ApplicationsPage").then((file) => file.ApplicationsPage));
+const DashboardPage = page(() => import("./pages/DashboardPage").then((file) => file.DashboardPage));
+const ForgotPasswordPage = page(() => import("./pages/ForgotPasswordPage").then((file) => file.ForgotPasswordPage));
+const GoogleReturnPage = page(() => import("./pages/GoogleReturnPage").then((file) => file.GoogleReturnPage));
+const LegalPage = page(() => import("./pages/LegalPage").then((file) => file.LegalPage));
+const MatchingOfferPage = page(() => import("./pages/MatchingOffersPage").then((file) => file.MatchingOfferPage));
+const MatchingOffersPage = page(() => import("./pages/MatchingOffersPage").then((file) => file.MatchingOffersPage));
+const PrivacyPage = page(() => import("./pages/PrivacyPage").then((file) => file.PrivacyPage));
+const ProfilePage = page(() => import("./pages/ProfilePage").then((file) => file.ProfilePage));
+const PublicOfferPage = page(() => import("./pages/PublicOfferPage").then((file) => file.PublicOfferPage));
+const VisitorOfferPage = page(() => import("./pages/PublicOfferPage").then((file) => file.VisitorOfferPage));
+const RulesPage = page(() => import("./pages/RulesPage").then((file) => file.RulesPage));
+const TermsPage = page(() => import("./pages/TermsPage").then((file) => file.TermsPage));
+const RecommendPage = page(() => import("./pages/RecommendPage").then((file) => file.RecommendPage));
+const RecommendationPage = page(() => import("./pages/RecommendationPage").then((file) => file.RecommendationPage));
+const RegisterPage = page(() => import("./pages/RegisterPage").then((file) => file.RegisterPage));
+const SupportPage = page(() => import("./pages/SupportPage").then((file) => file.SupportPage));
+const CompanyPage = page(() => import("./pages/CompanyPage").then((file) => file.CompanyPage));
+const PublicCompanyPage = page(() => import("./pages/CompanyPage").then((file) => file.PublicCompanyPage));
+const DirectoryPage = page(() => import("./pages/DirectoryPage").then((file) => file.DirectoryPage));
+const PublicSchoolPage = page(() => import("./pages/SchoolPage").then((file) => file.PublicSchoolPage));
+const SchoolPage = page(() => import("./pages/SchoolPage").then((file) => file.SchoolPage));
+const CandidateSearchPage = page(() => import("./pages/company/CandidateSearchPage").then((file) => file.CandidateSearchPage));
+const CompanyHomePage = page(() => import("./pages/company/CompanyHomePage").then((file) => file.CompanyHomePage));
+const CompanyProfilePage = page(() => import("./pages/company/CompanyProfilePage").then((file) => file.CompanyProfilePage));
+const CompanyStatsPage = page(() => import("./pages/company/CompanyStatsPage").then((file) => file.CompanyStatsPage));
+const JoinCompanyPage = page(() => import("./pages/company/JoinCompanyPage").then((file) => file.JoinCompanyPage));
+const OfferFormPage = page(() => import("./pages/company/OfferFormPage").then((file) => file.OfferFormPage));
+const OfferPage = page(() => import("./pages/company/OfferPage").then((file) => file.OfferPage));
+const RegisterCompanyPage = page(() => import("./pages/company/RegisterCompanyPage").then((file) => file.RegisterCompanyPage));
+const JoinSchoolPage = page(() => import("./pages/school/JoinSchoolPage").then((file) => file.JoinSchoolPage));
+const RegisterSchoolPage = page(() => import("./pages/school/RegisterSchoolPage").then((file) => file.RegisterSchoolPage));
+const SchoolHomePage = page(() => import("./pages/school/SchoolHomePage").then((file) => file.SchoolHomePage));
+const SchoolOffersPage = page(() => import("./pages/school/SchoolOffersPage").then((file) => file.SchoolOffersPage));
+const SchoolProfilePage = page(() => import("./pages/school/SchoolProfilePage").then((file) => file.SchoolProfilePage));
+
+/** Pages of the menu, by kind of account and start of their address: see `loadSoon`. */
+const MENU: Record<string, Record<string, { load: () => Promise<unknown> }>> = {
+  candidate: {
+    "": DashboardPage,
+    offres: MatchingOffersPage,
+    emplois: AllOffersPage,
+    alternance: ApprenticeshipsPage,
+    candidatures: ApplicationsPage,
+    messages: MessagesPage,
+    entreprises: DirectoryPage,
+    profil: ProfilePage,
+  },
+  company: {
+    "": CompanyHomePage,
+    offres: OfferPage,
+    "offres/nouvelle": OfferFormPage,
+    candidats: CandidateSearchPage,
+    messages: MessagesPage,
+    statistiques: CompanyStatsPage,
+    profil: CompanyProfilePage,
+  },
+  school: { "": SchoolHomePage, offres: SchoolOffersPage, recommander: RecommendPage, profil: SchoolProfilePage },
+};
+
+// Someone who comes back: their page is downloaded while the server says who they are.
+const ACCOUNT_KEY = "dowsonbost.account";
+if (getToken()) {
+  const pages = MENU[localStorage.getItem(ACCOUNT_KEY) ?? ""];
+  void pages?.[window.location.pathname.split("/")[1]]?.load().catch(() => undefined); // asked again by the page
+}
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -122,6 +160,12 @@ export function App() {
   useLanguage(); // draws every page again when the language changes
   const { user, loading, unreachable } = useAuth();
   const said = usePageChange();
+  const account = user?.account_type;
+  useEffect(() => {
+    if (!account) return;
+    localStorage.setItem(ACCOUNT_KEY, account);
+    return loadSoon(Object.values(MENU[account] ?? {}));
+  }, [account]);
   // The routes depend on the kind of account: wait before following a deep link.
   if (loading) return <p className="muted center">{t("Chargement…")}</p>;
   if (unreachable && !user) return <Problem message={unreachable} />;
@@ -140,36 +184,42 @@ export function App() {
         {t("Aller au contenu")}
       </a>
       <p ref={said} className="sr-only" aria-live="polite" />
-      <Routes>
-        {user ? null : <Route index element={<HomePage />} />}
-        {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
-        {user ? null : <Route path="/ecoles/:id" element={<PublicSchoolPage />} />}
-        {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
-        <Route path="/connexion" element={<LoginPage />} />
-        <Route path="/connexion/google" element={<GoogleReturnPage />} />
-        <Route path="/inscription" element={<RegisterPage />} />
-        <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
-        <Route path="/rejoindre" element={<JoinCompanyPage />} />
-        <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
-        <Route path="/ecole" element={<JoinSchoolPage />} />
-        <Route path="/recommandation" element={<RecommendationPage />} />
-        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-        <Route path="/mentions-legales" element={<LegalPage />} />
-        <Route path="/conditions" element={<TermsPage />} />
-        <Route path="/regles" element={<RulesPage />} />
-        <Route path="/confidentialite" element={<PrivacyPage />} />
-        <Route
-          element={
-            <RequireAuth>
-              {company ? <CompanyLayout /> : school ? <SchoolLayout /> : <Layout />}
-            </RequireAuth>
-          }
-        >
-          {company ? COMPANY_ROUTES : school ? SCHOOL_ROUTES : CANDIDATE_ROUTES}
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      {school ? null : <VoiceAssistant />}
+      <PageArrival>
+        <Routes>
+          {user ? null : <Route index element={<HomePage />} />}
+          {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
+          {user ? null : <Route path="/ecoles/:id" element={<PublicSchoolPage />} />}
+          {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
+          <Route path="/connexion" element={<LoginPage />} />
+          <Route path="/connexion/google" element={<GoogleReturnPage />} />
+          <Route path="/inscription" element={<RegisterPage />} />
+          <Route path="/inscription-entreprise" element={<RegisterCompanyPage />} />
+          <Route path="/rejoindre" element={<JoinCompanyPage />} />
+          <Route path="/inscription-ecole" element={<RegisterSchoolPage />} />
+          <Route path="/ecole" element={<JoinSchoolPage />} />
+          <Route path="/recommandation" element={<RecommendationPage />} />
+          <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+          <Route path="/mentions-legales" element={<LegalPage />} />
+          <Route path="/conditions" element={<TermsPage />} />
+          <Route path="/regles" element={<RulesPage />} />
+          <Route path="/confidentialite" element={<PrivacyPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                {company ? <CompanyLayout /> : school ? <SchoolLayout /> : <Layout />}
+              </RequireAuth>
+            }
+          >
+            {company ? COMPANY_ROUTES : school ? SCHOOL_ROUTES : CANDIDATE_ROUTES}
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </PageArrival>
+      {school ? null : (
+        <Suspense fallback={null}>
+          <VoiceAssistant />
+        </Suspense>
+      )}
     </>
   );
 }
