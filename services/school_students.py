@@ -14,7 +14,7 @@ from typing import Any
 from auth import EMAIL_PATTERN, preserve_person_name
 from database import adapt_sql, connect, database_backend, existing_columns
 from i18n import get_locale
-from services import companies
+from services import companies, school_alerts, school_outcomes, school_visits
 from services.companies import CompanyError, now_iso
 
 MAX_GROUPS = 60
@@ -100,10 +100,10 @@ def list_groups(school_id: int) -> list[dict[str, Any]]:
         rows = conn.execute(
             adapt_sql(
                 """
-                SELECT g.id, g.name, g.invite_code AS code, COUNT(s.user_id) AS students,
+                SELECT g.id, g.name, g.invite_code AS code, g.ends_on, COUNT(s.user_id) AS students,
                     COALESCE(SUM(CASE WHEN s.found_at <> '' THEN 1 ELSE 0 END), 0) AS found
                 FROM school_groups g LEFT JOIN school_students s ON s.group_id = g.id AND s.school_id = g.school_id
-                WHERE g.school_id = ? GROUP BY g.id, g.name, g.invite_code ORDER BY LOWER(g.name), g.id
+                WHERE g.school_id = ? GROUP BY g.id, g.name, g.invite_code, g.ends_on ORDER BY LOWER(g.name), g.id
                 """
             ),
             (int(school_id),),
@@ -111,19 +111,22 @@ def list_groups(school_id: int) -> list[dict[str, Any]]:
     return [
         {
             "id": int(row["id"]), "name": row["name"], "code": row["code"], "students": int(row["students"]),
+            "ends_on": row["ends_on"],
             "found": int(row["found"]) if int(row["students"]) >= _ENOUGH else None,
         }
         for row in rows
     ]
 
 
-def save_group(school_id: int, name: str, group_id: int | None = None) -> int:
+def save_group(school_id: int, name: str, group_id: int | None = None, ends_on: str | None = None) -> int:
+    """``ends_on``: last day of the training, see ``services.school_outcomes``. None: left as it is."""
     name = _group_name(name)
+    ends_on = None if ends_on is None else school_outcomes.clean_end(ends_on)
     with connect() as conn:
         if group_id is not None:
             if not conn.execute(
-                adapt_sql("UPDATE school_groups SET name = ? WHERE id = ? AND school_id = ?"),
-                (name, int(group_id), int(school_id)),
+                adapt_sql("UPDATE school_groups SET name = ?, ends_on = COALESCE(?, ends_on) WHERE id = ? AND school_id = ?"),
+                (name, ends_on, int(group_id), int(school_id)),
             ).rowcount:
                 raise CompanyError("school.error.group", status=404)
             return int(group_id)
@@ -137,9 +140,9 @@ def save_group(school_id: int, name: str, group_id: int | None = None) -> int:
             raise CompanyError("school.error.too_many_groups", count=MAX_GROUPS)
         row = conn.execute(
             adapt_sql(
-                "INSERT INTO school_groups (school_id, name, invite_code, created_at) VALUES (?, ?, ?, ?) RETURNING id"
+                "INSERT INTO school_groups (school_id, name, invite_code, ends_on, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id"
             ),
-            (int(school_id), name, _GROUP + secrets.token_urlsafe(12), now_iso()),
+            (int(school_id), name, _GROUP + secrets.token_urlsafe(12), ends_on or "", now_iso()),
         ).fetchone()
     return int(row["id"])
 
@@ -320,16 +323,22 @@ def set_follow(user_id: int, wanted: bool) -> None:
             return
         conn.execute(
             adapt_sql(
-                "UPDATE school_students SET follow = 0, meets_at = '', meets_place = '', meets_set_at = '' WHERE user_id = ?"
+                "UPDATE school_students SET follow = 0, meets_at = '', meets_place = '', meets_set_at = '', help_after = '',"
+                " placement_asked_at = '' WHERE user_id = ?"
             ),
             (int(user_id),),
         )
         conn.execute(adapt_sql("DELETE FROM school_notes WHERE user_id = ?"), (int(user_id),))
+        school_visits.forget(conn, user_id)
 
 
-_PROGRESS = """
+_PROGRESS = f"""
     SELECT u.id, u.full_name, u.target_job_title, u.search_status, u.last_login_at, s.found_at, s.group_id,
-        s.meets_at, s.meets_place,
+        s.meets_at, s.meets_place, s.help_after, s.placement_asked_at,
+        COALESCE((SELECT g.ends_on FROM school_groups g WHERE g.id = s.group_id), '') AS ends_on, {school_alerts.SINCE} AS since,
+        (SELECT MAX(a.created_at) FROM company_applications a WHERE a.user_id = u.id) AS applied_here,
+        (SELECT MAX(r.status_updated_at) FROM analysis_results r WHERE r.user_id = u.id
+            AND r.application_status IN ('applied', 'interview', 'offer', 'rejected')) AS applied_elsewhere,
         (SELECT COUNT(*) FROM analyses a WHERE a.user_id = u.id) AS analyses,
         (SELECT COUNT(*) FROM cv_documents d WHERE d.user_id = u.id) AS has_cv,
         (SELECT COUNT(*) FROM company_applications a WHERE a.user_id = u.id)
@@ -357,7 +366,16 @@ def _progress(row: Any) -> dict[str, Any]:
         "analyses": int(row["analyses"]),
         "applications": int(row["applications"]),
         "interviews": int(row["interviews"]),
+        "searching_days": 0 if row["found_at"] else school_alerts.days_since(row["since"]),
+        "last_applied_at": max(row["applied_here"] or "", row["applied_elsewhere"] or ""),
     }
+
+
+def _help(row: Any, weeks: int) -> list[str]:
+    """Why the school is told that this student needs help, see ``services.school_alerts``."""
+    if row["ends_on"] and row["ends_on"] < now_iso()[:10]:  # the training is over
+        return []
+    return school_alerts.reasons(_progress(row), weeks)
 
 
 def _notes(conn: Any, column: str, number: int) -> dict[int, list[dict[str, Any]]]:
@@ -380,7 +398,10 @@ def _notes(conn: Any, column: str, number: int) -> dict[int, list[dict[str, Any]
 
 def followed(school_id: int, reader_id: int) -> list[dict[str, Any]]:
     """Those who agreed, the ones who still search first and, among them, those silent for the longest."""
+    now = now_iso()
     with connect() as conn:
+        weeks = school_alerts.weeks_of(conn, school_id)
+        works = school_visits.read(conn, "school_id", school_id)
         rows = conn.execute(
             adapt_sql(
                 f"""
@@ -394,6 +415,8 @@ def followed(school_id: int, reader_id: int) -> list[dict[str, Any]]:
     return [
         {
             **_progress(row),
+            "help": _help(row, weeks) if row["help_after"] <= now else [],
+            **_work(works.get(int(row["id"])), row["placement_asked_at"]),
             "notes": [
                 {**{key: note[key] for key in ("id", "body", "created_at", "author")}, "mine": note["author_id"] == reader_id}
                 for note in notes.get(int(row["id"]), [])
@@ -403,16 +426,38 @@ def followed(school_id: int, reader_id: int) -> list[dict[str, Any]]:
     ]
 
 
+def _work(work: dict[str, Any] | None, asked_at: str) -> dict[str, Any]:
+    if not work:
+        return {"placement": None, "visits": [], "visit_step": "", "placement_asked_at": asked_at}
+    return {
+        **work, "visit_step": school_visits.next_step(work["placement"], work["visits"]), "placement_asked_at": asked_at,
+    }
+
+
+def count_to_help(school_id: int) -> dict[str, int]:
+    """For the home page of the school and its e-mail of Monday: numbers, no name."""
+    students = followed(school_id, 0)
+    return {
+        "help": sum(1 for student in students if student["help"]),
+        "visits": sum(1 for student in students if student["visit_step"] in ("late", "report")),
+    }
+
+
 def seen_by_student(user_id: int, membership: dict[str, Any]) -> dict[str, Any]:
     """What the school sees of this student, and all that its advisers wrote."""
     with connect() as conn:
+        outcomes = school_outcomes.answers_of(conn, user_id)
         group = conn.execute(
             adapt_sql("SELECT name FROM school_groups WHERE id = ?"), (int(membership["group_id"]),)
         ).fetchone()
-        answer: dict[str, Any] = {"group": group["name"] if group else "", "follow": bool(membership["follow"])}
+        answer: dict[str, Any] = {"group": group["name"] if group else "", "follow": bool(membership["follow"]), "outcomes": outcomes}
         if membership["follow"]:
             row = conn.execute(adapt_sql(f"{_PROGRESS} WHERE s.user_id = ?"), (int(user_id),)).fetchone()
             answer["progress"] = _progress(row)
+            weeks = school_alerts.weeks_of(conn, int(membership["school_id"]))
+            # The alert itself, even while the adviser has put it off.
+            answer["help"] = _help(row, weeks)
+            answer.update(_work(school_visits.read(conn, "user_id", user_id).get(int(user_id)), row["placement_asked_at"]))
             answer["notes"] = [
                 {key: note[key] for key in ("id", "body", "created_at", "author")}
                 for note in _notes(conn, "user_id", user_id).get(int(user_id), [])
@@ -491,4 +536,4 @@ def appointments_of(user: dict[str, Any]) -> list[dict[str, Any]]:
             "updated_at": row["meets_set_at"], "name": row["full_name"] if school else row["name"],
         }
         for row in rows
-    ]
+    ] + school_visits.in_calendar(user)

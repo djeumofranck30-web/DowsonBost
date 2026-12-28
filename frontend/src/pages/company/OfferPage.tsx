@@ -36,6 +36,7 @@ import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components
 import { msg, t } from "../../i18n";
 import { formatDate } from "../../lib/format";
 import { StatusNotice } from "./CompanyHomePage";
+import { CompareChoice, MOST_COMPARED } from "./CompareChoice";
 
 function ApplicationDetail({ id }: { id: number }) {
   const { data, error } = useQuery({
@@ -221,6 +222,8 @@ export function OfferPage() {
   const [step, setStep] = useState("");
   // Applications ticked to be rejected together; null outside of that choice.
   const [chosen, setChosen] = useState<number[] | null>(null);
+  // Applications ticked to be compared, in that order; null outside of that choice.
+  const [compared, setCompared] = useState<number[] | null>(null);
   const offerQuery = useQuery({
     queryKey: ["company", "offer", id],
     queryFn: () => get<CompanyOffer>(`/company/offers/${id}`),
@@ -263,7 +266,7 @@ export function OfferPage() {
   const shown = received.filter((application) => !step || application.status === step);
   const chooseStep = (next: string) => {
     setStep(next);
-    setChosen((current) => current && []); // nothing stays ticked out of sight
+    setChosen((current) => current && []); // nothing stays ticked out of sight; compared candidates may be at different steps
   };
   const error = change.error ?? renew.error ?? remove.error ?? applications.error ?? candidates.error;
   return (
@@ -382,7 +385,23 @@ export function OfferPage() {
           </Empty>
         ) : null}
         {received.length > 0 ? <StepFilter applications={received} value={step} onChange={chooseStep} /> : null}
-        {received.length > 0 && !readOnly ? <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} /> : null}
+        {compared ? (
+          <CompareChoice
+            names={compared.map((one) => received.find((application) => application.id === one)?.name ?? "")}
+            onCompare={() => navigate(`/offres/${offer.id}/comparer?${compared.map((one) => `ids=${one}`).join("&")}`)}
+            onCancel={() => setCompared(null)}
+          />
+        ) : null}
+        {received.length > 1 && !chosen && !compared ? (
+          <div className="reject-bar">
+            <Button type="button" variant="secondary" onClick={() => setCompared([])}>
+              {t("Comparer des candidatures")}
+            </Button>
+          </div>
+        ) : null}
+        {received.length > 0 && !readOnly && !compared ? (
+          <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} />
+        ) : null}
         {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
           {shown.map((application) => (
@@ -390,7 +409,16 @@ export function OfferPage() {
               key={application.id}
               application={application}
               choice={
-                chosen && canReject(application) ? (
+                compared ? (
+                  <input
+                    type="checkbox"
+                    className="job-choice"
+                    aria-label={t("Comparer {name}", { name: application.name })}
+                    checked={compared.includes(application.id)}
+                    disabled={!compared.includes(application.id) && compared.length >= MOST_COMPARED}
+                    onChange={(e) => setCompared(e.target.checked ? [...compared, application.id] : compared.filter((one) => one !== application.id))}
+                  />
+                ) : chosen && canReject(application) ? (
                   <input
                     type="checkbox"
                     className="job-choice"

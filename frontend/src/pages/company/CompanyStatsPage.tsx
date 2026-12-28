@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { isOwner, offerStatus, useCompanyHome, type CompanyHome, type CompanyOffer } from "../../api/company";
 import { useAuth } from "../../auth/AuthContext";
+import { ReviewsToAnswer } from "../../components/CompanyReviews";
 import { Empty } from "../../components/Empty";
 import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, Loading, Select } from "../../components/ui";
@@ -162,6 +163,7 @@ export function CompanyStatsPage() {
           </Card>
         </>
       )}
+      {data.company.status === "approved" ? <ReviewsToAnswer /> : null}
       <NewsFigures company={data.company} />
     </div>
   );

@@ -70,6 +70,62 @@ export interface MySchool {
   follow?: boolean;
   progress?: Progress;
   notes?: SchoolNote[];
+  /** Why the school is told that this student needs help. */
+  help?: HelpReason[];
+  placement?: Placement | null;
+  visits?: Visit[];
+  placement_asked_at?: string;
+  outcomes?: Array<{ stage: number; situation: Situation; answered_at: string }>;
+}
+
+/** Same codes as `reasons` in services/school_alerts.py. */
+export type HelpReason = "no_cv" | "no_application" | "no_interview" | "quiet" | "long" | "unseen";
+
+/** Where the student works: given by them alone. */
+export interface Placement {
+  company: string;
+  city: string;
+  tutor_name: string;
+  tutor_role: string;
+  tutor_contact: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+export type VisitMode = "onsite" | "video" | "phone";
+export type VisitLevel = "good" | "watch" | "urgent";
+/** What the school has to do; empty: nothing now. */
+export type VisitStep = "" | "report" | "late" | "plan";
+
+export interface Visit {
+  id: number;
+  mode: VisitMode;
+  visits_at: string;
+  /** Empty until the report is written. */
+  level: VisitLevel | "";
+  report: string;
+  author: string;
+}
+
+export type Situation = "job" | "studies" | "searching" | "other";
+
+export interface OutcomeStage {
+  /** In months. */
+  stage: number;
+  concerned: number;
+  answered: number;
+  /** Null under `least` answers. */
+  situations: Record<Situation, number> | null;
+  rate: number | null;
+}
+
+export interface Outcomes {
+  least: number;
+  /** Students whose group has no end date. */
+  undated: number;
+  stages: OutcomeStage[];
+  /** `rates` in the order of the stages. */
+  groups: Array<{ id: number; name: string; ends_on: string; rates: Array<number | null> }>;
 }
 
 /** What the advisers see of a student who agreed: numbers, never the companies nor the CV. */
@@ -87,6 +143,8 @@ export interface Progress {
   analyses: number;
   applications: number;
   interviews: number;
+  searching_days?: number;
+  last_applied_at?: string;
 }
 
 export interface SchoolNote {
@@ -102,6 +160,8 @@ export interface SchoolGroup {
   name: string;
   /** End of its own invitation link. */
   code: string;
+  /** Last day of the training, or empty. */
+  ends_on?: string;
   students: number;
   /** Null when the group is too small for a figure. */
   found: number | null;
@@ -111,7 +171,20 @@ export interface SchoolStudents {
   groups: SchoolGroup[];
   /** Invited by name, not arrived yet. `code`: only while the site sends no e-mail. */
   invitations: Array<{ id: number; email: string; name: string; sent_at: string; group: string; code: string }>;
-  followed: Array<Progress & { notes: SchoolNote[] }>;
+  followed: FollowedStudent[];
+  /** Without a follow-up, searching for long; `to_offer`: those who can be written to now. */
+  alone?: { count: number; to_offer: number };
+  /** Weeks of search before the school is told; 0: never. */
+  alert_weeks?: number;
+}
+
+export interface FollowedStudent extends Progress {
+  notes: SchoolNote[];
+  help: HelpReason[];
+  placement: Placement | null;
+  visits: Visit[];
+  visit_step: VisitStep;
+  placement_asked_at: string;
 }
 
 export const STUDENTS = ["school", "students"];
@@ -168,6 +241,7 @@ export interface SchoolReport {
   median_days: number | null;
   /** "2026-12", the latest first. */
   months: Array<{ month: string; joined: number; found: number }>;
+  outcomes?: Outcomes;
 }
 
 /** What changed in seven days. */
@@ -177,6 +251,9 @@ export interface SchoolWeek {
   joined: number;
   found: number;
   offers: number;
+  /** Followed students who need help, and visits late or without a report. */
+  help?: number;
+  visits?: number;
   /** Proposed by companies this week, not answered yet. */
   proposals?: number;
   /** New ones, of its public page. */

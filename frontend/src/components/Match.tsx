@@ -2,7 +2,7 @@ import { languageLevel } from "../api/background";
 import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type Criteria, type OfferMatch } from "../api/company";
 import { msg, t } from "../i18n";
 
-const CRITERIA: Record<string, string> = {
+export const CRITERIA: Record<string, string> = {
   experience: msg("Expérience"),
   diploma: msg("Diplôme"),
   location: msg("Localisation"),

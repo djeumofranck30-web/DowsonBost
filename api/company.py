@@ -6,7 +6,7 @@ import re
 import unicodedata
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, company_owner, current_candidate, current_company
@@ -19,6 +19,7 @@ from persistence import get_notification_settings
 from services import (
     apprenticeships,
     application_notes,
+    candidate_compare,
     companies,
     company_api,
     company_chat,
@@ -38,6 +39,7 @@ from services import (
     offer_proposals,
     offer_questions,
     recommendations,
+    recruitment_reviews,
     talent_pool,
     video_rooms,
 )
@@ -168,6 +170,18 @@ class PostBody(BaseModel):
 class ReplyBody(BaseModel):
     name: str = Field(max_length=200)
     body: str = Field(max_length=company_replies.MAX_BODY)
+
+
+class ReviewBody(BaseModel):
+    clarity: int = Field(ge=1, le=5)
+    speed: int = Field(ge=1, le=5)
+    respect: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=recruitment_reviews.MAX_COMMENT)
+
+
+class ReviewReplyBody(BaseModel):
+    # Empty: taken back.
+    reply: str = Field(default="", max_length=recruitment_reviews.MAX_COMMENT)
 
 
 class ConversationStart(BaseModel):
@@ -483,6 +497,26 @@ def read_company_page(company_id: int) -> dict[str, Any]:
     return company_offers.company_page(company_id)
 
 
+@router.get("/companies/{company_id}/reviews")
+def read_company_reviews(company_id: int) -> dict[str, Any]:
+    """What candidates say about its recruitment, without sign-in."""
+    company_offers.require_page(company_id)
+    return recruitment_reviews.reviews_about(company_id)
+
+
+@router.get("/company/reviews")
+def read_own_reviews(user: dict[str, Any] = Depends(approved_company)) -> dict[str, Any]:
+    return recruitment_reviews.reviews_about(int(user["company_id"]))
+
+
+@router.put("/company/reviews/{review_id}/reply")
+def reply_to_review(
+    review_id: int, body: ReviewReplyBody, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, Any]:
+    recruitment_reviews.reply(int(user["company_id"]), review_id, body.reply)
+    return recruitment_reviews.reviews_about(int(user["company_id"]))
+
+
 @router.post("/companies/{company_id}/view")
 def post_page_view(company_id: int, request: Request) -> dict[str, bool]:
     """Without sign-in, like the views of an offer: nothing says who opened the page."""
@@ -606,6 +640,15 @@ def read_offer_applications(
     company_id = int(user["company_id"])
     applications = company_offers.list_applications(company_id, offer_id)
     return {"applications": application_notes.attach_notes(company_id, int(user["id"]), applications)}
+
+
+@router.get("/company/offers/{offer_id}/compare")
+def compare_applications(
+    offer_id: int,
+    ids: list[int] = Query(max_length=candidate_compare.MOST),
+    user: dict[str, Any] = Depends(approved_company),
+) -> dict[str, Any]:
+    return candidate_compare.compare(int(user["company_id"]), offer_id, ids)
 
 
 def _tell_rejected(candidate_ids: list[int], company_name: str, title: str) -> None:
@@ -1039,7 +1082,30 @@ def answer_skills_test(
 
 @router.get("/company-applications")
 def read_my_company_applications(user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
-    return {"applications": company_offers.applications_of_candidate(int(user["id"]))}
+    return _my_applications(int(user["id"]))
+
+
+def _my_applications(user_id: int) -> dict[str, Any]:
+    applications = company_offers.applications_of_candidate(user_id)
+    known = {int(application["company_id"]) for application in applications}
+    return {
+        "applications": recruitment_reviews.attach_reviews(user_id, applications),
+        # Their application is gone; the review is still theirs to delete.
+        "other_reviews": [one for one in recruitment_reviews.reviews_of(user_id) if one["company_id"] not in known],
+    }
+
+
+@router.put("/me/reviews/{company_id}")
+def put_review(company_id: int, body: ReviewBody, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    notes = body.model_dump()
+    recruitment_reviews.write(int(user["id"]), company_id, notes, notes.pop("comment"))
+    return _my_applications(int(user["id"]))
+
+
+@router.delete("/me/reviews/{company_id}")
+def delete_review(company_id: int, user: dict[str, Any] = Depends(current_candidate)) -> dict[str, Any]:
+    recruitment_reviews.delete(int(user["id"]), company_id)
+    return _my_applications(int(user["id"]))
 
 
 @router.delete("/company-applications/{application_id}")

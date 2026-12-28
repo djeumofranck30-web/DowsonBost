@@ -20,13 +20,14 @@ async function check(page: Page, where: string) {
 const PAGES = {
   visitor: ["/", "/invitation", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/mentions-legales"],
   candidate: ["/", "/simulation", "/reconversion", "/extension", "/enregistrer", "/parrainage", "/nouveau-poste", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil"],
-  company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil"],
+  company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER", "/offres/OFFER/comparer?COMPARED", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil"],
   school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil"],
 };
 const ADMIN_TABS = ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "team"];
 
 const tokens = { visitor: "", candidate: "", company: "", school: "" };
 let offer = 0;
+let compared = "";
 
 test.beforeAll(async ({ request }) => {
   const [firm, ampere, camille] = [
@@ -36,6 +37,10 @@ test.beforeAll(async ({ request }) => {
   ];
   offer = (await firm.call<{ id: number }>("POST", "/company/offers", { ...OFFER, title: "Assistante de gestion" })).id;
   await camille.call("POST", `/company-offers/${offer}/apply`, { message: "Bonjour" });
+  const other = await candidate(request, "Karim Haddad", "karim@example.com");
+  await other.call("POST", `/company-offers/${offer}/apply`, { message: "Bonjour" });
+  const { applications } = await firm.call<{ applications: { id: number }[] }>("GET", `/company/offers/${offer}/applications`);
+  compared = applications.map(({ id }) => `ids=${id}`).join("&");
   const day = (after: number) => new Date(Date.now() + after * 86_400_000).toISOString().slice(0, 10);
   await camille.call("PUT", "/me/new-job", { title: "Vendeuse", contract: "cdi", started_on: day(-20), trial_end: day(40) });
   await camille.call("POST", "/me/new-job/moods", { mood: 4, day: day(-1) });
@@ -64,7 +69,7 @@ for (const who of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
       // over the text, the program takes them for an obstacle.
       await page.setViewportSize({ width: theme === "dark" ? 390 : 1280, height: 9000 });
       for (const path of PAGES[who]) {
-        await page.goto(path.replace("OFFER", String(offer)));
+        await page.goto(path.replace("OFFER", String(offer)).replace("COMPARED", compared));
         await check(page, `${path} (${theme})`);
       }
     });

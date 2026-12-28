@@ -4,6 +4,7 @@ import { del, patch } from "../api/client";
 import { useMySchool, useStoreMySchool, type Progress, type MySchool, type MySchoolAnswer } from "../api/school";
 import { t } from "../i18n";
 import { formatDate, formatMoment } from "../lib/format";
+import { MyPlacement } from "./Placement";
 import { Alert, Button, Card, Checkbox } from "./ui";
 
 /** Said before joining, and again each time the choice can be changed. */
@@ -12,8 +13,10 @@ export function WhatSchoolSees({ school }: { school: string }) {
     <ul className="plain-list">
       <li>{t("{school} voit combien d'élèves ont trouvé un contrat. Vous êtes compté dans ce nombre.", { school })}</li>
       <li>{t("Votre nom reste caché, sauf si vous choisissez de le montrer.")}</li>
-      <li>{t("L'école ne voit jamais votre CV, vos lettres, vos messages ni le nom des entreprises.")}</li>
+      <li>{t("L'école ne voit jamais votre CV, vos lettres, vos messages ni où vous postulez.")}</li>
       <li>{t("Un suivi individuel n'existe que si vous l'acceptez : vos conseillers voient alors votre nom, le métier que vous cherchez et combien vous avez de candidatures et d'entretiens.")}</li>
+      <li>{t("Avec ce suivi, vos conseillers sont prévenus si votre recherche dure, pour vous aider. L'entreprise où vous travaillez et votre tuteur ne leur sont montrés que si vous les donnez.")}</li>
+      <li>{t("6 et 12 mois après votre formation, une question vous est posée sur votre situation. L'école lit des totaux, jamais votre réponse.")}</li>
       <li>{t("Elle peut vous envoyer des offres sur votre accueil. Elle ne sait pas si vous les ouvrez.")}</li>
       <li>{t("Si vous postulez à une offre partagée par votre école, l'entreprise vous compte parmi les candidatures venues d'écoles. Elle ne voit pas le nom de votre école.")}</li>
     </ul>
@@ -39,7 +42,7 @@ export function ProgressLine({ progress }: { progress: Progress }) {
 
 /** The follow-up, once the student agreed: all that the school sees and writes is shown here. */
 function FollowUp({ school }: { school: MySchool }) {
-  const { progress, notes } = school;
+  const { progress, notes, help } = school;
   if (!progress) return null;
   return (
     <div className="stack">
@@ -53,6 +56,7 @@ function FollowUp({ school }: { school: MySchool }) {
         <p className="field-label">{t("Votre école voit :")}</p>
         <ProgressLine progress={progress} />
       </div>
+      {help?.length ? <Alert kind="info">{t("Votre recherche dure : votre école en est prévenue, pour vous proposer son aide. Vous pouvez aussi la contacter vous-même.")}</Alert> : null}
       {notes?.length ? (
         <ul className="plain-list">
           {notes.map((note) => (
@@ -65,6 +69,7 @@ function FollowUp({ school }: { school: MySchool }) {
           ))}
         </ul>
       ) : null}
+      {school.found || school.placement || school.placement_asked_at ? <MyPlacement school={school} /> : null}
     </div>
   );
 }
@@ -113,7 +118,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
           busy={change.isPending}
           onChange={(event) => change.mutate({ follow: event.target.checked })}
         />
-        <p className="muted small">{t("Jamais vos lettres, votre CV ni le nom des entreprises. Si vous arrêtez, les notes et le rendez-vous sont effacés.")}</p>
+        <p className="muted small">{t("Jamais vos lettres, votre CV ni où vous postulez. Si vous arrêtez, les notes, le rendez-vous et les visites en entreprise sont effacés.")}</p>
         <FollowUp school={school} />
         <details>
           <summary>{t("Ce que mon école voit")}</summary>

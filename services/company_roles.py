@@ -19,7 +19,7 @@ ROLES = (FULL, OFFERS, READ)
 # Writing that changes nothing for the company: their own settings, and a search sent as a form.
 _OWN_WRITES = ("/company/me", "/company/week", "/company/candidates/search", "/company/candidates/count")
 # Closed to someone who only follows some offers.
-_WHOLE_COMPANY = ("/company/pool", "/company/import-offers")
+_WHOLE_COMPANY = ("/company/pool", "/company/import-offers", "/company/reviews")
 
 
 def ensure_role_columns(conn: Any) -> None:

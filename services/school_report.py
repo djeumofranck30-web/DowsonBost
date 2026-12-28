@@ -13,6 +13,7 @@ from typing import Any
 
 from database import adapt_sql, connect
 from services.companies import STATUS_APPROVED, CompanyError, notify, now_iso
+from services.school_outcomes import read_outcomes
 from services.schools import BY_HIRE, _known_school
 
 MONTHS = 12
@@ -47,6 +48,7 @@ def read_report(school_id: int) -> dict[str, Any]:
             (int(school_id),),
         ).fetchall()
         to_ask = len(_to_ask(conn, school_id))
+        outcomes = read_outcomes(conn, school_id)
     found = [row for row in rows if row["found_at"]]
     searching = [row for row in rows if not row["found_at"]]
     silent = sum(1 for row in searching if row["joined_at"] < since and row["checked_at"] < since)
@@ -71,6 +73,7 @@ def read_report(school_id: int) -> dict[str, Any]:
         "to_ask": to_ask,
         "median_days": round(median(delays)) if len(delays) >= _ENOUGH else None,
         "months": list(months.values()),
+        "outcomes": outcomes,
     }
 
 

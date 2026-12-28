@@ -5,6 +5,7 @@ import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Loading, PageProblem } from "../../components/ui";
 import { t } from "../../i18n";
 import { formatDate, formatMonth } from "../../lib/format";
+import { OutcomesCard } from "./OutcomesCard";
 
 const KEY = ["school", "report"];
 
@@ -60,6 +61,7 @@ export function SchoolReportPage() {
           <Card title={t("Des chiffres à jour")}>
             <SilentStudents {...data} />
           </Card>
+          {data.outcomes ? <OutcomesCard outcomes={data.outcomes} /> : null}
           <Card title={t("Mois par mois")}>
             <div className="stack">
               <table className="table">
