@@ -40,8 +40,6 @@ const visitor = () => ({ "X-Forwarded-For": `10.20.${Math.floor(++visitors / 250
 export async function newVisitor(browser: Browser, token = ""): Promise<Page> {
   const context = await browser.newContext({ extraHTTPHeaders: visitor(), reducedMotion: "reduce" });
   await context.addInitScript((token) => {
-    // The guided tours cover the page.
-    for (let user = 1; user < 100; user++) localStorage.setItem(`dowsonbost.tour.${user}`, "1");
     if (token && !localStorage.getItem("dowsonbost.token")) localStorage.setItem("dowsonbost.token", token);
   }, token);
   const page = await context.newPage();

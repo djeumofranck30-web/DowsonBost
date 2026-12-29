@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n";
+import { returnLater } from "../lib/returnTo";
 import { LanguageSelect } from "./LanguageSelect";
 import { Logo } from "./Logo";
 import { MotionButton } from "./MotionButton";
@@ -8,6 +9,7 @@ import { ThemeButton } from "./ThemeButton";
 
 /** Around a public page, for a visitor who is not signed in. */
 export function VisitorFrame({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
   return (
     <div className="visitor">
       <header className="welcome-wrap welcome-bar">
@@ -16,7 +18,7 @@ export function VisitorFrame({ children }: { children: ReactNode }) {
         </Link>
         <LanguageSelect />
         <ThemeButton />
-        <Link className="btn btn-secondary" to="/connexion">
+        <Link className="btn btn-secondary" to="/connexion" onClick={() => returnLater(pathname + search)}>
           {t("Se connecter")}
         </Link>
       </header>

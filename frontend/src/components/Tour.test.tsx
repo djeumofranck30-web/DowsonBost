@@ -9,9 +9,9 @@ import { mockApi, renderPage } from "../test/utils";
 beforeEach(() => setToken("tok"));
 afterEach(() => vi.unstubAllGlobals());
 
-function open(path: string, analyses: unknown[] = [], id = 7) {
+function open(path: string, analyses: unknown[] = []) {
   mockApi({
-    "/api/users/me": { id, full_name: "Jane Doe", account_type: "candidate" },
+    "/api/users/me": { id: 7, full_name: "Jane Doe", account_type: "candidate" },
     "/api/me/workspace": { analyses, latest_job: null, profile: {} },
     "/api/me/today": { offers: [], followups: [] },
     "/api/api/support/conversations": { conversations: [] },
@@ -25,31 +25,24 @@ function open(path: string, analyses: unknown[] = [], id = 7) {
   );
 }
 
-it("guides a new account through the menu, once", async () => {
-  const page = open("/support");
-  expect(await screen.findByRole("dialog", { name: "Bienvenue sur DowsonBost" })).toBeInTheDocument();
+it("leaves a new account alone, and shows the menu on request", async () => {
+  open("/support");
+  await userEvent.click(await screen.findByRole("button", { name: "Revoir la visite guidée" }));
+  expect(screen.getByRole("dialog", { name: "Bienvenue sur DowsonBost" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
   expect(screen.getByRole("dialog", { name: "Commencez par votre CV" })).toBeInTheDocument();
   for (let step = 3; step <= 6; step++) await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
   await userEvent.click(screen.getByRole("button", { name: "Terminer" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-
-  page.unmount();
-  open("/support");
-  await userEvent.click(await screen.findByRole("button", { name: "Revoir la visite guidée" }));
-  expect(screen.getByRole("dialog", { name: "Bienvenue sur DowsonBost" })).toBeInTheDocument();
-  fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true })); // Escape
-  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("can be skipped, and leaves an account already in use alone", async () => {
-  const page = open("/support");
-  await userEvent.click(await screen.findByRole("button", { name: "Passer la visite" }));
+it("can be skipped", async () => {
+  open("/support");
+  await userEvent.click(await screen.findByRole("button", { name: "Revoir la visite guidée" }));
+  await userEvent.click(screen.getByRole("button", { name: "Passer la visite" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  page.unmount();
-
-  open("/support", [{ id: 1, created_at: "2026-12-20T10:00:00Z" }], 8);
-  await screen.findByText("Aucune demande pour le moment.");
+  await userEvent.click(screen.getByRole("button", { name: "Revoir la visite guidée" }));
+  fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true })); // Escape
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

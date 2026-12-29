@@ -29,6 +29,32 @@ it("presents the site to visitors, with both sign-ups", () => {
   expect(screen.getByRole("link", { name: "Mentions légales" })).toBeInTheDocument();
 });
 
+it("searches offers before any account", async () => {
+  const fetchMock = mockApi({ "/api/public-offers": { offers: [], total: 0, page_size: 20 } });
+  open();
+  await userEvent.type(screen.getByLabelText("Métier"), "Vendeur");
+  await userEvent.type(screen.getByLabelText("Ville ou région"), "Lyon{Enter}");
+  expect(await screen.findByRole("heading", { name: "Offres d'emploi" })).toBeInTheDocument();
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/public-offers?title=Vendeur&place=Lyon&page=1")).toBe(true));
+});
+
+it("searches in several cities, suggested or typed", async () => {
+  const fetchMock = mockApi({
+    "/api/public-offers": { offers: [], total: 0, page_size: 20 },
+    "/api/geo/fr/cities": [{ name: "Lyon", department: { code: "69", name: "Rhône", region: "Auvergne-Rhône-Alpes" } }],
+  });
+  open();
+  await userEvent.type(screen.getByLabelText("Ville ou région"), "lyo");
+  await userEvent.click(await screen.findByRole("button", { name: /^Lyon/ }));
+  await userEvent.type(screen.getByLabelText("Ajouter une autre ville"), "Genève");
+  await userEvent.click(screen.getByRole("button", { name: "+ Ajouter une autre ville" }));
+  await userEvent.click(screen.getByRole("button", { name: "Voir les offres" }));
+  const asked = () => fetchMock.mock.calls.map(([url]) => new URL(url, "https://site.test")).filter(({ pathname }) => pathname === "/api/public-offers").at(-1)!.searchParams.get("place");
+  await waitFor(() => expect(asked()).toBe("Lyon;Genève"));
+  await userEvent.click(screen.getByRole("button", { name: "Retirer Lyon" }));
+  await waitFor(() => expect(asked()).toBe("Genève"));
+});
+
 it("loads no video before play, and switches to the company one", async () => {
   mockApi({});
   const { container } = open();

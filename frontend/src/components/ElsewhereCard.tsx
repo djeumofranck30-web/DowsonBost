@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 import { post } from "../api/client";
 import type { ElsewhereOffer } from "../api/company";
 import { t } from "../i18n";
 import { celebrate } from "../lib/confetti";
 import { formatDate } from "../lib/format";
+import { returnLater } from "../lib/returnTo";
 import { AutoApply } from "./AutoApply";
 import { Collapse } from "./Collapse";
 import { Icon } from "./Icon";
@@ -40,6 +42,41 @@ export function useTrackOffer() {
   });
 }
 
+function Summary({ offer, titleId }: { offer: ElsewhereOffer; titleId: string }) {
+  const { title, company, location, source, contract_type, published_at } = offer;
+  return (
+    <div className="job-head">
+      <CompanyLogo company={{ name: company }} size={48} />
+      <div className="job-main">
+        <h3 id={titleId}>{title}</h3>
+        <p className="muted">{[company, location, contract_type ? t(contract_type) : ""].filter(Boolean).join(" · ")}</p>
+        <p className="muted small">
+          {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
+          {source}
+        </p>
+        <OfferTags offer={offer} accessible={offer.accessible} place={location} />
+      </div>
+    </div>
+  );
+}
+
+/** The same before signing in. The new account comes back to this offer, found by its own words. */
+export function VisitorElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
+  const title = useId();
+  const words = (text: string) => text.slice(0, 160); // the longest search the server reads
+  const back = new URLSearchParams({ title: words(offer.title), company: words(offer.company), place: words(offer.location) });
+  return (
+    <article className="job" aria-labelledby={title}>
+      <Summary offer={offer} titleId={title} />
+      <div className="row links">
+        <Link className="btn btn-primary btn-small" to="/inscription" aria-describedby={title} onClick={() => returnLater(`/emplois?${back}#offres`)}>
+          {t("Créer un compte pour postuler")}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 /** An offer of a career site: read, and applied to, over there. Followed here. */
 export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
   const title = useId();
@@ -60,18 +97,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
   };
   return (
     <article className="job" aria-labelledby={title}>
-      <div className="job-head">
-        <CompanyLogo company={{ name: company }} size={48} />
-        <div className="job-main">
-          <h3 id={title}>{name}</h3>
-          <p className="muted">{[company, location, contract_type ? t(contract_type) : ""].filter(Boolean).join(" · ")}</p>
-          <p className="muted small">
-            {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
-            {source}
-          </p>
-          <OfferTags offer={offer} accessible={offer.accessible} place={location} />
-        </div>
-      </div>
+      <Summary offer={offer} titleId={title} />
       {opened && !followed ? (
         <div className="confirm row" role="status">
           <span>{t("Avez-vous postulé sur ce site ?")}</span>

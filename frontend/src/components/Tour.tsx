@@ -11,7 +11,7 @@ interface Step {
 }
 
 const CANDIDATE_STEPS: Step[] = [
-  { title: msg("Bienvenue sur DowsonBost"), text: msg("Une minute pour voir où cliquer. Vous pouvez passer cette visite et la revoir plus tard.") },
+  { title: msg("Bienvenue sur DowsonBost"), text: msg("Une minute pour voir où cliquer.") },
   { to: "/analyse", title: msg("Commencez par votre CV"), text: msg("Importez-le ici. DowsonBost cherche les offres qui vous correspondent et les classe par score.") },
   { to: "/offres", title: msg("Des entreprises recrutent ici"), text: msg("Ces offres sont déposées directement sur DowsonBost. Vous postulez sans quitter le site.") },
   { to: "/candidatures", title: msg("Suivez vos candidatures"), text: msg("Voyez où en est chacune et lesquelles relancer.") },
@@ -20,7 +20,7 @@ const CANDIDATE_STEPS: Step[] = [
 ];
 
 const COMPANY_STEPS: Step[] = [
-  { title: msg("Bienvenue sur DowsonBost"), text: msg("Une minute pour voir où cliquer. Vous pouvez passer cette visite et la revoir plus tard.") },
+  { title: msg("Bienvenue sur DowsonBost"), text: msg("Une minute pour voir où cliquer.") },
   { to: "/", title: msg("Déposez vos offres"), text: msg("Créez une offre et fixez vos critères. Vous retrouvez ici les candidatures reçues.") },
   { to: "/candidats", title: msg("Trouvez des candidats"), text: msg("Cherchez parmi ceux qui ont accepté d'être visibles, puis invitez-les à postuler.") },
   { to: "/messages", title: msg("Échangez sur place"), text: msg("Vos conversations avec les candidats sont réunies ici.") },
@@ -29,28 +29,19 @@ const COMPANY_STEPS: Step[] = [
 ];
 
 export const REPLAY = "dowsonbost:tour";
-const seenKey = (userId: number) => `dowsonbost.tour.${userId}`;
-
 export function replayTour(): void {
   window.dispatchEvent(new Event(REPLAY));
 }
 
-/** Opens by itself once for a `fresh` account, one that has done nothing yet; then on request. */
-export function useTour(userId: number | undefined, fresh: boolean) {
+/** Only on request, from the help page: a new account goes straight to its first step. */
+export function useTour() {
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (fresh && userId && !localStorage.getItem(seenKey(userId))) setOpen(true);
-  }, [fresh, userId]);
   useEffect(() => {
     const replay = () => setOpen(true);
     window.addEventListener(REPLAY, replay);
     return () => window.removeEventListener(REPLAY, replay);
   }, []);
-  function close() {
-    if (userId) localStorage.setItem(seenKey(userId), "1");
-    setOpen(false);
-  }
-  return { open, close };
+  return { open, close: () => setOpen(false) };
 }
 
 const GAP = 16;

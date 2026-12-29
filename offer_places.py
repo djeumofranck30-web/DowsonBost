@@ -18,6 +18,7 @@ from world_cities import LEVEL1_OSM_ALIASES, _load_bundled_country_cities, _load
 from world_geo import COUNTRY_NAME_TO_CODE, country_geo_schema, normalize_country_name
 
 _COMMUNES_PATH = Path(__file__).resolve().parent / "data" / "french_communes.json"
+_CITIES_PATH = _COMMUNES_PATH.with_name("french_cities.txt")
 
 # A name shared by several communes means the large one, unless the offer says more.
 _MUCH_SMALLER = 10
@@ -252,6 +253,33 @@ def _place_departments(parts: list[str]) -> tuple[frozenset[str], bool]:
     if chosen:
         return frozenset(chosen), True
     return frozenset(zone), False
+
+
+@lru_cache(maxsize=1)
+def _french_cities() -> list[tuple[str, str, str, str]]:
+    """(name to compare, name, department, postal codes), the largest first."""
+    rows = [line.split("|") for line in _CITIES_PATH.read_text(encoding="utf-8").splitlines()]
+    return [(plain_place(name), name, code, postal) for name, code, postal in rows]
+
+
+@lru_cache(maxsize=2048)
+def french_cities_like(typed: str, limit: int = 8) -> tuple[tuple[str, str], ...]:
+    """(name, department) of the communes someone is typing: « st et », « Lyon » or « 69003 »."""
+    typed = typed.strip()
+    if re.fullmatch(r"\d{5}", typed):
+        return tuple((name, code) for _plain, name, code, postal in _french_cities() if typed in postal.split())[:limit]
+    wanted = plain_place(typed)
+    if len(wanted) < 2:
+        return ()
+    exact, starts, inside = [], [], []
+    for plain, name, code, _postal in _french_cities():
+        if plain == wanted:
+            exact.append((name, code))
+        elif plain.startswith(wanted):
+            starts.append((name, code))
+        elif f" {wanted}" in plain:
+            inside.append((name, code))
+    return tuple([*exact, *starts, *inside][:limit])
 
 
 def _is_french(parts: list[str]) -> bool:
