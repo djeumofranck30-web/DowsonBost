@@ -19,6 +19,7 @@ const MessagesPage = page(() => import("./components/Chat").then((file) => file.
 const VoiceAssistant = page(() => import("./voice/VoiceAssistant").then((file) => file.VoiceAssistant));
 const AlertsPage = page(() => import("./pages/AlertsPage").then((file) => file.AlertsPage));
 const AllOffersPage = page(() => import("./pages/AllOffersPage").then((file) => file.AllOffersPage));
+const VisitorOffersPage = page(() => import("./pages/AllOffersPage").then((file) => file.VisitorOffersPage));
 const AnalysisPage = page(() => import("./pages/AnalysisPage").then((file) => file.AnalysisPage));
 const AnalysisResultsPage = page(() => import("./pages/AnalysisResultsPage").then((file) => file.AnalysisResultsPage));
 const ApprenticeshipsPage = page(() => import("./pages/ApprenticeshipsPage").then((file) => file.ApprenticeshipsPage));
@@ -261,6 +262,7 @@ export function App() {
           {user ? null : <Route index element={<HomePage />} />}
           {user ? null : <Route path="/entreprises/:id" element={<PublicCompanyPage />} />}
           {user ? null : <Route path="/ecoles/:id" element={<PublicSchoolPage />} />}
+          {user ? null : <Route path="/emplois" element={<Visitor><VisitorOffersPage /></Visitor>} />}
           {user ? null : <Route path="/emplois/:id" element={<VisitorOfferPage />} />}
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/connexion/google" element={<GoogleReturnPage />} />

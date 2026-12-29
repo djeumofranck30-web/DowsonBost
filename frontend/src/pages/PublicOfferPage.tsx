@@ -9,6 +9,7 @@ import { Accommodations } from "../components/Accessibility";
 import { ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
 import { placeLine, Requirements } from "../components/Match";
+import { ContractTag } from "../components/OfferTags";
 import { OpeningsTag } from "../components/Openings";
 import { OfferAction } from "../components/OfferAction";
 import { OfferBanner } from "../components/OfferImage";
@@ -53,10 +54,13 @@ export function PublicOfferPage() {
         <div className="job-main">
           <h1 data-title={title}>{offer.title}</h1>
           <p className="muted">
-            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine({ ...offer, contract_type: "" })}
           </p>
-          <OpeningsTag count={offer.openings} />
-          {offer.open_abroad ? <AbroadTag /> : null}
+          <div className="chips">
+            <ContractTag contract={offer.contract_type} />
+            <OpeningsTag count={offer.openings} />
+            {offer.open_abroad ? <AbroadTag /> : null}
+          </div>
         </div>
         <div className="row links">
           <OfferAction offer={offer} owner={user?.account_type === "company" && user.id === company.id} />

@@ -152,6 +152,8 @@ LOGIN_MAX_FAILURES_EVERYWHERE = 30
 LOGIN_KNOWN_PLACE_SECONDS = 30 * 86400
 # Sign-ups and password resets sent by one visitor in the same window.
 PUBLIC_FORM_MAX_PER_IP = 40
+# Searches of offers by a visitor without an account. High: a class shares one address.
+PUBLIC_SEARCH_MAX_PER_IP = 600
 # Contents reported by one visitor in the same window: each one sends e-mails.
 REPORT_MAX_PER_IP = 10
 # The same visitor opening the same offer or the same company page again counts as one view.

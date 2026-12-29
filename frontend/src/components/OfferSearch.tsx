@@ -1,14 +1,16 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { companyPath, offerPath, WORK_MODES, type BrowsedOffer, type ElsewhereOffer, type OfferPageOf } from "../api/company";
 import { get } from "../api/client";
+import { returnLater } from "../lib/returnTo";
 import { asList } from "../api/profile";
 import type { Department } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { msg, t } from "../i18n";
 import { formatDate } from "../lib/format";
-import { ElsewhereCard } from "./ElsewhereCard";
+import { cleanPlaces, PlacesInput, placesToEdit } from "./CityField";
+import { ElsewhereCard, VisitorElsewhereCard } from "./ElsewhereCard";
 import { Empty } from "./Empty";
 import { Icon } from "./Icon";
 import { placeLine } from "./Match";
@@ -23,9 +25,9 @@ import { Alert, Button, Card, Checkbox, Field, Loading, Select, TextInput } from
 const TEXTS = {
   title: { label: msg("Métier"), example: msg("ex. Vendeur") },
   company: { label: msg("Entreprise"), example: msg("ex. Atelier Nova") },
-  place: { label: msg("Ville ou région"), example: msg("ex. Lyon") },
 };
-type TextName = keyof typeof TEXTS;
+/** The places have a field of their own: there may be several. */
+type TextName = keyof typeof TEXTS | "place";
 
 /** Age of the offers, in days. */
 const AGES: Record<string, string> = {
@@ -45,7 +47,7 @@ export function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
             <Link to={offerPath(offer)}>{offer.title}</Link>
           </h3>
           <p className="muted">
-            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine({ ...offer, contract_type: "" })}
           </p>
           <p className="muted small">
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
@@ -77,11 +79,11 @@ interface Props {
   /** Address of the search on the server. */
   endpoint: string;
   texts: TextName[];
-  /** Contract, remote work and order: the offers of a single contract need none of them. */
+  /** Contract, remote work and order: the offers of a single contract need none of them. The contract is always in sight. */
   detailed?: boolean;
   /** Time from home to each offer, and the longest one accepted. */
   travel?: boolean;
-  /** Only the choice of the contracts, always in sight. */
+  /** Only the choice of the contracts. */
   contracts?: boolean;
   /** Choices of one click, kept in the address under `domain`. */
   domains?: Record<string, string>;
@@ -99,7 +101,8 @@ interface Props {
 export function OfferSearch({ endpoint, texts: names, detailed = false, travel = false, contracts = false, domains, note, advice, near, card }: Props) {
   const [params, setParams] = useSearchParams();
   const asked = params.toString();
-  const [texts, setTexts] = useState(() => names.map((name) => params.get(name) ?? ""));
+  const clean = (name: TextName, text: string) => (name === "place" ? cleanPlaces(text) : text.trim());
+  const [texts, setTexts] = useState(() => names.map((name) => (name === "place" ? placesToEdit : String)(params.get(name) ?? "")));
   const typed = texts.join("\n");
   const mine = useMySearch();
   const [wide] = useState(() => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 47.5em)").matches);
@@ -125,13 +128,14 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
   // Searches a moment after the last key.
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (names.every((name, index) => (params.get(name) ?? "") === texts[index].trim())) return;
-      change((next) => names.forEach((name, index) => (texts[index].trim() ? next.set(name, texts[index].trim()) : next.delete(name))));
+      if (names.every((name, index) => (params.get(name) ?? "") === clean(name, texts[index]))) return;
+      change((next) => names.forEach((name, index) => (clean(name, texts[index]) ? next.set(name, clean(name, texts[index])) : next.delete(name))));
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, asked]); // « asked »: a contract chosen meanwhile is not lost
 
+  const visitor = !useAuth().user;
   const { data, error, isLoading, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: ["offer-search", endpoint, asked],
     queryFn: ({ pageParam }) => {
@@ -143,6 +147,13 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
     getNextPageParam: (last, pages) => (pages.length * last.page_size < last.total ? pages.length + 1 : undefined),
     placeholderData: (before) => before, // the list does not blink at each letter
   });
+  // Back from the sign-up: the offer itself, not the search above it.
+  const found = useRef<HTMLDivElement>(null);
+  const straight = useLocation().hash === "#offres";
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (straight && loaded) found.current?.scrollIntoView?.({ block: "start" });
+  }, [straight, loaded]);
   const offers = data?.pages.flatMap((page) => page.offers) ?? [];
   const total = data?.pages[0].total ?? 0;
 
@@ -150,7 +161,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
   const active: Array<{ key: string; label: string; remove: () => void }> = [
     ...names.flatMap((name, index) => {
       const value = params.get(name);
-      return value ? [{ key: name, label: value, remove: () => setTexts(texts.map((text, i) => (i === index ? "" : text))) }] : [];
+      return value ? [{ key: name, label: value.replaceAll(";", ", "), remove: () => setTexts(texts.map((text, i) => (i === index ? "" : text))) }] : [];
     }),
     ...(domains?.[params.get("domain") ?? ""] ? [{ key: "domain", label: t(domains[params.get("domain")!]), remove: () => choose("domain", "") }] : []),
     ...params.getAll("contract").map((contract) => ({ key: `contract-${contract}`, label: t(contract), remove: () => chooseContracts(params.getAll("contract").filter((other) => other !== contract)) })),
@@ -186,7 +197,9 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
       <Card voice="filters">
         <form role="search" className="stack" onSubmit={(event) => event.preventDefault()}>
           <div className="grid-3">
-            {names.map((name, index) => (
+            {names.map((name, index) => name === "place" ? (
+              <PlacesInput key={name} value={texts[index]} onChange={(places) => setTexts(texts.map((text, position) => (position === index ? places : text)))} />
+            ) : (
               <Field key={name} label={t(TEXTS[name].label)}>
                 <TextInput
                   type="search"
@@ -234,13 +247,12 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
             </Field>
           ) : null}
           {travel ? <TravelFilter value={Number(params.get("minutes")) || 0} onChange={(minutes) => choose("minutes", minutes ? String(minutes) : "")} /> : null}
-          {contracts ? <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
+          {contracts || detailed ? <ContractChips any label={t("Type de contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
           {detailed ? (
             // Folded on a phone, so that the offers are not far below.
             <details className="advanced" open={wide}>
-              <summary>{t("Contrat, date et classement")}</summary>
+              <summary>{visitor ? t("Date et télétravail") : t("Date, télétravail et classement")}</summary>
               <div className="stack">
-                <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} />
                 <div className="grid-3">
                   <Field label={t("Télétravail")}>
                     <Select value={params.get("work_mode") ?? ""} onChange={(e) => choose("work_mode", e.target.value)}>
@@ -253,12 +265,14 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
                     </Select>
                   </Field>
                   {age}
-                  <Field label={t("Classer par")}>
-                    <Select value={params.get("sort") ?? ""} onChange={(e) => choose("sort", e.target.value)}>
-                      <option value="">{t("Plus récentes")}</option>
-                      <option value="score">{t("Meilleur score")}</option>
-                    </Select>
-                  </Field>
+                  {visitor ? null : (
+                    <Field label={t("Classer par")}>
+                      <Select value={params.get("sort") ?? ""} onChange={(e) => choose("sort", e.target.value)}>
+                        <option value="">{t("Plus récentes")}</option>
+                        <option value="score">{t("Meilleur score")}</option>
+                      </Select>
+                    </Field>
+                  )}
                 </div>
                 <Checkbox
                   label={t("Seulement les offres ouvertes aux candidats à l'étranger")}
@@ -283,7 +297,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {isLoading ? <Loading /> : null}
       {data ? (
-        <div className="found">
+        <div className="found" ref={found}>
           <p className="row" role="status">
             <strong>{total === 1 ? t("1 offre") : t("{count} offres", { count: total })}</strong>
           </p>
@@ -300,6 +314,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
               </button>
             </div>
           ) : null}
+          {(contracts || detailed) && params.has("contract") ? <p className="muted small">{t("Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.")}</p> : null}
           {note?.(data.pages[0], params)}
         </div>
       ) : null}
@@ -307,7 +322,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
         <Empty picture="search" title={active.length ? t("Aucune offre ne correspond à ces filtres.") : t("Aucune offre en cours pour le moment.")}>
           {active.length ? <p className="muted">{advice}</p> : null}
           {card ? null : (
-            <Link className="btn btn-secondary" to="/analyse">
+            <Link className="btn btn-secondary" to={visitor ? "/inscription" : "/analyse"} onClick={() => visitor && returnLater("/analyse")}>
               {t("Chercher avec mon CV")}
             </Link>
           )}
@@ -315,7 +330,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
       ) : null}
       {offers.length ? <h2 className="sr-only">{t("Offres")}</h2> : null}
       <div className="jobs" aria-busy={isPlaceholderData} data-voice={offers.length ? "offers" : undefined}>
-        {offers.map((offer) => (card ? card(offer) : "url" in offer ? <ElsewhereCard key={offer.url} offer={offer} /> : <BrowsedCard key={offer.id} offer={offer} />))}
+        {offers.map((offer) => (card ? card(offer) : "url" in offer ? visitor ? <VisitorElsewhereCard key={`${offer.title} ${offer.company} ${offer.location}`} offer={offer} /> : <ElsewhereCard key={offer.url} offer={offer} /> : <BrowsedCard key={offer.id} offer={offer} />))}
       </div>
       {hasNextPage ? (
         <Button type="button" variant="secondary" busy={isFetchingNextPage} onClick={() => fetchNextPage()}>

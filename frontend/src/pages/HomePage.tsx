@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import companyPoster from "../assets/guide-entreprise.jpg";
 import companyFilm from "../assets/guide-entreprise.mp4";
 import companySubtitles from "../assets/guide-entreprise.vtt?no-inline";
@@ -9,6 +9,9 @@ import candidateFilm from "../assets/guide-candidat.mp4";
 import candidateSubtitles from "../assets/guide-candidat.vtt?no-inline";
 import { get } from "../api/client";
 import type { SiteReviews } from "../api/siteReviews";
+import type { BrowsedOffer, OfferPageOf } from "../api/company";
+import { cleanPlaces, PlacesInput } from "../components/CityField";
+import { ContractChips } from "../components/SearchFields";
 import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { LiveDemo } from "../components/LiveDemo";
@@ -16,7 +19,9 @@ import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
 import { SiteReviewList } from "../components/SiteReview";
 import { formatNote, Stars } from "../components/Stars";
+import { BrowsedCard } from "../components/OfferSearch";
 import { ThemeButton } from "../components/ThemeButton";
+import { Button, Field, TextInput } from "../components/ui";
 import { getLanguage, msg, t } from "../i18n";
 
 const STEPS = [
@@ -132,6 +137,51 @@ function Reviews() {
   );
 }
 
+/** The first useful thing: offers, before any account. */
+function SearchForm() {
+  const navigate = useNavigate();
+  const [title, setTitle] = useState("");
+  const [place, setPlace] = useState("");
+  const [contracts, setContracts] = useState<string[]>([]);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const asked = Object.entries({ title: title.trim(), place: cleanPlaces(place) }).filter(([, text]) => text);
+    navigate(`/emplois?${new URLSearchParams([...asked, ...contracts.map((contract) => ["contract", contract])])}`);
+  }
+  return (
+    <form role="search" className="hero-search" onSubmit={submit}>
+      <Field label={t("Métier")}>
+        <TextInput type="search" maxLength={160} placeholder={t("ex. Vendeur")} value={title} onChange={(event) => setTitle(event.target.value)} />
+      </Field>
+      <PlacesInput value={place} onChange={setPlace} />
+      <ContractChips any label={t("Type de contrat")} value={contracts} onChange={setContracts} />
+      <Button type="submit">{t("Voir les offres")}</Button>
+    </form>
+  );
+}
+
+const NEWEST = 3;
+
+/** The last offers of the companies. Nothing is shown without any. */
+function NewestOffers() {
+  const { data } = useQuery({ queryKey: ["newest-offers"], queryFn: () => get<OfferPageOf>("/public-offers"), staleTime: 300_000, retry: false });
+  const offers = (data?.offers ?? []).filter((offer): offer is BrowsedOffer => !("url" in offer)).slice(0, NEWEST);
+  if (!offers.length) return null;
+  return (
+    <section>
+      <div className="welcome-wrap newest">
+        <h2>{t("Les dernières offres")}</h2>
+        <div className="jobs">
+          {offers.map((offer) => (
+            <BrowsedCard key={offer.id} offer={offer} />
+          ))}
+        </div>
+        <Link to="/emplois">{t("Voir toutes les offres")}</Link>
+      </div>
+    </section>
+  );
+}
+
 /** What a visitor sees at the address of the site, before signing in. */
 export function HomePage() {
   return (
@@ -145,9 +195,10 @@ export function HomePage() {
         </Link>
       </header>
       <main id="main" tabIndex={-1}>
-        <Hero title={t("Le bon poste, sans éplucher cent annonces")} text={t("DowsonBost lit votre CV, trouve les offres qui vous correspondent et les classe pour vous.")}>
+        <Hero title={t("Le bon poste, sans éplucher cent annonces")} text={t("Cherchez tout de suite, sans compte. Avec votre CV, DowsonBost classe ensuite les offres pour vous.")}>
+          <SearchForm />
           <div className="row" data-voice="start">
-            <Link className="btn btn-primary" to="/inscription">
+            <Link className="btn btn-secondary" to="/inscription">
               {t("Créer un compte")}
             </Link>
             <Link className="btn btn-secondary" to="/inscription-entreprise">
@@ -155,6 +206,8 @@ export function HomePage() {
             </Link>
           </div>
         </Hero>
+
+        <NewestOffers />
 
         <section className="climb">
           <div className="welcome-wrap climb-stairs" data-voice="steps">

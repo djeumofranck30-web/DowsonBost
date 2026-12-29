@@ -11,6 +11,7 @@ import { Commitments, CompanyVideo, JobSheets, News, Testimonials } from "../com
 import { Empty } from "../components/Empty";
 import { FollowButton } from "../components/FollowCompany";
 import { placeLine, Requirements } from "../components/Match";
+import { ContractTag } from "../components/OfferTags";
 import { OfferAction } from "../components/OfferAction";
 import { CompanyLogo, DefaultPicture, imageUrl, OfferBanner } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
@@ -29,7 +30,8 @@ function OpenOffer({ offer, company, owner }: { offer: PublicOffer; company: Com
         <h3>
           <Link to={offerPath(offer)}>{offer.title}</Link>
         </h3>
-        <p className="muted">{placeLine(offer)}</p>
+        <p className="muted">{placeLine({ ...offer, contract_type: "" })}</p>
+        <ContractTag contract={offer.contract_type} />
       </div>
       <div className="row links">
         <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

@@ -55,6 +55,10 @@ function firstVisit(reading: unknown) {
     "/api/meta/options": { contract_types: ["CDI"], experience_levels: [{ value: "junior", label: "Junior" }], countries: ["France"] },
     "/api/meta/analysis": { providers: [], depths: [], default_provider: "all", default_depth: "standard", max_pdf_mb: 10 },
     "/api/geo": [],
+    "/api/geo/fr/cities": [
+      { name: "Lyon", department: { code: "69", name: "Rhône", region: "Auvergne-Rhône-Alpes" } },
+      { name: "Paris", department: { code: "75", name: "Paris", region: "Île-de-France" } },
+    ],
     "/api/me/cv": { document: null },
     "/api/analysis-jobs/latest": { job: null },
     "/api/analysis-jobs/upload": { job_id: 3, error: "" },
@@ -81,6 +85,33 @@ it("asks for the CV first, fills in the search with it, then starts the analysis
   expect(((sent()![1]!.body as FormData).get("pdf") as File).name).toBe("cv-jane.pdf");
   const saved = fetchMock.mock.calls.find(([url]) => url === "/api/users/me")![1]!.body as string;
   expect(JSON.parse(saved)).toMatchObject({ target_job_title: "Comptable", experience_level: "junior", selected_cities: ["Paris"] });
+});
+
+it("asks for cities only, and finds their departments and regions", async () => {
+  current = { id: 1, email: EMAIL };
+  const fetchMock = firstVisit({ background: {}, target_job_title: "Comptable", experience_level: "junior" });
+  renderPage(<AnalysisPage />);
+  await userEvent.upload(await screen.findByLabelText(/CV \(PDF ou Word\)/), cv);
+  await waitFor(() => expect(screen.getByLabelText("Poste visé")).toHaveValue("Comptable"));
+  expect(screen.queryByText("Régions")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Voir mes offres" }));
+  expect(screen.getByText("Écrivez votre ville, puis choisissez-la dans la liste.")).toBeInTheDocument();
+
+  await userEvent.type(screen.getByLabelText(/^Ville/), "lyo");
+  await userEvent.click(await screen.findByRole("button", { name: /^Lyon/ }));
+  expect(screen.getByLabelText("Chercher aussi autour : tout le département Rhône")).toBeChecked();
+  await userEvent.type(screen.getByLabelText(/^Ajouter une autre ville/), "par{Enter}");
+  expect(screen.getByLabelText(/tous les départements de ces villes \(Rhône, Paris\)/)).toBeChecked();
+  await userEvent.click(screen.getByRole("button", { name: "Voir mes offres" }));
+  const saved = () => fetchMock.mock.calls.find(([url]) => url === "/api/users/me");
+  await waitFor(() => expect(saved()).toBeDefined());
+  expect(JSON.parse(saved()![1]!.body as string)).toMatchObject({
+    home_city: "Lyon",
+    all_cities: true,
+    admin_regions: ["Auvergne-Rhône-Alpes", "Île-de-France"],
+    selected_departments: [{ code: "69" }, { code: "75" }],
+    selected_cities: [],
+  });
 });
 
 it("lets the candidate fill in the search when the CV cannot be read", async () => {

@@ -97,11 +97,6 @@ export function DashboardPage() {
 
   const person = user ?? data.profile;
   const progress = profileProgress(person, person.background ?? EMPTY_BACKGROUND);
-  const analyse = (
-    <Link className="btn btn-primary" to="/analyse">
-      {t("Analyser mon CV")}
-    </Link>
-  );
   const job = data.latest_job;
   const counts = data.control_center;
   const offers = today.data?.offers ?? [];
@@ -117,7 +112,9 @@ export function DashboardPage() {
             ? t("Vos meilleures offres sont prêtes.")
             : followups.length > 0
               ? t("Une relance peut faire avancer vos candidatures.")
-              : ""
+              : data.analyses.length === 0
+                ? t("Importez votre CV et dites où vous cherchez : nous trouvons les offres qui vous correspondent.")
+                : ""
         }
         progress={job && isActive(job) ? job.progress_percent : undefined}
       >
@@ -132,7 +129,11 @@ export function DashboardPage() {
               {t("Nouvelle analyse")}
             </Link>
           </div>
-        ) : null}
+        ) : job && isActive(job) ? null : (
+          <Link className="btn btn-primary" to="/analyse">
+            {t("Analyser mon CV")}
+          </Link>
+        )}
       </Hero>
 
       {job && isActive(job) ? <JobProgress job={job} /> : null}
@@ -208,29 +209,17 @@ export function DashboardPage() {
               { id: "suivi", label: t("Postulez, puis suivez tout") },
             ]}
           />
-          <p>
-            {data.profile.target_job_title
-              ? t("Importez votre CV : nous cherchons les offres qui vous correspondent pour le poste « {title} ».", {
-                  title: data.profile.target_job_title,
-                })
-              : t("Importez votre CV et dites où vous cherchez : nous trouvons les offres qui vous correspondent.")}
-          </p>
-          <div className="stack">
-            {progress.next ? (
-              <div className="stack">
-                <strong>{t("Profil complet à {percent} %", { percent: progress.percent })}</strong>
-                <ProfileMeter percent={progress.percent} />
-              </div>
-            ) : null}
-            <div className="row">
-              {analyse}
-              {progress.next ? (
+          {progress.next ? (
+            <div className="stack">
+              <strong>{t("Profil complet à {percent} %", { percent: progress.percent })}</strong>
+              <ProfileMeter percent={progress.percent} />
+              <div>
                 <Link className="btn btn-secondary" to={["search", "area"].includes(progress.next.card) ? "/profil" : "/profil?onglet=parcours"}>
                   {t("Compléter mon profil")}
                 </Link>
-              ) : null}
+              </div>
             </div>
-          </div>
+          ) : null}
         </Card>
       )}
       {data.analyses.length === 0 ? <CompanyNews /> : null}

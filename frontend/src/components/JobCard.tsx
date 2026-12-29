@@ -9,6 +9,7 @@ import { Collapse } from "./Collapse";
 import { InterviewPanel } from "./InterviewPanel";
 import { SelfApply } from "./SelfApply";
 import { ScoreBadge } from "./Score";
+import { ContractTag } from "./OfferTags";
 import { StatusSelect, useStatusChange } from "./StatusSelect";
 import { TravelTag } from "./Travel";
 import { Alert, Button, Loading } from "./ui";
@@ -184,11 +185,8 @@ export function JobCard({ result, prepare }: { result: DashboardResult; prepare?
               {job.published_at ? ` · ${t("publiée le {date}", { date: formatDate(job.published_at, false) })}` : ""}
             </p>
             <div className="chips">
-              {[job.contract_type || job.inferred_contract, job.source].filter(Boolean).map((text) => (
-                <span className="tag tag-flat" key={text}>
-                  {text}
-                </span>
-              ))}
+              <ContractTag contract={job.contract_type || job.inferred_contract} />
+              {job.source ? <span className="tag tag-flat">{job.source}</span> : null}
               <TravelTag travel={result.travel} place={String(job.location ?? "")} />
               {offline ? <span className="tag tag-flat tag-warn">{t("Plus en ligne")}</span> : null}
             </div>

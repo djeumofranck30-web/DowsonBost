@@ -42,8 +42,8 @@ export function MatchSummary({ match }: { match: OfferMatch }) {
   );
 }
 
-/** "Paris · CDI · Hybride" */
-export function placeLine(offer: Pick<Criteria, "city" | "region" | "country" | "contract_type" | "work_mode"> & { salary_min?: number; salary_max?: number } & Partial<Pay>): string {
+/** "Paris · CDI · Hybride". Without « contract_type », for a card that has a « ContractTag ». */
+export function placeLine(offer: Pick<Criteria, "city" | "region" | "country" | "work_mode"> & { contract_type?: string; salary_min?: number; salary_max?: number } & Partial<Pay>): string {
   const { salary_min: low = 0, salary_max: high = 0 } = offer;
   const { pay_min = 0, pay_max = 0, pay_currency = "", pay_period = "year" } = offer;
   const pays = [...new Set([pay_min, pay_max])].filter(Boolean).map((amount) => money(amount, pay_currency));

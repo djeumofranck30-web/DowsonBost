@@ -18,7 +18,7 @@ async function check(page: Page, where: string) {
 }
 
 const PAGES = {
-  visitor: ["/", "/invitation", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/avis", "/mentions-legales"],
+  visitor: ["/", "/emplois", "/invitation", "/connexion", "/inscription", "/inscription-entreprise", "/inscription-ecole", "/mot-de-passe-oublie", "/confidentialite", "/conditions", "/regles", "/avis", "/mentions-legales"],
   candidate: ["/", "/simulation", "/reconversion", "/extension", "/enregistrer", "/parrainage", "/nouveau-poste", "/analyse", "/offres", "/emplois", "/alternance", "/entreprises", "/rencontres", "/salaires", "/candidatures", "/alertes", "/messages", "/support", "/profil", "/profil?onglet=parcours", "/profil?onglet=compte"],
   company: ["/", "/offres/nouvelle", "/offres/importer", "/offres/OFFER/modifier", "/offres/OFFER", "/offres/OFFER/comparer?COMPARED", "/statistiques", "/candidats", "/vivier", "/messages", "/rencontres", "/contrats", "/recommander", "/support", "/profil", "/profil?onglet=infos", "/profil?onglet=equipe", "/profil?onglet=compte"],
   school: ["/", "/eleves", "/offres", "/rencontres", "/contrats", "/bilan", "/recommander", "/support", "/profil", "/profil?onglet=page", "/profil?onglet=equipe", "/profil?onglet=compte"],

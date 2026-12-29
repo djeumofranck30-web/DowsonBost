@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_company, company_owner, current_candidate, current_company
 from api.slow_routes import computes
-from api.throttle import check_public_form_limit, count_view
+from api.throttle import check_public_form_limit, check_public_search_limit, count_view
 from auth import account_exists, get_user_by_id
 from constants import ANALYSIS_JOB_MAX_PDF_BYTES, COMPANY_IMAGE_MAX_UPLOAD_BYTES
 from database import connect
@@ -560,6 +560,12 @@ def post_post_click(
     """From the news of the home page to the page of the company."""
     count_view(request, "post-click", post_id, lambda number: company_showcase.add_to_post(number, "clicks"))
     return {"ok": True}
+
+
+@router.get("/public-offers", dependencies=[Depends(check_public_search_limit)])
+def browse_public_offers(filters: offer_browse.Filters = Depends()) -> dict[str, Any]:
+    """Every open offer, without sign-in."""
+    return offer_browse.browse_as_visitor(filters)
 
 
 @router.get("/public-offers/{offer_id}")

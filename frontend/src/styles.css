@@ -131,6 +131,9 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .chip { transition: background .15s, border-color .15s; }
 .chip:hover { border-color: var(--primary); }
 .chip-on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.found { scroll-margin-top: 5.5rem; }
+.places { display: grid; gap: .5rem; align-content: start; justify-items: start; min-width: 0; }
+.places > .field, .places > .suggestions { width: 100%; }
 .suggestions { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow: auto; }
 .suggestions button { width: 100%; text-align: left; font: inherit; padding: .45rem .75rem; border: 0; background: none; cursor: pointer; }
 .suggestions button:hover { background: var(--primary-soft); }
@@ -617,6 +620,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .facts dt::after { content: " :"; }
 .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .tag-flat { margin-left: 0; }
+.tag-unknown { background: var(--well); color: var(--muted); }
 
 /* Whole page replaced by a message (service unreachable, page in error). */
 .problem {
@@ -746,6 +750,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .welcome .hero-text { padding: 3rem 1rem 3rem 0; gap: 1.1rem; }
 .welcome .hero h1 { font-size: clamp(2.2rem, 1.2rem + 3.6vw, 4rem); overflow-wrap: break-word; }
 .welcome .hero p { max-width: 30rem; font-size: 1.2rem; }
+/* The search is on one line when there is room, next to its button. */
+.hero-search { width: 100%; max-width: 34rem; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-items: start; padding: 1.1rem; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-up); }
+.hero-search .field:has(> .chips), .hero-search .btn { grid-column: 1 / -1; margin: 0; }
+.newest { display: grid; gap: 1.2rem; }
 .welcome section { padding: clamp(3.5rem, 8vw, 6.5rem) 0; }
 .welcome h2 { font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.6rem); line-height: 1.12; }
 .welcome h3 { margin: 0; font-size: 1.35rem; }
