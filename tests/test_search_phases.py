@@ -94,7 +94,7 @@ def test_analysis_pipeline_wires_title_then_skill_search() -> None:
     source = app_source()
     assert "query = target_title" in source
     assert "skill_queries=skill_queries" in source
-    assert "target_count=pool_size" in source
+    assert "target_count=max(pool_size, OFFER_SEARCH_TARGET)" in source
     assert "build_skill_mission_search_queries" in source
     assert "ordered_search_phases" in source
     assert "SEARCH_PHASE_CAREER" in source

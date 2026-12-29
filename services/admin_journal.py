@@ -78,6 +78,7 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("PUT", "/ai-services/{service}/key"): ("ai.key", Action("Clé d’IA enregistrée", "settings")),
     ("POST", "/ai-services/{service}/key/remove"): ("ai.key_removed", Action("Clé d’IA retirée", "settings")),
     ("PUT", "/features/{key}"): ("feature.change", Action("Fonction coupée ou rallumée", "settings")),
+    ("PUT", "/analysis-sizes"): ("analysis.sizes", Action("Nombre d’offres par analyse changé", "settings")),
     ("POST", "/career-sites"): ("career_site.add", Action("Site carrière ajouté", "settings")),
     ("POST", "/career-sites/remove"): ("career_site.remove", Action("Site carrière retiré", "settings")),
     ("POST", "/team"): ("team.invite", Action("Administrateur invité", "team")),

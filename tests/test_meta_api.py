@@ -41,9 +41,9 @@ def test_communes_uses_geo_api(monkeypatch):
     meta._communes.cache_clear()
 
 
-def test_analysis_options_list_depths_and_configured_engines():
+def test_analysis_options_list_depths_and_configured_engines(sqlite_db):
     body = _client().get("/meta/analysis").json()
-    assert [d["value"] for d in body["depths"]] == ["rapide", "standard", "complet", "etendu"]
+    assert [d["value"] for d in body["depths"]] == ["rapide", "standard", "etendu"]
     assert body["default_depth"] == "standard"
     values = [p["value"] for p in body["providers"]]
     assert body["default_provider"] in values
@@ -101,7 +101,7 @@ def test_legal_notice_comes_from_the_server_settings(monkeypatch):
     assert _client().get("/meta/legal").json()["publisher"] == "Jane Doe"
 
 
-def test_labels_and_notices_follow_the_interface_language(monkeypatch):
+def test_labels_and_notices_follow_the_interface_language(sqlite_db, monkeypatch):
     client = _client()
     english = {"X-DowsonBost-Lang": "en"}
 

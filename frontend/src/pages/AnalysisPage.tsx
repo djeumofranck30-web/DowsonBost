@@ -42,7 +42,9 @@ export function AnalysisPage() {
   // Already chosen to fill in the profile: no need to look for the file again.
   const [file, setFile] = useState<File | null>(() => pendingCvFor(user?.email ?? ""));
   const [provider, setProvider] = useState("");
-  const [depth, setDepth] = useState("standard");
+  const [chosenDepth, setDepth] = useState("");
+  // The administrators may close some kinds of analysis: the server says which one to propose.
+  const depth = chosenDepth || options.data?.default_depth || "standard";
   const [formError, setFormError] = useState("");
   const [launchedId, setLaunchedId] = useState<number | null>(null);
 

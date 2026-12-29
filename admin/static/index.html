@@ -282,6 +282,10 @@
     .filters button[aria-pressed=true] { background: var(--violet); border-color: var(--violet); color: #fff; }
     .field-select { border: 1.5px solid var(--line); border-radius: 10px; padding: .5rem .7rem; font-size: .88rem; background: #fff; min-height: 40px; }
     /* Parts of the site, each with its switch. */
+    .sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; }
+    .sizes label { font-weight: 600; }
+    .sizes input { display: block; width: 100%; margin-top: .3rem; border: 1.5px solid var(--line); border-radius: 10px; padding: .5rem .7rem; font: inherit; min-height: 44px; }
+    .sizes span { display: block; margin-top: .3rem; font-weight: 400; font-size: .85rem; color: var(--muted); }
     .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .8rem; }
     .feature { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-content: start; align-items: start; border: 1.5px solid var(--line); border-radius: 14px; padding: .9rem 1rem; background: #fff; transition: background .35s, border-color .35s; }
     .feature.closed { background: #fffaeb; border-color: #e8c25a; }
@@ -664,6 +668,20 @@
         <div class="board-head"><h2>Fonctions du site</h2><p id="features-count" role="status"></p></div>
         <p style="margin:0;color:var(--muted);font-size:.9rem">Un problème, un coût trop élevé, une fonction pas encore prête ? Coupez-la ici : elle sort des menus en moins d’une minute, et rien n’est effacé.</p>
         <div id="features-list"></div>
+      </article>
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Nombre d’offres par analyse</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Chaque offre comparée au CV se paie. Ces nombres sont des maximums ; ils valent pour les prochaines analyses.</p>
+        <form id="sizes-form">
+          <div class="sizes">
+            <label>Rapide <input type="number" name="rapide" required /><span></span></label>
+            <label>Normale <input type="number" name="standard" required /><span></span></label>
+            <label>Étendue <input type="number" name="etendu" required /><span></span></label>
+          </div>
+          <p id="sizes-note" style="color:var(--muted);font-size:.85rem"></p>
+          <p id="sizes-status" role="status"></p>
+          <button type="submit" class="primary">Enregistrer les nombres</button>
+        </form>
       </article>
     </section>
 
@@ -2632,8 +2650,47 @@
     }
 
     async function loadFeatures() {
-      drawFeatures((await api("/api/admin/features")).features);
+      const found = await api("/api/admin/features");
+      drawFeatures(found.features);
+      drawSizes(found.analyses);
     }
+
+    // --- Nombre d’offres par analyse ---
+
+    let analysisCost = null;
+    function showSizesCost() {
+      $("sizes-form").querySelectorAll("input").forEach((input) => {
+        const offers = Number(input.value);
+        const cost = (analysisCost.fixed + analysisCost.per_offer * offers).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+        input.parentElement.querySelector("span").textContent = offers > 0 ? `environ ${cost} € les 1 000 analyses` : "";
+      });
+    }
+
+    function drawSizes(analyses) {
+      analysisCost = analyses;
+      $("sizes-form").querySelectorAll("input").forEach((input) => {
+        input.min = analyses.smallest;
+        input.max = analyses.largest;
+        input.value = analyses.sizes[input.name];
+      });
+      $("sizes-note").textContent = `Coût estimé avec ${analyses.service}, au tarif de l’onglet des coûts. Entre ${analyses.smallest} et ${analyses.largest} offres.`;
+      showSizesCost();
+    }
+
+    $("sizes-form").addEventListener("input", () => { $("sizes-status").textContent = $("sizes-status").className = ""; showSizesCost(); });
+    $("sizes-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = $("sizes-status");
+      const wanted = Object.fromEntries([...new FormData(event.target)].map(([name, value]) => [name, Number(value)]));
+      try {
+        drawSizes((await api("/api/admin/analysis-sizes", { method: "PUT", body: JSON.stringify(wanted) })).analyses);
+        status.className = "";
+        status.textContent = "Nombres enregistrés.";
+      } catch (err) {
+        status.className = "error";
+        status.textContent = err.message;
+      }
+    });
 
     async function saveFeature(key, body) {
       drawFeatures((await api("/api/admin/features/" + key, { method: "PUT", body: JSON.stringify(body) })).features);

@@ -132,8 +132,8 @@ def job_age_label(days: int) -> str:
     return t(f"job_age.{days}")
 
 
-def analysis_depth_label(depth: str) -> str:
-    return t(f"depth.{depth}")
+def analysis_depth_label(depth: str, offers: int) -> str:
+    return t(f"depth.{depth}", offers=offers)
 
 
 def application_status_label(status: str) -> str:
