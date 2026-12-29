@@ -111,6 +111,17 @@ def test_rank_jobs_boosts_priority_employers() -> None:
     assert ranked[0]["company"] == "Thales"
 
 
+def test_a_closer_offer_comes_before_a_well_known_employer() -> None:
+    from services.pipeline import rank_jobs_for_cv
+
+    def offer(company: str, description: str, phase: str) -> dict:
+        return {"title": "Développeur Python", "company": company, "description": description, "_search_phase": phase}
+
+    jobs = [offer("Thales", "Python", "career"), offer("Acme", "Python Django", "title")]
+    ranked = rank_jobs_for_cv(jobs, "Python Django", ["python", "django"], top_n=1)
+    assert ranked[0]["company"] == "Acme"
+
+
 def test_catalogue_covers_requested_countries() -> None:
     names = {item.country: set() for item in PRIORITY_EMPLOYERS}
     for item in PRIORITY_EMPLOYERS:

@@ -831,7 +831,8 @@ SEARCH_PHASE_CAREER = "career"
 SEARCH_PHASE_FREELANCE = "freelance_platforms"
 SEARCH_PHASE_BONUS = {
     SEARCH_PHASE_FREELANCE: 130,
-    SEARCH_PHASE_CAREER: 120,
+    # Not above the title: the site of a large company says nothing about the CV.
+    SEARCH_PHASE_CAREER: 100,
     SEARCH_PHASE_TITLE: 100,
     SEARCH_PHASE_SIMILAR: 45,
     SEARCH_PHASE_SKILLS: 15,

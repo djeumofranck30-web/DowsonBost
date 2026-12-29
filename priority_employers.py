@@ -15,8 +15,6 @@ from typing import Any, Iterable, NamedTuple
 
 from priority_employer_countries import COUNTRY_EMPLOYER_ROWS
 
-PRIORITY_EMPLOYER_RANK_BONUS = 80
-
 _GENERIC_HR_LOCAL_PARTS = (
     "recrutement",
     "recruitment",
