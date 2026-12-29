@@ -46,7 +46,7 @@
   "auth.login.success": "Login realizado.",
   "auth.login.invalid": "E-mail ou senha incorretos.",
   "auth.login.required": "E-mail e senha necessários.",
-  "placeholder.password_min": "Mínimo de 8 caracteres",
+  "placeholder.password_min": "No mínimo 8 caracteres, com 3 tipos entre: minúsculas, maiúsculas, números, sinais",
   "auth.login.forgot": "Esqueceu a senha?",
   "auth.register.welcome": "Bem-vindo !",
   "auth.register.subtitle": "Crie uma conta",
@@ -80,7 +80,8 @@
   "auth.reset.confirm": "Confirme a nova senha",
   "auth.reset.success": "Senha redefinida. Os seus dispositivos foram desconectados, já pode entrar.",
   "auth.reset.not_found": "Nenhuma conta encontrada com este e-mail.",
-  "auth.password.min": "A senha deve conter pelo menos {min} caracteres.",
+  "auth.password.min": "A senha deve conter pelo menos {min} caracteres, com {kinds} tipos entre: minúsculas, maiúsculas, números e sinais.",
+  "auth.password.common": "Esta senha é comum demais e seria descoberta rapidamente. Escolha outra.",
   "auth.name.min": "O nome deve conter pelo menos 2 caracteres.",
   "auth.password.current_wrong": "Senha atual inválida.",
   "auth.password.same": "A nova senha deve ser diferente da atual.",
@@ -489,6 +490,7 @@
   "api.ai_empty": "A IA não devolveu texto. Tente de novo em instantes.",
   "api.ai_unavailable": "Redação por IA indisponível. Tente de novo em instantes.",
   "api.cv.no_text": "Não foi possível ler texto suficiente no CV. Verifique o arquivo.",
+  "api.cv.scanned": "Este currículo é uma imagem: o texto não pode ser lido. Envie o PDF ou o arquivo Word original, exportado do seu editor de texto.",
   "api.cv.docx_too_large": "O arquivo DOCX é grande demais.",
   "api.cv.docx_unreadable": "O arquivo DOCX não pode ser lido.",
   "api.cv.text_too_short": "O arquivo de texto do CV é curto demais.",
@@ -1009,5 +1011,7 @@
   "company.mail.student_visit_cancelled_subject": "A visita de {company} foi cancelada",
   "company.mail.student_visit_cancelled_text": "A visita prevista com {company} já não se realiza nessa data. Avise o seu tutor.",
   "company.mail.student_outcome_subject": "{months} meses depois da sua formação, como está?",
-  "company.mail.student_outcome_text": "{company} gostaria de saber quantos dos seus antigos alunos trabalham. Uma única pergunta espera por si na página inicial. A escola lê números, nunca a sua resposta."
+  "company.mail.student_outcome_text": "{company} gostaria de saber quantos dos seus antigos alunos trabalham. Uma única pergunta espera por si na página inicial. A escola lê números, nunca a sua resposta.",
+  "company.mail.inactive_account_subject": "Sua conta será excluída em {date}",
+  "company.mail.inactive_account_text": "Você não abre a sua conta DowsonBost há quase dois anos. Se você não entrar, ela será excluída com todos os seus dados a partir de {date}. Para mantê-la, basta entrar. Se não a quiser mais, não precisa fazer nada."
 }

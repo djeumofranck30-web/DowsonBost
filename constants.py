@@ -60,6 +60,9 @@ AI_CACHE_DAYS = 30
 ANALYSIS_RETENTION_MONTHS = 3
 # Applications to companies and chats, after the last contact (CNIL: two years at most).
 COMPANY_RETENTION_MONTHS = 24
+# An account nobody opens any more is deleted (CNIL: two years), after an e-mail sent this many days before.
+INACTIVE_ACCOUNT_MONTHS = 24
+INACTIVE_WARNING_DAYS = 30
 # A student stops being counted by their school this long after joining it.
 SCHOOL_RETENTION_MONTHS = 24
 # Or, if it is later, this long after the end of their training: they are asked about their work at 6 and 12 months.

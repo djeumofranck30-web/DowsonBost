@@ -235,4 +235,14 @@ def test_privacy_facts_name_the_services_in_use(monkeypatch):
     assert response.json()["ai_services"] == ["Groq"]
     assert response.json()["analysis_retention_months"] == 3
     assert response.json()["contact_email"] == "donnees@example.com"
+    assert response.json()["inactive_account_months"] == 24
     assert "secret-key" not in response.text
+
+
+def test_gemini_is_ignored_unless_the_site_is_for_adults(monkeypatch):
+    from services.llm import configured_llm_backends
+
+    monkeypatch.setenv("GEMINI_API_KEY", "AIza" + "a" * 40)
+    assert configured_llm_backends()["gemini"]
+    monkeypatch.delenv("GEMINI_ALLOWED")
+    assert not configured_llm_backends()["gemini"]

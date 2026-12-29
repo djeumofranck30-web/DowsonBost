@@ -72,7 +72,7 @@ export function JoinCompanyPage() {
         <Field label={t("Votre nom complet")}>
           <TextInput required minLength={2} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label={t("Mot de passe")} hint={t("8 caractères minimum")}>
+        <Field label={t("Mot de passe")} hint={t("8 caractères minimum, avec 3 sortes parmi : minuscules, majuscules, chiffres, signes")}>
           <TextInput
             type="password"
             required

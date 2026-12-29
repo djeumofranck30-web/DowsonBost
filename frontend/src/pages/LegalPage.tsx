@@ -18,6 +18,7 @@ export function LegalPage() {
         <div className="privacy">
           <h2>{t("Éditeur du site")}</h2>
           <p>{data.operator_name || t("L'éditeur de DowsonBost")}</p>
+          {data.publisher ? <p>{t("Directeur de la publication : {name}", { name: data.publisher })}</p> : null}
           {data.address ? <p>{t("Adresse : {address}", { address: data.address })}</p> : null}
           {data.phone ? (
             <p>
@@ -41,9 +42,6 @@ export function LegalPage() {
       ) : null}
       <div className="auth-links">
         <Link to={user ? "/" : "/connexion"}>{user ? t("Retour à l'accueil") : t("Retour à la connexion")}</Link>
-        <Link to="/conditions">{t("Conditions d'utilisation")}</Link>
-        <Link to="/regles">{t("Règles de publication")}</Link>
-        <Link to="/confidentialite">{t("Vos données")}</Link>
       </div>
     </AuthLayout>
   );

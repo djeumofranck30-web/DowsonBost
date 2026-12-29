@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.single_host import PROTECTION, SingleHostApp
+from api.single_host import PAGE_POLICY, PROTECTION, SingleHostApp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -115,3 +116,21 @@ def test_every_answer_carries_the_protections_of_caddy(tmp_path, path):
     for name, value in PROTECTION.items():
         assert headers[name] == value
         assert f'{name} "{value}"' in caddy
+    assert headers["content-security-policy"] == PAGE_POLICY
+    assert f'?Content-Security-Policy "{PAGE_POLICY}"' in caddy
+
+
+def test_the_interface_has_no_script_that_its_protection_refuses():
+    shell = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "<script>" not in shell
+    assert "unsafe" not in PAGE_POLICY.split("script-src")[1].split(";")[0]
+
+
+def test_the_dashboard_only_runs_its_own_scripts(tmp_path):
+    from api.main import app
+
+    policy = TestClient(SingleHostApp(app, tmp_path)).get("/dashboard").headers["content-security-policy"]
+    scripts = policy.split("script-src ")[1].split(";")[0]
+    assert scripts.count("sha256-") == 2 and "unsafe" not in scripts
+    page = (ROOT / "admin" / "static" / "index.html").read_text(encoding="utf-8")
+    assert not re.search(r"\son(click|change|input|submit|error|load)=", page)

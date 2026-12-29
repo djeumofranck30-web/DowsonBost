@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DATABASE_URL", "")
 # Offers collected in advance: only the tests about them read them.
 os.environ["OFFER_STORE_ENABLED"] = "0"
+# Off by default (minors): many tests use it as a second provider.
+os.environ["GEMINI_ALLOWED"] = "1"
 
 
 @pytest.fixture(autouse=True)

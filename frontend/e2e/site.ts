@@ -48,6 +48,10 @@ export async function newVisitor(browser: Browser, token = ""): Promise<Page> {
   page.on("pageerror", (error) => {
     throw error;
   });
+  // The page asks for something that its protection (PAGE_POLICY) refuses.
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Content Security Policy")) throw new Error(message.text());
+  });
   return page;
 }
 

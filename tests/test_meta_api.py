@@ -97,6 +97,8 @@ def test_legal_notice_comes_from_the_server_settings(monkeypatch):
     body = _client().get("/meta/legal").json()
     assert body["phone"] == "01 02 03 04 05"
     assert body["address"] == ""
+    monkeypatch.setenv("LEGAL_PUBLISHER", "Jane Doe")
+    assert _client().get("/meta/legal").json()["publisher"] == "Jane Doe"
 
 
 def test_labels_and_notices_follow_the_interface_language(monkeypatch):

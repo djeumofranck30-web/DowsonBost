@@ -111,7 +111,7 @@ export function ForgotPasswordPage() {
       ) : null}
       {step === "password" ? (
         <form onSubmit={savePassword} className="stack" data-voice="form">
-          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum")}>
+          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum, avec 3 sortes parmi : minuscules, majuscules, chiffres, signes")}>
             <TextInput
               type="password"
               autoComplete="new-password"

@@ -92,8 +92,8 @@ def extract_text_ocr(pdf_bytes: bytes) -> str:
 
     doc.close()
 
-    if not text_parts and not get_secret("OPENAI_API_KEY") and not get_secret("GEMINI_API_KEY"):
-        raise RuntimeError("OCR requis — configurez GEMINI_API_KEY ou OPENAI_API_KEY.")
+    if not text_parts and not get_secret("OPENAI_API_KEY") and not configured_llm_backends().get("gemini"):
+        raise RuntimeError(t("api.cv.scanned"))
 
     return "\n".join(text_parts).strip()
 

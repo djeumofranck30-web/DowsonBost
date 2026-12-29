@@ -59,21 +59,13 @@ GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENAI_MODEL = "gpt-4o-mini"
 GROQ_MODEL = "openai/gpt-oss-20b"
 GROQ_API_BASE = "https://api.groq.com/openai/v1"
-# Modèles Groq actuels (2025–2026) — les anciens llama-3.x / gemma2 sont décommissionnés.
+# Modèles de texte en production ouverts à tous : https://console.groq.com/docs/models (décembre 2026).
 GROQ_PREFERRED_MODELS = (
     "openai/gpt-oss-20b",
-    "meta-llama/llama-4-scout-17b-16e-instruct",
-    "qwen/qwen3-32b",
-    "moonshotai/kimi-k2-instruct",
-    "groq/compound-mini",
-    "compound-beta-mini",
     "openai/gpt-oss-120b",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
-    "llama-3.1-8b-instant",
-    "llama-3.3-70b-versatile",
 )
 GROQ_FALLBACK_MODELS = GROQ_PREFERRED_MODELS
-# Uniquement les modèles non-chat (pas les llama-4 / gpt-oss / qwen).
+# Uniquement les modèles non-chat (audio, filtres).
 GROQ_SKIP_MODEL_SUBSTRINGS = (
     "whisper",
     "embed",
@@ -390,7 +382,7 @@ def ai_setup_status() -> tuple[bool, str]:
         exhausted = session_state().get("groq_quota_exhausted") and backends.get("groq")
         if exhausted and not backends.get("gemini") and not backends.get("openai"):
             return False, (
-                "Quota Groq atteint. Ajoutez GEMINI_API_KEY ou OPENAI_API_KEY "
+                "Quota Groq atteint. Ajoutez OPENAI_API_KEY "
                 "en secours, ou attendez 1–2 minutes."
             )
 
@@ -431,7 +423,7 @@ def _chat_completion(
         if "insufficient_quota" in err or "credit_balance" in err:
             raise QuotaReached(
                 "Crédits OpenAI épuisés (429). Utilisez Groq gratuit : "
-                "console.groq.com/keys → GROQ_API_KEY (+ GEMINI_API_KEY en secours)",
+                "console.groq.com/keys → GROQ_API_KEY ",
                 spent=True,
             ) from exc
         if "429" in err:
@@ -480,26 +472,7 @@ def _groq_model_rank(model_id: str) -> tuple[int, str]:
         return GROQ_PREFERRED_MODELS.index(model_id), model_id
     except ValueError:
         pass
-    lower = model_id.lower()
-    if "gpt-oss-20b" in lower:
-        return 10, model_id
-    if "scout" in lower and "llama-4" in lower:
-        return 15, model_id
-    if "qwen" in lower:
-        return 20, model_id
-    if "kimi" in lower:
-        return 25, model_id
-    if "compound-mini" in lower or "compound-beta-mini" in lower:
-        return 30, model_id
-    if "llama-2" in lower:
-        return 35, model_id
-    if "gpt-oss-120b" in lower:
-        return 45, model_id
-    if "maverick" in lower:
-        return 50, model_id
-    if lower.startswith("llama-3") or lower.startswith("llama3"):
-        return 90, model_id
-    return 40, model_id
+    return len(GROQ_PREFERRED_MODELS), model_id
 
 
 def _is_groq_model_skipped(model_id: str) -> bool:
@@ -682,7 +655,7 @@ def call_groq_text(
                         continue
                     raise GroqRateLimitError(
                         "Quota Groq atteint (rate limit). Attendez 1–2 minutes "
-                        "ou configurez GEMINI_API_KEY / OPENAI_API_KEY en secours."
+                        "ou configurez OPENAI_API_KEY en secours."
                     ) from exc
                 errors.append(f"{model}: {label}")
                 if "clé api invalide" in label or "401" in str(exc):
@@ -1400,7 +1373,7 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
     all_slots = _slots_one_provider_after_another(collect_parallel_llm_slots())
     if not all_slots:
         raise RuntimeError(
-            "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY, GEMINI_API_KEY ou OPENAI_API_KEY."
+            "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY ou OPENAI_API_KEY."
         )
 
     errors: list[str] = []

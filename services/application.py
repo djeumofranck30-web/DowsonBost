@@ -110,7 +110,7 @@ def auto_apply_readiness() -> dict[str, Any]:
     if not mail:
         missing.append("SMTP Gmail (SMTP_HOST / SMTP_USER / SMTP_PASSWORD) ou BREVO_API_KEY")
     if not llm:
-        missing.append("GROQ_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY")
+        missing.append("GROQ_API_KEY / OPENAI_API_KEY")
     return {
         "hunter": hunter,
         "email": mail,

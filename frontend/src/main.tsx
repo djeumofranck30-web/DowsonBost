@@ -3,6 +3,7 @@ import "./lib/install";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { ApiError } from "./api/client";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { ErrorBoundary } from "./components/Problem";
@@ -12,8 +13,11 @@ import "@fontsource-variable/figtree";
 import "@fontsource-variable/schibsted-grotesk";
 import "./styles.css";
 
+/** Asking again changes nothing: the page does not exist, or is not for this person. */
+const refused = (error: Error) => error instanceof ApiError && error.status >= 400 && error.status < 500;
+
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { retry: (count, error) => count < 1 && !refused(error), refetchOnWindowFocus: false } },
 });
 
 function start() {

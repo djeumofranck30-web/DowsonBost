@@ -4,7 +4,7 @@ import { prefersStill } from "./motion";
 
 export type Theme = "light" | "dark";
 
-/** Also read by index.html, before the first drawing. */
+/** Also read by public/start.js, before the first drawing. */
 const STORAGE_KEY = "dowsonbost.theme";
 const listeners = new Set<() => void>();
 

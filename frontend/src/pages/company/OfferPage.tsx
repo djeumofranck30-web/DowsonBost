@@ -272,7 +272,7 @@ export function OfferPage() {
   return (
     <div className="page">
       <Link to="/">{t("Mes offres")}</Link>
-      <h1>
+      <h1 data-title={`${offer.title} · DowsonBost`}>
         {offer.title}
         <span className={`tag ${offer.status === "published" && !offer.expired ? "" : "tag-warn"}`}>{t(offerStatus(offer))}</span>
       </h1>

@@ -20,7 +20,6 @@ export function PrivacyPage() {
       {data ? <PrivacyText facts={data} /> : null}
       <div className="auth-links">
         <Link to={user ? "/profil" : "/connexion"}>{user ? t("Retour à mon profil") : t("Retour à la connexion")}</Link>
-        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </div>
     </AuthLayout>
   );
@@ -83,6 +82,9 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       <p>
         {t("Pour fournir le service que vous demandez : trouver des offres, les comparer à votre CV et préparer vos candidatures (exécution du contrat). Le journal technique sert à la sécurité et au dépannage (intérêt légitime). Vos données ne sont ni vendues, ni utilisées pour de la publicité.")}
       </p>
+      <p>
+        {t("Ce que vous choisissez d'activer repose sur votre accord : être visible des entreprises, le lien avec votre école, un témoignage, les notifications, les alertes par e-mail. Vous pouvez le retirer à tout moment, au même endroit, sans perdre votre compte.")}
+      </p>
 
       <h2>{t("Qui les reçoit")}</h2>
       <ul>
@@ -112,10 +114,20 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous activez les notifications : le service de votre navigateur (Google, Apple, Mozilla ou Microsoft) les transporte jusqu'à votre appareil. Leur contenu est chiffré, il ne peut pas le lire.")}</li>
         <li>{t("Nos prestataires d'hébergement et d'envoi d'e-mails traitent les données pour notre compte.")}</li>
       </ul>
-      <p>{t("Certains de ces services, dont l'intelligence artificielle, peuvent traiter les données hors de l'Union européenne.")}</p>
       <p>
         {t("Le score d'une offre est calculé automatiquement, sans votre nom, votre âge, votre sexe, votre adresse, votre nationalité ni votre situation familiale. C'est une aide : vous décidez de postuler et une personne de l'entreprise décide de la suite. Si votre score est sous le minimum fixé par l'entreprise, vous pouvez demander qu'une personne lise quand même votre dossier. Les entreprises voient ce score si vous postulez ou si vous acceptez d'être visible.")}
       </p>
+
+      <h2>{t("Hors de l'Union européenne")}</h2>
+      {facts.ai_services.length ? (
+        <p>
+          {t("L'intelligence artificielle est fournie par {services}, aux États-Unis : le texte de votre CV et votre profil y sont envoyés pour obtenir la réponse.", {
+            services: facts.ai_services.join(", "),
+          })}{" "}
+          {rich("Cet envoi est encadré par un contrat de protection des données et par les clauses types de la Commission européenne. Vous pouvez en demander une copie à {contact}.", { contact })}
+        </p>
+      ) : null}
+      <p>{t("D'autres services peuvent aussi traiter des données hors de l'Union européenne : celui de votre navigateur pour les notifications ou la voix, et Google si vous vous connectez avec.")}</p>
 
       <h2>{t("Combien de temps")}</h2>
       <ul>
@@ -148,7 +160,11 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         </li>
         <li>{t("Avis sur un recrutement : {months} mois, ou dès que vous l'effacez.", { months: facts.company_retention_months })}</li>
         <li>{t("Profil gardé dans le vivier d'une entreprise : deux ans au plus.")}</li>
-        <li>{t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte.")}</li>
+        <li>
+          {t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte. Un compte resté {months} mois sans connexion est supprimé ; un e-mail vous prévient un mois avant.", {
+            months: facts.inactive_account_months,
+          })}
+        </li>
         <li>{t("Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.")}</li>
         <li>{t("Copies de sauvegarde : {days} jours de plus.", { days: facts.backup_days })}</li>
       </ul>
