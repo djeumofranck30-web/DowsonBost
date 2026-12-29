@@ -240,23 +240,35 @@ def save_key(service: str, key: str, by: str) -> str:
     return f"{_known(service).name}, clé finissant par {key[-4:]}"
 
 
-def remove_key(service: str) -> str:
+def check_removal(service: str) -> str:
+    """Name of the service, when its key can go."""
     name = _known(service).name
     if service not in saved()["keys"]:
         raise AiServiceError("Aucune clé enregistrée ici pour ce service.", status=404)
     if saved()["active"] == service and not server_keys(service):
         raise AiServiceError(f"{name} est le service utilisé : choisissez-en un autre avant de retirer sa clé.", status=409)
+    return name
+
+
+def remove_key(service: str) -> str:
+    name = check_removal(service)
     _change(lambda known: known["keys"].pop(service, None))
     return name
 
 
-def choose(service: str, adults_only: bool) -> str:
-    """``service``: empty for every service that has a key. Returns the line of the journal."""
+def check_choice(service: str, adults_only: bool) -> str:
+    """Name of the choice, when it is possible. ``service``: empty for every service that has a key."""
     name = _known(service).name if service else "Tous les services qui ont une clé"
     if service and not keys_of(service):
         raise AiServiceError(f"Ajoutez d’abord une clé {name}.", status=409)
     if service == "gemini" and not (adults_only or gemini_allowed_by_server()):
         raise AiServiceError("Google interdit Gemini sur un site ouvert aux moins de 18 ans. Confirmez que le vôtre est réservé aux adultes.", status=409)
+    return name
+
+
+def choose(service: str, adults_only: bool) -> str:
+    """Returns the line of the journal."""
+    name = check_choice(service, adults_only)
     # Confirmed for Gemini only: another choice takes it back, and Gemini is out again.
     _change(lambda known: known.update(active=service, adults_only=service == "gemini" and adults_only))
     return name

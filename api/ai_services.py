@@ -55,7 +55,10 @@ def read(admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
 
 @router.put("")
 def choose(body: ChoiceBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    _check_code(_protected(admin), body.code)
+    account = _protected(admin)
+    # Before the code, which works only once.
+    ai_services.check_choice(body.service, body.adults_only)
+    _check_code(account, body.code)
     admin["detail"] = ai_services.choose(body.service, body.adults_only)
     return _page(admin)
 
@@ -77,7 +80,9 @@ def save_key(service: str, body: KeyBody, admin: dict[str, Any] = Depends(curren
 
 @router.post("/{service}/key/remove")
 def remove_key(service: str, body: CodeBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    _check_code(_protected(admin), body.code)
+    account = _protected(admin)
+    ai_services.check_removal(service)
+    _check_code(account, body.code)
     admin["detail"] = ai_services.remove_key(service)
     return _page(admin)
 
