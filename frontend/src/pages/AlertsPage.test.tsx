@@ -29,7 +29,7 @@ it("saves the auto-search schedule with the hour converted to UTC", async () => 
       init?.method === "PUT" ? JSON.parse(init.body as string) : SETTINGS,
     "/api/meta/analysis": {
       providers: [{ value: "all", label: "Tous" }],
-      depths: [{ value: "standard", label: "Standard", offers: 60 }],
+      depths: [{ value: "standard", label: "Standard", offers: 30 }],
       default_provider: "all",
       default_depth: "standard",
     },

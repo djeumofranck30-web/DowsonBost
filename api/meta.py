@@ -11,8 +11,6 @@ from france_geo import FRANCE_REGIONS, fetch_commune_names
 from config import collect_raw_provider_api_keys, get_secret
 from constants import (
     AI_CACHE_DAYS,
-    ANALYSIS_DEPTH_OPTIONS,
-    ANALYSIS_DEPTH_POOL,
     ANALYSIS_JOB_MAX_PDF_BYTES,
     ANALYSIS_RETENTION_MONTHS,
     COMPANY_RETENTION_MONTHS,
@@ -21,7 +19,7 @@ from constants import (
     SCHOOL_OUTCOME_MONTHS,
     SCHOOL_RETENTION_MONTHS,
 )
-from services import features
+from services import analysis_sizes, features
 from services.ai_services import SERVICES, keys_of
 from services.minors import MINOR_SERVICE
 from services.google_sign_in import google_configured
@@ -81,6 +79,7 @@ def analysis_options() -> dict[str, Any]:
     """Job search engines configured on this server and analysis depths."""
     secrets = provider_secrets_from_getter(get_secret)
     available = configured_providers(secrets=secrets)
+    sizes = analysis_sizes.sizes()
     providers = ([JOB_PROVIDER_ALL] if len(available) > 1 else []) + available
     return {
         "providers": [
@@ -90,12 +89,13 @@ def analysis_options() -> dict[str, Any]:
         "depths": [
             {
                 "value": depth,
-                "label": analysis_depth_label(depth),
-                "offers": ANALYSIS_DEPTH_POOL[depth],
+                "label": analysis_depth_label(depth, offers),
+                "offers": offers,
             }
-            for depth in ANALYSIS_DEPTH_OPTIONS
+            for depth in features.open_depths()
+            for offers in [sizes[depth]]
         ],
-        "default_depth": "standard",
+        "default_depth": features.open_depth("standard"),
         "max_pdf_mb": ANALYSIS_JOB_MAX_PDF_BYTES // (1024 * 1024),
     }
 

@@ -71,7 +71,7 @@ export function LinkedInImport({ background, onAdd }: { background: Background; 
         <li>{t("LinkedIn vous écrit quand elle est prête. Téléchargez le fichier ZIP.")}</li>
         <li>{t("Déposez-le ici, sans l'ouvrir.")}</li>
       </ol>
-      <p className="muted small">{t("Pressé ? Sur votre profil LinkedIn, choisissez « Enregistrer au format PDF » et déposez ce PDF : il est lu tout de suite, par une intelligence artificielle.")}</p>
+      <p className="muted small">{t("Pressé ? Sur votre profil LinkedIn, choisissez « Enregistrer au format PDF » et déposez ce PDF : DowsonBost le lit tout de suite, avec l'aide de l'IA.")}</p>
       <label className="field">
         <span className="field-label">{t("Fichier de LinkedIn")}</span>
         <FileDrop

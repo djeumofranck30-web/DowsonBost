@@ -82,7 +82,7 @@ function AgreementCheck({ agreement, onDone }: { agreement: Agreement; onDone: (
   return (
     <div className="stack">
       {agreement.by_ai === false ? (
-        <Alert kind="info">{t("L'intelligence artificielle n'a pas répondu. Les cases ont été reconnues avec les mots autour : vérifiez-les avec soin.")}</Alert>
+        <Alert kind="info">{t("DowsonBost n'a pas pu utiliser l'IA cette fois. Les cases ont été reconnues avec les mots autour : vérifiez-les avec soin.")}</Alert>
       ) : null}
       <p>{t("Vérifiez ce qui sera écrit dans chaque case. Vous ne le faites qu'une fois. Le texte de votre convention ne change pas.")}</p>
       <BlankList blanks={blanks.filter((blank) => known.has(blank.id))} change={change} />
@@ -145,7 +145,7 @@ export function AgreementModel({ agreement }: { agreement: Agreement | null }) {
             <p>{t("Gardez votre propre convention : DowsonBost remplit les cases vides et ne change pas un mot du texte.")}</p>
             {drop}
             <p className="muted small">
-              {t("Une intelligence artificielle lit les mots autour des cases pour les reconnaître : déposez un modèle vierge, sans le nom d'un élève. Les cases sont des pointillés, des [crochets] ou des cellules vides.")}
+              {t("DowsonBost lit les mots autour des cases avec l'aide de l'IA pour les reconnaître : déposez un modèle vierge, sans le nom d'un élève. Les cases sont des pointillés, des [crochets] ou des cellules vides.")}
             </p>
           </>
         )}

@@ -1,11 +1,11 @@
-"""Analysis depth volumes: rapide 25, standard 60, complet 100, etendu 150."""
+"""Analysis depth volumes: rapide 15, standard 30, etendu 60."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL, ANALYSIS_DEPTH_TOP
+from constants import ANALYSIS_DEPTH_OPTIONS, ANALYSIS_DEPTH_POOL
 from i18n import _load_locale_file, analysis_depth_label
 from persistence import init_persistence_tables
 from services.analysis_queue import enqueue_analysis_job, get_analysis_job
@@ -13,32 +13,28 @@ from services.analysis_queue import enqueue_analysis_job, get_analysis_job
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_depth_volumes_are_25_60_100_150() -> None:
-    assert ANALYSIS_DEPTH_OPTIONS == ("rapide", "standard", "complet", "etendu")
-    assert ANALYSIS_DEPTH_POOL == {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}
-    assert ANALYSIS_DEPTH_TOP == {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}
+def test_depth_volumes_are_15_30_60() -> None:
+    assert ANALYSIS_DEPTH_OPTIONS == ("rapide", "standard", "etendu")
+    assert ANALYSIS_DEPTH_POOL == {"rapide": 15, "standard": 30, "etendu": 60}
 
 
 def test_depth_labels_show_offer_counts() -> None:
     _load_locale_file.cache_clear()
     fr = json.loads((ROOT / "locales/fr.json").read_text(encoding="utf-8"))
-    assert "25" in fr["depth.rapide"]
-    assert "60" in fr["depth.standard"]
-    assert "100" in fr["depth.complet"]
-    assert "150" in fr["depth.etendu"]
+    assert "{offers}" in fr["depth.rapide"]
+    assert "{offers}" in fr["depth.standard"]
+    assert "{offers}" in fr["depth.etendu"]
     en = json.loads((ROOT / "locales/en.json").read_text(encoding="utf-8"))
-    assert "25" in en["depth.rapide"]
-    assert "60" in en["depth.standard"]
-    assert "100" in en["depth.complet"]
-    assert "150" in en["depth.etendu"]
+    assert "{offers}" in en["depth.rapide"]
+    assert "{offers}" in en["depth.standard"]
+    assert "{offers}" in en["depth.etendu"]
     _load_locale_file.cache_clear()
-    assert "25" in analysis_depth_label("rapide")
-    assert "60" in analysis_depth_label("standard")
-    assert "100" in analysis_depth_label("complet")
-    assert "150" in analysis_depth_label("etendu")
+    assert "15" in analysis_depth_label("rapide", 15)
+    assert "30" in analysis_depth_label("standard", 30)
+    assert "60" in analysis_depth_label("etendu", 60)
 
 
-def test_enqueue_stores_depth_pool_and_top(sqlite_db) -> None:
+def test_enqueue_replaces_a_depth_no_longer_offered(sqlite_db) -> None:
     from auth import authenticate_user, register_user
 
     init_persistence_tables()
@@ -76,9 +72,9 @@ def test_enqueue_stores_depth_pool_and_top(sqlite_db) -> None:
     assert err == ""
     stored = get_analysis_job(job_id, int(user["id"]))
     assert stored is not None
-    assert stored["analysis_depth"] == "complet"
-    assert int(stored["matching_pool"]) == 100
-    assert int(stored["matching_top"]) == 100
+    assert stored["analysis_depth"] == "etendu"
+    assert int(stored["matching_pool"]) == 60
+    assert int(stored["matching_top"]) == 60
 
 
 def test_matching_keeps_only_requested_best_subset() -> None:
@@ -89,27 +85,25 @@ def test_matching_keeps_only_requested_best_subset() -> None:
     assert "def cap_results_to_requested_best(" in body
 
 
-def test_display_limit_follows_selected_depth() -> None:
+def test_display_limit_follows_the_ticket() -> None:
     from services.pipeline import cap_results_to_requested_best, matching_display_limit
 
-    assert matching_display_limit({"analysis_depth": "rapide"}) == 25
-    assert matching_display_limit({"analysis_depth": "standard"}) == 60
-    assert matching_display_limit({"analysis_depth": "complet"}) == 100
-    assert matching_display_limit({"analysis_depth": "etendu"}) == 150
-    assert matching_display_limit({"matching_top": 25}) == 25
+    assert matching_display_limit({"matching_top": 15}) == 15
+    assert matching_display_limit({"matching_top": 30}) == 30
+    assert matching_display_limit({"matching_top": 60}) == 60
+    assert matching_display_limit({}) == 30
 
     found_online = [
         {"job": {"title": f"Job {i}"}, "match": {"score_correspondance": i}}
         for i in range(200)
     ]
-    rapide = cap_results_to_requested_best(found_online, {"analysis_depth": "rapide"})
-    assert len(rapide) == 25
+    rapide = cap_results_to_requested_best(found_online, {"matching_top": 15})
+    assert len(rapide) == 15
     assert [entry["match"]["score_correspondance"] for entry in rapide] == list(
-        range(199, 174, -1)
+        range(199, 184, -1)
     )
-    assert len(cap_results_to_requested_best(found_online, {"analysis_depth": "standard"})) == 60
-    assert len(cap_results_to_requested_best(found_online, {"analysis_depth": "complet"})) == 100
-    assert len(cap_results_to_requested_best(found_online, {"analysis_depth": "etendu"})) == 150
+    assert len(cap_results_to_requested_best(found_online, {"matching_top": 30})) == 30
+    assert len(cap_results_to_requested_best(found_online, {"matching_top": 60})) == 60
 
 
 def test_build_matching_results_returns_only_requested_best(monkeypatch) -> None:
@@ -152,7 +146,7 @@ def test_build_matching_results_returns_only_requested_best(monkeypatch) -> None
     assert scores == list(range(79, 54, -1))
 
 
-def test_enqueue_rapide_stores_25_offers(sqlite_db) -> None:
+def test_enqueue_rapide_stores_15_offers(sqlite_db) -> None:
     from auth import authenticate_user, register_user
 
     init_persistence_tables()
@@ -190,11 +184,11 @@ def test_enqueue_rapide_stores_25_offers(sqlite_db) -> None:
     stored = get_analysis_job(job_id, int(user["id"]))
     assert stored is not None
     assert stored["analysis_depth"] == "rapide"
-    assert int(stored["matching_pool"]) == 25
-    assert int(stored["matching_top"]) == 25
+    assert int(stored["matching_pool"]) == 15
+    assert int(stored["matching_top"]) == 15
 
 
-def test_enqueue_etendu_stores_150_offers(sqlite_db) -> None:
+def test_enqueue_etendu_stores_60_offers(sqlite_db) -> None:
     from auth import authenticate_user, register_user
 
     init_persistence_tables()
@@ -232,5 +226,36 @@ def test_enqueue_etendu_stores_150_offers(sqlite_db) -> None:
     stored = get_analysis_job(job_id, int(user["id"]))
     assert stored is not None
     assert stored["analysis_depth"] == "etendu"
-    assert int(stored["matching_pool"]) == 150
-    assert int(stored["matching_top"]) == 150
+    assert int(stored["matching_pool"]) == 60
+    assert int(stored["matching_top"]) == 60
+
+
+def test_automatic_search_settings_replace_a_depth_no_longer_offered(sqlite_db) -> None:
+    from auth import authenticate_user, register_user
+    from persistence import get_notification_settings, save_notification_settings
+
+    init_persistence_tables()
+    assert register_user("Jane Doe", "jane@example.com", "Secret123!")[0]
+    user_id = int(authenticate_user("jane@example.com", "Secret123!")[2]["id"])
+    save_notification_settings(user_id, {"auto_search_depth": "complet"})
+    assert get_notification_settings(user_id)["auto_search_depth"] == "etendu"
+
+
+def test_one_company_does_not_take_most_places() -> None:
+    from services.pipeline import rank_jobs_for_cv
+
+    def job(company: str, title: str = "Développeur Python", skills: str = "") -> dict:
+        return {"title": title, "company": company, "description": skills}
+
+    jobs = [
+        *(job("Grande", skills="python django") for _ in range(8)),
+        *(job(f"Petite {n}") for n in range(4)),
+        job("Autre", "Comptable", "python django"),
+        *(job("N/A") for _ in range(4)),
+    ]
+    ranked = rank_jobs_for_cv(jobs, "python django", ["python", "django"], len(jobs), target_job_title="Développeur Python")
+    companies = [entry["company"] for entry in ranked]
+    assert companies[:3] == ["Grande"] * 3
+    assert "Grande" not in companies[3:11]
+    # Still before another job, and nothing is lost.
+    assert companies[11:] == ["Grande"] * 5 + ["Autre"]

@@ -42,7 +42,9 @@ export function AnalysisPage() {
   // Already chosen to fill in the profile: no need to look for the file again.
   const [file, setFile] = useState<File | null>(() => pendingCvFor(user?.email ?? ""));
   const [provider, setProvider] = useState("");
-  const [depth, setDepth] = useState("standard");
+  const [chosenDepth, setDepth] = useState("");
+  // The administrators may close some kinds of analysis: the server says which one to propose.
+  const depth = chosenDepth || options.data?.default_depth || "standard";
   const [formError, setFormError] = useState("");
   const [launchedId, setLaunchedId] = useState<number | null>(null);
 
@@ -111,7 +113,7 @@ export function AnalysisPage() {
     <div className="page">
       <h1 data-voice="title">{t("Analyse de CV")}</h1>
       <p className="muted">
-        {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
+        {t("Avec l'aide de l'IA, DowsonBost lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
 
       {job && running ? <JobProgress job={job} scene /> : null}

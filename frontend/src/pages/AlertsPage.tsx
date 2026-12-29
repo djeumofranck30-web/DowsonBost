@@ -226,7 +226,15 @@ export function AlertsPage() {
                     </Select>
                   </Field>
                   <Field label={t("Profondeur")}>
-                    <Select value={form.auto_search_depth} onChange={(e) => set("auto_search_depth", e.target.value)}>
+                    <Select
+                      // A kind of analysis closed for now: the search uses this one meanwhile.
+                      value={
+                        analysis.data?.depths.some((d) => d.value === form.auto_search_depth)
+                          ? form.auto_search_depth
+                          : analysis.data?.default_depth
+                      }
+                      onChange={(e) => set("auto_search_depth", e.target.value)}
+                    >
                       {(analysis.data?.depths ?? []).map((d) => (
                         <option key={d.value} value={d.value}>
                           {d.label}
