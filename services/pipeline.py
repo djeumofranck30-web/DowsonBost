@@ -25,7 +25,6 @@ from job_filters import (
     wanted_contracts,
 )
 from priority_employers import (
-    PRIORITY_EMPLOYER_RANK_BONUS,
     is_priority_employer,
     matching_priority_key,
 )
@@ -160,11 +159,6 @@ def rank_jobs_for_cv(
         title_overlap = sum(1 for token in target_tokens if token in title)
         metier_overlap = sum(1 for token in metier_tokens if token in title)
         phase_bonus = SEARCH_PHASE_BONUS.get(str(job.get("_search_phase") or ""), 0)
-        employer_bonus = (
-            PRIORITY_EMPLOYER_RANK_BONUS
-            if is_priority_employer(job, countries=employer_countries)
-            else 0
-        )
         sector_bonus = PREFERRED_SECTOR_BONUS if in_preferred_sector(job, user_profile) else 0
         return (
             hits * 8
@@ -172,20 +166,19 @@ def rank_jobs_for_cv(
             + title_overlap * 18
             + metier_overlap * 12
             + phase_bonus
-            + employer_bonus
             + sector_bonus
         )
 
-    def rank(job: dict[str, Any]) -> tuple[bool, int, int]:
-        # The job first: a well-known employer or the right sector never makes up for another job.
+    def rank(job: dict[str, Any]) -> tuple[bool, int, int, bool]:
+        # The job first, then the CV: a well-known employer only decides between equal offers.
         closeness = job_closeness(str(job.get("title", "")), target_job_title)
         new = set_aside is not None and closeness > 0 and not set_aside(job)
-        return new, closeness, quick_score(job)
+        return new, closeness, quick_score(job), is_priority_employer(job, countries=employer_countries)
 
     # With few places, one large company must not take most of them.
     per_company: Counter[str] = Counter()
     ordered = []
-    for (new, closeness, _score), job in sorted(
+    for (new, closeness, *_), job in sorted(
         ((rank(job), job) for job in jobs), key=lambda item: item[0], reverse=True
     ):
         company = normalize_text(str(job.get("company") or ""))

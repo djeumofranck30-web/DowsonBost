@@ -9,7 +9,7 @@ MIN_CV_TEXT_LENGTH = 50
 MAX_OCR_PAGES = 5
 CACHE_TTL_SECONDS = 86_400  # 24 h
 TOP_MATCHING_JOBS = 30
-# In the first ranking, as much as a well-known employer.
+# In the first ranking, about six skills of the CV: the candidate chose this sector.
 PREFERRED_SECTOR_BONUS = 80
 MATCHING_CANDIDATE_POOL = 30
 # The search goes on until it has this many suitable offers, however few are then rated:
