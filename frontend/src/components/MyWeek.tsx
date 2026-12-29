@@ -4,22 +4,21 @@ import { Link } from "react-router-dom";
 import { get, put } from "../api/client";
 import type { Week } from "../api/types";
 import { t } from "../i18n";
-import { Alert, Card, Checkbox, Loading } from "./ui";
+import { Alert, Card, Loading } from "./ui";
 
 const GOALS = [3, 5, 10, 15];
 // Under « today »: whatever refreshes the home page refreshes the week too.
 const KEY = ["today", "week"];
 
-/** The goal of the week, how far it is, and what is new since Monday. */
+/** The goal of the week, how far it is, and what is new since Monday. The follow-ups have their own card above. */
 export function MyWeek() {
   const queryClient = useQueryClient();
   const { data, error } = useQuery({ queryKey: KEY, queryFn: () => get<Week>("/me/week") });
   const [choosing, setChoosing] = useState(false);
   const save = useMutation({
-    mutationFn: (change: { goal?: number; summary?: boolean }) => put<Week>("/me/week", change),
+    mutationFn: (change: { goal: number }) => put<Week>("/me/week", change),
     onSuccess: (week) => {
       queryClient.setQueryData(KEY, week);
-      queryClient.invalidateQueries({ queryKey: ["notifications"] });
       setChoosing(false);
     },
   });
@@ -31,7 +30,6 @@ export function MyWeek() {
   const news: Array<{ text: string; to?: string; count: number }> = [
     { count: data.company_offers, to: "/offres", text: t("Nouvelles offres d'entreprises : {count}", { count: data.company_offers }) },
     { count: data.found_offers, text: t("Nouvelles offres de vos analyses : {count}", { count: data.found_offers }) },
-    { count: data.followups, to: "/candidatures", text: t("À relancer : {count}", { count: data.followups }) },
     { count: data.answers, to: "/candidatures", text: t("Réponses reçues : {count}", { count: data.answers }) },
     { count: data.interviews, to: "/candidatures", text: t("Entretiens obtenus : {count}", { count: data.interviews }) },
   ].filter(({ count }) => count > 0);
@@ -94,14 +92,6 @@ export function MyWeek() {
         ) : (
           <p className="muted">{t("Rien de nouveau depuis lundi. Une nouvelle analyse peut trouver d'autres offres.")}</p>
         )}
-        {data.email ? (
-          <Checkbox
-            label={t("M'envoyer un résumé le lundi matin par e-mail, seulement s'il y a du nouveau")}
-            checked={data.summary}
-            busy={save.isPending}
-            onChange={(e) => save.mutate({ summary: e.target.checked })}
-          />
-        ) : null}
         <Alert>{save.error instanceof Error ? save.error.message : ""}</Alert>
       </div>
     </Card>

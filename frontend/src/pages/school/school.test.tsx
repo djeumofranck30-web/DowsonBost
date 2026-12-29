@@ -83,6 +83,7 @@ it("lets a student agree, then say that they found", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Stage" }));
   await userEvent.click(screen.getByRole("button", { name: "CDI" }));
   await userEvent.click(button);
+  await userEvent.click(await screen.findByRole("link", { name: CFA })); // from the offers to the card of the profile
   await userEvent.click(await screen.findByRole("button", { name: "J'ai trouvé un contrat" }));
   expect(await screen.findByText(/^Bravo/)).toBeInTheDocument();
   await waitFor(() => expect(bodies).toEqual([{ code: "abc", agreed: true, show_name: false, contracts: ["Stage", "CDI"] }, { found: true }]));

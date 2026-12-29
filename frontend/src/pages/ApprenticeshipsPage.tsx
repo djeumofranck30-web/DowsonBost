@@ -1,5 +1,5 @@
 import { useAuth } from "../auth/AuthContext";
-import { MySchoolCard } from "../components/MySchool";
+import { MySchoolLink } from "../components/MySchool";
 import { OfferSearch } from "../components/OfferSearch";
 import { msg, t } from "../i18n";
 
@@ -29,7 +29,7 @@ export function ApprenticeshipsPage() {
           ? t("Pays : {country}. Les offres en alternance et les stages réunis au même endroit : d'abord ceux déposés sur DowsonBost, puis ceux des sites carrières des entreprises. C'est gratuit pour les candidats.", { country: t(country) })
           : t("Les offres en alternance en France, réunies au même endroit : celles déposées sur DowsonBost, puis celles des sites carrières des entreprises. C'est gratuit pour les candidats.")}
       </p>
-      <MySchoolCard />
+      <MySchoolLink />
       <OfferSearch
         endpoint="/apprenticeships"
         texts={["title", "place"]}

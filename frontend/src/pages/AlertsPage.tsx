@@ -123,7 +123,7 @@ export function AlertsPage() {
           </div>
         </Card>
 
-        <Card title={t("Offres des entreprises")}>
+        <Card title={t("Offres des entreprises")} voice="alert">
           <div className="stack">
             <Checkbox
               label={t("M'envoyer un e-mail quand une entreprise dépose une offre qui me correspond")}

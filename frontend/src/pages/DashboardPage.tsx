@@ -18,7 +18,6 @@ import { NewJobCard } from "../components/NewJobCard";
 import { ProfileMeter } from "../components/ProfileProgress";
 import { SiteReviewPrompt } from "../components/SiteReview";
 import { Stairs } from "../components/Stairs";
-import { Stats } from "../components/Stats";
 import { Tools } from "../components/Tools";
 import { Alert, Card, FoldCard, Loading } from "../components/ui";
 import { formatDate } from "../lib/format";
@@ -53,10 +52,11 @@ function FollowupRow({ entry }: { entry: ApplicationEntry }) {
   );
 }
 
-function Analyses({ analyses }: { analyses: AnalysisSummary[] }) {
+/** `found`: offers of all the analyses together. */
+function Analyses({ analyses, found }: { analyses: AnalysisSummary[]; found: number }) {
   const [all, setAll] = useState(false);
   return (
-    <FoldCard title={t("Mes analyses")} summary={t("Vos recherches précédentes et leurs offres")} voice="analyses">
+    <FoldCard title={t("Mes analyses")} summary={found ? t("{count} offres", { count: found }) : t("Vos recherches précédentes et leurs offres")} voice="analyses">
       <table className="table">
         <thead>
           <tr>
@@ -182,21 +182,10 @@ export function DashboardPage() {
 
       {data.analyses.length > 0 || counts?.applied ? <MyWeek /> : null}
 
-      {counts?.applied ? (
-        <Stats
-          items={[
-            { icon: "briefcase", value: counts.found ?? 0, label: t("offres trouvées") },
-            { icon: "send", value: counts.applied, label: t("candidatures envoyées") },
-            { icon: "clock", value: counts.waiting ?? 0, label: t("en attente de réponse") },
-            { icon: "chat", value: counts.response_rate ?? 0, label: t("taux de réponse"), format: (rate) => t("{rate} %", { rate }) },
-          ]}
-        />
-      ) : null}
-
       {data.analyses.length > 0 ? (
         <>
           <CompanyNews />
-          <Analyses analyses={data.analyses} />
+          <Analyses analyses={data.analyses} found={counts?.found ?? 0} />
         </>
       ) : (
         <Card title={t("Pour commencer")} voice="start">

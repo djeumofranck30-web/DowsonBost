@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { del, patch } from "../api/client";
 import { useMySchool, useStoreMySchool, type Progress, type MySchool, type MySchoolAnswer } from "../api/school";
 import { t } from "../i18n";
+import { useArrival } from "../lib/arrival";
 import { formatDate, formatMoment } from "../lib/format";
 import { MyPlacement } from "./Placement";
 import { Alert, Button, Card, Checkbox } from "./ui";
@@ -84,7 +86,7 @@ function SchoolChoices({ school }: { school: MySchool }) {
   const leave = useMutation({ mutationFn: () => del<MySchoolAnswer>("/me/school"), onSuccess: store });
   const problem = change.error ?? leave.error;
   return (
-    <Card title={school.name} voice="school">
+    <Card id="ecole" title={school.name} voice="school">
       <div className="stack">
         {school.group ? <p className="muted">{t("Votre groupe : {group}", { group: school.group })}</p> : null}
         {school.found ? (
@@ -203,14 +205,27 @@ export function SchoolRequest({ name, asked_at }: { name: string; asked_at: stri
 /** Nothing for those who did not join a school. */
 export function MySchoolCard() {
   const { school, request } = useMySchool().data ?? {};
+  useArrival("ecole", Boolean(school || request));
   return (
     <>
       {school ? <SchoolChoices school={school} /> : null}
       {request && !request.refused ? (
-        <Card title={request.name}>
+        <Card id="ecole" title={request.name}>
           <SchoolRequest {...request} />
         </Card>
       ) : null}
     </>
+  );
+}
+
+/** On the pages of offers: leads to the card above, which is in the profile. */
+export function MySchoolLink() {
+  const { school, request } = useMySchool().data ?? {};
+  const name = school?.name ?? (request && !request.refused ? request.name : "");
+  if (!name) return null;
+  return (
+    <p className="row links">
+      <Link to="/profil?onglet=recherche#ecole">{name}</Link>
+    </p>
   );
 }

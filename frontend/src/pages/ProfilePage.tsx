@@ -25,9 +25,9 @@ import { MyCvFile } from "../components/CvFile";
 import { CvStyle } from "../components/CvStyle";
 import { EmailCard } from "../components/EmailCard";
 import { TwoFactorCard } from "../components/TwoFactorCard";
+import { VisibilityCard } from "../components/VisibilityCard";
 import { downloadText } from "../lib/download";
 import { msg, rich, t } from "../i18n";
-import { VisibilityCard } from "./MatchingOffersPage";
 
 const WORK_MODES: Array<[string, string]> = [
   ["tous", msg("Peu importe")],
@@ -378,12 +378,11 @@ export function DataCard({ warning }: { warning?: string }) {
 
 export function ProfilePage() {
   const { user } = useAuth();
-  const fromLinkedIn = new URLSearchParams(window.location.search).has("linkedin");
   if (!user) return null;
   return (
     <div className="page">
       <h1>{t("Profil")}</h1>
-      <Tabs label={t("Profil")} tabs={TABS.map(({ id, label }) => ({ id, label: t(label) }))} first={fromLinkedIn ? "parcours" : undefined}>
+      <Tabs label={t("Profil")} tabs={TABS.map(({ id, label }) => ({ id, label: t(label) }))}>
         {(tab) => (
           <>
             <ProfileForm key={user.id} user={user} tab={tab} />
