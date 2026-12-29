@@ -3,6 +3,7 @@ import { offerPath, useMatchingOffers, type PublicOffer } from "../api/company";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
 import { returnLater } from "../lib/returnTo";
+import { CvForOffer } from "./BackToOffer";
 import { SaveOffer } from "./SaveOffer";
 
 /** What the reader can do with an offer: it depends on who they are. */
@@ -23,7 +24,7 @@ export function OfferAction({ offer, owner }: { offer: PublicOffer; owner: boole
   if (matching.data.profile_ready === false && !matching.data.offers.some(({ id }) => id === offer.id)) {
     return (
       <span>
-        <SaveOffer offer={offer} /> <span className="muted">{t("Complétez votre profil pour savoir si vous pouvez postuler.")}</span> <Link to="/analyse">{t("Analyser mon CV")}</Link>
+        <SaveOffer offer={offer} /> <span className="muted">{t("Complétez votre profil pour savoir si vous pouvez postuler.")}</span> <CvForOffer path={`/offres/${offer.id}`} title={offer.title} />
       </span>
     );
   }

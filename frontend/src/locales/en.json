@@ -2949,5 +2949,11 @@
   "Contrat non précisé": "Contract not stated",
   "Date et télétravail": "Date and remote work",
   "Date, télétravail et classement": "Date, remote work and order",
-  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Jobs that do not state their contract are not in this list."
+  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Jobs that do not state their contract are not in this list.",
+  "Votre CV est analysé. Voici l'offre que vous aviez choisie.": "Your CV has been analysed. Here is the job you had chosen.",
+  "Voir mes autres offres": "See my other jobs",
+  "DowsonBost a besoin de votre CV pour préparer votre candidature.": "DowsonBost needs your CV to prepare your application.",
+  "Revenir à mon offre": "Back to my job",
+  "Vous reviendrez à votre offre « {title} » dès que votre CV sera analysé.": "You will go back to your job “{title}” as soon as your CV is analysed.",
+  "Voir plutôt toutes mes offres": "See all my jobs instead"
 }

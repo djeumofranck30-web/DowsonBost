@@ -2949,5 +2949,11 @@
   "Contrat non précisé": "Contratto non indicato",
   "Date et télétravail": "Data e telelavoro",
   "Date, télétravail et classement": "Data, telelavoro e ordine",
-  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Le offerte che non indicano il contratto non sono in questo elenco."
+  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Le offerte che non indicano il contratto non sono in questo elenco.",
+  "Votre CV est analysé. Voici l'offre que vous aviez choisie.": "Il tuo CV è stato analizzato. Ecco l'offerta che avevi scelto.",
+  "Voir mes autres offres": "Vedi le mie altre offerte",
+  "DowsonBost a besoin de votre CV pour préparer votre candidature.": "DowsonBost ha bisogno del tuo CV per preparare la tua candidatura.",
+  "Revenir à mon offre": "Torna alla mia offerta",
+  "Vous reviendrez à votre offre « {title} » dès que votre CV sera analysé.": "Tornerai alla tua offerta «{title}» non appena il tuo CV sarà analizzato.",
+  "Voir plutôt toutes mes offres": "Vedi invece tutte le mie offerte"
 }

@@ -2949,5 +2949,11 @@
   "Contrat non précisé": "Vertrag nicht angegeben",
   "Date et télétravail": "Datum und Homeoffice",
   "Date, télétravail et classement": "Datum, Homeoffice und Sortierung",
-  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Angebote ohne Angabe des Vertrags stehen nicht in dieser Liste."
+  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Angebote ohne Angabe des Vertrags stehen nicht in dieser Liste.",
+  "Votre CV est analysé. Voici l'offre que vous aviez choisie.": "Ihr Lebenslauf ist analysiert. Hier ist die Stelle, die Sie ausgewählt hatten.",
+  "Voir mes autres offres": "Meine anderen Stellen ansehen",
+  "DowsonBost a besoin de votre CV pour préparer votre candidature.": "DowsonBost braucht Ihren Lebenslauf, um Ihre Bewerbung vorzubereiten.",
+  "Revenir à mon offre": "Zurück zu meiner Stelle",
+  "Vous reviendrez à votre offre « {title} » dès que votre CV sera analysé.": "Sie kehren zu Ihrer Stelle „{title}“ zurück, sobald Ihr Lebenslauf analysiert ist.",
+  "Voir plutôt toutes mes offres": "Lieber alle meine Stellen ansehen"
 }
