@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../App";
@@ -53,6 +53,26 @@ it("searches in several cities, suggested or typed", async () => {
   await waitFor(() => expect(asked()).toBe("Lyon;Genève"));
   await userEvent.click(screen.getByRole("button", { name: "Retirer Lyon" }));
   await waitFor(() => expect(asked()).toBe("Genève"));
+});
+
+it("asks for the contract first, and shows it on each offer", async () => {
+  const offer = { title: "Vendeur", company: "Atelier Nova", location: "Lyon", source: "Site carrière", url: "", published_at: "", accessible: false };
+  const fetchMock = mockApi({
+    "/api/public-offers": { offers: [{ ...offer, contract_type: "Alternance" }, { ...offer, company: "Garage Tixier", contract_type: "" }], total: 2, page_size: 20 },
+    "/api/meta/options": { contract_types: ["CDI", "Alternance", "Stage"] },
+  });
+  open();
+  expect(screen.getByRole("button", { name: "Tous" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(await screen.findByRole("button", { name: "Alternance" }));
+  await userEvent.click(screen.getByRole("button", { name: "Stage" }));
+  await userEvent.click(screen.getByRole("button", { name: "Voir les offres" }));
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/public-offers?contract=Alternance&contract=Stage&page=1")).toBe(true));
+  const cards = await screen.findAllByRole("article");
+  expect(within(cards[0]).getByText("Alternance")).toBeInTheDocument();
+  expect(within(cards[1]).getByText("Contrat non précisé")).toBeInTheDocument();
+  expect(screen.getByText(/ne précisent pas leur contrat/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Tous" }));
+  await waitFor(() => expect(screen.queryByText(/ne précisent pas leur contrat/)).not.toBeInTheDocument());
 });
 
 it("loads no video before play, and switches to the company one", async () => {

@@ -47,7 +47,7 @@ export function BrowsedCard({ offer }: { offer: BrowsedOffer }) {
             <Link to={offerPath(offer)}>{offer.title}</Link>
           </h3>
           <p className="muted">
-            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine({ ...offer, contract_type: "" })}
           </p>
           <p className="muted small">
             {t("publiée le {date}", { date: formatDate(offer.published_at, false) })}
@@ -79,11 +79,11 @@ interface Props {
   /** Address of the search on the server. */
   endpoint: string;
   texts: TextName[];
-  /** Contract, remote work and order: the offers of a single contract need none of them. */
+  /** Contract, remote work and order: the offers of a single contract need none of them. The contract is always in sight. */
   detailed?: boolean;
   /** Time from home to each offer, and the longest one accepted. */
   travel?: boolean;
-  /** Only the choice of the contracts, always in sight. */
+  /** Only the choice of the contracts. */
   contracts?: boolean;
   /** Choices of one click, kept in the address under `domain`. */
   domains?: Record<string, string>;
@@ -247,13 +247,12 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
             </Field>
           ) : null}
           {travel ? <TravelFilter value={Number(params.get("minutes")) || 0} onChange={(minutes) => choose("minutes", minutes ? String(minutes) : "")} /> : null}
-          {contracts ? <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
+          {contracts || detailed ? <ContractChips any label={t("Type de contrat")} value={params.getAll("contract")} onChange={chooseContracts} /> : null}
           {detailed ? (
             // Folded on a phone, so that the offers are not far below.
             <details className="advanced" open={wide}>
-              <summary>{visitor ? t("Contrat, date et télétravail") : t("Contrat, date et classement")}</summary>
+              <summary>{visitor ? t("Date et télétravail") : t("Date, télétravail et classement")}</summary>
               <div className="stack">
-                <ContractChips label={t("Contrat")} value={params.getAll("contract")} onChange={chooseContracts} />
                 <div className="grid-3">
                   <Field label={t("Télétravail")}>
                     <Select value={params.get("work_mode") ?? ""} onChange={(e) => choose("work_mode", e.target.value)}>
@@ -315,6 +314,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
               </button>
             </div>
           ) : null}
+          {(contracts || detailed) && params.has("contract") ? <p className="muted small">{t("Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.")}</p> : null}
           {note?.(data.pages[0], params)}
         </div>
       ) : null}

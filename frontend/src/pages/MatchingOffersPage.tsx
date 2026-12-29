@@ -145,7 +145,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             {offer.invited && !offer.application_status ? <span className="tag">{t("Vous êtes invité à postuler")}</span> : null}
           </Title>
           <p className="muted">
-            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine({ ...offer, contract_type: "" })}
           </p>
           <OfferTags offer={offer} accessible={Boolean(offer.accommodations?.length)} place={[offer.city, t(offer.country)].filter(Boolean).join(", ")} />
         </div>

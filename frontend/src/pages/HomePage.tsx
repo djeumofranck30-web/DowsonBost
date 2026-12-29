@@ -11,6 +11,7 @@ import { get } from "../api/client";
 import type { SiteReviews } from "../api/siteReviews";
 import type { BrowsedOffer, OfferPageOf } from "../api/company";
 import { cleanPlaces, PlacesInput } from "../components/CityField";
+import { ContractChips } from "../components/SearchFields";
 import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { LiveDemo } from "../components/LiveDemo";
@@ -141,10 +142,11 @@ function SearchForm() {
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
   const [place, setPlace] = useState("");
+  const [contracts, setContracts] = useState<string[]>([]);
   function submit(event: FormEvent) {
     event.preventDefault();
     const asked = Object.entries({ title: title.trim(), place: cleanPlaces(place) }).filter(([, text]) => text);
-    navigate(`/emplois?${new URLSearchParams(asked)}`);
+    navigate(`/emplois?${new URLSearchParams([...asked, ...contracts.map((contract) => ["contract", contract])])}`);
   }
   return (
     <form role="search" className="hero-search" onSubmit={submit}>
@@ -152,6 +154,7 @@ function SearchForm() {
         <TextInput type="search" maxLength={160} placeholder={t("ex. Vendeur")} value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
       <PlacesInput value={place} onChange={setPlace} />
+      <ContractChips any label={t("Type de contrat")} value={contracts} onChange={setContracts} />
       <Button type="submit">{t("Voir les offres")}</Button>
     </form>
   );

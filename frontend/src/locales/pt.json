@@ -1512,7 +1512,6 @@
   "Hôtellerie et restauration": "Hotelaria e restauração",
   "Transport et logistique": "Transportes e logística",
   "Santé et social": "Saúde e ação social",
-  "Contrat, date et classement": "Contrato, data e ordem",
   "Postuler automatiquement": "Candidatar-se automaticamente",
   "DowsonBost lit l'offre, puis écrit votre lettre et votre CV adapté. Cela peut prendre une minute.": "O DowsonBost lê a oferta e depois escreve a sua carta e o seu CV adaptado. Pode demorar um minuto.",
   "Recommander": "Recomendar",
@@ -2942,10 +2941,13 @@
   "Écrivez un métier pour voir aussi les offres des sites carrières.": "Escreva uma profissão para ver também as ofertas dos sites de carreiras.",
   "Les dernières offres": "As últimas ofertas",
   "Cherchez tout de suite, sans compte. Avec votre CV, DowsonBost classe ensuite les offres pour vous.": "Procure já, sem conta. Com o seu CV, a DowsonBost ordena depois as ofertas para si.",
-  "Contrat, date et télétravail": "Contrato, data e teletrabalho",
   "Ajouter une autre ville": "Adicionar outra cidade",
   "+ Ajouter une autre ville": "+ Adicionar outra cidade",
   "Villes choisies": "Cidades escolhidas",
   "Une région entière ou un autre pays": "Uma região inteira ou outro país",
-  "Chercher aussi autour : tous les départements de ces villes ({names})": "Procurar também à volta: todos os departamentos destas cidades ({names})"
+  "Chercher aussi autour : tous les départements de ces villes ({names})": "Procurar também à volta: todos os departamentos destas cidades ({names})",
+  "Contrat non précisé": "Contrato não indicado",
+  "Date et télétravail": "Data e teletrabalho",
+  "Date, télétravail et classement": "Data, teletrabalho e ordem",
+  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "As ofertas que não indicam o contrato não estão nesta lista."
 }

@@ -1512,7 +1512,6 @@
   "Hôtellerie et restauration": "Hotels and restaurants",
   "Transport et logistique": "Transport and logistics",
   "Santé et social": "Health and social care",
-  "Contrat, date et classement": "Contract, date and order",
   "Postuler automatiquement": "Apply automatically",
   "DowsonBost lit l'offre, puis écrit votre lettre et votre CV adapté. Cela peut prendre une minute.": "DowsonBost reads the offer, then writes your letter and your adapted CV. This can take a minute.",
   "Recommander": "Recommend",
@@ -2942,10 +2941,13 @@
   "Écrivez un métier pour voir aussi les offres des sites carrières.": "Type a job to see the offers of the career sites too.",
   "Les dernières offres": "Latest jobs",
   "Cherchez tout de suite, sans compte. Avec votre CV, DowsonBost classe ensuite les offres pour vous.": "Search right now, without an account. With your CV, DowsonBost then ranks the jobs for you.",
-  "Contrat, date et télétravail": "Contract, date and remote work",
   "Ajouter une autre ville": "Add another city",
   "+ Ajouter une autre ville": "+ Add another city",
   "Villes choisies": "Chosen cities",
   "Une région entière ou un autre pays": "A whole region or another country",
-  "Chercher aussi autour : tous les départements de ces villes ({names})": "Search around them too: all the departments of these cities ({names})"
+  "Chercher aussi autour : tous les départements de ces villes ({names})": "Search around them too: all the departments of these cities ({names})",
+  "Contrat non précisé": "Contract not stated",
+  "Date et télétravail": "Date and remote work",
+  "Date, télétravail et classement": "Date, remote work and order",
+  "Les offres qui ne précisent pas leur contrat ne sont pas dans cette liste.": "Jobs that do not state their contract are not in this list."
 }

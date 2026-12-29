@@ -43,13 +43,13 @@ export function useTrackOffer() {
 }
 
 function Summary({ offer, titleId }: { offer: ElsewhereOffer; titleId: string }) {
-  const { title, company, location, source, contract_type, published_at } = offer;
+  const { title, company, location, source, published_at } = offer;
   return (
     <div className="job-head">
       <CompanyLogo company={{ name: company }} size={48} />
       <div className="job-main">
         <h3 id={titleId}>{title}</h3>
-        <p className="muted">{[company, location, contract_type ? t(contract_type) : ""].filter(Boolean).join(" · ")}</p>
+        <p className="muted">{[company, location].filter(Boolean).join(" · ")}</p>
         <p className="muted small">
           {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
           {source}
