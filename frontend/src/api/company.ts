@@ -60,6 +60,7 @@ export interface OfferContent extends Criteria, Partial<Pay> {
   test?: SkillsTest;
   /** What it arranges for disabled people, see components/Accessibility.tsx. */
   accommodations?: string[];
+  open_abroad?: boolean;
 }
 
 export type QuestionKind = "yesno" | "text" | "choice";

@@ -54,6 +54,8 @@ class Filters:
     minutes: int = Query(0, ge=0, le=MAX_MINUTES)
     # Only the offers that say they welcome disabled people. Never kept: it would be health data.
     accessible: bool = Query(False)
+    # Only the offers whose company accepts people who live in another country. The career sites do not say it.
+    abroad: bool = Query(False)
 
 
 def _has_words(title: str, wanted: str) -> bool:
@@ -192,7 +194,7 @@ def titled_ready(title: str, countries: list[str], company: str = "", *, accessi
 def _elsewhere(filters: Filters, user: dict[str, Any], travel_to: Journey) -> list[Ready]:
     """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
     company = normalize_text(filters.company).strip()
-    if filters.work_mode:
+    if filters.work_mode or filters.abroad:
         return []
     # A place says where to look, abroad too. Without one, the countries of the profile.
     countries = [] if filters.place.strip() else profile_countries(user)
@@ -235,6 +237,7 @@ def _fits(offer: dict[str, Any], filters: Filters) -> bool:
     return (
         (not filters.contract or offer["contract_type"] in filters.contract)
         and (not filters.work_mode or offer["work_mode"] == filters.work_mode)
+        and (not filters.abroad or offer["open_abroad"])
         and (not filters.accessible or bool(offer["accommodations"]))
         and recent(offer, filters.days)
         and normalize_text(filters.company) in normalize_text(offer["company"]["name"])

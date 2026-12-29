@@ -35,6 +35,7 @@ export function AllOffersPage() {
         travel
         advice={t("Essayez un mot plus court, une autre ville ou un autre contrat.")}
         note={({ elsewhere = 0 }, search) => {
+          if (search.get("abroad")) return <p className="muted small">{t("Les sites carrières ne disent pas s'ils acceptent les candidats à l'étranger : seules les offres déposées sur DowsonBost sont montrées.")}</p>;
           if (elsewhere) return <p className="muted small">{t("Dont {count} sur les sites carrières : postulez d'ici ou sur leur site, puis suivez-les dans « Candidatures ».", { count: elsewhere })}</p>;
           if (search.get("title") || search.get("company") || search.get("accessible")) return null;
           return <p className="muted small">{t("Indiquez un métier ou une entreprise pour chercher aussi sur les sites carrières.")}</p>;

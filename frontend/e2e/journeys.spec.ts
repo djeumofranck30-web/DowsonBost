@@ -58,6 +58,7 @@ test("a company signs up, is approved, publishes an offer, and hires a candidate
     await applicant.goto("/offres");
     await applicant.locator("article", { hasText: "Maison Verdier" }).getByRole("button", { name: "Postuler" }).click();
     await applicant.getByLabel(/^Message à l'entreprise/).fill("Bonjour, votre offre me plaît.");
+    await applicant.getByRole("radio", { name: "Oui", exact: true }).check();
     await applicant.getByRole("button", { name: "Envoyer ma candidature" }).click();
     await expect(applicant.getByText("Reçue").first()).toBeVisible();
     await fromMail("rh@verdier.example", /(Camille Durand|candidature)/i);

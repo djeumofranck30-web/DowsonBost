@@ -2395,7 +2395,6 @@
   "Réponse libre": "Resposta livre",
   "Réponse obligatoire": "Resposta obrigatória",
   "Réponses possibles": "Respostas possíveis",
-  "Réponses à vos questions": "Respostas às suas perguntas",
   "Réponses à vérifier : {count}": "Respostas a verificar: {count}",
   "Salaire brut minimum": "Salário bruto mínimo",
   "Salaires et compétences": "Salários e competências",
@@ -2746,5 +2745,14 @@
   "Indemnité de stage": "Subsídio de estágio",
   "Le montant, la monnaie et la période : par mois ou en tout": "O valor, a moeda e o período: por mês ou no total",
   "Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.": "Um projeto de protocolo para reler e assinar, sem regras próprias de um país. A sua escola ou a administração do trabalho pode ter o seu modelo: esse tem prioridade.",
-  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "As etapas de um estágio com as datas, e um protocolo pronto a reler. O contrato de aprendizagem francês não é proposto: não é válido no seu país."
+  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "As etapas de um estágio com as datas, e um protocolo pronto a reler. O contrato de aprendizagem francês não é proposto: não é válido no seu país.",
+  "Ouvert aux candidats à l'étranger": "Aberto a candidatos no estrangeiro",
+  "Seulement les offres ouvertes aux candidats à l'étranger": "Só as vagas abertas a candidatos no estrangeiro",
+  "Avez-vous déjà le droit de travailler dans le pays de l'offre ?": "Já tem o direito de trabalhar no país da vaga?",
+  "Avez-vous déjà le droit de travailler dans ce pays : {country} ?": "Já tem o direito de trabalhar neste país: {country}?",
+  "Par exemple la nationalité, un titre de séjour ou un visa de travail. Votre réponse informe l'entreprise, elle ne bloque pas votre candidature.": "Por exemplo a nacionalidade, uma autorização de residência ou um visto de trabalho. A sua resposta informa a empresa, não bloqueia a candidatura.",
+  "Non, pas encore": "Não, ainda não",
+  "Réponses aux questions": "Respostas às perguntas",
+  "Vous acceptez d'étudier les dossiers de personnes qui vivent dans un autre pays. Elles auront peut-être besoin d'une autorisation de travail.": "Aceita estudar as candidaturas de pessoas que vivem noutro país. Poderão precisar de uma autorização de trabalho.",
+  "Les sites carrières ne disent pas s'ils acceptent les candidats à l'étranger : seules les offres déposées sur DowsonBost sont montrées.": "Os sites de carreiras não dizem se aceitam candidatos no estrangeiro: só são mostradas as vagas publicadas na DowsonBost."
 }

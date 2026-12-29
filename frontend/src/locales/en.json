@@ -2395,7 +2395,6 @@
   "Réponse libre": "Free answer",
   "Réponse obligatoire": "Answer required",
   "Réponses possibles": "Possible answers",
-  "Réponses à vos questions": "Answers to your questions",
   "Réponses à vérifier : {count}": "Answers to check: {count}",
   "Salaire brut minimum": "Minimum gross pay",
   "Salaires et compétences": "Pay and skills",
@@ -2746,5 +2745,14 @@
   "Indemnité de stage": "Internship allowance",
   "Le montant, la monnaie et la période : par mois ou en tout": "The amount, the currency and the period: per month or in total",
   "Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.": "A draft agreement to read again and sign, without rules specific to a country. Your school or the labour administration may have its own model: it comes first.",
-  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "The steps of an internship with their dates, and an agreement ready to read again. The French apprenticeship contract is not offered: it is not valid in your country."
+  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "The steps of an internship with their dates, and an agreement ready to read again. The French apprenticeship contract is not offered: it is not valid in your country.",
+  "Ouvert aux candidats à l'étranger": "Open to candidates abroad",
+  "Seulement les offres ouvertes aux candidats à l'étranger": "Only offers open to candidates abroad",
+  "Avez-vous déjà le droit de travailler dans le pays de l'offre ?": "Do you already have the right to work in the country of the offer?",
+  "Avez-vous déjà le droit de travailler dans ce pays : {country} ?": "Do you already have the right to work in this country: {country}?",
+  "Par exemple la nationalité, un titre de séjour ou un visa de travail. Votre réponse informe l'entreprise, elle ne bloque pas votre candidature.": "For example citizenship, a residence permit or a work visa. Your answer informs the company, it does not block your application.",
+  "Non, pas encore": "No, not yet",
+  "Réponses aux questions": "Answers to the questions",
+  "Vous acceptez d'étudier les dossiers de personnes qui vivent dans un autre pays. Elles auront peut-être besoin d'une autorisation de travail.": "You agree to consider applications from people who live in another country. They may need a work permit.",
+  "Les sites carrières ne disent pas s'ils acceptent les candidats à l'étranger : seules les offres déposées sur DowsonBost sont montrées.": "The career sites do not say whether they accept candidates abroad: only offers posted on DowsonBost are shown."
 }

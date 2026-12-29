@@ -28,6 +28,7 @@ from services.offer_questions import (
     clean_hiring,
     for_candidate,
     read_answers,
+    work_permit_answer,
     read_hiring,
     save_hiring,
     test_details,
@@ -135,6 +136,7 @@ def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
     offer = clean_criteria(data)
     offer["description"] = str(data.get("description") or "").replace("\x00", "").strip()[:12000]
     offer.update(_salary(data))
+    offer["open_abroad"] = bool(data.get("open_abroad"))
     offer["accommodations"] = clean_accommodations(data.get("accommodations"))
     if len(offer["title"]) < 2:
         raise CompanyError("company.error.title")
@@ -164,7 +166,7 @@ def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
 
 def _offer_from_row(row: Any) -> dict[str, Any]:
     return {
-        **{"language_level": "", "certifications": [], "accommodations": [], **NO_PAY},  # missing from the older offers
+        **{"language_level": "", "certifications": [], "accommodations": [], "open_abroad": False, **NO_PAY},  # missing from the older offers
         **_json_loads(row["offer_json"], {}),
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
@@ -470,7 +472,7 @@ def _read_open_offers(
 _PUBLIC_OFFER_FIELDS = (
     "id", "title", "description", "contract_type", "work_mode", "country", "region", "city",
     "salary_min", "salary_max", "pay_min", "pay_max", "pay_currency", "pay_period", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
-    "languages", "language_level", "certifications", "accommodations", "image", "published_at", "closes_on",
+    "languages", "language_level", "certifications", "accommodations", "open_abroad", "image", "published_at", "closes_on",
 )
 
 
@@ -629,7 +631,7 @@ def apply_to_offer(
         if not review:
             raise CompanyError("company.error.criteria", status=403)
         _check_review_limit(int(user["id"]))
-    answered = read_answers(offer["id"], answers or {})
+    answered = work_permit_answer(answers or {}) + read_answers(offer["id"], answers or {})
     now = now_iso()
     with connect() as conn:
         added = conn.execute(

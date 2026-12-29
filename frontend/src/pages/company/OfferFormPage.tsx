@@ -13,14 +13,14 @@ import { placeLine } from "../../components/Match";
 import { OfferBanner } from "../../components/OfferImage";
 import { openPanelOf, Panel, usePanel } from "../../components/Panels";
 import { Stairs } from "../../components/Stairs";
-import { Alert, Button, Card, Field, FoldCard, showInvalid, TextArea, TextInput } from "../../components/ui";
+import { Alert, Button, Card, Checkbox, Field, FoldCard, showInvalid, TextArea, TextInput } from "../../components/ui";
 import { t } from "../../i18n";
 import { prefersStill } from "../../lib/motion";
 
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
   const approved = useCompanyHome().data?.company.status === "approved";
-  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, accommodations: _arranged, ...filters } = offer;
+  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, accommodations: _arranged, open_abroad: _abroad, ...filters } = offer;
   const typed = JSON.stringify(filters);
   const [settled, setSettled] = useState(typed);
   useEffect(() => {
@@ -220,6 +220,10 @@ function OfferForm({ offer, model, country }: { offer?: CompanyOffer; model?: Co
                 <WorkModeField value={value.work_mode} onChange={(work_mode) => set({ work_mode })} />
               </div>
               <PlaceFields value={value} onChange={set} />
+              <div>
+                <Checkbox label={t("Ouvert aux candidats à l'étranger")} checked={Boolean(value.open_abroad)} onChange={(e) => set({ open_abroad: e.target.checked })} />
+                <p className="muted small">{t("Vous acceptez d'étudier les dossiers de personnes qui vivent dans un autre pays. Elles auront peut-être besoin d'une autorisation de travail.")}</p>
+              </div>
               <div className="grid-2">
                 <OfferPayFields value={value} onChange={set} />
                 <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
