@@ -82,8 +82,6 @@ export function LoginPage() {
         <Link to="/inscription">{t("Créer un compte")}</Link>
         <Link to="/inscription-entreprise">{t("Je recrute")}</Link>
         <Link to="/inscription-ecole">{t("École ou CFA")}</Link>
-        <Link to="/confidentialite">{t("Vos données")}</Link>
-        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </div>
     </AuthLayout>
   );

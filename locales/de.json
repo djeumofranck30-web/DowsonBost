@@ -32,7 +32,7 @@
   "common.offers": "Angebot(e)",
   "placeholder.email": "you@example.com",
   "placeholder.password": null,
-  "placeholder.password_min": "Mindestens 8 Zeichen",
+  "placeholder.password_min": "Mindestens 8 Zeichen, mit 3 Arten aus: Kleinbuchstaben, Großbuchstaben, Ziffern, Sonderzeichen",
   "placeholder.name": "John Dupont",
   "auth.greeting.morning": "Guten Morgen !",
   "auth.greeting.morning_sub": "Guten Morgen",
@@ -81,7 +81,8 @@
   "auth.reset.success": "Passwort zurückgesetzt. Ihre Geräte sind abgemeldet, Sie können sich anmelden.",
   "auth.reset.not_found": "Mit dieser E-Mail wurden keine Konten gefunden.",
   "auth.reset.name_mismatch": "Der vollständige Name stimmt nicht mit diesem Konto überein.",
-  "auth.password.min": "Das Passwort muss mindestens {min} Zeichen enthalten.",
+  "auth.password.min": "Das Passwort muss mindestens {min} Zeichen enthalten, mit {kinds} Arten aus: Kleinbuchstaben, Großbuchstaben, Ziffern und Sonderzeichen.",
+  "auth.password.common": "Dieses Passwort ist zu verbreitet und wäre schnell erraten. Wählen Sie ein anderes.",
   "auth.password.changed": "Passwort geändert. Ihre anderen Geräte sind abgemeldet.",
   "auth.session.password_changed": "Ihr Passwort wurde geändert. Bitte melden Sie sich erneut an.",
   "auth.blocked": "Ihr Konto ist gesperrt. Sie haben eine E-Mail mit der Begründung erhalten.",
@@ -489,6 +490,7 @@
   "api.ai_empty": "Die KI hat keinen Text geliefert. Versuchen Sie es gleich noch einmal.",
   "api.ai_unavailable": "KI-Texterstellung nicht verfügbar. Versuchen Sie es gleich noch einmal.",
   "api.cv.no_text": "Im Lebenslauf konnte nicht genug Text gelesen werden. Prüfen Sie die Datei.",
+  "api.cv.scanned": "Dieser Lebenslauf ist ein Bild: Sein Text kann nicht gelesen werden. Laden Sie die ursprüngliche PDF- oder Word-Datei aus Ihrem Textprogramm hoch.",
   "api.cv.docx_too_large": "Die DOCX-Datei ist zu groß.",
   "api.cv.docx_unreadable": "Die DOCX-Datei ist nicht lesbar.",
   "api.cv.text_too_short": "Die Textdatei des Lebenslaufs ist zu kurz.",
@@ -1009,5 +1011,7 @@
   "company.mail.student_visit_cancelled_subject": "Der Besuch von {company} ist abgesagt",
   "company.mail.student_visit_cancelled_text": "Der geplante Besuch von {company} findet nicht an diesem Datum statt. Bitte informieren Sie Ihre Betreuungsperson.",
   "company.mail.student_outcome_subject": "{months} Monate nach Ihrer Ausbildung: Wie geht es Ihnen?",
-  "company.mail.student_outcome_text": "{company} möchte wissen, wie viele ehemalige Schüler arbeiten. Auf Ihrer Startseite wartet eine einzige Frage. Die Schule liest Zahlen, nie Ihre Antwort."
+  "company.mail.student_outcome_text": "{company} möchte wissen, wie viele ehemalige Schüler arbeiten. Auf Ihrer Startseite wartet eine einzige Frage. Die Schule liest Zahlen, nie Ihre Antwort.",
+  "company.mail.inactive_account_subject": "Ihr Konto wird am {date} gelöscht",
+  "company.mail.inactive_account_text": "Sie haben Ihr DowsonBost-Konto seit fast zwei Jahren nicht geöffnet. Wenn Sie sich nicht anmelden, wird es ab dem {date} mit allen Daten gelöscht. Um es zu behalten, melden Sie sich einfach an. Wenn Sie es nicht mehr möchten, müssen Sie nichts tun."
 }

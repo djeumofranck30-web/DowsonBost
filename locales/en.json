@@ -41,7 +41,7 @@
   "placeholder.email": "you@example.com",
   "placeholder.password": null,
   "placeholder.name": "John Dupont",
-  "placeholder.password_min": "8 characters minimum",
+  "placeholder.password_min": "At least 8 characters, with 3 kinds among: lower case, upper case, digits, signs",
   "auth.greeting.morning": "Good morning !",
   "auth.greeting.morning_sub": "Good morning",
   "auth.greeting.afternoon_sub": "Good afternoon",
@@ -114,7 +114,8 @@
   "auth.reset.new_password": "New Password",
   "auth.reset.success": "Password reset. Your devices are signed out, you can log in.",
   "auth.reset.not_found": "No accounts found with this email.",
-  "auth.password.min": "The password must contain at least {min} characters.",
+  "auth.password.min": "The password must contain at least {min} characters, with {kinds} kinds among: lower case, upper case, digits and signs.",
+  "auth.password.common": "This password is too common and would be guessed quickly. Choose another one.",
   "auth.reset.name_mismatch": "The full name does not match this account.",
   "auth.reset.token_created": "Password reset link generated.",
   "auth.reset.token_invalid": "Invalid password reset link.",
@@ -955,6 +956,7 @@
   "api.ai_empty": "The AI did not return any text. Try again in a moment.",
   "api.ai_unavailable": "AI writing is unavailable. Try again in a moment.",
   "api.cv.no_text": "Could not read enough text in the CV. Check the file.",
+  "api.cv.scanned": "This CV is an image: its text cannot be read. Upload the original PDF or Word file, exported from your word processor.",
   "api.cv.docx_too_large": "The DOCX file is too large.",
   "api.cv.docx_unreadable": "The DOCX file cannot be read.",
   "api.cv.text_too_short": "The CV text file is too short.",
@@ -1388,5 +1390,7 @@
   "company.mail.student_visit_cancelled_subject": "The visit of {company} is cancelled",
   "company.mail.student_visit_cancelled_text": "The visit planned with {company} no longer takes place on that date. Please tell your tutor.",
   "company.mail.student_outcome_subject": "{months} months after your training, how are things?",
-  "company.mail.student_outcome_text": "{company} would like to know how many of its former students work. A single question waits on your home page. The school reads numbers, never your answer."
+  "company.mail.student_outcome_text": "{company} would like to know how many of its former students work. A single question waits on your home page. The school reads numbers, never your answer.",
+  "company.mail.inactive_account_subject": "Your account will be deleted on {date}",
+  "company.mail.inactive_account_text": "You have not opened your DowsonBost account for almost two years. If you do not sign in, it will be deleted with all its data from {date}. To keep it, simply sign in. If you no longer want it, there is nothing to do."
 }

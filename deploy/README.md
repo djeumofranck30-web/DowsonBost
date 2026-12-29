@@ -25,7 +25,7 @@ Deux montages possibles :
 | ----------- | -------------------------------------------------------------------- |
 | `caddy`     | HTTPS automatique (Let's Encrypt), seul conteneur ouvert sur internet |
 | `frontend`  | Interface React (fichiers statiques), sur `/`                        |
-| `api`       | API REST FastAPI (`/docs` pour la documentation)                     |
+| `api`       | API REST FastAPI (`/docs`, en local seulement)                       |
 | `worker`    | Traite les analyses de CV en file d'attente                          |
 | `scheduler` | Recherche automatique planifiée, résumés, alertes et relances par e-mail |
 | `db`        | PostgreSQL 17, jamais exposé sur internet                            |
@@ -74,8 +74,8 @@ confirmer son adresse. Si l'envoi échoue, personne ne peut s'inscrire. Sans auc
 réglage e-mail, les comptes s'ouvrent sans confirmation.
 
 Remplissez enfin `PRIVACY_OPERATOR_NAME` et `PRIVACY_CONTACT_EMAIL` : ils sont affichés
-aux candidats sur la page `/confidentialite`. `LEGAL_ADDRESS`, `LEGAL_PHONE` et `LEGAL_HOST`
-complètent la page `/mentions-legales`, obligatoire : une ligne vide n'y apparaît pas.
+aux candidats sur la page `/confidentialite`. `LEGAL_ADDRESS`, `LEGAL_PHONE`, `LEGAL_HOST`
+et `LEGAL_PUBLISHER` (prénom et nom du directeur de la publication) complètent la page `/mentions-legales`, obligatoire : une ligne vide n'y apparaît pas.
 
 ### Double authentification
 
@@ -188,9 +188,17 @@ ralentissent ensemble, puis repartent seules à la minute suivante :
 
 - une clé gratuite accepte environ 10 appels par minute : moins d'une analyse par minute
   pour tout le site ([limites de Groq](https://console.groq.com/docs/rate-limits)) ;
-- une clé payante en accepte bien plus. La limite exacte de votre compte Gemini est affichée
-  dans [Google AI Studio](https://ai.google.dev/gemini-api/docs/rate-limits) ;
-- la clé d'un deuxième fournisseur s'ajoute à la première (Gemini, Groq ou OpenAI).
+- une clé payante en accepte bien plus : l'offre « Developer » de Groq se règle à l'usage ;
+- une deuxième clé d'un même compte Groq n'ajoute rien, la limite est celle du compte.
+
+**Une clé Gemini est ignorée.** Les conditions de Google interdisent Gemini dans un site ouvert aux moins
+de 18 ans, et DowsonBost accueille des lycéens dès 16 ans. `GEMINI_ALLOWED=1` la rend active, seulement
+pour un site réservé aux adultes. Sans Gemini ni OpenAI, un CV scanné (une image) n'est pas lu.
+
+**Avant l'ouverture, dans la console de Groq** : activez « Zero Data Retention » dans les
+[réglages des données](https://console.groq.com/settings/data-controls). Sans cela, Groq peut garder le texte
+des CV jusqu'à 30 jours en cas de panne ou d'abus. Le [contrat de protection des données](https://console.groq.com/docs/legal/customer-data-processing-addendum)
+est déjà accepté avec les conditions de Groq.
 
 Une analyse fait noter jusqu'à 4 groupes d'offres en même temps (`LLM_CALLS_PER_KEY`). Le
 prix d'une analyse ne change pas, mais la dépense part plus vite quand il y a du monde.

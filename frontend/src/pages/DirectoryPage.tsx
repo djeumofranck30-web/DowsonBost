@@ -32,7 +32,7 @@ function FoundCard({ found }: { found: Found }) {
       <div className="job-head">
         <CompanyLogo company={found} size={48} />
         <div className="job-main">
-          <h3>{found.name}</h3>
+          <h2>{found.name}</h2>
           <p className="muted">{place.filter(Boolean).join(" · ")}</p>
           {trainings.length ? <p className="muted small">{trainings.slice(0, 3).join(" · ")}</p> : null}
           {found.offers ? <p className="small">{t("Offres en cours ({count})", { count: found.offers })}</p> : null}

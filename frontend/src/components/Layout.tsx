@@ -9,6 +9,7 @@ import type { AnalysisJob, Workspace } from "../api/types";
 import { ClosedPage } from "./ClosedPage";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
+import { LegalLinks } from "./LegalLinks";
 import { Logo } from "./Logo";
 import { MotionButton } from "./MotionButton";
 import { Notices } from "./Notices";
@@ -249,6 +250,7 @@ function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
           <Icon name="exit" />
           {t("Se déconnecter")}
         </button>
+        <LegalLinks />
       </aside>
       <main className="content" id="main" tabIndex={-1}>
         <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>

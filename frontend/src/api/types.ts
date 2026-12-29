@@ -37,6 +37,7 @@ export interface LegalNotice {
   address: string;
   phone: string;
   host: string;
+  publisher: string;
 }
 
 export interface PrivacyFacts {
@@ -51,6 +52,7 @@ export interface PrivacyFacts {
   school_outcome_months: number;
   ai_cache_days: number;
   backup_days: number;
+  inactive_account_months: number;
 }
 
 export interface User {

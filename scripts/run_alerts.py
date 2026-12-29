@@ -30,6 +30,7 @@ def main() -> int:
     from services.company_week import run_due_company_weeks
     from services.data_retention import purge_old_data
     from services.followup_reminders import run_due_followup_reminders
+    from services.inactive_accounts import run_due_inactive_accounts
     from services.incident_alerts import record_backup_incident, run_due_incident_alerts
     from services.interviews import run_due_interview_reminders
     from services.my_week import run_due_week_summaries
@@ -69,6 +70,7 @@ def main() -> int:
     print(f"Trial period reminders: {run_due_trial_reminders()}", flush=True)
     print(f"Backup problem found: {record_backup_incident()}", flush=True)
     print(f"Incident e-mail: {run_due_incident_alerts()}", flush=True)
+    print(f"Unused accounts: {run_due_inactive_accounts()}", flush=True)
     print(f"Old data deleted: {purge_old_data()}", flush=True)
     record_tasks_done()  # last: a task that fails above must be seen
     return 0

@@ -155,10 +155,15 @@ _PROVIDER_SECRET_NAMES = {
 }
 
 
+def gemini_allowed() -> bool:
+    """Google forbids the Gemini API in a site open to people under 18, and DowsonBost starts at 16."""
+    return get_secret("GEMINI_ALLOWED", "") == "1"
+
+
 def collect_raw_provider_api_keys(provider: str, *, numbered_max: int = 8) -> list[str]:
     """All configured keys for a provider: primary, list, and KEY_2…KEY_N."""
     names = _PROVIDER_SECRET_NAMES.get(provider)
-    if not names:
+    if not names or (provider == "gemini" and not gemini_allowed()):
         return []
     singular, plural = names
     collected: list[str] = []

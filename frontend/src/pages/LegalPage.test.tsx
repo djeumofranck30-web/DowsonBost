@@ -14,6 +14,7 @@ it("is readable without an account and leaves out what is not filled in", async 
     address: "",
     phone: "01 02 03 04 05",
     host: "Hébergeur Test",
+    publisher: "Jane Doe",
   };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(notice), { status: 200 })));
   render(
@@ -29,6 +30,7 @@ it("is readable without an account and leaves out what is not filled in", async 
   expect(await screen.findByText("Atelier Test")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "01 02 03 04 05" })).toHaveAttribute("href", "tel:0102030405");
   expect(screen.getByText("Hébergeur Test")).toBeInTheDocument();
+  expect(screen.getByText("Directeur de la publication : Jane Doe")).toBeInTheDocument();
   expect(screen.queryByText(/Adresse/)).not.toBeInTheDocument();
 });
 

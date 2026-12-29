@@ -46,7 +46,7 @@ MESSAGES: dict[str, str] = {
     "placeholder.email": "vous@exemple.com",
     "placeholder.password": "••••••••",
     "placeholder.name": "Jean Dupont",
-    "placeholder.password_min": "8 caractères minimum",
+    "placeholder.password_min": "8 caractères minimum, avec 3 sortes parmi : minuscules, majuscules, chiffres, signes",
     # Auth
     "auth.greeting.morning": "Bonjour !",
     "auth.greeting.morning_sub": "Bonne matinée",
@@ -95,7 +95,8 @@ MESSAGES: dict[str, str] = {
     "auth.reset.success": "Mot de passe réinitialisé. Vous pouvez vous connecter.",
     "auth.reset.not_found": "Aucun compte trouvé avec cet e-mail.",
     "auth.reset.name_mismatch": "Le nom complet ne correspond pas à ce compte.",
-    "auth.password.min": "Le mot de passe doit contenir au moins {min} caractères.",
+    "auth.password.min": "Le mot de passe doit contenir au moins {min} caractères, avec {kinds} sortes parmi : minuscules, majuscules, chiffres et signes.",
+    "auth.password.common": "Ce mot de passe est trop courant, il serait vite deviné. Choisissez-en un autre.",
     "auth.password.same": "Le nouveau mot de passe doit être différent de l'actuel.",
     "auth.password.changed": "Mot de passe modifié avec succès.",
     "auth.password.current_wrong": "Mot de passe actuel incorrect.",

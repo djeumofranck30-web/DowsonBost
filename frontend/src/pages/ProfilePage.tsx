@@ -305,7 +305,7 @@ export function PasswordCard() {
               onChange={(e) => setCurrent(e.target.value)}
             />
           </Field>
-          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum")}>
+          <Field label={t("Nouveau mot de passe")} hint={t("8 caractères minimum, avec 3 sortes parmi : minuscules, majuscules, chiffres, signes")}>
             <TextInput
               type="password"
               autoComplete="new-password"

@@ -35,7 +35,7 @@
   "placeholder.name": "Juan Dupont",
   "auth.greeting.afternoon_sub": "Buenas tardes",
   "auth.greeting.morning_sub": "Buen día",
-  "placeholder.password_min": "8 caracteres mínimo",
+  "placeholder.password_min": "8 caracteres como mínimo, con 3 tipos entre: minúsculas, mayúsculas, cifras, signos",
   "auth.greeting.evening": "Buenas noches !",
   "auth.greeting.evening_sub": "Buenas noches",
   "auth.greeting.morning": "Buen día !",
@@ -79,7 +79,8 @@
   "auth.reset.name_mismatch": "El nombre completo no coincide con esta cuenta.",
   "auth.reset.success": "Contraseña restablecida. Tus dispositivos se han desconectado, ya puedes iniciar sesión.",
   "auth.reset.submit": "Restablecer contraseña",
-  "auth.password.min": "La contraseña debe contener al menos {min} caracteres.",
+  "auth.password.min": "La contraseña debe contener al menos {min} caracteres, con {kinds} tipos entre: minúsculas, mayúsculas, cifras y signos.",
+  "auth.password.common": "Esta contraseña es demasiado común y se adivinaría enseguida. Elige otra.",
   "auth.reset.not_found": "No se encontraron cuentas con este correo electrónico.",
   "auth.reset.confirm": "Confirmar nueva contraseña",
   "auth.password.same": "La nueva contraseña debe ser diferente a la actual.",
@@ -489,6 +490,7 @@
   "api.ai_empty": "La IA no ha devuelto texto. Vuelve a intentarlo en unos instantes.",
   "api.ai_unavailable": "Redacción por IA no disponible. Vuelve a intentarlo en unos instantes.",
   "api.cv.no_text": "No se ha podido leer suficiente texto en el CV. Revisa el archivo.",
+  "api.cv.scanned": "Este CV es una imagen: su texto no se puede leer. Sube el PDF o el archivo Word original, exportado desde tu procesador de textos.",
   "api.cv.docx_too_large": "El archivo DOCX es demasiado grande.",
   "api.cv.docx_unreadable": "El archivo DOCX no se puede leer.",
   "api.cv.text_too_short": "El archivo de texto del CV es demasiado corto.",
@@ -1009,5 +1011,7 @@
   "company.mail.student_visit_cancelled_subject": "La visita de {company} se ha cancelado",
   "company.mail.student_visit_cancelled_text": "La visita prevista con {company} ya no tiene lugar en esa fecha. Avise a su tutor.",
   "company.mail.student_outcome_subject": "{months} meses después de su formación, ¿cómo le va?",
-  "company.mail.student_outcome_text": "{company} quisiera saber cuántos de sus antiguos alumnos trabajan. Una sola pregunta le espera en su inicio. El centro lee cifras, nunca su respuesta."
+  "company.mail.student_outcome_text": "{company} quisiera saber cuántos de sus antiguos alumnos trabajan. Una sola pregunta le espera en su inicio. El centro lee cifras, nunca su respuesta.",
+  "company.mail.inactive_account_subject": "Tu cuenta se eliminará el {date}",
+  "company.mail.inactive_account_text": "No has abierto tu cuenta DowsonBost desde hace casi dos años. Si no inicias sesión, se eliminará con todos sus datos a partir del {date}. Para conservarla, basta con iniciar sesión. Si ya no la quieres, no tienes que hacer nada."
 }

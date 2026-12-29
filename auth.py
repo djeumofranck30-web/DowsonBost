@@ -74,6 +74,14 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # Of any country: letters in some.
 POSTAL_CODE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$")
 MIN_PASSWORD_LENGTH = 8
+# Of the four kinds: lower case, upper case, digits, signs (advice of the CNIL when attempts are limited).
+MIN_PASSWORD_KINDS = 3
+# The first ones tried by a thief, whatever is added at the end.
+_COMMON_PASSWORDS = {
+    "abc", "abcd", "abcdef", "admin", "administrateur", "administrator", "azerty", "azertyuiop", "bienvenue",
+    "bonjour", "doudou", "dowsonbost", "football", "iloveyou", "jetaime", "loulou", "marseille", "motdepasse",
+    "passw", "password", "qwerty", "qwertz", "soleil", "test", "welcome",
+}
 
 _USER_COLUMNS = [
     ("home_city", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
@@ -135,6 +143,8 @@ _USER_COLUMNS = [
     ("cv_color", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # When the administrator blocked the account, "" otherwise (``services.reports``).
     ("blocked_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # Last e-mail saying that the unused account will be deleted (``services.inactive_accounts``).
+    ("inactive_warned_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -880,8 +890,15 @@ def user_password_matches(user_id: int, password: str) -> bool:
 
 
 def _validate_password(password: str) -> tuple[bool, str]:
-    if len(password.strip()) < MIN_PASSWORD_LENGTH:
-        return False, t("auth.password.min", min=MIN_PASSWORD_LENGTH)
+    """For a new password only: the older ones keep opening their account."""
+    password = password.strip()
+    kinds = {"a" if c.islower() else "A" if c.isupper() else "0" if c.isdigit() else "!" for c in password}
+    if len(password) < MIN_PASSWORD_LENGTH or len(kinds) < MIN_PASSWORD_KINDS:
+        return False, t("auth.password.min", min=MIN_PASSWORD_LENGTH, kinds=MIN_PASSWORD_KINDS)
+    # "P@ssw0rd2026!" is "password".
+    word = re.sub(r"[\W\d_]+$", "", password.lower()).translate(str.maketrans("@40315$", "aaoeiss"))
+    if word in _COMMON_PASSWORDS:
+        return False, t("auth.password.common")
     return True, ""
 
 

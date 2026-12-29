@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from base64 import b64encode
+from functools import lru_cache
+from hashlib import sha256
 from typing import Any
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, status
@@ -45,6 +49,7 @@ from api.deps import current_user
 from api.google import router as google_router
 from api.schemas import RegisterRequest, TokenResponse
 from api.security import create_access_token
+from api.single_host import PAGE_POLICY
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
@@ -72,7 +77,6 @@ app = FastAPI(title="DowsonBost API", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -218,7 +222,18 @@ def full_health(response: Response) -> dict[str, Any]:
 def admin_dashboard_page() -> FileResponse:
     if not ADMIN_INDEX_PATH.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dashboard introuvable")
-    return FileResponse(ADMIN_INDEX_PATH, media_type="text/html")
+    return FileResponse(
+        ADMIN_INDEX_PATH, media_type="text/html", headers={"Content-Security-Policy": _dashboard_policy()}
+    )
+
+
+@lru_cache(maxsize=1)
+def _dashboard_policy() -> str:
+    """The scripts written in this page run, no other one: each is named by its fingerprint."""
+    page = ADMIN_INDEX_PATH.read_text(encoding="utf-8")
+    scripts = re.findall(r"<script>(.*?)</script>", page, flags=re.DOTALL)
+    names = " ".join(f"'sha256-{b64encode(sha256(script.encode()).digest()).decode()}'" for script in scripts)
+    return PAGE_POLICY.replace("script-src 'self'", f"script-src {names}")
 
 
 @app.post(

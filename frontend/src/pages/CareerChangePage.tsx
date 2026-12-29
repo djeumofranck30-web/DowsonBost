@@ -132,7 +132,7 @@ function JobIdea({ job, offers, place, country }: { job: NearJob; offers?: numbe
   return (
     <article className="job" data-key={job.code}>
       <div className="job-main">
-        <h3>{name}</h3>
+        <h2>{name}</h2>
         <div className="chips">
           <span className={`tag tag-flat ${job.near >= 75 ? "travel-near" : ""}`}>{closeness(job.near)}</span>
           <span className="tag tag-flat">{t(TRAINING[job.training])}</span>

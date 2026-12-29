@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 import { LanguageSelect } from "./LanguageSelect";
+import { LegalLinks } from "./LegalLinks";
 import { Logo } from "./Logo";
 import { Scene } from "./Scene";
 import { ThemeButton } from "./ThemeButton";
@@ -22,6 +23,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <h1 data-voice="title">{title}</h1>
           {subtitle ? <p className="muted">{subtitle}</p> : null}
           {children}
+          <LegalLinks />
         </div>
       </main>
     </div>

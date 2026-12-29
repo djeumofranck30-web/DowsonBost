@@ -26,6 +26,23 @@ PROTECTION = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
 }
+# Only our own scripts run, even if someone manages to write one in a page. Also in the Caddyfile.
+PAGE_POLICY = "; ".join(
+    (
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "media-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.dailymotion.com",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+)
 
 
 def _goes_to_api_unchanged(path: str) -> bool:
@@ -46,7 +63,9 @@ class SingleHostApp:
 
         async def send_protected(message: dict) -> None:
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message).update(PROTECTION)
+                headers = MutableHeaders(scope=message)
+                headers.update(PROTECTION)
+                headers.setdefault("Content-Security-Policy", PAGE_POLICY)  # the dashboard has its own
             await send(message)
 
         await self._answer(scope, receive, send_protected)

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-/** Also read by index.html, before the first drawing, and by the pages of the administrator. */
+/** Also read by public/start.js, before the first drawing, and by the pages of the administrator. */
 const STORAGE_KEY = "dowsonbost.motion";
 const listeners = new Set<() => void>();
 

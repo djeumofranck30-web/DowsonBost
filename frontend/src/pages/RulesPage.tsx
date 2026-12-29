@@ -54,7 +54,6 @@ export function RulesPage() {
       </div>
       <div className="auth-links">
         <Link to={user ? "/" : "/connexion"}>{user ? t("Retour à l'accueil") : t("Retour à la connexion")}</Link>
-        <Link to="/mentions-legales">{t("Mentions légales")}</Link>
       </div>
     </AuthLayout>
   );

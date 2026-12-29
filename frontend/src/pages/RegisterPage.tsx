@@ -79,7 +79,7 @@ export function RegisterPage() {
             <Field label="E-mail">
               <TextInput type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            <Field label={t("Mot de passe")} hint={t("8 caractères minimum")}>
+            <Field label={t("Mot de passe")} hint={t("8 caractères minimum, avec 3 sortes parmi : minuscules, majuscules, chiffres, signes")}>
               <TextInput
                 type="password"
                 required
