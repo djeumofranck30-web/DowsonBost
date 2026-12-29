@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from auth import get_user_by_id
 from constants import SUPPORT_MESSAGE_MAX_LEN
 from database import adapt_sql, connect
 from i18n import t
@@ -105,6 +106,29 @@ def invite(company_id: int, candidate_id: int, offer_id: int, message: str, auth
         raise CompanyError("company.error.already_invited")
     send_message(COMPANY, company_id, conversation_id, text, author_id)
     return {"conversation_id": conversation_id, "title": offer["title"]}
+
+
+def invite_several(
+    company_id: int, candidate_ids: list[int], offer_id: int, message: str, author_id: int | None = None
+) -> tuple[str, list[int]]:
+    """Title of the offer, and the candidates who got the message, with their own first name for ``{prenom}``.
+
+    Skips those already invited, who applied meanwhile or cannot be written to. Says why when nobody could be.
+    """
+    title, invited, problem = "", [], None
+    for candidate_id in dict.fromkeys(candidate_ids):
+        names = str((get_user_by_id(candidate_id) or {}).get("full_name") or "").split()
+        text = message.replace("{prenom}", names[0] if names else "").replace(" ,", ",")
+        try:
+            title = invite(company_id, candidate_id, offer_id, text, author_id)["title"]
+            invited.append(candidate_id)
+        except CompanyError as exc:
+            problem = exc
+            if exc.status == 429:  # as many as allowed in a day
+                break
+    if problem and not invited:
+        raise problem
+    return title, invited
 
 
 def send_message(

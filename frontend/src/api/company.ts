@@ -61,6 +61,8 @@ export interface OfferContent extends Criteria, Partial<Pay> {
   /** What it arranges for disabled people, see components/Accessibility.tsx. */
   accommodations?: string[];
   open_abroad?: boolean;
+  /** How many people it hires: one when left out. */
+  openings?: number;
 }
 
 export type QuestionKind = "yesno" | "text" | "choice";
@@ -736,4 +738,5 @@ export const EMPTY_OFFER: OfferContent = {
   certifications: [],
   min_score: 50,
   strict_filters: false,
+  openings: 1,
 };

@@ -56,11 +56,19 @@ export function Practical({ interview, id }: { interview: Interview; /** Of the 
   );
 }
 
-export function ProposalForm({ application, onDone }: { application: Pick<Application, "id" | "interview">; onDone: () => void }) {
+interface ProposalProps {
+  application?: Pick<Application, "id" | "interview">;
+  /** Instead of one application: the same dates for several applicants of an offer. */
+  group?: { offerId: number; ids: number[] };
+  /** `invited`: how many got the dates; undefined when the form was closed. */
+  onDone: (invited?: number) => void;
+}
+
+export function ProposalForm({ application, group, onDone }: ProposalProps) {
   const home = useCompanyHome().data;
   const company = home?.company;
   const address = company ? [company.address, [company.postal_code, company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
-  const before = application.interview;
+  const before = application?.interview;
   const [slots, setSlots] = useState([""]);
   const [duration, setDuration] = useState(before?.duration ?? 30);
   const [mode, setMode] = useState<Interview["mode"]>(before?.mode ?? "onsite");
@@ -70,8 +78,8 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
   const here = mode === "video" && Boolean(home?.video) && inSite;
   const queryClient = useQueryClient();
   const send = useMutation({
-    mutationFn: () =>
-      put(`/company/applications/${application.id}/interview`, {
+    mutationFn: async () => {
+      const proposal = {
         slots: slots.filter(Boolean).map((slot) => new Date(slot).toISOString()),
         duration,
         mode,
@@ -79,10 +87,14 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
         in_site: here,
         note,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      }),
-    onSuccess: async () => {
+      };
+      if (group) return (await post<{ invited: number }>(`/company/offers/${group.offerId}/interviews`, { ...proposal, application_ids: group.ids })).invited;
+      await put(`/company/applications/${application!.id}/interview`, proposal);
+      return 1;
+    },
+    onSuccess: async (invited) => {
       await queryClient.invalidateQueries({ queryKey: ["company"] });
-      onDone();
+      onDone(invited);
     },
   });
   const placeLabels = { onsite: t("Adresse"), video: t("Lien de la visio"), phone: t("Numéro ou précision (facultatif)") };
@@ -164,9 +176,9 @@ export function ProposalForm({ application, onDone }: { application: Pick<Applic
       <Alert>{send.error instanceof Error ? send.error.message : ""}</Alert>
       <div className="row">
         <Button type="submit" busy={send.isPending}>
-          {t("Envoyer au candidat")}
+          {group ? t("Envoyer aux candidats ({count})", { count: group.ids.length }) : t("Envoyer au candidat")}
         </Button>
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={() => onDone()}>
           {t("Annuler")}
         </Button>
       </div>

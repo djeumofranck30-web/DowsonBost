@@ -38,6 +38,7 @@ _COLUMNS = {
     "salary_max": ("Salaire maximum", "salaire max", "salary max"),
     "pay_currency": ("Monnaie", "devise", "currency"),
     "closes_on": ("Date de fin", "date limite", "closing date"),
+    "openings": ("Nombre de postes", "postes", "postes a pourvoir", "openings"),
 }
 _EXAMPLE = {
     "title": "Comptable", "contract_type": "CDI", "city": "Lyon", "postal_code": "69002", "country": "France",
@@ -46,6 +47,7 @@ _EXAMPLE = {
     "min_experience_years": "2", "min_diploma": "Bac +2", "salary_min": "28000", "salary_max": "34000",
     "pay_currency": "EUR",
     "closes_on": "31/12/2027",
+    "openings": "1",
 }
 _WORK_MODES = {
     "onsite": ("presentiel", "sur place", "non", "no", "onsite", "on site"),
@@ -134,6 +136,7 @@ def _offer(line: dict[str, str], home: str = "France") -> dict[str, Any]:
         "min_experience_years": re.sub(r"\D.*", "", line.get("min_experience_years", "")),
         "min_diploma": _known(line.get("min_diploma", ""), _DIPLOMAS, "none"),
         "closes_on": _day(line.get("closes_on", "")),
+        "openings": re.sub(r"\D.*", "", line.get("openings", "")),
         "min_score": 50,
     }
     # Without a currency: the one of the country, by month or by year as people say it there.
