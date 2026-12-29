@@ -1,9 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { post, postForFile } from "../api/client";
+import { useAgreement, type Agreement } from "../api/agreement";
 import { useCompanyHome } from "../api/company";
 import { useSchoolHome } from "../api/school";
 import { useAuth } from "../auth/AuthContext";
+import { AgreementForm, AgreementModel } from "../components/SchoolAgreement";
 import { Alert, Button, Card, Field, FoldCard, TextArea, TextInput, Select } from "../components/ui";
 import { getLanguage, msg, t } from "../i18n";
 import { downloadBlob } from "../lib/download";
@@ -156,7 +158,7 @@ function Checked({ on, url }: { on: string; url: string }) {
   );
 }
 
-function ContractForm({ kind, start, abroad }: { kind: Kind; start: Partial<Values>; abroad: boolean }) {
+function ContractForm({ kind, start, abroad, agreement }: { kind: Kind; start: Partial<Values>; abroad: boolean; agreement?: Agreement | null }) {
   const [value, setValue] = useState<Values>({ ...EMPTY, ...start });
   const body = { ...value, kind, weekly_hours: Number(value.weekly_hours) || 35, first_year: Number(value.first_year) };
   const { starts_on, ends_on, born_on, weekly_hours, first_year } = body;
@@ -218,80 +220,87 @@ function ContractForm({ kind, start, abroad }: { kind: Kind; start: Partial<Valu
           {estimate.data ? "lines" in estimate.data ? <ApprenticeshipFigures data={estimate.data} /> : <InternshipFigures data={estimate.data} /> : null}
         </div>
       </Card>
-      <FoldCard title={internship ? t("2. Préparer la convention") : t("2. Préparer le contrat")} summary={t("Tout est facultatif : ce qui manque se complète à la main")}>
-        <div className="stack">
-          <h3>{t("L'école")}</h3>
-          <div className="grid-2">
-            {field("school", abroad ? t("Nom de l'école") : t("Nom de l'école ou du CFA"))}
-            {field("school_address", t("Adresse"))}
-            {internship ? field("teacher", t("Enseignant référent")) : null}
-            {internship ? field("teacher_contact", t("Son e-mail ou son téléphone")) : null}
-          </div>
-          <h3>{t("L'entreprise")}</h3>
-          <div className="grid-2">
-            {field("company", t("Nom de l'entreprise"))}
-            {field("company_number", abroad ? t("Numéro d'immatriculation") : t("Numéro SIRET"))}
-            {field("company_address", t("Adresse"))}
-            {field("company_person", t("Représentée par"))}
-            {internship ? null : field("company_size", t("Nombre de salariés"))}
-            {internship ? null : field("company_agreement", t("Convention collective (IDCC)"))}
-            {field("tutor", internship ? t("Tuteur de stage") : t("Maître d'apprentissage"))}
-            {field("tutor_contact", t("Son e-mail ou son téléphone"))}
-          </div>
-          <h3>{internship ? t("Le stagiaire") : t("L'apprenti")}</h3>
-          <div className="grid-2">
-            {field("student", t("Prénom et nom"))}
-            {field("student_contact", t("Adresse et contact"))}
+      {agreement?.checked ? (
+        <AgreementForm
+          agreement={agreement}
+          known={{ starts_on, ends_on, weekly_hours: value.weekly_hours, school: value.school, school_address: value.school_address }}
+        />
+      ) : (
+        <FoldCard title={internship ? t("2. Préparer la convention") : t("2. Préparer le contrat")} summary={t("Tout est facultatif : ce qui manque se complète à la main")}>
+          <div className="stack">
+            <h3>{t("L'école")}</h3>
+            <div className="grid-2">
+              {field("school", abroad ? t("Nom de l'école") : t("Nom de l'école ou du CFA"))}
+              {field("school_address", t("Adresse"))}
+              {internship ? field("teacher", t("Enseignant référent")) : null}
+              {internship ? field("teacher_contact", t("Son e-mail ou son téléphone")) : null}
+            </div>
+            <h3>{t("L'entreprise")}</h3>
+            <div className="grid-2">
+              {field("company", t("Nom de l'entreprise"))}
+              {field("company_number", abroad ? t("Numéro d'immatriculation") : t("Numéro SIRET"))}
+              {field("company_address", t("Adresse"))}
+              {field("company_person", t("Représentée par"))}
+              {internship ? null : field("company_size", t("Nombre de salariés"))}
+              {internship ? null : field("company_agreement", t("Convention collective (IDCC)"))}
+              {field("tutor", internship ? t("Tuteur de stage") : t("Maître d'apprentissage"))}
+              {field("tutor_contact", t("Son e-mail ou son téléphone"))}
+            </div>
+            <h3>{internship ? t("Le stagiaire") : t("L'apprenti")}</h3>
+            <div className="grid-2">
+              {field("student", t("Prénom et nom"))}
+              {field("student_contact", t("Adresse et contact"))}
+              {internship ? (
+                <Field label={t("Date de naissance")}>
+                  <TextInput type="date" value={value.born_on} onChange={(e) => setValue({ ...value, born_on: e.target.value })} />
+                </Field>
+              ) : (
+                field("student_diploma", t("Dernier diplôme"))
+              )}
+              {internship ? null : field("guardian", t("Représentant légal, s'il est mineur"))}
+            </div>
+            <h3>{t("La formation")}</h3>
+            <div className="grid-2">
+              {field("training", t("Diplôme ou titre préparé"))}
+              {field("training_hours", t("Volume horaire de la formation"))}
+            </div>
             {internship ? (
-              <Field label={t("Date de naissance")}>
-                <TextInput type="date" value={value.born_on} onChange={(e) => setValue({ ...value, born_on: e.target.value })} />
-              </Field>
-            ) : (
-              field("student_diploma", t("Dernier diplôme"))
-            )}
-            {internship ? null : field("guardian", t("Représentant légal, s'il est mineur"))}
+              <>
+                {field("missions", t("Missions confiées"), undefined, true)}
+                {field("skills", t("Compétences à acquérir"), undefined, true)}
+                {field("follow_up", t("Suivi prévu par l'enseignant et le tuteur"), t("ex. un appel par mois et une visite"), true)}
+                <div className="grid-2">
+                  {abroad ? (
+                    field("pay", t("Indemnité de stage"), t("Le montant, la monnaie et la période : par mois ou en tout"))
+                  ) : (
+                    <Field label={t("Gratification par heure, en euros")} hint={t("Vide : le minimum prévu par la loi")}>
+                      <TextInput inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value={value.pay_hour} onChange={(e) => setValue({ ...value, pay_hour: e.target.value })} />
+                    </Field>
+                  )}
+                  {field("special_hours", t("Présence la nuit, le dimanche ou un jour férié"))}
+                  {field("insurance", t("Assurance responsabilité civile"))}
+                  {field("leave", t("Congés et absences autorisés"))}
+                </div>
+              </>
+            ) : null}
+            {field("benefits", t("Avantages : repas, transport, logement"))}
+            <p className="muted small">
+              {abroad
+                ? t("Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.")
+                : internship
+                ? t("Un projet de convention avec les mentions obligatoires, à relire et à signer. Votre école peut avoir son propre modèle : il passe avant.")
+                : t("Une fiche avec tout ce que demande le cerfa 10103, à recopier dessus. Elle ne remplace pas le contrat officiel.")}{" "}
+              {t("DowsonBost ne garde rien de ce que vous tapez ici.")}
+            </p>
+            <Alert>{problem(print.error)}</Alert>
+            <div>
+              <Button type="button" busy={print.isPending} disabled={!starts_on || !ends_on || (!internship && !born_on)} onClick={() => print.mutate()}>
+                {t("Télécharger le PDF")}
+              </Button>
+            </div>
           </div>
-          <h3>{t("La formation")}</h3>
-          <div className="grid-2">
-            {field("training", t("Diplôme ou titre préparé"))}
-            {field("training_hours", t("Volume horaire de la formation"))}
-          </div>
-          {internship ? (
-            <>
-              {field("missions", t("Missions confiées"), undefined, true)}
-              {field("skills", t("Compétences à acquérir"), undefined, true)}
-              {field("follow_up", t("Suivi prévu par l'enseignant et le tuteur"), t("ex. un appel par mois et une visite"), true)}
-              <div className="grid-2">
-                {abroad ? (
-                  field("pay", t("Indemnité de stage"), t("Le montant, la monnaie et la période : par mois ou en tout"))
-                ) : (
-                  <Field label={t("Gratification par heure, en euros")} hint={t("Vide : le minimum prévu par la loi")}>
-                    <TextInput inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value={value.pay_hour} onChange={(e) => setValue({ ...value, pay_hour: e.target.value })} />
-                  </Field>
-                )}
-                {field("special_hours", t("Présence la nuit, le dimanche ou un jour férié"))}
-                {field("insurance", t("Assurance responsabilité civile"))}
-                {field("leave", t("Congés et absences autorisés"))}
-              </div>
-            </>
-          ) : null}
-          {field("benefits", t("Avantages : repas, transport, logement"))}
-          <p className="muted small">
-            {abroad
-              ? t("Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.")
-              : internship
-              ? t("Un projet de convention avec les mentions obligatoires, à relire et à signer. Votre école peut avoir son propre modèle : il passe avant.")
-              : t("Une fiche avec tout ce que demande le cerfa 10103, à recopier dessus. Elle ne remplace pas le contrat officiel.")}{" "}
-            {t("DowsonBost ne garde rien de ce que vous tapez ici.")}
-          </p>
-          <Alert>{problem(print.error)}</Alert>
-          <div>
-            <Button type="button" busy={print.isPending} disabled={!starts_on || !ends_on || (!internship && !born_on)} onClick={() => print.mutate()}>
-              {t("Télécharger le PDF")}
-            </Button>
-          </div>
-        </div>
-      </FoldCard>
+        </FoldCard>
+      )}
     </form>
   );
 }
@@ -317,6 +326,8 @@ export function ContractsPage() {
   const organisation = useOrganisation();
   const abroad = Boolean(organisation && organisation.country !== "France");
   const kind = abroad ? "internship" : chosen;
+  const own = useAuth().user?.account_type === "school" && kind === "internship";
+  const agreement = useAgreement(own).data?.agreement;
   return (
     <div className="page">
       <h1>{t("Contrats et stages")}</h1>
@@ -333,7 +344,8 @@ export function ContractsPage() {
           {t("Convention de stage")}
         </button>
       </div>}
-      {organisation ? <ContractForm key={kind} kind={kind} start={organisation.start} abroad={abroad} /> : null}
+      {own && agreement !== undefined ? <AgreementModel agreement={agreement} /> : null}
+      {organisation ? <ContractForm key={kind} kind={kind} start={organisation.start} abroad={abroad} agreement={own ? agreement : null} /> : null}
     </div>
   );
 }

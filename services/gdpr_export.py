@@ -30,6 +30,7 @@ from services.recruitment_reviews import reviews_about, reviews_of
 from services.referrals import referral_data
 from services.reports import reports_of
 from services.recommendations import recommendation_data
+from services import school_agreements
 from services.school_requests import request_of
 from services.school_shares import shares_of
 from services.school_events import events_of_person
@@ -188,7 +189,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "interview_practices": practice_data(user_id),
         "new_job": new_job.read(user_id),
         **referral_data(user_id),
-        "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id)}
+        "school": {**(get_school(user_id) or {}), "shared_offers": shares_of(user_id), "agreement": school_agreements.read(user_id)}
         if user.get("school_id") == user_id
         else school_of_student(user_id),
         "school_request": request_of(user_id),
