@@ -1036,6 +1036,7 @@
         if (!embedded && u.two_factor && role() !== "moderation") add("row-action", "Téléphone perdu", () => resetUserTwoFactor(u));
         if (!embedded && role() === "moderation" && u.blocked_at) add("row-action", "Débloquer", () => unblockUser(u));
         else if (!embedded && role() === "moderation") add("row-action", "Bloquer", () => blockUser(u));
+        if (!embedded && canManage()) add("row-action", "Corriger l’âge", () => correctBirthDate(u));
         if (!embedded && canManage()) {
           const block = document.createElement("button");
           block.type = "button";
@@ -2347,6 +2348,18 @@
         method: "POST",
       })).companies;
       renderCompanies();
+    }
+
+    async function correctBirthDate(user) {
+      const said = prompt("Date de naissance de " + (user.full_name || user.email)
+        + " (jour/mois/année). Vérifiez d'abord un justificatif : elle décide de l'accord d'un parent.");
+      if (!said) return;
+      const [, day, month, year] = said.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) || [];
+      if (!year) throw new Error("Écrivez la date ainsi : 31/05/2009.");
+      await api("/api/admin/users/" + Number(user.id) + "/birth-date", {
+        method: "PUT", body: JSON.stringify({ birth_date: [year, month.padStart(2, "0"), day.padStart(2, "0")].join("-") }),
+      });
+      alert("Date de naissance corrigée.");
     }
 
     async function resetUserTwoFactor(user) {

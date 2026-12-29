@@ -19,6 +19,7 @@ from services.cv_extraction import extract_text_native
 from services.cv_import import detect_document_kind, extract_document_text
 from services.linkedin_import import MAX_ARCHIVE, read_linkedin
 from services.llm_usage import bind_usage_user_id
+from services.minors import require_ai
 
 router = APIRouter(tags=["candidate"])
 logger = get_logger(__name__)
@@ -75,6 +76,7 @@ def background_from_cv(
         text = str((get_active_cv_document(user_id) or {}).get("extracted_text") or "")
     if len(text) < MIN_CV_TEXT_LENGTH:
         raise _refused("api.background.unreadable")
+    require_ai(user_id)
     check_cv_reading_limit(user_id)
     bind_usage_user_id(user_id)
     try:

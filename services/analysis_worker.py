@@ -33,6 +33,7 @@ from database import configure_database
 from observability import get_logger
 from services.ai_turns import patient_calls
 from services.live_results import LiveResults
+from services.minors import AiClosed, require_ai
 from services.quick_ranking import preview_next_analysis
 from services.analysis_queue import (
     claim_next_analysis_job,
@@ -164,6 +165,12 @@ def _run_claimed_job(job: dict[str, Any]) -> None:
     cv_text = str(job.get("cv_text") or "").strip() or None
     bind_usage_user_id(int(job["user_id"]))
     _bind_job_locale(job, profile)
+    try:
+        require_ai(int(job["user_id"]))  # the parent may have taken their agreement back since the request
+    except AiClosed as closed:
+        fail_analysis_job(job_id, str(closed), [{"level": "warning", "text": str(closed)}])
+        bind_usage_user_id(None)
+        return
     live = LiveResults(job)
 
     def _progress(percent: int, label: str) -> None:

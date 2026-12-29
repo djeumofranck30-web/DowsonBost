@@ -33,6 +33,7 @@ def main() -> int:
         postpone_auto_search,
     )
     from services.features import is_open
+    from services.minors import ai_allowed
     from services.analysis_queue import enqueue_analysis_job, get_active_analysis_job
 
     setup_logging()
@@ -57,6 +58,9 @@ def main() -> int:
         )
         user = get_user_by_id(user_id)
         if not user:
+            continue
+        if not ai_allowed(user_id):
+            print(f"User {user_id}: skipped (age or agreement of a parent missing)")
             continue
         cv_doc = get_active_cv_document(user_id)
         if not cv_doc:

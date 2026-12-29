@@ -63,6 +63,7 @@ from services.interview_prep import InterviewPrepUnavailable, write_interview_pr
 from services.llm import call_llm
 from services.llm_errors import public_llm_error
 from services.llm_usage import bind_usage_user_id
+from services.minors import require_ai
 from services.offer_status import CLOSED, UNKNOWN, check_offer
 from services.match_details import MatchDetailsUnavailable, ensure_match_details
 
@@ -209,6 +210,8 @@ def generate_documents(
     keep = not body.regenerate and known_answer == confirmed
     letter = result.get("cover_letter_text") if keep else None
     adapted = result.get("adapted_cv_text") if keep else None
+    if not letter or not adapted:
+        require_ai(user_id)
     try:
         if is_freelance_mode(profile) or str(job.get("listing_kind") or "") == "mission":
             letter = letter or generate_freelance_proposal(cv_text, job, profile, confirmed)
@@ -246,6 +249,7 @@ def prepare_interview(
     result, cv_text, profile = _load(user, result_id)
     if result.get("interview_prep") and not body.regenerate:
         return result["interview_prep"]
+    require_ai(int(user["id"]))
     try:
         prep = write_interview_prep(
             cv_text,

@@ -30,7 +30,7 @@ from services.recruitment_reviews import reviews_about, reviews_of
 from services.referrals import referral_data
 from services.reports import reports_of
 from services.recommendations import recommendation_data
-from services import school_agreements
+from services import minors, school_agreements
 from services.school_requests import request_of
 from services.school_shares import shares_of
 from services.school_events import events_of_person
@@ -147,6 +147,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
     return {
         "exported_at": utc_now_iso(),
         "profile": profile,
+        **minors.data_of(user_id),
         "cv": {
             "uploaded_at": cv_doc.get("uploaded_at"),
             "extracted_text": cv_doc.get("extracted_text") or "",

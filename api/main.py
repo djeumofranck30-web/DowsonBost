@@ -53,6 +53,7 @@ from api.single_host import PAGE_POLICY
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
 from api.company import router as company_router
+from api.minors import router as minors_router
 from api.meetings import router as meetings_router
 from api.follow_up import router as follow_up_router
 from api.student_life import router as student_life_router
@@ -148,6 +149,7 @@ app.include_router(follow_up_router)
 app.include_router(recommendations_router)
 app.include_router(career_router)
 app.include_router(practice_router)
+app.include_router(minors_router)
 
 
 @app.exception_handler(CompanyError)

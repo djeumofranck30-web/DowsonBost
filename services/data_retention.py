@@ -17,7 +17,7 @@ from constants import (
 )
 from database import adapt_sql, connect
 from persistence import init_persistence_tables
-from services import admin_journal, help_desk
+from services import admin_journal, help_desk, minors
 from services.cv_files import delete_unused_cv_files
 
 # An analysis holding an offer in any other status is kept: the candidate follows it.
@@ -126,6 +126,7 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
                 _months_before(moment, SCHOOL_OUTCOME_MONTHS).date().isoformat(),
             ),
         )
+        minors.purge_consents(conn, moment)
         for table in ("school_placements", "school_visits", "school_outcomes"):
             conn.execute(f"DELETE FROM {table} WHERE user_id NOT IN (SELECT user_id FROM school_students)")
         conn.execute(

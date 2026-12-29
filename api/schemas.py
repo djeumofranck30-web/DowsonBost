@@ -40,6 +40,8 @@ class SignUpProfile(BaseModel):
     preferred_language: str = "fr"
     phone: str = ""
     skills_text: str = Field(default="", max_length=4000)
+    # "2009-05-31". Empty: asked after the sign-in, and no AI until then (``services.minors``).
+    birth_date: str = Field(default="", max_length=10)
     # End of the link of a friend; not a parameter of ``register_user``.
     invited_by: str = Field(default="", max_length=100)
 

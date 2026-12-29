@@ -15,6 +15,7 @@ from persistence import get_active_cv_document, get_analysis_apply_context, save
 from services.ai_cache import save_ai_answers
 from services.cv_analysis import match_cv_to_job
 from services.llm_errors import public_llm_error
+from services.minors import require_ai
 
 logger = get_logger(__name__)
 
@@ -40,11 +41,12 @@ def details_pending(match: dict[str, Any] | None) -> bool:
 
 def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]:
     """Return the offer with its full report, asking the AI only the first time."""
-    from services.llm_usage import bind_usage_user_id
+    from services.llm_usage import bind_usage_user_id, current_usage_user_id
 
     match = dict(result.get("match") or {})
     if not details_pending(match):
         return result
+    require_ai(user_id)
 
     context = get_analysis_apply_context(user_id, int(result["analysis_id"])) or {}
     cv_text = str(context.get("cv_text") or "").strip()
@@ -54,6 +56,7 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
         raise MatchDetailsUnavailable(t("api.cv_not_found"))
 
     profile = dict(context.get("user_profile") or {})
+    before = current_usage_user_id()
     bind_usage_user_id(user_id)
     try:
         report = match_cv_to_job(
@@ -67,7 +70,8 @@ def ensure_match_details(user_id: int, result: dict[str, Any]) -> dict[str, Any]
         logger.warning("Match details failed for result %s: %s", result.get("result_id"), exc)
         raise MatchDetailsUnavailable(public_llm_error(exc)) from exc
     finally:
-        bind_usage_user_id(None)
+        # The caller may ask the AI again for the same candidate: a minor must stay on their own service.
+        bind_usage_user_id(before)
     if report.get("_fallback"):
         raise MatchDetailsUnavailable(t("api.report_unreadable"))
 

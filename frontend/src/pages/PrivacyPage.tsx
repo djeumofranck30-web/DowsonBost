@@ -47,6 +47,8 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         {facts.google_sign_in ? (
           <li>{t("Si vous utilisez « Continuer avec Google » : votre nom, votre e-mail et le numéro de votre compte Google. Nous ne recevons ni votre mot de passe Google, ni vos messages.")}</li>
         ) : null}
+        <li>{t("Votre date de naissance : elle sert à vérifier que vous avez 16 ans et à demander l'accord d'un parent avant 18 ans. Ni les entreprises, ni les écoles, ni l'intelligence artificielle ne la reçoivent.")}</li>
+        <li>{t("Si vous avez moins de 18 ans : l'e-mail et le nom du parent qui répond, sa réponse et sa date, comme preuve de son accord.")}</li>
         <li>{t("Votre recherche : métier, contrat, expérience et lieux souhaités.")}</li>
         <li>{t("Votre profil détaillé, si vous le remplissez : expériences, formations, compétences, langues, certifications, permis, projets, bénévolat, centres d'intérêt, liens et disponibilité.")}</li>
         <li>{t("Votre CV (le fichier et son texte), vos analyses, vos lettres, CV adaptés et préparations d'entretien, et le suivi de vos candidatures.")}</li>
@@ -75,7 +77,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Un journal technique : connexions, analyses, candidatures envoyées et erreurs, avec votre nom et votre e-mail.")}</li>
       </ul>
       <p>
-        {t("Le nom et l'e-mail sont obligatoires pour créer un compte. L'analyse des offres demande aussi un CV, un métier et un lieu. Le reste est facultatif.")}
+        {t("Le nom, l'e-mail et la date de naissance sont obligatoires pour créer un compte. L'analyse des offres demande aussi un CV, un métier et un lieu. Le reste est facultatif.")}
       </p>
 
       <h2>{t("Pourquoi")}</h2>
@@ -94,6 +96,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
             { services: facts.ai_services.length ? ` (${facts.ai_services.join(", ")})` : "" },
           )}
         </li>
+        <li>{t("Avant 18 ans, rien n'est envoyé à une intelligence artificielle sans l'accord d'un parent. Avec cet accord, seule celle de Mistral, une entreprise française, est utilisée.")}</li>
         <li>{t("Les sites d'emploi reçoivent le métier et le lieu recherchés, sans votre nom ni votre CV.")}</li>
         <li>{t("Un recruteur reçoit votre candidature seulement quand vous la lui envoyez.")}</li>
         <li>{t("Les entreprises inscrites, vérifiées par l'administrateur, voient un profil réduit (prénom, initiale du nom, métier, lieux, niveau, compétences, langues, disponibilité et les rubriques que vous choisissez de montrer) seulement si vous l'acceptez. Ce choix est désactivé au départ et se change dans votre profil.")}</li>
@@ -165,6 +168,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
             months: facts.inactive_account_months,
           })}
         </li>
+        <li>{t("Accord d'un parent : jusqu'à un an environ après vos 18 ans. Une demande restée sans réponse est effacée après 14 jours.")}</li>
         <li>{t("Journal technique : votre nom, votre e-mail et le détail des événements sont effacés avec le compte.")}</li>
         <li>{t("Copies de sauvegarde : {days} jours de plus.", { days: facts.backup_days })}</li>
       </ul>

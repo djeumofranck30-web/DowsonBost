@@ -29,6 +29,7 @@ export function TermsPage() {
         <h2>{t("Votre compte")}</h2>
         <ul>
           <li>{t("Vous devez avoir au moins 16 ans et donner des informations exactes.")}</li>
+          <li>{t("Avant 18 ans, l'accord d'un parent est nécessaire pour utiliser l'intelligence artificielle du site.")}</li>
           <li>{t("Votre compte est personnel. Gardez votre mot de passe secret et prévenez-nous si quelqu'un d'autre l'utilise.")}</li>
           <li>{t("Vous pouvez supprimer votre compte à tout moment depuis votre profil.")}</li>
         </ul>

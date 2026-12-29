@@ -884,6 +884,7 @@ def init_persistence_tables() -> None:
         from services.help_desk import ensure_help_desk_tables
         from services.offer_store import ensure_offer_tables
         from services.interview_practice import ensure_practice_table
+        from services.minors import ensure_consent_table
         from services.new_job import ensure_new_job_table
         from services.push import ensure_push_table
         from services.recommendations import ensure_recommendation_tables
@@ -914,6 +915,7 @@ def init_persistence_tables() -> None:
         ensure_recommendation_tables(conn)
         ensure_travel_table(conn)
         ensure_practice_table(conn)
+        ensure_consent_table(conn)
         ensure_new_job_table(conn)
         ensure_referral_tables(conn)
         ensure_cv_file_table(conn)

@@ -29,6 +29,7 @@ from services.features import is_open
 from services.ai_cache import load_ai_answers
 from services.cv_analysis import match_cache_key
 from services.job_search import cached_search_jobs
+from services.minors import ai_allowed
 from services.pipeline import build_matching_results, rank_jobs_for_cv
 from services.push import tell_offers
 
@@ -112,11 +113,13 @@ def _good_new_offers(
 def watch_offers_for_user(row: dict[str, Any]) -> str:
     """One run for one candidate. Returns ``sent``, ``nothing`` or ``skipped``."""
     from auth import get_user_by_id
+    from services.llm_usage import bind_usage_user_id
 
     user_id = int(row["user_id"])
+    bind_usage_user_id(user_id)
     user = get_user_by_id(user_id)
     cv = get_active_cv_document(user_id)
-    if not user or not cv or not profile_ready_for_matching(user)[0]:
+    if not user or not cv or not ai_allowed(user_id) or not profile_ready_for_matching(user)[0]:
         return "skipped"
     locale = set_locale(str(user.get("preferred_language") or "fr"))
     title = str(user["target_job_title"]).strip()

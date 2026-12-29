@@ -39,7 +39,7 @@ from services.companies import (
     set_company_status,
     tell_refusal,
 )
-from services import admin_journal, help_desk, offer_checks, recommendations, reports
+from services import admin_journal, help_desk, minors, offer_checks, recommendations, reports
 from services.company_team import notify_team
 from services.company_showcase import list_posts
 from services.push import tell_support_reply
@@ -63,6 +63,10 @@ class AdminLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
     otp: str = Field(default="", max_length=40)
+
+
+class BirthDateRequest(BaseModel):
+    birth_date: str = Field(max_length=10)
 
 
 class AdminTokenResponse(BaseModel):
@@ -196,6 +200,15 @@ def admin_reset_user_two_factor(
     user_id: int, background: BackgroundTasks, user: dict[str, Any] = Depends(current_admin)
 ) -> dict[str, bool]:
     _reset_two_factor(get_user_by_id(int(user_id)), int(user_id), background)
+    return {"ok": True}
+
+
+@router.put("/users/{user_id}/birth-date")
+def admin_correct_birth_date(
+    user_id: int, body: BirthDateRequest, user: dict[str, Any] = Depends(current_admin)
+) -> dict[str, bool]:
+    """Candidates say it once: a mistake is corrected here. The date itself is not written in the journal."""
+    minors.correct_birth_date(user_id, body.birth_date)
     return {"ok": True}
 
 
