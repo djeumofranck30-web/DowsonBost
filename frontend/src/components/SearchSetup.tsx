@@ -114,7 +114,7 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
             </Button>
           </div>
         ) : (
-          <p className="muted small">{t("Une intelligence artificielle le lit pour remplir votre recherche. Vous vérifiez avant de continuer.")}</p>
+          <p className="muted small">{t("DowsonBost le lit avec l'aide de l'IA pour remplir votre recherche. Vous vérifiez avant de continuer.")}</p>
         )}
       </form>
     </Card>

@@ -91,7 +91,7 @@ export function ProfileProgress({
             if (file) read.mutate(file);
           }}
         />
-        <p className="muted small">{t("PDF ou Word. Une intelligence artificielle le lit et remplit seulement les rubriques vides.")}</p>
+        <p className="muted small">{t("PDF ou Word. DowsonBost le lit avec l'aide de l'IA et remplit seulement les rubriques vides.")}</p>
         {read.isPending ? <Alert kind="info">{t("Lecture de votre CV… Cela prend quelques secondes.")}</Alert> : null}
         <Alert>{read.error instanceof Error ? read.error.message : ""}</Alert>
         {read.isSuccess ? <Alert kind="success">{t("Votre CV est lu. Vérifiez chaque rubrique, corrigez si besoin, puis enregistrez.")}</Alert> : null}
