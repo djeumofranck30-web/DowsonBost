@@ -11,6 +11,7 @@ import { ImagePicker } from "../../components/ImagePicker";
 import { LanguageSelect } from "../../components/LanguageSelect";
 import { CompanyLogo, imageUrl } from "../../components/OfferImage";
 import { Panel, Tabs } from "../../components/Panels";
+import { SiteReviewCard } from "../../components/SiteReview";
 import { TestimonialCard } from "../../components/TestimonialCard";
 import { TwoFactorCard } from "../../components/TwoFactorCard";
 import { Alert, Button, Card, Field, FoldCard } from "../../components/ui";
@@ -202,6 +203,7 @@ export function CompanyProfilePage() {
                   <LanguageSelect />
                 </Field>
               </FoldCard>
+              <SiteReviewCard />
               <TestimonialCard />
               <DataCard
                 warning={

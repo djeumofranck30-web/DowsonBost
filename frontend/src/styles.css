@@ -1273,6 +1273,10 @@ pre.code { margin: 0; padding: .9rem 1rem; border-radius: 12px; background: var(
 .testimonials blockquote { margin: 0; font-size: 1.05rem; }
 .testimonials p { display: grid; margin: 0; }
 
+/* Reviews of the site, on the home page */
+.site-reviews { padding-block: 3rem; display: grid; gap: 1.25rem; }
+.site-reviews .reviews li:first-child { border-top: 0; padding-top: 0; }
+
 /* The report of a school, on paper or as a PDF. */
 @media print {
   .sidebar, .skip-link, .voice-launchers, .no-print, .content > footer { display: none; }

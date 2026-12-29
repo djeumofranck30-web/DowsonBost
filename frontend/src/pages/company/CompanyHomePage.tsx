@@ -8,6 +8,7 @@ import { Hero } from "../../components/Hero";
 import { placeLine } from "../../components/Match";
 import { imageUrl } from "../../components/OfferImage";
 import { RecommendInvite } from "../../components/Recommend";
+import { SiteReviewPrompt } from "../../components/SiteReview";
 import { Stats } from "../../components/Stats";
 import { Alert, Card, Loading } from "../../components/ui";
 import { t } from "../../i18n";
@@ -163,6 +164,7 @@ export function CompanyHomePage() {
           </div>
         )}
       </Card>
+      <SiteReviewPrompt />
       {data.company.status === "approved" ? <RecommendInvite /> : null}
     </div>
   );

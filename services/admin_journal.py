@@ -42,7 +42,7 @@ GROUPS = {
 # Changes that deserve a second look.
 SENSITIVE = {
     "user.delete", "user.birth_date", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite",
-    "feature.change", "ai.service", "ai.key", "ai.key_removed", "ai.pause",
+    "feature.change", "site_review.online", "ai.service", "ai.key", "ai.key_removed", "ai.pause",
     "service.key", "service.key_removed", "service.pause", "sign_in.refused", "refused",
 }
 
@@ -66,6 +66,9 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/restrictions"): ("content.restrict", Action("Contenu retiré ou compte suspendu", "contents")),
     ("POST", "/offers/{offer_id}/accept"): ("offer.accept", Action("Offre vérifiée et mise en ligne", "contents")),
     ("POST", "/testimonials/{user_id}"): ("testimonial.decision", Action("Témoignage relu", "contents", "user_id")),
+    ("POST", "/site-reviews/{review_id}/accept"): ("site_review.accept", Action("Avis sur le site validé", "contents")),
+    ("PUT", "/site-reviews/online"): (
+        "site_review.online", Action("Avis sur le site affichés ou rendus privés", "settings")),
     ("POST", "/support/conversations/{user_id}"): ("support.reply", Action("Réponse envoyée", "support", "user_id")),
     ("POST", "/support/threads/{conversation_id}"): ("support.reply", Action("Réponse envoyée", "support")),
     ("POST", "/support/users/{user_id}/conversations"): (
