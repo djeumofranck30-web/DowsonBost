@@ -235,16 +235,16 @@ it("rejects several applications after a confirmation", async () => {
   });
   const sent = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/reject"));
   renderPage(<AuthProvider><OfferPage /></AuthProvider>);
-  await userEvent.click(await screen.findByRole("button", { name: "Refuser plusieurs candidatures" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Répondre à plusieurs candidats" }));
   expect(screen.queryByLabelText("Sélectionner Paul Roy")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Refuser la sélection (0)" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Refuser (0)" })).toBeDisabled();
   await userEvent.click(screen.getByRole("button", { name: "Tout cocher (3)" }));
-  await userEvent.click(screen.getByRole("button", { name: "Refuser la sélection (3)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Refuser (3)" }));
   expect(screen.getByText("Jeanne Martin, Lina Petit, Omar Diallo")).toBeInTheDocument();
   // Another choice asks again.
   await userEvent.click(screen.getByLabelText("Sélectionner Lina Petit"));
   expect(screen.queryByRole("button", { name: "Refuser et prévenir les candidats" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Refuser la sélection (2)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Refuser (2)" }));
   expect(sent()).toHaveLength(0);
   await userEvent.click(screen.getByRole("button", { name: "Refuser et prévenir les candidats" }));
   expect(await screen.findByText("Candidatures refusées : 2. Chaque candidat est prévenu par e-mail.")).toBeInTheDocument();

@@ -36,7 +36,7 @@ class SoftwareOffer(OfferBody):
 _OFFER = (
     "id", "status", "title", "description", "contract_type", "work_mode", "country", "region", "city", "salary_min",
     "salary_max", "pay_min", "pay_max", "pay_currency", "pay_period", "required_skills", "preferred_skills", "min_experience_years", "min_diploma", "languages",
-    "open_abroad", "closes_on", "published_at", "created_at", "updated_at",
+    "open_abroad", "openings", "closes_on", "published_at", "created_at", "updated_at",
 )
 _APPLICATION = ("id", "offer_id", "offer_title", "name", "status", "score", "created_at")
 

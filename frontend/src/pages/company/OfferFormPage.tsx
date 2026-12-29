@@ -20,7 +20,7 @@ import { prefersStill } from "../../lib/motion";
 /** How many visible candidates pass the filters, while they are being written. */
 function CandidateCount({ offer }: { offer: OfferContent }) {
   const approved = useCompanyHome().data?.company.status === "approved";
-  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, accommodations: _arranged, open_abroad: _abroad, ...filters } = offer;
+  const { description: _description, closes_on: _closesOn, image: _image, questions: _questions, test: _test, accommodations: _arranged, open_abroad: _abroad, openings: _openings, ...filters } = offer;
   const typed = JSON.stringify(filters);
   const [settled, setSettled] = useState(typed);
   useEffect(() => {
@@ -110,12 +110,12 @@ type Step = (typeof STEPS)[number];
 function OfferForm({ offer, model, country }: { offer?: CompanyOffer; model?: CompanyOffer; country?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [value, setValue] = useState<OfferContent>(offer ?? (model ? { ...model, closes_on: "" } : { ...EMPTY_OFFER, country: country || EMPTY_OFFER.country }));
+  const [value, setValue] = useState<OfferContent>({ openings: 1, ...(offer ?? (model ? { ...model, closes_on: "" } : { ...EMPTY_OFFER, country: country || EMPTY_OFFER.country })) });
   const set = (change: Partial<OfferContent>) => setValue((current) => ({ ...current, ...change }));
   const [unfinished, setUnfinished] = useState(false);
   const save = useMutation({
     mutationFn: (status: OfferStatus) => {
-      const body = { ...value, status };
+      const body = { ...value, openings: value.openings || 1, status };
       return offer ? put<CompanyOffer>(`/company/offers/${offer.id}`, body) : post<CompanyOffer>("/company/offers", body);
     },
     onSuccess: async (saved) => {
@@ -226,6 +226,9 @@ function OfferForm({ offer, model, country }: { offer?: CompanyOffer; model?: Co
               </div>
               <div className="grid-2">
                 <OfferPayFields value={value} onChange={set} />
+                <Field label={t("Nombre de postes à pourvoir")} hint={t("Combien de personnes vous recrutez avec cette offre.")}>
+                  <TextInput type="number" min={1} max={999} required value={value.openings || ""} onChange={(e) => set({ openings: Number(e.target.value) || 0 })} />
+                </Field>
                 <Field label={t("Date limite de candidature")} hint={t("Facultatif. Sans date, l'offre se ferme après 60 jours : nous vous prévenons une semaine avant.")}>
                   <TextInput type="date" value={value.closes_on} onChange={(e) => set({ closes_on: e.target.value })} />
                 </Field>

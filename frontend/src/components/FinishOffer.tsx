@@ -3,11 +3,11 @@ import { useState } from "react";
 import { get, post } from "../api/client";
 import type { Application, CompanyOffer } from "../api/company";
 import { t } from "../i18n";
-import { canReject, MAX_TOGETHER } from "./RejectApplications";
+import { isOpen, MAX_TOGETHER } from "./GroupActions";
 import { Alert, Button, Checkbox } from "./ui";
 
 /**
- * Once someone is hired: closes the offer and answers the others in one go.
+ * Once every job of the offer is filled: closes the offer and answers the others in one go.
  * An e-mail leaves for each of them, so every name is shown before.
  */
 export function FinishOffer({ offerId }: { offerId: number }) {
@@ -28,7 +28,7 @@ export function FinishOffer({ offerId }: { offerId: number }) {
     },
   });
   if (!offer || !applications) return null;
-  const others = applications.filter(canReject).slice(-MAX_TOGETHER);
+  const others = applications.filter(isOpen).slice(-MAX_TOGETHER);
   const done = finish.data ? (
     <Alert kind="success">
       {finish.data.rejected
@@ -36,13 +36,18 @@ export function FinishOffer({ offerId }: { offerId: number }) {
         : t("L'offre est fermée.")}
     </Alert>
   ) : null;
-  if (offer.status !== "published" || !applications.some(({ status }) => status === "hired")) return done;
+  const openings = offer.openings ?? 1;
+  if (offer.status !== "published" || applications.filter(({ status }) => status === "hired").length < openings) return done;
   const told = others.filter(({ id }) => !kept?.includes(id));
 
   return (
     <div className="confirm stack">
       <p>
-        <strong>{t("Le poste « {title} » est-il pourvu ?", { title: offer.title })}</strong>
+        <strong>
+          {openings > 1
+            ? t("Tous les postes de l'offre « {title} » sont pourvus ({count}).", { title: offer.title, count: openings })
+            : t("Le poste « {title} » est-il pourvu ?", { title: offer.title })}
+        </strong>
       </p>
       {kept ? (
         <>

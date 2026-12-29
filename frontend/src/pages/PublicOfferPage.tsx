@@ -9,6 +9,7 @@ import { Accommodations } from "../components/Accessibility";
 import { ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
 import { placeLine, Requirements } from "../components/Match";
+import { OpeningsTag } from "../components/Openings";
 import { OfferAction } from "../components/OfferAction";
 import { OfferBanner } from "../components/OfferImage";
 import { ReportButton } from "../components/ReportButton";
@@ -54,6 +55,7 @@ export function PublicOfferPage() {
           <p className="muted">
             <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>
+          <OpeningsTag count={offer.openings} />
           {offer.open_abroad ? <AbroadTag /> : null}
         </div>
         <div className="row links">

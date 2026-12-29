@@ -146,7 +146,7 @@ it("shows a recruiter who only reads nothing they cannot do", async () => {
   });
   expect(await screen.findByRole("heading", { name: "Léa Petit" })).toBeInTheDocument();
   expect(screen.getByLabelText("Statut de la candidature")).toBeDisabled();
-  for (const name of ["Écrire", "Fermer l'offre", "Refuser plusieurs candidatures", "Proposer un entretien", "Ajouter une note"])
+  for (const name of ["Écrire", "Fermer l'offre", "Répondre à plusieurs candidats", "Inviter plusieurs candidats", "Proposer un entretien", "Ajouter une note"])
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Modifier" })).not.toBeInTheDocument();
 });
