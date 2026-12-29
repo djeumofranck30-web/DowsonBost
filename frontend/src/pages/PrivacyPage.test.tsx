@@ -11,7 +11,8 @@ it("is readable without an account and shows the facts of this server", async ()
   const facts = {
     operator_name: "Atelier Test",
     contact_email: "donnees@example.com",
-    ai_services: ["Groq"],
+    ai_services: ["Groq", "Mistral"],
+    ai_services_in_europe: ["Mistral"],
     analysis_retention_months: 3,
     company_retention_months: 24,
     ai_cache_days: 30,
@@ -33,6 +34,7 @@ it("is readable without an account and shows the facts of this server", async ()
   expect(screen.getByText(/Analyses : 3 mois/)).toBeInTheDocument();
   expect(screen.getByText(/24 mois sans connexion/)).toBeInTheDocument();
   expect(screen.getByText(/fournie par Groq, aux États-Unis/)).toBeInTheDocument();
+  expect(screen.getByText(/de Mistral garde vos textes dans l'Union européenne/)).toBeInTheDocument();
   expect(screen.getAllByRole("link", { name: "donnees@example.com" })[0]).toHaveAttribute(
     "href",
     "mailto:donnees@example.com",

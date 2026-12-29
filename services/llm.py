@@ -1,4 +1,4 @@
-"""LLM providers (Groq, Gemini, OpenAI): API keys, model selection, calls and fallback.
+"""LLM providers (Groq, Claude, Mistral, Gemini, OpenAI): API keys, model selection, calls and fallback.
 
 Extracted from ``app.py``; ``app`` re-exports these names for compatibility.
 """
@@ -34,7 +34,10 @@ from constants import (
     PARALLEL_MATCH_NUMBERED_KEY_MAX,
     GEMINI_MODELS_CACHE_TTL_SEC,
 )
+from services.ai_services import SERVICES
 from services.ai_turns import QuotaReached, with_a_turn
+
+PROVIDER_NAMES = {provider: one.name for provider, one in SERVICES.items()}
 
 
 class GroqRateLimitError(RuntimeError):
@@ -57,6 +60,10 @@ GEMINI_INTERACTION_MODELS = (
 )
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENAI_MODEL = "gpt-4o-mini"
+CLAUDE_MODEL = "claude-haiku-5-5"
+# https://docs.mistral.ai/models/mistral-small-4-0-26-03 (décembre 2026).
+MISTRAL_MODEL = "mistral-small-latest"
+MISTRAL_API_BASE = "https://api.mistral.ai/v1"
 GROQ_MODEL = "openai/gpt-oss-20b"
 GROQ_API_BASE = "https://api.groq.com/openai/v1"
 # Modèles de texte en production ouverts à tous : https://console.groq.com/docs/models (décembre 2026).
@@ -130,8 +137,8 @@ def _is_valid_provider_key(provider: str, key: str) -> bool:
             key.startswith("AQ.") and len(key) >= 20
         )
     if provider == "openai":
-        return key.startswith("sk-") and len(key) > 20
-    return bool(key)
+        return key.startswith("sk-") and not key.startswith("sk-ant-") and len(key) > 20
+    return bool(re.fullmatch(SERVICES[provider].key_shape, key))
 
 
 def get_provider_api_keys(provider: str) -> list[str]:
@@ -152,7 +159,7 @@ def get_provider_api_keys(provider: str) -> list[str]:
 def collect_parallel_llm_slots(
     max_per_provider: int = PARALLEL_MATCH_KEYS_PER_PROVIDER,
 ) -> list[tuple[str, str]]:
-    """Every configured Gemini + Groq + OpenAI key becomes a matching worker."""
+    """Every key in use becomes a matching worker."""
     slots: list[tuple[str, str]] = []
     seen_pairs: set[tuple[str, str]] = set()
     groq_ok = True
@@ -164,7 +171,7 @@ def collect_parallel_llm_slots(
     ordered_providers = ["gemini"]
     if groq_ok:
         ordered_providers.append("groq")
-    ordered_providers.append("openai")
+    ordered_providers += ["claude", "mistral", "openai"]
     for provider in ordered_providers:
         for key in get_provider_api_keys(provider)[:max_per_provider]:
             pair = (provider, key)
@@ -179,8 +186,7 @@ def collect_parallel_llm_slots(
 def _remember_llm_provider(provider: str) -> None:
     try:
         session_state().llm_backend_active = provider
-        labels = {"groq": "Groq (gratuit)", "gemini": "Gemini", "openai": "OpenAI"}
-        session_state().active_llm_provider = labels.get(provider, provider)
+        session_state().active_llm_provider = PROVIDER_NAMES.get(provider, provider)
     except Exception:  # noqa: BLE001 — worker thread has no ScriptRunContext
         pass
 
@@ -188,9 +194,7 @@ def _remember_llm_provider(provider: str) -> None:
 def count_parallel_keys_by_provider() -> dict[str, int]:
     slots = collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER)
     return {
-        "groq": sum(1 for provider, _ in slots if provider == "groq"),
-        "gemini": sum(1 for provider, _ in slots if provider == "gemini"),
-        "openai": sum(1 for provider, _ in slots if provider == "openai"),
+        **{name: sum(1 for provider, _ in slots if provider == name) for name in PROVIDER_NAMES},
         "total": len(slots),
     }
 
@@ -200,13 +204,7 @@ def parallel_match_summary() -> str:
     counts = count_parallel_keys_by_provider()
     if counts["total"] == 0:
         return "aucune clé IA"
-    parts: list[str] = []
-    if counts["groq"]:
-        parts.append(f"{counts['groq']} Groq")
-    if counts["gemini"]:
-        parts.append(f"{counts['gemini']} Gemini")
-    if counts["openai"]:
-        parts.append(f"{counts['openai']} OpenAI")
+    parts = [f"{counts[provider]} {name}" for provider, name in PROVIDER_NAMES.items() if counts[provider]]
     workers = min(PARALLEL_MATCH_MAX_WORKERS, counts["total"])
     if counts["total"] == 1:
         return parts[0]
@@ -327,36 +325,31 @@ def calls_per_key() -> int:
 def get_ai_provider_preference() -> str:
     """Legacy secret — analysis always uses automatic provider selection."""
     pref = get_secret("AI_PROVIDER", "auto").lower().strip()
-    if pref in {"groq", "gemini", "openai", "auto"}:
+    if pref in {*PROVIDER_NAMES, "auto"}:
         return pref
     return "auto"
 
 
 def configured_llm_backends() -> dict[str, bool]:
     """Which LLM backends have API keys configured."""
-    return {
-        "groq": bool(get_provider_api_keys("groq")),
-        "gemini": bool(get_provider_api_keys("gemini")),
-        "openai": bool(get_provider_api_keys("openai")),
-    }
+    return {provider: bool(get_provider_api_keys(provider)) for provider in PROVIDER_NAMES}
 
 
 def get_llm_provider_chain() -> list[str]:
-    """Auto order: Groq (free) → Gemini → OpenAI; skips exhausted backends."""
+    """Auto order: Groq → Gemini → Claude → Mistral → OpenAI; skips exhausted backends."""
     backends = configured_llm_backends()
     chain: list[str] = []
 
     sticky = session_state().get("llm_backend_active", "")
-    if sticky in {"groq", "gemini", "openai"} and backends.get(sticky):
+    if sticky in PROVIDER_NAMES and backends.get(sticky):
         chain.append(sticky)
 
     if backends.get("groq") and not session_state().get("groq_quota_exhausted"):
         if "groq" not in chain:
             chain.append("groq")
-    if backends.get("gemini") and "gemini" not in chain:
-        chain.append("gemini")
-    if backends.get("openai") and "openai" not in chain:
-        chain.append("openai")
+    for provider in ("gemini", "claude", "mistral", "openai"):
+        if backends.get(provider) and provider not in chain:
+            chain.append(provider)
 
     return chain
 
@@ -374,17 +367,13 @@ def ai_setup_status() -> tuple[bool, str]:
     labels = [name for name, ok in backends.items() if ok]
 
     if chain:
-        names = {"groq": "Groq", "gemini": "Gemini", "openai": "OpenAI"}
-        order = " → ".join(names[p] for p in chain)
+        order = " → ".join(PROVIDER_NAMES[p] for p in chain)
         return True, f"Sélection auto IA — ordre de bascule : {order}."
 
     if labels:
         exhausted = session_state().get("groq_quota_exhausted") and backends.get("groq")
-        if exhausted and not backends.get("gemini") and not backends.get("openai"):
-            return False, (
-                "Quota Groq atteint. Ajoutez OPENAI_API_KEY "
-                "en secours, ou attendez 1–2 minutes."
-            )
+        if exhausted:
+            return False, "Quota Groq atteint. Attendez 1–2 minutes."
 
     return False, (
         "Aucune clé IA. Ajoutez au moins GROQ_API_KEY (gratuit) "
@@ -529,6 +518,9 @@ def _seconds(value: Any) -> float | None:
         return None
 
 
+JSON_ONLY = "\n\nIMPORTANT : réponds UNIQUEMENT avec un objet JSON valide, sans markdown."
+
+
 def _groq_chat_raw(
     model: str,
     system_prompt: str,
@@ -539,15 +531,12 @@ def _groq_chat_raw(
 ) -> str:
     """Direct HTTP call to Groq chat completions (no json_mode — better compatibility)."""
     groq_key = api_key or get_secret("GROQ_API_KEY")
-    json_instruction = (
-        "\n\nIMPORTANT : réponds UNIQUEMENT avec un objet JSON valide, sans markdown."
-    )
     payload = {
         "model": model,
         "temperature": 0.1,
         "max_tokens": max_tokens,
         "messages": [
-            {"role": "system", "content": system_prompt + json_instruction},
+            {"role": "system", "content": system_prompt + JSON_ONLY},
             {"role": "user", "content": user_prompt},
         ],
     }
@@ -721,15 +710,148 @@ def call_openai_text(
     )
 
 
-def call_openai_vision(ocr_prompt: str, image_b64: str) -> str:
-    """OCR a single page via OpenAI vision."""
-    openai_key = get_secret("OPENAI_API_KEY")
-    if not openai_key:
-        raise RuntimeError("OPENAI_API_KEY manquante pour l'OCR.")
+# Only a ceiling: a long answer in JSON must not be cut, and only the tokens written are billed.
+_ANSWER_ROOM = 4096
 
+
+def _claude_client(api_key: str) -> Any:
+    from anthropic import Anthropic
+
+    # Over a limit, the wait belongs to services/ai_turns.py: it is the same for everyone.
+    return Anthropic(api_key=api_key, timeout=90.0, max_retries=0)
+
+
+def claude_key_status(api_key: str) -> int:
+    """HTTP status of the free list of models."""
+    import anthropic
+
+    try:
+        _claude_client(api_key).models.list(limit=1)
+    except anthropic.APIStatusError as exc:
+        return exc.status_code
+    return 200
+
+
+def _claude_message(
+    api_key: str, prompt: str, *, system_prompt: str = "", image_b64: str = "", max_tokens: int = _ANSWER_ROOM
+) -> str:
+    """One question to Claude Haiku. Thinking is off: it is billed, and these tasks are short and guided."""
+    import anthropic
+
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    if image_b64:
+        content.insert(
+            0, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": image_b64}}
+        )
+    asked: dict[str, Any] = {
+        "model": CLAUDE_MODEL,
+        "max_tokens": max(max_tokens, _ANSWER_ROOM),
+        "thinking": {"type": "disabled"},
+        "messages": [{"role": "user", "content": content}],
+    }
+    if system_prompt:
+        asked["system"] = system_prompt
+    try:
+        answer = _claude_client(api_key).messages.create(**asked)
+    except anthropic.APIStatusError as exc:
+        text = str(exc)
+        # No credit left, or the spending limit of the account reached.
+        spent = exc.status_code == 402 or "credit balance" in text or "usage limits" in text
+        if spent or exc.status_code in (429, 529):
+            raise QuotaReached(
+                f"Claude, limite atteinte : {text[:200]}",
+                retry_after=_seconds(exc.response.headers.get("retry-after")),
+                spent=spent,
+            ) from exc
+        raise
+    text = "".join(block.text for block in answer.content if block.type == "text").strip()
+    _record_usage("claude", CLAUDE_MODEL, answer.usage.input_tokens, answer.usage.output_tokens)
+    if answer.stop_reason == "refusal" or not text:
+        raise RuntimeError(f"Claude : réponse vide ({answer.stop_reason}).")
+    return text
+
+
+def _mistral_chat(
+    api_key: str, prompt: str, *, system_prompt: str = "", image_b64: str = "", max_tokens: int = _ANSWER_ROOM
+) -> str:
+    """One question to Mistral, on its European address."""
+    content: Any = prompt
+    if image_b64:
+        content = [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": f"data:image/png;base64,{image_b64}"},
+        ]
+    asked: dict[str, Any] = {
+        "model": MISTRAL_MODEL,
+        "temperature": 0.1,
+        "max_tokens": max(max_tokens, _ANSWER_ROOM),
+        "reasoning_effort": "none",
+        "messages": [{"role": "user", "content": content}],
+    }
+    if system_prompt:
+        asked["messages"].insert(0, {"role": "system", "content": system_prompt})
+        asked["response_format"] = {"type": "json_object"}
+    response = requests.post(
+        f"{MISTRAL_API_BASE}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
+        json=asked,
+        timeout=90,
+    )
+    if not response.ok:
+        message = f"Mistral HTTP {response.status_code} — {response.text[:200]}"
+        if response.status_code in (402, 429, 503):
+            # 402: no credit left, or the budget of the month is spent.
+            raise QuotaReached(
+                message, retry_after=_seconds(response.headers.get("retry-after")), spent=response.status_code == 402
+            )
+        raise RuntimeError(message)
+    data = response.json()
+    text = str(data["choices"][0]["message"]["content"] or "").strip()
+    usage = data.get("usage") or {}
+    _record_usage("mistral", MISTRAL_MODEL, usage.get("prompt_tokens"), usage.get("completion_tokens"))
+    if not text:
+        raise RuntimeError("Mistral : réponse vide.")
+    return text
+
+
+def _record_usage(provider: str, model: str, read: Any, written: Any) -> None:
+    from services.llm_usage import record_llm_usage
+
+    record_llm_usage(provider=provider, model=model, prompt_tokens=read or 0, completion_tokens=written or 0)
+
+
+# Groq has no model that reads images among those open to all.
+_READS_IMAGES = ("gemini", "claude", "mistral", "openai")
+
+
+def can_read_images() -> bool:
+    return any(get_provider_api_keys(provider) for provider in _READS_IMAGES)
+
+
+def read_image(prompt: str, image_b64: str) -> str:
+    """The text of an image (PNG), read by the first service in use that can. Empty when none could."""
+    error: Exception | None = None
+    for provider in _READS_IMAGES:
+        for key in get_provider_api_keys(provider)[:1]:
+            try:
+                if provider == "gemini":
+                    parts = [{"text": prompt}, {"inline_data": {"mime_type": "image/png", "data": image_b64}}]
+                    return _gemini_generate_content(parts=parts, api_key=key)
+                if provider == "openai":
+                    return call_openai_vision(prompt, image_b64, key)
+                return (_claude_message if provider == "claude" else _mistral_chat)(key, prompt, image_b64=image_b64)
+            except Exception as exc:  # noqa: BLE001 - the next service may answer
+                error = exc
+    if error:
+        raise RuntimeError(f"Lecture de l'image impossible : {error}") from error
+    return ""
+
+
+def call_openai_vision(ocr_prompt: str, image_b64: str, api_key: str) -> str:
+    """OCR a single page via OpenAI vision."""
     from openai import OpenAI
 
-    client = OpenAI(api_key=openai_key)
+    client = OpenAI(api_key=api_key)
     response = client.chat.completions.create(
         model=OPENAI_MODEL,
         temperature=0.1,
@@ -1272,19 +1394,14 @@ def _call_llm_backend(
     """Invoke a single LLM backend by id."""
     keys = [api_key] if api_key else get_provider_api_keys(provider)
     if not keys:
-        labels = {
-            "groq": "GROQ_API_KEY absente des secrets.",
-            "gemini": "GEMINI_API_KEY absente des secrets.",
-            "openai": "OPENAI_API_KEY absente des secrets.",
-        }
-        raise RuntimeError(labels.get(provider, f"Aucune clé pour {provider}."))
+        raise RuntimeError(f"Clé {PROVIDER_NAMES.get(provider, provider)} absente des secrets.")
 
     last_error = ""
     for index, key in enumerate(keys):
         try:
             if provider == "groq":
                 if index == 0 and not api_key:
-                    session_state().active_llm_provider = "Groq (gratuit)"
+                    session_state().active_llm_provider = "Groq"
                 text = call_groq_text(
                     system_prompt,
                     user_prompt,
@@ -1299,6 +1416,10 @@ def _call_llm_backend(
                 if index == 0 and not api_key:
                     session_state().active_llm_provider = "OpenAI"
                 text = call_openai_text(system_prompt, user_prompt, api_key=key)
+            elif provider == "claude":
+                text = _claude_message(key, user_prompt, system_prompt=system_prompt + JSON_ONLY, max_tokens=max_tokens)
+            elif provider == "mistral":
+                text = _mistral_chat(key, user_prompt, system_prompt=system_prompt + JSON_ONLY, max_tokens=max_tokens)
             else:
                 raise RuntimeError(f"Moteur IA inconnu : {provider}")
             if text and str(text).strip():
@@ -1333,7 +1454,7 @@ def call_llm_direct(
 
 
 def _append_llm_switch_notice(from_provider: str, to_provider: str, reason: str) -> None:
-    labels = {"groq": "Groq", "gemini": "Gemini", "openai": "OpenAI"}
+    labels = PROVIDER_NAMES
     session_state().setdefault("analysis_notices", []).append(
         {
             "level": "warning",
@@ -1373,7 +1494,7 @@ def call_llm(system_prompt: str, user_prompt: str, *, max_tokens: int = 1200) ->
     all_slots = _slots_one_provider_after_another(collect_parallel_llm_slots())
     if not all_slots:
         raise RuntimeError(
-            "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY ou OPENAI_API_KEY."
+            "Aucune clé IA utilisable. Ajoutez-en une dans l’espace administrateur, onglet « Service d’IA »."
         )
 
     errors: list[str] = []
