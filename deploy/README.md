@@ -191,14 +191,41 @@ ralentissent ensemble, puis repartent seules à la minute suivante :
 - une clé payante en accepte bien plus : l'offre « Developer » de Groq se règle à l'usage ;
 - une deuxième clé d'un même compte Groq n'ajoute rien, la limite est celle du compte.
 
-**Une clé Gemini est ignorée.** Les conditions de Google interdisent Gemini dans un site ouvert aux moins
-de 18 ans, et DowsonBost accueille des lycéens dès 16 ans. `GEMINI_ALLOWED=1` la rend active, seulement
-pour un site réservé aux adultes. Sans Gemini ni OpenAI, un CV scanné (une image) n'est pas lu.
+### Choisir le service d'IA
 
-**Avant l'ouverture, dans la console de Groq** : activez « Zero Data Retention » dans les
-[réglages des données](https://console.groq.com/settings/data-controls). Sans cela, Groq peut garder le texte
-des CV jusqu'à 30 jours en cas de panne ou d'abus. Le [contrat de protection des données](https://console.groq.com/docs/legal/customer-data-processing-addendum)
-est déjà accepté avec les conditions de Groq.
+Le plus simple : l'espace administrateur, onglet **Service d'IA**. Le propriétaire du site y colle une clé, l'essaie, et
+choisit le service. Il faut `JWT_SECRET` dans `.env`, et la double authentification sur le compte administrateur. Une clé
+enregistrée là est chiffrée dans la base et passe avant celle de `.env`. Si `JWT_SECRET` change, il faut la remettre.
+
+Les clés peuvent aussi être dans `.env`. Sans choix dans l'administration, **tous** les services qui ont une clé
+reçoivent des CV. La page « Vos données » du site nomme les services utilisés, sans rien à changer.
+
+| Service | Ligne de `.env` | Où vont les textes | CV scannés | Prix (lecture / écriture, pour un million de tokens) |
+| --- | --- | --- | --- | --- |
+| Groq, gpt-oss-20b | `GROQ_API_KEY` | États-Unis | non | voir [ses tarifs](https://groq.com/pricing) |
+| Claude Haiku 5.5 | `ANTHROPIC_API_KEY` | États-Unis | oui | 0,10 $ / 0,50 $ |
+| Mistral Small | `MISTRAL_API_KEY` | Union européenne | oui | 0,15 $ / 0,60 $ |
+| Gemini | `GEMINI_API_KEY` | États-Unis | oui | voir [ses tarifs](https://ai.google.dev/gemini-api/docs/pricing) |
+
+Avant l'ouverture, selon le service choisi :
+
+- **Groq** : activez « Zero Data Retention » dans les [réglages des données](https://console.groq.com/settings/data-controls).
+  Sans cela, il peut garder le texte des CV jusqu'à 30 jours en cas de panne ou d'abus. Le
+  [contrat de protection des données](https://console.groq.com/docs/legal/customer-data-processing-addendum) est accepté
+  avec ses conditions.
+- **Claude** : les textes sont [effacés sous 30 jours](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)
+  et le [contrat de protection des données](https://privacy.claude.com/en/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa)
+  est accepté avec ses conditions commerciales. Si des mineurs utilisent le site, Anthropic
+  [demande](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors)
+  des protections adaptées, de le dire sur le site, et de prévenir que c'est une IA qui répond.
+- **Mistral** : coupez « Anonymous improvement data » dans [Admin, puis Privacy](https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training),
+  pour que les CV ne servent pas à améliorer ses modèles. Ses [conditions](https://legal.mistral.ai/terms/commercial-terms-of-service)
+  demandent l'accord d'un parent pour un mineur. Cochez ensuite la case « Candidats mineurs » de l'onglet **Service d'IA** :
+  les parents lisent alors que les textes ne servent pas à entraîner ses modèles. Vous pouvez aussi demander à Mistral de
+  [ne rien garder](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention.md).
+- **Gemini** : les conditions de Google l'interdisent dans un site ouvert aux moins de 18 ans, et DowsonBost accueille des
+  lycéens dès 16 ans. Sa clé est ignorée tant que le propriétaire n'a pas confirmé, dans l'administration ou avec
+  `GEMINI_ALLOWED=1`, que son site est réservé aux adultes.
 
 Une analyse fait noter jusqu'à 4 groupes d'offres en même temps (`LLM_CALLS_PER_KEY`). Le
 prix d'une analyse ne change pas, mais la dépense part plus vite quand il y a du monde.
@@ -208,6 +235,15 @@ ne sont pas payées une deuxième fois.
 
 Les recherches planifiées par les candidats passent après les analyses que quelqu'un attend
 devant son écran, et n'occupent jamais plus de la moitié des places.
+
+### Candidats mineurs
+
+Le site demande la date de naissance et refuse les moins de 16 ans. Avant 18 ans, l'IA reste fermée jusqu'à l'accord d'un
+parent, demandé par e-mail : il faut donc un service d'e-mail. Ensuite, **seul Mistral** est utilisé pour ce compte, quel
+que soit le service choisi pour les adultes : il faut donc une clé Mistral, sinon l'IA ne répond pas aux mineurs. Un compte
+sans date de naissance n'a pas d'IA tant qu'il ne l'a pas donnée. À 18 ans, le compte passe seul au service des adultes.
+Une date fausse se corrige dans l'tableau de bord de l'administration, dans la liste des candidats. Faites relire par un juriste le texte lu par
+les parents (`frontend/src/pages/ParentalConsentPage.tsx`) avant l'ouverture.
 
 ### Beaucoup de visiteurs en même temps
 

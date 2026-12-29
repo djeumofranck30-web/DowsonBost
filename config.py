@@ -150,20 +150,29 @@ def _as_secret_list(raw: Any) -> list[str]:
 
 _PROVIDER_SECRET_NAMES = {
     "groq": ("GROQ_API_KEY", "GROQ_API_KEYS"),
+    "claude": ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEYS"),
+    "mistral": ("MISTRAL_API_KEY", "MISTRAL_API_KEYS"),
     "gemini": ("GEMINI_API_KEY", "GEMINI_API_KEYS"),
     "openai": ("OPENAI_API_KEY", "OPENAI_API_KEYS"),
 }
 
 
-def gemini_allowed() -> bool:
-    """Google forbids the Gemini API in a site open to people under 18, and DowsonBost starts at 16."""
+def gemini_allowed_by_server() -> bool:
+    """See ``services.ai_services.gemini_allowed``."""
     return get_secret("GEMINI_ALLOWED", "") == "1"
 
 
 def collect_raw_provider_api_keys(provider: str, *, numbered_max: int = 8) -> list[str]:
-    """All configured keys for a provider: primary, list, and KEY_2…KEY_N."""
+    """The keys to use now with this provider: none when another service was chosen for the site or the account."""
+    from services.ai_services import keys_of, may_answer
+
+    return keys_of(provider, numbered_max=numbered_max) if may_answer(provider) else []
+
+
+def server_keys(provider: str, *, numbered_max: int = 8) -> list[str]:
+    """All the keys of the server for a provider: primary, list, and KEY_2…KEY_N."""
     names = _PROVIDER_SECRET_NAMES.get(provider)
-    if not names or (provider == "gemini" and not gemini_allowed()):
+    if not names:
         return []
     singular, plural = names
     collected: list[str] = []

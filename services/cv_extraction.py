@@ -8,20 +8,13 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
-from config import (
-    get_secret,
-)
 from constants import (
     MAX_OCR_PAGES,
     MIN_CV_TEXT_LENGTH,
 )
 
 from i18n import t
-from services.llm import (  # noqa: F401
-    _gemini_generate_content,
-    call_openai_vision,
-    configured_llm_backends,
-)
+from services.llm import can_read_images, read_image
 
 
 
@@ -53,7 +46,7 @@ def extract_text_native(pdf_bytes: bytes, *, max_pages: int | None = None) -> st
 
 
 def extract_text_ocr(pdf_bytes: bytes) -> str:
-    """OCR fallback using Gemini vision, or OpenAI vision if Gemini fails."""
+    """OCR fallback, with the AI service in use."""
     import fitz
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
@@ -66,35 +59,17 @@ def extract_text_ocr(pdf_bytes: bytes) -> str:
         "Retourne uniquement le texte brut, sans commentaire ni markdown."
     )
 
-    gemini_failed = False
+    if not can_read_images():
+        doc.close()
+        raise RuntimeError(t("api.cv.scanned"))
+
     for page_index in range(page_count):
-        page = doc[page_index]
-        pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-        image_b64 = base64.standard_b64encode(pixmap.tobytes("png")).decode("ascii")
-
-        page_text = ""
-        if configured_llm_backends().get("gemini") and not gemini_failed:
-            try:
-                page_text = _gemini_generate_content(
-                    parts=[
-                        {"text": ocr_prompt},
-                        {"inline_data": {"mime_type": "image/png", "data": image_b64}},
-                    ],
-                )
-            except RuntimeError:
-                gemini_failed = True
-
-        if not page_text and get_secret("OPENAI_API_KEY"):
-            page_text = call_openai_vision(ocr_prompt, image_b64)
-
+        pixmap = doc[page_index].get_pixmap(matrix=fitz.Matrix(2, 2))
+        page_text = read_image(ocr_prompt, base64.standard_b64encode(pixmap.tobytes("png")).decode("ascii"))
         if page_text:
             text_parts.append(page_text.strip())
 
     doc.close()
-
-    if not text_parts and not get_secret("OPENAI_API_KEY") and not configured_llm_backends().get("gemini"):
-        raise RuntimeError(t("api.cv.scanned"))
-
     return "\n".join(text_parts).strip()
 
 

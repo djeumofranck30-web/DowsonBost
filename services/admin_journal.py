@@ -40,7 +40,10 @@ GROUPS = {
     "team": "Équipe et connexions",
 }
 # Changes that deserve a second look.
-SENSITIVE = {"user.delete", "user.birth_date", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite", "feature.change", "sign_in.refused", "refused"}
+SENSITIVE = {
+    "user.delete", "user.birth_date", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite",
+    "feature.change", "ai.service", "ai.key", "ai.key_removed", "sign_in.refused", "refused",
+}
 
 _ADMIN = "/api/admin"
 ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
@@ -70,6 +73,10 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/support/threads/{conversation_id}/notes"): ("support.note", Action("Note interne ajoutée", "support")),
     ("POST", "/alerts/read"): ("alerts.read", Action("Pannes marquées comme lues", "settings")),
     ("PUT", "/costs"): ("costs.save", Action("Prix et budget de l’IA changés", "settings")),
+    ("PUT", "/ai-services"): ("ai.service", Action("Service d’IA choisi", "settings")),
+    ("PUT", "/ai-services/minors"): ("ai.minors", Action("Information des parents changée", "settings")),
+    ("PUT", "/ai-services/{service}/key"): ("ai.key", Action("Clé d’IA enregistrée", "settings")),
+    ("POST", "/ai-services/{service}/key/remove"): ("ai.key_removed", Action("Clé d’IA retirée", "settings")),
     ("PUT", "/features/{key}"): ("feature.change", Action("Fonction coupée ou rallumée", "settings")),
     ("POST", "/career-sites"): ("career_site.add", Action("Site carrière ajouté", "settings")),
     ("POST", "/career-sites/remove"): ("career_site.remove", Action("Site carrière retiré", "settings")),
@@ -80,7 +87,7 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/two-factor/disable"): ("team.two_factor_off", Action("Double authentification coupée", "team")),
 }
 # Changes nothing by itself.
-SILENT = {("POST", "/two-factor/setup")}
+SILENT = {("POST", "/two-factor/setup"), ("POST", "/ai-services/{service}/try")}
 _OTHERS = {
     "sign_in": Action("Connexion", "team"),
     "sign_in.refused": Action("Connexion refusée", "team"),

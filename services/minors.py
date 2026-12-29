@@ -14,7 +14,6 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from config import get_secret
 from database import adapt_sql, connect, database_backend
 from i18n import get_locale, t
 from observability import get_logger
@@ -294,9 +293,11 @@ def read_request(token: str) -> dict[str, Any]:
 
 
 def service_facts() -> dict[str, bool]:
-    """Mistral reuses what it receives unless this is turned off in its administration page. The site cannot check
-    it: whoever runs the site confirms it with ``MISTRAL_NO_TRAINING=1``, and the parent reads the truth meanwhile."""
-    return {"ai_training": get_secret("MISTRAL_NO_TRAINING") != "1"}
+    """Mistral reuses what it receives unless this is turned off in its console. The site cannot check it: the owner
+    confirms it in the administration space, and meanwhile the parent reads that a reuse is possible."""
+    from services.ai_services import saved
+
+    return {"ai_training": not saved()["mistral_no_training"]}
 
 
 def answer_request(token: str, agree: bool, parent_name: str = "") -> dict[str, Any]:

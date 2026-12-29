@@ -104,7 +104,7 @@ export function siret(start: number): string {
 }
 
 export async function candidate(request: APIRequestContext, name: string, email: string): Promise<Account> {
-  await caller(request)("POST", "/auth/register", { full_name: name, email, password: PASSWORD, phone: "0601020304" });
+  await caller(request)("POST", "/auth/register", { full_name: name, email, password: PASSWORD, phone: "0601020304", birth_date: "1995-04-12" });
   const account = await signIn(request, email);
   await account.call("PATCH", "/users/me", {
     full_name: name,

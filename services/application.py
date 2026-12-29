@@ -90,9 +90,10 @@ class ApplicationResult(TypedDict):
 
 def llm_keys_configured() -> bool:
     from config import collect_raw_provider_api_keys
+    from services.ai_services import SERVICES
 
     return any(
-        collect_raw_provider_api_keys(name) for name in ("groq", "gemini", "openai")
+        collect_raw_provider_api_keys(name) for name in SERVICES
     )
 
 
@@ -110,7 +111,7 @@ def auto_apply_readiness() -> dict[str, Any]:
     if not mail:
         missing.append("SMTP Gmail (SMTP_HOST / SMTP_USER / SMTP_PASSWORD) ou BREVO_API_KEY")
     if not llm:
-        missing.append("GROQ_API_KEY / OPENAI_API_KEY")
+        missing.append("clé d’IA")
     return {
         "hunter": hunter,
         "email": mail,

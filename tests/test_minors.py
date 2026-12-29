@@ -226,3 +226,45 @@ def test_the_proof_ends_a_year_after_the_18th_birthday(mails):
         purge_old_data(datetime.now(timezone.utc))
         with connect() as conn:
             assert conn.execute("SELECT COUNT(*) AS n FROM parental_consents").fetchone()["n"] == left
+
+
+def test_only_mistral_receives_the_texts_of_a_minor(mails, monkeypatch):
+    """Whatever the administrator chose, with or without a key of Mistral."""
+    from services import ai_services, llm
+    from services.llm_usage import bind_usage_user_id
+
+    asked = []
+    monkeypatch.setattr(llm, "_call_llm_backend", lambda provider, *_, **__: asked.append(provider) or "ok")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_" + "a" * 50)
+    ai_services.choose("groq", False)
+    user_id, headers = _sign_up(_born(17))
+    bind_usage_user_id(user_id)
+    with pytest.raises(minors.AiClosed):
+        llm.call_llm("s", "u")
+    _agree(mails, headers)
+    with pytest.raises(RuntimeError):
+        llm.call_llm("s", "u")
+    assert asked == []
+    bind_usage_user_id(None)
+    assert client.get("/meta/privacy").json()["ai_services"] == ["Groq"]
+
+    bind_usage_user_id(user_id)
+    monkeypatch.setenv("MISTRAL_API_KEY", "m" * 32)
+    assert llm.call_llm("s", "u") == "ok"
+    assert set(asked) == {"mistral"}
+    bind_usage_user_id(None)
+    asked.clear()
+    assert llm.call_llm("s", "u") == "ok"  # everybody else
+    assert set(asked) == {"groq"}
+    assert client.get("/meta/privacy").json()["ai_services"] == ["Groq", "Mistral"]
+
+
+def test_the_parent_reads_whether_mistral_reuses_the_texts(mails):
+    from services import ai_services
+
+    _, headers = _sign_up(_born(17))
+    client.post("/me/parental-consent", json={"parent_email": PARENT}, headers=headers)
+    read = lambda: client.post("/parental-consent/read", json={"token": _token(mails)}).json()["ai_training"]  # noqa: E731
+    assert read() is True
+    ai_services.say_no_training(True)
+    assert read() is False
