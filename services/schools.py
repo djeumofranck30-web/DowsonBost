@@ -142,7 +142,7 @@ def _clean_details(details: dict[str, Any]) -> dict[str, str]:
             raise CompanyError("company.error.siret")
     elif len(clean["registration_number"]) < 3:  # the national number of the school: the administrator checks it
         raise CompanyError("school.error.registration")
-    if not (clean["postal_code"] and clean["city"]):
+    if not (clean["city"] and (clean["postal_code"] or clean["country"] not in companies.POSTAL_COUNTRIES)):
         raise CompanyError("school.error.place")
     return clean
 

@@ -32,7 +32,7 @@ function setup(more = {}, path = "/profil") {
   const fetchMock = mockApi({
     ...more,
     "/api/users/me": { message: "Profil enregistré.", user },
-    "/api/meta/options": { contract_types: ["CDI", "Freelance"], countries: ["France"], sectors: [{ value: "Santé", label: "Santé" }, { value: "Autre", label: "Autre" }] },
+    "/api/meta/options": (more as Record<string, object>)["/api/meta/options"] ?? { contract_types: ["CDI", "Freelance"], countries: ["France"], sectors: [{ value: "Santé", label: "Santé" }, { value: "Autre", label: "Autre" }] },
     "/api/geo": [],
   });
   renderPage(<ProfilePage />, path);
@@ -172,4 +172,19 @@ it("shows one part at a time, keeps what was typed and opens on the part of the 
   await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
   await screen.findByText("Profil enregistré.");
   expect(saved().background.headline).toBe("Développeuse");
+});
+
+it("asks for the pay in the money of the country, by month", async () => {
+  const saved = setup({
+    "/api/meta/options": {
+      contract_types: ["CDI"],
+      countries: ["France", "Senegal"],
+      sectors: [],
+      pay: { currencies: { EUR: { rate: 1, period: "year" }, XOF: { rate: 655.957, period: "month" } }, of_countries: { France: "XOF" } },
+    },
+  });
+  await userEvent.type(await screen.findByLabelText(/Salaire minimum \(F.CFA brut par mois\)/), "300000");
+  await userEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }));
+  expect(await screen.findByText("Profil enregistré.")).toBeInTheDocument();
+  expect(saved()).toMatchObject({ salary_min: 0, pay_min: 300000, pay_currency: "XOF" });
 });

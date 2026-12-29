@@ -27,6 +27,7 @@ from services.offer_browse import (
 )
 from services.offer_store import student_contract_offers
 from services.shared_reads import shared_list
+from services.travel import journeys
 
 COUNTRY = "France"
 STUDENT_CONTRACTS = ("Alternance", "Stage")
@@ -62,8 +63,8 @@ def _collected(title: str, domain: str, country: str, students: bool) -> list[Re
     return _every_student_offer(country) if students else []
 
 
-def browse(filters: Filters, country: str = COUNTRY) -> dict[str, Any]:
-    """One page, the offers of DowsonBost first, in the country of the school."""
+def browse(filters: Filters, country: str = COUNTRY, user: dict[str, Any] | None = None) -> dict[str, Any]:
+    """One page, the offers of DowsonBost first, in the country of the school or of the candidate."""
     ours = [
         offer
         for offer in open_offers()
@@ -79,4 +80,6 @@ def browse(filters: Filters, country: str = COUNTRY) -> dict[str, Any]:
         _collected(filters.title, filters.domain, country, students),
         place=filters.place, days=filters.days, contracts=filters.contract,
     )
-    return one_page(ours, elsewhere, filters.page, None)
+    if user is None:
+        return one_page(ours, elsewhere, filters.page, None)
+    return one_page(ours, elsewhere, filters.page, user, journeys(int(user["id"])))

@@ -1,0 +1,10 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Sangha-Mbaéré",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bayanga",
+    "Nola"
+  ]
+}

@@ -16,7 +16,10 @@ def test_form_options_lists_accepted_values():
     assert "CDI" in body["contract_types"]
     assert {"value": "confirme", "label": body["experience_levels"][1]["label"]} in body["experience_levels"]
     assert any(item["value"] == "Informatique" for item in body["sectors"])
-    assert "France" in body["countries"]
+    assert "France" in body["countries"] and "Republique centrafricaine" in body["countries"]
+    assert "France" in body["postal_countries"] and "Senegal" not in body["postal_countries"]
+    assert body["pay"]["of_countries"]["Senegal"] == "XOF" and "France" not in body["pay"]["of_countries"]
+    assert body["pay"]["currencies"]["XOF"]["period"] == "month"
 
 
 def test_france_regions_include_departments():

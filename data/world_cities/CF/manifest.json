@@ -1,0 +1,29 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "level1_label": "Préfectures",
+  "city_label": "Villes",
+  "level1_options": [
+    "Bamingui-Bangoran",
+    "Bangui",
+    "Basse-Kotto",
+    "Haut-Mbomou",
+    "Haute-Kotto",
+    "Kémo",
+    "Lim-Pendé",
+    "Lobaye",
+    "Mambéré",
+    "Mambéré-Kadéï",
+    "Mbomou",
+    "Nana-Grébizi",
+    "Nana-Mambéré",
+    "Ombella-M'Poko",
+    "Ouaka",
+    "Ouham",
+    "Ouham-Fafa",
+    "Ouham-Pendé",
+    "Sangha-Mbaéré",
+    "Vakaga"
+  ],
+  "source": "geonames_admin1"
+}

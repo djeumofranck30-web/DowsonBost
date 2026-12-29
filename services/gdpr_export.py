@@ -94,6 +94,8 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
             "experience_level",
             "work_mode",
             "salary_min",
+            "pay_min",
+            "pay_currency",
             "skills_text",
             "diplomas_text",
             "experiences_text",

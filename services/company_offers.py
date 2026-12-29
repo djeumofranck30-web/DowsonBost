@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from auth import SEARCH_STATUSES, get_user_by_id
+from currencies import clean_pay, known_currency, pay_period
 from database import adapt_sql, connect, database_backend
 from job_filters import CONTRACT_TYPES, WORK_MODES, wanted_contracts
 from persistence import _json_dumps, _json_loads, get_active_cv_document
@@ -45,6 +46,9 @@ MAX_APPLICATION_MESSAGE = 2000
 MAX_REVIEWS_A_DAY = 5
 # Each one sends an e-mail, one after the other. Same number in RejectApplications.tsx.
 MAX_REJECTED_TOGETHER = 100
+
+
+NO_PAY = {"pay_min": 0, "pay_max": 0, "pay_currency": "", "pay_period": "year"}
 
 
 def _skill_list(values: Any) -> list[str]:
@@ -114,8 +118,17 @@ def clean_search(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _salary(data: dict[str, Any]) -> dict[str, int]:
-    return {key: _number(data.get(key), 1_000_000) for key in ("salary_min", "salary_max")}
+def _salary(data: dict[str, Any]) -> dict[str, Any]:
+    """``salary_``: in euros per year, to compare the offers. ``pay_``: as the company wrote it, in another currency."""
+    currency = known_currency(data.get("pay_currency"))
+    if currency in ("", "EUR"):
+        salary = {key: _number(data.get(key), 1_000_000) for key in ("salary_min", "salary_max")}
+        return {**salary, **NO_PAY, "pay_currency": currency}
+    (low, low_euros), (high, high_euros) = (clean_pay(data.get(key), currency) for key in ("pay_min", "pay_max"))
+    return {
+        "salary_min": low_euros, "salary_max": high_euros,
+        "pay_min": low, "pay_max": high, "pay_currency": currency, "pay_period": pay_period(currency),
+    }
 
 
 def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -125,7 +138,7 @@ def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
     offer["accommodations"] = clean_accommodations(data.get("accommodations"))
     if len(offer["title"]) < 2:
         raise CompanyError("company.error.title")
-    if offer["salary_max"] and offer["salary_max"] < offer["salary_min"]:
+    if any(offer[high] and offer[high] < offer[low] for low, high in (("salary_min", "salary_max"), ("pay_min", "pay_max"))):
         raise CompanyError("company.error.salary")
     closes_on = str(data.get("closes_on") or "").strip()
     if closes_on:
@@ -151,7 +164,7 @@ def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
 
 def _offer_from_row(row: Any) -> dict[str, Any]:
     return {
-        **{"language_level": "", "certifications": [], "accommodations": []},  # missing from the older offers
+        **{"language_level": "", "certifications": [], "accommodations": [], **NO_PAY},  # missing from the older offers
         **_json_loads(row["offer_json"], {}),
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
@@ -456,7 +469,7 @@ def _read_open_offers(
 # What anyone can read of an offer: not the score nor the filters that sort the candidates.
 _PUBLIC_OFFER_FIELDS = (
     "id", "title", "description", "contract_type", "work_mode", "country", "region", "city",
-    "salary_min", "salary_max", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
+    "salary_min", "salary_max", "pay_min", "pay_max", "pay_currency", "pay_period", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
     "languages", "language_level", "certifications", "accommodations", "image", "published_at", "closes_on",
 )
 

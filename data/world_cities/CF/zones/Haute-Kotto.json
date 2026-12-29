@@ -1,0 +1,10 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Haute-Kotto",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Bria",
+    "Ouadda"
+  ]
+}

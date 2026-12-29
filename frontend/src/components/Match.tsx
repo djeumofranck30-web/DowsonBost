@@ -1,6 +1,7 @@
 import { languageLevel } from "../api/background";
-import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type Criteria, type OfferMatch } from "../api/company";
+import { DIPLOMAS, LANGUAGE_NAMES, WORK_MODES, type Criteria, type OfferMatch, type Pay } from "../api/company";
 import { msg, t } from "../i18n";
+import { byPeriod, money } from "../lib/pay";
 
 export const CRITERIA: Record<string, string> = {
   experience: msg("Expérience"),
@@ -42,9 +43,11 @@ export function MatchSummary({ match }: { match: OfferMatch }) {
 }
 
 /** "Paris · CDI · Hybride" */
-export function placeLine(offer: Pick<Criteria, "city" | "region" | "country" | "contract_type" | "work_mode"> & { salary_min?: number; salary_max?: number }): string {
+export function placeLine(offer: Pick<Criteria, "city" | "region" | "country" | "contract_type" | "work_mode"> & { salary_min?: number; salary_max?: number } & Partial<Pay>): string {
   const { salary_min: low = 0, salary_max: high = 0 } = offer;
-  const salary = low && high && low !== high ? `${low.toLocaleString()} – ${high.toLocaleString()} €` : low || high ? `${(low || high).toLocaleString()} €` : "";
+  const { pay_min = 0, pay_max = 0, pay_currency = "", pay_period = "year" } = offer;
+  const pays = [...new Set([pay_min, pay_max])].filter(Boolean).map((amount) => money(amount, pay_currency));
+  const salary = pays.length ? byPeriod(pays.join(" – "), pay_period) : low && high && low !== high ? `${low.toLocaleString()} – ${high.toLocaleString()} €` : low || high ? `${(low || high).toLocaleString()} €` : "";
   return [
     offer.city || offer.region,
     offer.country ? t(offer.country) : "",

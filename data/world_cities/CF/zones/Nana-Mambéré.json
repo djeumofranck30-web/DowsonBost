@@ -1,0 +1,12 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Nana-Mambéré",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Abba",
+    "Baboua",
+    "Baoro",
+    "Bouar"
+  ]
+}

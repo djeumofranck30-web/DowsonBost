@@ -30,7 +30,9 @@ from job_providers import (
     default_job_provider,
     provider_secrets_from_getter,
 )
+from currencies import pay_options
 from persistence import APPLICATION_STATUSES
+from services.companies import POSTAL_COUNTRIES
 from job_filters import (
     CONTRACT_TYPES,
     EXPERIENCE_LEVELS,
@@ -39,7 +41,7 @@ from job_filters import (
     WORK_MODES,
 )
 from world_cities import fetch_cities_for_zone
-from world_geo import COUNTRY_OPTIONS, country_geo_schema, normalize_country_name
+from world_geo import COUNTRY_NAME_TO_CODE, COUNTRY_OPTIONS, country_geo_schema, normalize_country_name
 
 router = APIRouter(tags=["meta"])
 
@@ -60,6 +62,8 @@ def form_options(lang: str = Query("fr", min_length=2, max_length=8)) -> dict[st
             {"value": days, "label": job_age_label(days)} for days in JOB_MAX_AGE_DAYS_OPTIONS
         ],
         "countries": list(COUNTRY_OPTIONS),
+        "postal_countries": sorted(POSTAL_COUNTRIES),
+        "pay": pay_options(COUNTRY_NAME_TO_CODE),
         "countries_with_few_offers": countries_with_few_offers(provider_secrets_from_getter(get_secret)),
         "languages": [{"value": code, "label": label} for code, label in LOCALE_LABELS.items()],
         "lang": lang,

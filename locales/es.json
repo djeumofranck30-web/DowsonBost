@@ -94,7 +94,7 @@
   "auth.name.min": "El nombre debe contener al menos 2 caracteres.",
   "auth.account.deleted": "Su cuenta ha sido eliminada permanentemente.",
   "auth.validation.job_title": "Indique el título del puesto en cuestión (al menos 2 caracteres).",
-  "auth.validation.postal": "Código postal no válido (4 o 5 dígitos).",
+  "auth.validation.postal": "Código postal no válido.",
   "auth.validation.home_city": "La ciudad de origen debe contener al menos 2 caracteres.",
   "auth.validation.city_fr": "Seleccione al menos una ciudad o marque \"Todas las ciudades\".",
   "auth.validation.dept_fr": "Seleccione al menos un departamento (Francia).",

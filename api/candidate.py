@@ -100,6 +100,9 @@ class ProfileUpdateRequest(BaseModel):
     phone: str | None = None
     work_mode: str = "tous"
     salary_min: int = 0
+    # Instead, in another currency than the euro.
+    pay_min: int = 0
+    pay_currency: str = Field(default="", max_length=3)
     daily_rate: int = 0
     # Detailed profile (``services.candidate_profile``). None: not changed.
     background: dict[str, Any] | None = None
@@ -333,6 +336,8 @@ def patch_current_user(
         phone=body.phone,
         work_mode=body.work_mode,
         salary_min=body.salary_min,
+        pay_min=body.pay_min,
+        pay_currency=body.pay_currency,
         daily_rate=body.daily_rate,
         background=body.background,
         contract_types=body.contract_types,

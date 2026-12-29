@@ -6,6 +6,7 @@ The rates only serve the minimum salary filter: a few percent of drift changes l
 from __future__ import annotations
 
 import re
+from typing import Any
 
 # Units for one euro on 22 December 2026 (European Central Bank, open.er-api.com for the
 # others). The CFA franc never moves.
@@ -30,10 +31,29 @@ COUNTRY_CURRENCY = {
     country: currency for currency, codes in _CURRENCY_COUNTRIES.items() for country in codes.split()
 }
 
+# Only for the pay that a company or a candidate writes themselves: these codes are too close to
+# ordinary words to be looked for in the texts (exchange-rates.org, 28 December 2026; wise.com for
+# the CDF, the MGA and the MZN; the CVE, the KMF and the STN never move).
+_OTHER_RATES: dict[str, float] = {
+    "AOA": 974, "BIF": 3211, "BWP": 15.4, "CDF": 2468, "CVE": 110.265, "DJF": 190, "ETB": 175, "GMD": 79.3,
+    "GNF": 9574, "KMF": 491.968, "LSL": 19.1, "LYD": 6.97, "MGA": 5103, "MUR": 50.7, "MWK": 1860, "MZN": 71.5,
+    "NAD": 19.1, "SCR": 15.5, "SDG": 642, "SOS": 610, "STN": 24.5, "SZL": 19.1, "TZS": 3000, "UGX": 4607, "ZMW": 24.4,
+}
+_PAY_RATES = {**EURO_RATES, **_OTHER_RATES}
+_PAY_CURRENCY = {
+    **COUNTRY_CURRENCY,
+    "ao": "AOA", "bi": "BIF", "bw": "BWP", "cd": "CDF", "cv": "CVE", "dj": "DJF", "et": "ETB", "gm": "GMD",
+    "gn": "GNF", "km": "KMF", "ls": "LSL", "ly": "LYD", "mg": "MGA", "mu": "MUR", "mw": "MWK", "mz": "MZN",
+    "na": "NAD", "sc": "SCR", "sd": "SDG", "so": "SOS", "st": "STN", "sz": "SZL", "tz": "TZS", "ug": "UGX", "zm": "ZMW",
+}
+
 # Where an amount without a period is the pay of a month.
 _PAID_BY_MONTH = frozenset(
     "XAF XOF MAD TND DZD EGP NGN GHS KES RWF PLN CZK HUF RON SEK NOK DKK CNY TRY BRL".split()
 )
+_PAY_BY_MONTH = _PAID_BY_MONTH | frozenset(_OTHER_RATES)
+# A column of PostgreSQL holds no more.
+_HIGHEST_PAY = 2_000_000_000
 _PER_YEAR = {"hour": 1820, "day": 220, "week": 52, "month": 12, "year": 1}
 
 _SYMBOLS = {"£": "GBP", "zł": "PLN", "R$": "BRL", "₹": "INR", "₦": "NGN", "US$": "USD", "C$": "CAD",
@@ -110,3 +130,36 @@ def take_foreign_salaries(text: str, country: str = "") -> tuple[list[int], str]
 
     rest = _MONEY_RE.sub(_take, text)
     return stated or guessed, rest
+
+
+def pay_period(currency: str) -> str:
+    """``month`` or ``year``: how people talk about a pay in this currency."""
+    return "month" if currency in _PAY_BY_MONTH else "year"
+
+
+def pay_currency(country_code: str) -> str:
+    return _PAY_CURRENCY.get(country_code.lower(), "EUR")
+
+
+def clean_pay(amount: Any, currency: Any) -> tuple[int, int]:
+    """A pay written in another currency than the euro, and the same in euros per year, to compare it."""
+    if currency == "EUR" or currency not in _PAY_RATES:
+        return 0, 0
+    try:
+        amount = max(0, min(_HIGHEST_PAY, int(amount or 0)))
+    except (TypeError, ValueError):
+        return 0, 0
+    return amount, min(1_000_000, round(amount * _PER_YEAR[pay_period(currency)] / _PAY_RATES[currency]))
+
+
+def known_currency(value: Any) -> str:
+    """Empty: not chosen, the amounts are in euros per year."""
+    return str(value) if value in _PAY_RATES else ""
+
+
+def pay_options(codes: dict[str, str]) -> dict[str, Any]:
+    """For the forms. ``codes``: the ISO code of each country, by name."""
+    return {
+        "currencies": {code: {"rate": rate, "period": pay_period(code)} for code, rate in _PAY_RATES.items()},
+        "of_countries": {name: pay_currency(code) for name, code in codes.items() if pay_currency(code) != "EUR"},
+    }

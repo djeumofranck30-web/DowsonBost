@@ -57,6 +57,8 @@ export function CompanyFields({ value, onChange }: Props) {
   const options = useCompanyOptions().data;
   const sizes = options?.sizes ?? [];
   const france = value.country === "France";
+  // Many countries have no postal codes.
+  const postal = form?.postal_countries?.includes(value.country) ?? france;
   // Elsewhere in the European Union, the VAT number replaces the registration number.
   const vatPrefix = france ? undefined : options?.vat_prefixes[value.country];
   const vatFirst = Boolean(vatPrefix);
@@ -95,7 +97,7 @@ export function CompanyFields({ value, onChange }: Props) {
                 ? t("Numéro d'immatriculation (facultatif)")
                 : t("Numéro d'immatriculation")
           }
-          hint={france ? t("14 chiffres") : t("Registre du commerce de votre pays")}
+          hint={france ? t("14 chiffres") : t("Registre du commerce de votre pays, par exemple le RCCM")}
         >
           <TextInput
             required={!(vatFirst && value.vat_number)}
@@ -128,8 +130,8 @@ export function CompanyFields({ value, onChange }: Props) {
         <TextInput required autoComplete="street-address" value={value.address} onChange={(e) => set({ address: e.target.value })} />
       </Field>
       <div className="grid-2">
-        <Field label={t("Code postal")}>
-          <TextInput required autoComplete="postal-code" value={value.postal_code} onChange={(e) => set({ postal_code: e.target.value })} />
+        <Field label={postal ? t("Code postal") : t("Code postal (facultatif)")}>
+          <TextInput required={postal} autoComplete="postal-code" value={value.postal_code} onChange={(e) => set({ postal_code: e.target.value })} />
         </Field>
         <Field label={t("Ville")}>
           <TextInput required autoComplete="address-level2" value={value.city} onChange={(e) => set({ city: e.target.value })} />

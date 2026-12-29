@@ -1,5 +1,7 @@
 """Help with the internship agreement and the apprenticeship contract, in France.
 
+Elsewhere: an internship agreement without any figure nor article of French law, see ``agreement_abroad``.
+
 A draft to read again and sign, the pay the law asks for at least, and what to do by which date. The site does not
 keep what is typed here: the paper is made, then forgotten. The amounts are gathered below, with where they come from.
 """
@@ -44,11 +46,13 @@ def _working_days(start: date, end: date) -> int:
     return sum(1 for number in range(days) if (start + timedelta(days=number)).weekday() < 5)
 
 
-def internship(starts_on: str, ends_on: str, weekly_hours: float) -> dict[str, Any]:
+def internship(starts_on: str, ends_on: str, weekly_hours: float, *, french: bool = True) -> dict[str, Any]:
     start, end = _day(starts_on), _day(ends_on)
     if not start <= end <= start + timedelta(days=370):
         raise CompanyError("contract.error.date")
     hours = math.floor(_working_days(start, end) * weekly_hours / 5)
+    if not french:
+        return {"hours": hours, "abroad": True}
     paid = hours > INTERNSHIP_FREE_HOURS
     return {
         "hours": hours,
@@ -111,6 +115,12 @@ def steps(kind: str, starts_on: str) -> list[dict[str, str]]:
         plan = [
             ("tutor", start - timedelta(days=21)), ("agreement", start - timedelta(days=14)),
             ("signed", start - timedelta(days=1)), ("register", start), ("visit", start + timedelta(days=30)),
+        ]
+    elif kind == "internship_abroad":
+        plan = [
+            ("tutor", start - timedelta(days=21)), ("agreement", start - timedelta(days=14)),
+            ("local_rules", start - timedelta(days=7)), ("signed", start - timedelta(days=1)),
+            ("visit", start + timedelta(days=30)),
         ]
     else:
         plan = [
@@ -241,6 +251,68 @@ def internship_agreement(data: dict[str, str], figures: dict[str, Any]) -> bytes
         _section("9. Les signatures"),
         "\\begin{minipage}{\\textwidth}",
         _boxes(["Pour l'établissement", "L'enseignant référent", "Pour l'organisme d'accueil", "Le tuteur de stage",
+                "Le stagiaire", "Son représentant légal, s'il est mineur"]),
+        "\\end{minipage}",
+    ]
+    return compile_latex(flowing_document("\n".join(parts), footer=tex_escape("Projet de convention de stage, à relire avant signature")))
+
+
+def agreement_abroad(data: dict[str, str], figures: dict[str, Any], country: str) -> bytes:
+    """A plain agreement between the three parties. The law of the country completes it: nothing here pretends to."""
+    pay = data["pay"] or data["pay_hour"]
+    parts = [
+        _title("Convention de stage", "Projet préparé avec DowsonBost, à relire et à compléter avant toute signature."),
+        _section("1. Les personnes qui signent"),
+        _facts([
+            ("Établissement d'enseignement :", data["school"]), ("Adresse :", data["school_address"]),
+            ("Enseignant référent :", data["teacher"]), ("Contact :", data["teacher_contact"]),
+        ]),
+        _facts([
+            ("Entreprise d'accueil :", data["company"]), ("Numéro d'immatriculation :", data["company_number"]),
+            ("Adresse et lieu du stage :", data["company_address"]), ("Représentée par :", data["company_person"]),
+            ("Tuteur de stage :", data["tutor"]), ("Contact :", data["tutor_contact"]),
+        ]),
+        _facts([
+            ("Stagiaire :", data["student"]), ("Date de naissance :", _french_day(data["born_on"])),
+            ("Adresse et contact :", data["student_contact"]),
+        ]),
+        _section("2. La formation et le stage"),
+        _facts([
+            ("Formation suivie :", data["training"]), ("Volume horaire de la formation :", data["training_hours"]),
+            ("Missions confiées au stagiaire :", data["missions"]), ("Compétences à acquérir :", data["skills"]),
+        ]),
+        _section("3. Les dates et la présence"),
+        _facts([
+            ("Dates :", f"du {_french_day(data['starts_on'])} au {_french_day(data['ends_on'])}"),
+            ("Durée totale de présence estimée :", f"{figures['hours']} heures, jours fériés non déduits"),
+            ("Présence par semaine :", f"{data['weekly_hours']} heures"),
+            ("Présence la nuit, le dimanche ou un jour férié :", data["special_hours"] or "aucune"),
+        ]),
+        _section("4. Le suivi"),
+        tex_escape("L'enseignant référent et le tuteur suivent le stage ensemble et se préviennent de toute difficulté. Modalités :"),
+        f" {_x(data['follow_up'])}\\par\n",
+        _section("5. L'indemnité et les avantages"),
+        _facts([
+            ("Indemnité de stage convenue :", pay), ("Avantages (repas, transport, logement, frais) :", data["benefits"]),
+        ]),
+        _section("6. L'assurance et les accidents"),
+        tex_escape("Les signataires vérifient avant le début qui assure le stagiaire en cas d'accident ou de dommage. Assureur et numéro :"),
+        f" {_x(data['insurance'])}\\par\n",
+        _section("7. Les absences et la fin du stage"),
+        _facts([("Congés et absences autorisés :", data["leave"])]),
+        tex_escape(
+            "L'établissement, l'entreprise ou le stagiaire peut arrêter le stage en prévenant les autres par écrit, avec ses "
+            "raisons. À la fin, l'entreprise remet une attestation avec les dates et les missions."
+        ) + "\\par\n",
+        _section("8. Les règles à respecter"),
+        tex_escape(
+            f"Le stagiaire respecte les horaires, la sécurité et la confidentialité de l'entreprise. Pays du stage : {country}. "
+            "Le droit de ce pays s'applique et passe avant ce texte. À vérifier avant de signer : durée maximale, indemnité "
+            "minimale, déclaration ou visa auprès de l'administration du travail."
+        ) + "\\par\n",
+        _section("9. Les signatures"),
+        "\\begin{minipage}{\\textwidth}",
+        _boxes(["Pour l'établissement", "L'enseignant référent", "Pour l'entreprise", "Le tuteur de stage",
                 "Le stagiaire", "Son représentant légal, s'il est mineur"]),
         "\\end{minipage}",
     ]

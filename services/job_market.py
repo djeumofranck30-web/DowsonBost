@@ -12,6 +12,7 @@ from typing import Any
 from constants import OFFER_STORE_FRESH_HOURS
 from database import adapt_sql, connect
 from france_geo import find_region_for_department_code
+from currencies import pay_currency, pay_period
 from job_filters import infer_job_salary_min, normalize_text
 from services.ats_match import build_candidate
 from services.company_offers import open_offers
@@ -67,11 +68,13 @@ def salaries(title: str, place: str, country: str) -> dict[str, Any]:
             where = f"{offer.get('city') or ''} {offer.get('region') or ''}"
             found.append((round((low + high) / 2) if high else low, where, str(offer.get("region") or "")))
     code = country_code(country)
+    # Below: a mistake of reading. A year of pay is worth less in the countries paid by month.
+    least = 1_000 if pay_period(pay_currency(code)) == "month" else 12_000
     for job in _collected(title, code) if code else []:
         if contract_of(str(job["title"]), str(job["contract_type"])) in _OTHER_PAY:
             continue
         pay = infer_job_salary_min(job, country)
-        if pay and pay >= 12_000:
+        if pay and pay >= least:
             area = str(job["area"])
             found.append((pay, f"{job['location']} {_PLACES.get(area, '')}", find_region_for_department_code(area)))
     region = next((region for _, where, region in found if region and place.strip() and place_fits(where, place)), "")

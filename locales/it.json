@@ -105,7 +105,7 @@
   "auth.validation.sectors": "Settore/i non valido/i: {sectors}.",
   "geo.select_department": "{country}: seleziona almeno un dipartimento.",
   "geo.select_countries": "Seleziona almeno un paese.",
-  "auth.validation.postal": "Codice postale non valido (4 o 5 cifre).",
+  "auth.validation.postal": "Codice postale non valido.",
   "geo.select_city": "{country}: seleziona una città o “Tutte le città”.",
   "auth.validation.city_fr": "Seleziona almeno una città o seleziona \"Tutte le città\".",
   "geo.select_city_only": "{country}: seleziona almeno una città.",

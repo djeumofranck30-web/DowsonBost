@@ -17,6 +17,8 @@ interface Step {
 }
 
 interface Internship {
+  /** Outside France: no figure of the French law. */
+  abroad?: boolean;
   hours: number;
   paid: boolean;
   too_long: boolean;
@@ -40,6 +42,7 @@ const STEPS: Record<string, string> = {
   agreement: msg("Remplir la convention et la relire avec l'élève"),
   signed: msg("Avoir toutes les signatures : pas de stage sans convention signée"),
   register: msg("L'entreprise inscrit le stagiaire dans son registre du personnel"),
+  local_rules: msg("Vérifier les règles du pays : durée, indemnité, déclaration à l'administration du travail"),
   visit: msg("Premier point avec le tuteur et l'élève"),
   training: msg("Inscrire l'apprenti au CFA et préparer la convention de formation"),
   master: msg("Choisir le maître d'apprentissage"),
@@ -54,7 +57,7 @@ const EMPTY = {
   school: "", school_address: "", teacher: "", teacher_contact: "",
   company: "", company_number: "", company_address: "", company_person: "", company_size: "", company_agreement: "", tutor: "", tutor_contact: "",
   student: "", student_contact: "", student_diploma: "", guardian: "",
-  training: "", training_hours: "", missions: "", skills: "", special_hours: "", follow_up: "", pay_hour: "", benefits: "", insurance: "", leave: "",
+  training: "", training_hours: "", missions: "", skills: "", special_hours: "", follow_up: "", pay: "", pay_hour: "", benefits: "", insurance: "", leave: "",
 };
 type Values = typeof EMPTY;
 
@@ -77,6 +80,17 @@ function StepList({ steps }: { steps: Step[] }) {
 }
 
 function InternshipFigures({ data }: { data: Internship }) {
+  if (data.abroad) {
+    return (
+      <div className="stack">
+        <p>
+          <strong>{t("Environ {hours} heures de présence.", { hours: data.hours })}</strong>{" "}
+          {t("L'indemnité dépend des règles de votre pays et de ce que vous convenez avec l'élève.")}
+        </p>
+        <StepList steps={data.steps} />
+      </div>
+    );
+  }
   return (
     <div className="stack">
       {data.too_long ? <Alert>{t("Trop long : un stage ne peut pas dépasser 924 heures par an dans la même entreprise.")}</Alert> : null}
@@ -142,7 +156,7 @@ function Checked({ on, url }: { on: string; url: string }) {
   );
 }
 
-function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
+function ContractForm({ kind, start, abroad }: { kind: Kind; start: Partial<Values>; abroad: boolean }) {
   const [value, setValue] = useState<Values>({ ...EMPTY, ...start });
   const body = { ...value, kind, weekly_hours: Number(value.weekly_hours) || 35, first_year: Number(value.first_year) };
   const { starts_on, ends_on, born_on, weekly_hours, first_year } = body;
@@ -182,7 +196,7 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
             {date("starts_on", t("Début"))}
             {date("ends_on", t("Fin"))}
             <Field label={t("Heures par semaine")}>
-              <TextInput type="number" min={1} max={48} step={0.5} required value={value.weekly_hours} onChange={(e) => setValue({ ...value, weekly_hours: e.target.value })} />
+              <TextInput type="number" min={1} max={abroad ? 60 : 48} step={0.5} required value={value.weekly_hours} onChange={(e) => setValue({ ...value, weekly_hours: e.target.value })} />
             </Field>
             {internship ? null : date("born_on", t("Date de naissance de l'apprenti"))}
             {internship ? null : (
@@ -198,7 +212,7 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
           <Alert>{problem(estimate.error)}</Alert>
           <div>
             <Button type="submit" busy={estimate.isPending}>
-              {internship ? t("Calculer la gratification et les étapes") : t("Calculer le salaire et les étapes")}
+              {abroad ? t("Voir les étapes et leurs dates") : internship ? t("Calculer la gratification et les étapes") : t("Calculer le salaire et les étapes")}
             </Button>
           </div>
           {estimate.data ? "lines" in estimate.data ? <ApprenticeshipFigures data={estimate.data} /> : <InternshipFigures data={estimate.data} /> : null}
@@ -208,7 +222,7 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
         <div className="stack">
           <h3>{t("L'école")}</h3>
           <div className="grid-2">
-            {field("school", t("Nom de l'école ou du CFA"))}
+            {field("school", abroad ? t("Nom de l'école") : t("Nom de l'école ou du CFA"))}
             {field("school_address", t("Adresse"))}
             {internship ? field("teacher", t("Enseignant référent")) : null}
             {internship ? field("teacher_contact", t("Son e-mail ou son téléphone")) : null}
@@ -216,7 +230,7 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
           <h3>{t("L'entreprise")}</h3>
           <div className="grid-2">
             {field("company", t("Nom de l'entreprise"))}
-            {field("company_number", t("Numéro SIRET"))}
+            {field("company_number", abroad ? t("Numéro d'immatriculation") : t("Numéro SIRET"))}
             {field("company_address", t("Adresse"))}
             {field("company_person", t("Représentée par"))}
             {internship ? null : field("company_size", t("Nombre de salariés"))}
@@ -248,9 +262,13 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
               {field("skills", t("Compétences à acquérir"), undefined, true)}
               {field("follow_up", t("Suivi prévu par l'enseignant et le tuteur"), t("ex. un appel par mois et une visite"), true)}
               <div className="grid-2">
-                <Field label={t("Gratification par heure, en euros")} hint={t("Vide : le minimum prévu par la loi")}>
-                  <TextInput inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value={value.pay_hour} onChange={(e) => setValue({ ...value, pay_hour: e.target.value })} />
-                </Field>
+                {abroad ? (
+                  field("pay", t("Indemnité de stage"), t("Le montant, la monnaie et la période : par mois ou en tout"))
+                ) : (
+                  <Field label={t("Gratification par heure, en euros")} hint={t("Vide : le minimum prévu par la loi")}>
+                    <TextInput inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" value={value.pay_hour} onChange={(e) => setValue({ ...value, pay_hour: e.target.value })} />
+                  </Field>
+                )}
                 {field("special_hours", t("Présence la nuit, le dimanche ou un jour férié"))}
                 {field("insurance", t("Assurance responsabilité civile"))}
                 {field("leave", t("Congés et absences autorisés"))}
@@ -259,7 +277,9 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
           ) : null}
           {field("benefits", t("Avantages : repas, transport, logement"))}
           <p className="muted small">
-            {internship
+            {abroad
+              ? t("Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.")
+              : internship
               ? t("Un projet de convention avec les mentions obligatoires, à relire et à signer. Votre école peut avoir son propre modèle : il passe avant.")
               : t("Une fiche avec tout ce que demande le cerfa 10103, à recopier dessus. Elle ne remplace pas le contrat officiel.")}{" "}
             {t("DowsonBost ne garde rien de ce que vous tapez ici.")}
@@ -277,37 +297,43 @@ function ContractForm({ kind, start }: { kind: Kind; start: Partial<Values> }) {
 }
 
 /** Known already: the school or the company that opens the page. */
-function useOrganisation(): Partial<Values> | null {
+function useOrganisation(): { country: string; start: Partial<Values> } | null {
   const school = useAuth().user?.account_type === "school";
   const schoolHome = useSchoolHome(school).data;
   const companyHome = useCompanyHome(!school).data;
   if (school) {
     if (!schoolHome) return null;
-    const { name, postal_code, city } = schoolHome.school;
-    return { school: name, school_address: [postal_code, city].filter(Boolean).join(" ") };
+    const { name, postal_code, city, country } = schoolHome.school;
+    return { country: country || "France", start: { school: name, school_address: [postal_code, city].filter(Boolean).join(" ") } };
   }
   if (!companyHome) return null;
-  const { name, registration_number, city } = companyHome.company;
-  return { company: name, company_number: registration_number, company_address: city };
+  const { name, registration_number, city, country } = companyHome.company;
+  return { country: country || "France", start: { company: name, company_number: registration_number, company_address: city } };
 }
 
-/** Internship agreement and apprenticeship contract, by the French rules. */
+/** Internship agreement and apprenticeship contract, by the French rules. Elsewhere, a plain internship agreement. */
 export function ContractsPage() {
-  const [kind, setKind] = useState<Kind>("apprenticeship");
-  const start = useOrganisation();
+  const [chosen, setKind] = useState<Kind>("apprenticeship");
+  const organisation = useOrganisation();
+  const abroad = Boolean(organisation && organisation.country !== "France");
+  const kind = abroad ? "internship" : chosen;
   return (
     <div className="page">
       <h1>{t("Contrats et stages")}</h1>
-      <p className="muted">{t("Le salaire minimum, les étapes avec leurs dates, et un document prêt à relire. Selon les règles françaises.")}</p>
-      <div className="switch" role="group" aria-label={t("Type de contrat")}>
+      {abroad ? (
+        <p className="muted">{t("Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.")}</p>
+      ) : (
+        <p className="muted">{t("Le salaire minimum, les étapes avec leurs dates, et un document prêt à relire. Selon les règles françaises.")}</p>
+      )}
+      {abroad ? null : <div className="switch" role="group" aria-label={t("Type de contrat")}>
         <button type="button" aria-pressed={kind === "apprenticeship"} onClick={() => setKind("apprenticeship")}>
           {t("Contrat d'apprentissage")}
         </button>
         <button type="button" aria-pressed={kind === "internship"} onClick={() => setKind("internship")}>
           {t("Convention de stage")}
         </button>
-      </div>
-      {start ? <ContractForm key={kind} kind={kind} start={start} /> : null}
+      </div>}
+      {organisation ? <ContractForm key={kind} kind={kind} start={organisation.start} abroad={abroad} /> : null}
     </div>
   );
 }

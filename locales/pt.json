@@ -94,7 +94,7 @@
   "auth.account.deleted": "Sua conta foi excluída permanentemente.",
   "auth.validation.job_title": "Indicar o título do cargo em questão (pelo menos 2 caracteres).",
   "auth.validation.home_city": "A cidade natal deve conter pelo menos 2 caracteres.",
-  "auth.validation.postal": "Código postal inválido (4 ou 5 dígitos).",
+  "auth.validation.postal": "Código postal inválido.",
   "auth.validation.radius": "O raio deve estar entre 5 e 200 km.",
   "auth.validation.city_fr": "Selecione pelo menos uma cidade ou marque “Todas as cidades”.",
   "auth.validation.contract": "Tipo de contrato inválido.",

@@ -1,3 +1,5 @@
+import { CurrencyField } from "../components/PayFields";
+import { currencySymbol, usePay } from "../lib/pay";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -73,11 +75,15 @@ function ProfileForm({ user, tab }: { user: User; tab: ProfileTab }) {
   // Kept as text so that an empty box means "no minimum".
   const [filters, setFilters] = useState({
     work_mode: user.work_mode || "tous",
-    salary_min: user.salary_min ? String(user.salary_min) : "",
+    salary: user.pay_min || user.salary_min ? String(user.pay_min || user.salary_min) : "",
+    // Empty: the one of the first country of the search.
+    currency: user.pay_currency || (user.salary_min ? "EUR" : ""),
     daily_rate: user.daily_rate ? String(user.daily_rate) : "",
   });
   const [error, setError] = useState("");
   const searchLater = !searchReady(user);
+  const pay = usePay(area.countries[0] ?? "France");
+  const currency = filters.currency || pay.local;
 
   function onImport(found: CvReading) {
     setBackground(found.background);
@@ -102,7 +108,9 @@ function ProfileForm({ user, tab }: { user: User; tab: ProfileTab }) {
           ...search,
           background,
           work_mode: filters.work_mode,
-          salary_min: Number(filters.salary_min) || 0,
+          salary_min: currency === "EUR" ? Number(filters.salary) || 0 : 0,
+          pay_min: currency === "EUR" ? 0 : Number(filters.salary) || 0,
+          pay_currency: Number(filters.salary) ? currency : "",
           daily_rate: Number(filters.daily_rate) || 0,
           area,
         }),
@@ -148,15 +156,27 @@ function ProfileForm({ user, tab }: { user: User; tab: ProfileTab }) {
               </Field>
             ) : null}
             {search.contract_types.some((contract) => contract !== "Freelance") ? (
-              <Field label={t("Salaire minimum (€ brut par an)")} hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis en euros.")}>
-                <TextInput
-                  type="number"
-                  min={0}
-                  max={500000}
-                  value={filters.salary_min}
-                  onChange={(e) => setFilters({ ...filters, salary_min: e.target.value })}
-                />
-              </Field>
+              <>
+                <CurrencyField value={currency} country={area.countries[0] ?? "France"} onChange={(chosen) => setFilters({ ...filters, currency: chosen })} />
+                <Field
+                  label={
+                    currency === "EUR"
+                      ? t("Salaire minimum (€ brut par an)")
+                      : pay.periodOf(currency) === "month"
+                        ? t("Salaire minimum ({currency} brut par mois)", { currency: currencySymbol(currency) })
+                        : t("Salaire minimum ({currency} brut par an)", { currency: currencySymbol(currency) })
+                  }
+                  hint={t("Facultatif. Les offres sans salaire affiché restent visibles. Les salaires en autres monnaies sont convertis.")}
+                >
+                  <TextInput
+                    type="number"
+                    min={0}
+                    max={currency === "EUR" ? 500000 : undefined}
+                    value={filters.salary}
+                    onChange={(e) => setFilters({ ...filters, salary: e.target.value, currency })}
+                  />
+                </Field>
+              </>
             ) : null}
           </SearchFields>
           <PreferredSectors value={search.target_sectors} onChange={(target_sectors) => setSearch({ ...search, target_sectors })} />

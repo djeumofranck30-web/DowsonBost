@@ -12,9 +12,11 @@ import re
 import unicodedata
 from typing import Any
 
-from services.companies import CompanyError
+from currencies import known_currency, pay_currency
+from services.companies import CompanyError, get_company
 from services.company_offers import _check_publishable, _clean_offer, save_offer
 from services.schools import region_of
+from world_geo import COUNTRY_NAME_TO_CODE, normalize_country_name
 
 MAX_LINES = 100
 MAX_BYTES = 1_000_000
@@ -34,6 +36,7 @@ _COLUMNS = {
     "min_diploma": ("Diplôme minimum", "diplome", "diploma"),
     "salary_min": ("Salaire minimum", "salaire min", "salary min"),
     "salary_max": ("Salaire maximum", "salaire max", "salary max"),
+    "pay_currency": ("Monnaie", "devise", "currency"),
     "closes_on": ("Date de fin", "date limite", "closing date"),
 }
 _EXAMPLE = {
@@ -41,6 +44,7 @@ _EXAMPLE = {
     "description": "Vous tenez la comptabilité générale et préparez les déclarations de TVA avec une équipe de trois personnes.",
     "work_mode": "Hybride", "required_skills": "Comptabilité, Excel", "preferred_skills": "Sage",
     "min_experience_years": "2", "min_diploma": "Bac +2", "salary_min": "28000", "salary_max": "34000",
+    "pay_currency": "EUR",
     "closes_on": "31/12/2027",
 }
 _WORK_MODES = {
@@ -106,11 +110,17 @@ def _skills(value: str) -> list[str]:
     return [part.strip() for part in re.split(r"[,;|\n]", value) if part.strip()]
 
 
-def _offer(line: dict[str, str]) -> dict[str, Any]:
+def _currency(value: str) -> str:
+    """``FCFA`` alone does not say which of the two: the country does."""
+    word = value.strip().upper()
+    return "EUR" if word in ("€", "EURO", "EUROS") else known_currency(word)
+
+
+def _offer(line: dict[str, str], home: str = "France") -> dict[str, Any]:
     contract = line.get("contract_type", "")
     known = {"cdi": "CDI", "cdd": "CDD", "stage": "Stage", "alternance": "Alternance", "apprentissage": "Alternance",
              "interim": "Intérim", "freelance": "Freelance"}
-    country = line.get("country") or "France"
+    country = line.get("country") or home
     postal_code = line.get("postal_code", "")
     offer: dict[str, Any] = {
         "title": line.get("title", ""),
@@ -126,8 +136,11 @@ def _offer(line: dict[str, str]) -> dict[str, Any]:
         "closes_on": _day(line.get("closes_on", "")),
         "min_score": 50,
     }
-    for key in ("salary_min", "salary_max"):
-        offer[key] = re.sub(r"\D", "", re.sub(r"[.,]\d{1,2}$", "", line.get(key, "")))
+    # Without a currency: the one of the country, by month or by year as people say it there.
+    currency = _currency(line.get("pay_currency", "")) or pay_currency(COUNTRY_NAME_TO_CODE.get(normalize_country_name(country), ""))
+    offer["pay_currency"] = currency
+    for key, other in (("salary_min", "pay_min"), ("salary_max", "pay_max")):
+        offer[key if currency == "EUR" else other] = re.sub(r"\D", "", re.sub(r"[.,]\d{1,2}$", "", line.get(key, "")))
     if _plain(country) == "france" and postal_code:
         code = postal_code.replace(" ", "")
         offer["region"] = region_of(code)
@@ -141,7 +154,7 @@ def _department(code: str) -> str:
     return code[: 3 if code.startswith("97") else 2]
 
 
-def read_file(data: bytes) -> list[dict[str, Any]]:
+def read_file(data: bytes, home: str = "France") -> list[dict[str, Any]]:
     """``line``: its number in the spreadsheet. ``problem``: what stops it, or empty."""
     lines = read_table(data, _FIELDS)
     if not lines:
@@ -150,7 +163,7 @@ def read_file(data: bytes) -> list[dict[str, Any]]:
         raise CompanyError("company.error.import_lines", count=MAX_LINES)
     found = []
     for number, line in enumerate(lines, start=2):
-        offer, problem = _offer(line), ""
+        offer, problem = _offer(line, home), ""
         ready = savable = False
         try:
             clean, closes_on = _clean_offer(offer)
@@ -169,7 +182,8 @@ def read_file(data: bytes) -> list[dict[str, Any]]:
 
 
 def import_offers(company_id: int, data: bytes, *, save: bool, publish: bool) -> list[dict[str, Any]]:
-    lines = read_file(data)
+    company = get_company(company_id) or {}
+    lines = read_file(data, str(company.get("country") or "France"))
     for line in lines:
         if save and line["savable"]:
             try:

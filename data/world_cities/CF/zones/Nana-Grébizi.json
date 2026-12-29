@@ -1,0 +1,10 @@
+{
+  "country": "Republique centrafricaine",
+  "code": "CF",
+  "zone": "Nana-Grébizi",
+  "source": "geonames_cities5000",
+  "cities": [
+    "Kaga-Bandoro",
+    "Mbrès"
+  ]
+}

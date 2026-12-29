@@ -10,6 +10,7 @@ import { ConfirmEmail, needsEmailCode } from "../components/ConfirmEmail";
 import { GoogleButton } from "../components/GoogleButton";
 import { Alert, Button, Field, TextInput } from "../components/ui";
 import { getLanguage, rich, t } from "../i18n";
+import { localCountry } from "../lib/country";
 import { returnPath } from "../lib/returnTo";
 
 /** Only what an account needs: the search and the rest of the profile come later. */
@@ -34,7 +35,7 @@ export function RegisterPage() {
     setError("");
     setBusy(true);
     try {
-      const person = { full_name: fullName.trim(), preferred_language: getLanguage(), invited_by: invitedBy() || undefined };
+      const person = { full_name: fullName.trim(), preferred_language: getLanguage(), country: localCountry(), invited_by: invitedBy() || undefined };
       if (google) {
         await openSession(
           await post<{ access_token: string; user: User }>("/auth/google/register", { ...person, ticket: google.ticket }),

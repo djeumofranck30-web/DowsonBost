@@ -9,7 +9,7 @@ import { Empty } from "../components/Empty";
 import { Icon } from "../components/Icon";
 import { Alert, Button, Card, Field, Loading, TextInput } from "../components/ui";
 import { getLanguage, msg, t } from "../i18n";
-import { euros } from "../lib/format";
+import { usePay } from "../lib/pay";
 import { useCountUp, useSlidingList } from "../lib/motion";
 
 interface NearJob {
@@ -88,17 +88,17 @@ function More({ job, place, country }: { job: NearJob; place: string; country: s
     queryKey: ["career-change", job.code, place, country],
     queryFn: () => get<Details>(`/me/career-changes/${job.code}?${new URLSearchParams({ place, country })}`),
   });
+  const pay = usePay(country);
   if (error) return <Alert>{error instanceof Error ? error.message : ""}</Alert>;
   if (!data) return <Loading rows={1} />;
+  const figures = data.figures ? { low: pay.fromEuros(data.figures.low), high: pay.fromEuros(data.figures.high), count: data.figures.offers } : undefined;
   return (
     <div className="stack detail">
       <p>
-        {data.figures
-          ? t("Salaire : une offre sur deux propose entre {low} et {high} brut par an (calculé sur {count} offres).", {
-              low: euros(data.figures.low),
-              high: euros(data.figures.high),
-              count: data.figures.offers,
-            })
+        {figures
+          ? pay.period === "month"
+            ? t("Salaire : une offre sur deux propose entre {low} et {high} brut par mois (calculé sur {count} offres).", figures)
+            : t("Salaire : une offre sur deux propose entre {low} et {high} brut par an (calculé sur {count} offres).", figures)
           : t("Salaire : pas encore assez d'offres pour donner un chiffre honnête.")}
       </p>
       <p>

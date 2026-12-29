@@ -12,6 +12,7 @@ from typing import Any
 from database import adapt_sql, connect, database_backend
 from services import companies
 from services.companies import STATUS_APPROVED, CompanyError, now_iso
+from services.local_time import zone_of
 
 MAX_EVENTS = 100
 MAX_TEXT = 3000
@@ -279,7 +280,7 @@ def run_due_event_reminders(now: datetime | None = None) -> dict[str, int]:
         due = conn.execute(
             adapt_sql(
                 """
-                SELECT p.event_id, p.user_id, e.title, e.starts_at, e.place, s.name, u.preferred_language
+                SELECT p.event_id, p.user_id, e.title, e.starts_at, e.place, s.name, s.country, u.preferred_language
                 FROM school_event_people p JOIN school_events e ON e.id = p.event_id
                 JOIN schools s ON s.user_id = e.school_id JOIN users u ON u.id = p.user_id
                 WHERE p.reminded_at = '' AND e.cancelled_at = '' AND e.starts_at > ? AND e.starts_at <= ?
@@ -293,7 +294,7 @@ def run_due_event_reminders(now: datetime | None = None) -> dict[str, int]:
                 adapt_sql("UPDATE school_event_people SET reminded_at = ? WHERE event_id = ? AND user_id = ?"),
                 (now_iso(), row["event_id"], row["user_id"]),
             )
-        when = format_moment(row["starts_at"], "Europe/Paris", str(row["preferred_language"] or "fr"))
+        when = format_moment(row["starts_at"], zone_of(row["country"]), str(row["preferred_language"] or "fr"))
         sent = companies.notify(
             int(row["user_id"]), "event_reminder", "/rencontres",
             company=row["name"], title=row["title"], date=when, place=row["place"],

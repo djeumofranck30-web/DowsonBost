@@ -96,10 +96,15 @@ export function validateSearchArea(area: SearchArea, schemas: Record<string, Cou
   return null;
 }
 
-/** Nothing chosen yet: France is only the country shown at the start. */
-export function areaIsBlank({ countries, france }: SearchArea): boolean {
+/** Nothing chosen yet: only the country shown at the start. */
+export function areaIsBlank({ countries, france, intl }: SearchArea): boolean {
+  if (countries.length !== 1) return false;
+  if (countries[0] !== "France") {
+    const geo = intl[countries[0]];
+    return !geo || (!geo.level1.length && !geo.level2.length && !geo.cities.length && !geo.all_cities);
+  }
   const { admin_regions, selected_departments, selected_cities } = france;
-  return String(countries) === "France" && !admin_regions.length && !selected_departments.length && !selected_cities.length;
+  return !admin_regions.length && !selected_departments.length && !selected_cities.length;
 }
 
 /** An account starts without a search: an analysis needs a job title and places. */
@@ -161,6 +166,8 @@ export function profilePayload(user: User, changes: Partial<User> & { area?: Sea
     phone: merged.phone ?? "",
     work_mode: merged.work_mode ?? "tous",
     salary_min: merged.salary_min ?? 0,
+    pay_min: merged.pay_min ?? 0,
+    pay_currency: merged.pay_currency ?? "",
     daily_rate: merged.daily_rate ?? 0,
     // Absent: the server keeps the one it has.
     background: changes.background,
