@@ -36,7 +36,7 @@ _OPEN: dict[str, tuple[str, ...]] = {
 }
 # Sent with the role, so that the page only shows what opens.
 TABS = {
-    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "team"],
+    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "ai", "team"],
     MANAGER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features"],
     MODERATION: ["overview", "companies", "schools", "checking", "reports", "testimonials"],
     SUPPORT: ["overview", "support"],
@@ -82,8 +82,8 @@ def allowed(role: str, method: str, path: str) -> bool:
     if role == OWNER or path.startswith("/two-factor"):
         return bool(role)
     if role == MANAGER:
-        # The journal is how the owner checks the others.
-        return not path.startswith(("/team", "/journal"))
+        # The journal is how the owner checks the others, and the keys of the AI spend the owner's money.
+        return not path.startswith(("/team", "/journal", "/ai-services"))
     if role == READING and method != "GET":
         return False
     if role == SUPPORT and path.startswith("/users"):

@@ -243,7 +243,7 @@ def build_matching_results(
     key_slots = collect_parallel_llm_slots(PARALLEL_MATCH_KEYS_PER_PROVIDER)
     if to_score and not key_slots:
         raise RuntimeError(
-            "Aucune clé IA utilisable. Ajoutez GROQ_API_KEY ou OPENAI_API_KEY."
+            "Aucune clé IA utilisable. Ajoutez-en une dans l’espace administrateur, onglet « Service d’IA »."
         )
 
     _report_progress(

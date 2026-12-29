@@ -26,7 +26,7 @@ def test_constants_allow_five_gemini_keys() -> None:
     assert PARALLEL_MATCH_MAX_WORKERS >= 5
 
 
-def test_collects_five_numbered_gemini_keys(monkeypatch) -> None:
+def test_collects_five_numbered_gemini_keys(sqlite_db, monkeypatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))
     for index in range(2, 9):
@@ -38,7 +38,7 @@ def test_collects_five_numbered_gemini_keys(monkeypatch) -> None:
     assert len(keys) == 5
 
 
-def test_collects_five_gemini_keys_from_json_list(monkeypatch) -> None:
+def test_collects_five_gemini_keys_from_json_list(sqlite_db, monkeypatch) -> None:
     extras = [_aq_key(str(i)) for i in range(2, 6)]
     monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))
     monkeypatch.setenv("GEMINI_API_KEYS", json.dumps(extras))
@@ -48,7 +48,7 @@ def test_collects_five_gemini_keys_from_json_list(monkeypatch) -> None:
     assert keys == [_aq_key("1"), *extras]
 
 
-def test_five_gemini_keys_fit_parallel_matching_cap(monkeypatch) -> None:
+def test_five_gemini_keys_fit_parallel_matching_cap(sqlite_db, monkeypatch) -> None:
     keys = [_aq_key(str(i)) for i in range(1, 6)]
     monkeypatch.setenv("GEMINI_API_KEY", keys[0])
     monkeypatch.setenv("GEMINI_API_KEYS", json.dumps(keys[1:]))
@@ -71,7 +71,7 @@ def test_rejects_gemini_example_placeholders() -> None:
     assert _is_valid_provider_key("gemini", _aq_key("1"))
 
 
-def test_slots_use_all_gemini_groq_and_openai_together(monkeypatch) -> None:
+def test_slots_use_all_gemini_groq_and_openai_together(sqlite_db, monkeypatch) -> None:
     from services.llm import collect_parallel_llm_slots
 
     monkeypatch.setenv("GEMINI_API_KEY", _aq_key("1"))

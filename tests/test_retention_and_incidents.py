@@ -224,7 +224,7 @@ def test_ordinary_events_do_not_send_an_email(outbox):
     assert run_due_incident_alerts() == "nothing"
 
 
-def test_privacy_facts_name_the_services_in_use(monkeypatch):
+def test_privacy_facts_name_the_services_in_use(sqlite_db, monkeypatch):
     from api.main import app
 
     for name in ("GEMINI_API_KEY", "OPENAI_API_KEY"):
@@ -239,7 +239,7 @@ def test_privacy_facts_name_the_services_in_use(monkeypatch):
     assert "secret-key" not in response.text
 
 
-def test_gemini_is_ignored_unless_the_site_is_for_adults(monkeypatch):
+def test_gemini_is_ignored_unless_the_site_is_for_adults(sqlite_db, monkeypatch):
     from services.llm import configured_llm_backends
 
     monkeypatch.setenv("GEMINI_API_KEY", "AIza" + "a" * 40)

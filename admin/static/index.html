@@ -286,6 +286,13 @@
     .feature { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-content: start; align-items: start; border: 1.5px solid var(--line); border-radius: 14px; padding: .9rem 1rem; background: #fff; transition: background .35s, border-color .35s; }
     .feature.closed { background: #fffaeb; border-color: #e8c25a; }
     .feature p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .85rem; }
+    .ai-form { display: grid; gap: .3rem; max-width: 34rem; }
+    .ai-form input:not([type="radio"], [type="checkbox"]) { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: .55rem .7rem; font: inherit; }
+    .ai-form label { font-size: .9rem; font-weight: 600; margin-top: .5rem; }
+    .ai-form .choice { display: flex; gap: .55rem; align-items: baseline; font-weight: 400; margin-top: .25rem; min-height: 24px; }
+    .ai-form button { justify-self: start; width: auto; margin-top: .9rem; }
+    .ai-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
+    .chip.on { background: #dcfce7; color: #14532d; }
     .feature .why { color: var(--ink); animation: rise .35s var(--ease) backwards; }
     .switch { border: 0; padding: 0; width: 56px; height: 32px; border-radius: 999px; background: #767d99; cursor: pointer; position: relative; transition: background .3s; }
     .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .35s var(--ease); }
@@ -442,6 +449,7 @@
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
           <button type="button" data-tab="features">Fonctions</button>
+          <button type="button" data-tab="ai">Service d’IA</button>
           <button type="button" data-tab="team">Équipe et journal</button>
         </nav>
         <div class="account" id="account">
@@ -656,6 +664,27 @@
         <div class="board-head"><h2>Fonctions du site</h2><p id="features-count" role="status"></p></div>
         <p style="margin:0;color:var(--muted);font-size:.9rem">Un problème, un coût trop élevé, une fonction pas encore prête ? Coupez-la ici : elle sort des menus en moins d’une minute, et rien n’est effacé.</p>
         <div id="features-list"></div>
+      </article>
+    </section>
+
+    <section id="tab-ai" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Service d’IA utilisé</h2>
+        <p style="margin:0 0 .4rem;color:var(--muted);font-size:.9rem">Le service choisi lit les CV et rédige les documents. La page « Vos données » du site donne son nom toute seule. Le changement est pris en compte en quelques secondes.</p>
+        <form id="ai-choice" class="ai-form">
+          <div id="ai-options" role="radiogroup" aria-label="Service d’IA utilisé"></div>
+          <label class="choice hidden" id="ai-adults"><input type="checkbox" id="ai-adults-only" /> Je confirme que mon site est réservé aux personnes de 18 ans et plus.</label>
+          <label for="ai-choice-code">Code à 6 chiffres de votre téléphone</label>
+          <input id="ai-choice-code" autocomplete="one-time-code" maxlength="40" required style="max-width:12rem" />
+          <div id="ai-choice-status" role="status"></div>
+          <button type="submit" class="primary">Utiliser ce service</button>
+        </form>
+      </article>
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Clés</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une clé enregistrée ici est chiffrée et n’est plus jamais affichée en entier. Elle passe avant celle du serveur.</p>
+        <p id="ai-protect" class="error hidden"></p>
+        <div id="ai-list" class="features"></div>
       </article>
     </section>
 
@@ -1755,13 +1784,14 @@
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
-      ["follow", "checking", "testimonials", "features", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
+      ["follow", "checking", "testimonials", "features", "ai", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
       const failed = (err) => alert(err.message || String(err));
       if (name === "follow") { loadJourney(); loadCosts(); }
       if (name === "checking") loadChecking().catch(failed);
       if (name === "testimonials") loadTestimonials().catch(failed);
       if (name === "team") { loadTeam().catch(failed); loadJournal().catch(failed); }
       if (name === "features") loadFeatures().catch(failed);
+      if (name === "ai") loadAi().catch(failed);
       if (name === "collection") loadCollection();
       if (name === "support") {
         renderSupportInbox();
@@ -2009,6 +2039,11 @@
       show($("two-factor-reminder"), !!state.twoFactor && !state.twoFactor.enabled);
     }
 
+    function closeTwoFactor() {
+      show($("two-factor-modal"), false);
+      $("two-factor-form").innerHTML = "";
+    }
+
     /** Remplit la fenêtre. `submit` renvoie une promesse ; son erreur s'affiche sous les champs. */
     function drawTwoFactor(html, label, submit) {
       const form = $("two-factor-form");
@@ -2018,10 +2053,7 @@
         + '<button type="button" class="ghost">Fermer</button>'
         + (label ? '<button type="submit" class="primary" style="width:auto;margin:0">' + escapeHtml(label) + '</button>' : "")
         + '</div>';
-      form.querySelector(".ghost").addEventListener("click", () => {
-        show($("two-factor-modal"), false);
-        form.innerHTML = "";
-      });
+      form.querySelector(".ghost").addEventListener("click", closeTwoFactor);
       form.onsubmit = async (event) => {
         event.preventDefault();
         const error = form.querySelector(".error");
@@ -2612,6 +2644,109 @@
         $("feature-error").textContent = err.message;
         show($("feature-error"), true);
       }
+    });
+
+    // --- Service d'IA et clés ---
+
+    const AI = "/api/admin/ai-services";
+    const AI_KEYS = {
+      admin: (one) => `Clé enregistrée ici, qui finit par ${one.ends_with}. Le ${formatDate(one.since)}, par ${one.by}.`,
+      server: (one) => `Clé du serveur, qui finit par ${one.ends_with}.`,
+      lost: () => "Clé illisible : le secret du serveur a changé. Enregistrez-la de nouveau.",
+      "": () => "Aucune clé.",
+    };
+
+    async function loadAi() {
+      drawAi(await api(AI));
+    }
+
+    function drawAi(found) {
+      const option = (id, label, hint, usable) => `<label class="choice"><input type="radio" name="ai-service" value="${id}" ${found.active === id ? "checked" : ""} ${usable ? "" : "disabled"} />
+        <span>${escapeHtml(label)} <small class="muted">${escapeHtml(hint)}</small></span></label>`;
+      $("ai-options").innerHTML = found.services.map((one) => option(one.id, one.name, one.key === "" || one.key === "lost" && !one.ends_with ? "ajoutez d’abord une clé" : one.in_europe ? "Union européenne" : "États-Unis", !!one.ends_with)).join("")
+        + option("", "Tous ceux qui ont une clé", "un autre prend le relais si l’un ne répond pas", true);
+      $("ai-adults-only").checked = found.adults_only;
+      askAdults();
+      const ready = found.two_factor && found.can_save;
+      $("ai-protect").textContent = found.can_save
+        ? "Pour changer le service ou une clé, activez d’abord votre double authentification, avec le bouton en haut de la page."
+        : "Remplissez d’abord JWT_SECRET sur le serveur : il sert à chiffrer les clés.";
+      show($("ai-protect"), !ready);
+      $("ai-choice").querySelector("button").disabled = !ready;
+      $("ai-list").innerHTML = found.services.map((one) => `
+        <div class="feature" data-ai="${one.id}">
+          <strong>${escapeHtml(one.name)} <small class="muted">${escapeHtml(one.model)}</small></strong>
+          <span class="chip ${one.used ? "on" : ""}">${one.used ? "Utilisé" : "Non utilisé"}</span>
+          <p>${escapeHtml(one.note)}</p>
+          <p class="why">${escapeHtml(AI_KEYS[one.key](one))}</p>
+          <div class="ai-actions">
+            <button type="button" class="ghost" data-do="key" ${ready ? "" : "disabled"}>${one.key ? "Remplacer la clé" : "Ajouter une clé"}</button>
+            ${one.ends_with ? '<button type="button" class="ghost" data-do="try">Essayer</button>' : ""}
+            ${one.key === "admin" || one.key === "lost" ? `<button type="button" class="ghost" data-do="remove" ${ready ? "" : "disabled"}>Retirer</button>` : ""}
+          </div>
+          <p class="ai-result" role="status"></p>
+        </div>`).join("");
+      $("ai-list").querySelectorAll("[data-do]").forEach((button) => button.addEventListener("click", () => {
+        const one = found.services.find((service) => service.id === button.closest("[data-ai]").dataset.ai);
+        ({ key: askAiKey, try: tryAi, remove: removeAiKey })[button.dataset.do](one, button);
+      }));
+    }
+
+    const aiResult = (id, text) => { document.querySelector(`[data-ai="${id}"] .ai-result`).textContent = text; };
+
+    async function tryAi(one, button) {
+      button.disabled = true;
+      aiResult(one.id, "Essai en cours…");
+      try {
+        aiResult(one.id, (await api(`${AI}/${one.id}/try`, { method: "POST" })).result);
+      } catch (err) {
+        aiResult(one.id, err.message);
+      }
+      button.disabled = false;
+    }
+
+    function askAiKey(one) {
+      drawTwoFactor(
+        `<p><strong>Clé ${escapeHtml(one.name)}</strong></p><p>Créez-la sur <a href="${escapeHtml(one.keys_page)}" target="_blank" rel="noopener">la page des clés de ${escapeHtml(one.name)}</a>, puis collez-la ici. Elle est essayée avant d’être enregistrée.</p>`
+          + '<label for="ai-key">Clé</label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="1000" required />' + CODE_INPUT,
+        "Essayer et enregistrer",
+        async () => {
+          const found = await api(`${AI}/${one.id}/key`, { method: "PUT", body: JSON.stringify({ key: $("ai-key").value, code: $("tf-code").value }) });
+          closeTwoFactor();
+          drawAi(found);
+          aiResult(one.id, `Clé enregistrée. ${found.result}`);
+        },
+      );
+    }
+
+    function removeAiKey(one) {
+      drawTwoFactor(
+        `<p><strong>Retirer la clé ${escapeHtml(one.name)} ?</strong></p><p>Elle est effacée d’ici. Pour l’annuler tout à fait, supprimez-la aussi chez ${escapeHtml(one.name)}.</p>` + CODE_INPUT,
+        "Retirer la clé",
+        async () => {
+          const found = await api(`${AI}/${one.id}/key/remove`, { method: "POST", body: JSON.stringify({ code: $("tf-code").value }) });
+          closeTwoFactor();
+          drawAi(found);
+        },
+      );
+    }
+
+    const aiChosen = () => (document.querySelector('[name="ai-service"]:checked') || { value: "" }).value;
+    const askAdults = () => show($("ai-adults"), aiChosen() === "gemini");
+    $("ai-options").addEventListener("change", askAdults);
+    $("ai-choice").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const said = $("ai-choice-status");
+      try {
+        const service = aiChosen();
+        drawAi(await api(AI, { method: "PUT", body: JSON.stringify({ service, adults_only: service === "gemini" && $("ai-adults-only").checked, code: $("ai-choice-code").value }) }));
+        said.className = "";
+        said.textContent = "C’est fait.";
+      } catch (err) {
+        said.className = "error";
+        said.textContent = err.message;
+      }
+      $("ai-choice-code").value = "";
     });
 
     // --- Journal ---

@@ -13,7 +13,7 @@ from typing import Any
 from database import adapt_sql, connect
 from services.companies import CompanyError
 
-# Dollars for a million tokens read, then written. Seen on 28 December 2026.
+# Dollars for a million tokens read, then written. Seen on 28 and 29 December 2026.
 DEFAULT_PRICES: dict[str, tuple[float, float]] = {
     "gemini-2.5-flash": (0.30, 2.50),
     "gemini-2.5-flash-lite": (0.10, 0.40),
@@ -24,6 +24,8 @@ DEFAULT_PRICES: dict[str, tuple[float, float]] = {
     "openai/gpt-oss-20b": (0.17, 0.36),
     "openai/gpt-oss-120b": (0.33, 0.71),
     "gpt-4o-mini": (0.15, 0.60),
+    "claude-haiku-5-5": (0.10, 0.50),
+    "mistral-small-latest": (0.15, 0.60),
 }
 DEFAULT_DOLLARS = 1.07  # for one euro
 _KEY = "ai_costs"

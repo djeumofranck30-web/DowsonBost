@@ -44,6 +44,7 @@ export interface PrivacyFacts {
   operator_name: string;
   contact_email: string;
   ai_services: string[];
+  ai_services_in_europe: string[];
   google_sign_in: boolean;
   analysis_retention_months: number;
   company_retention_months: number;

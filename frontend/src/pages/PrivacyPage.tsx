@@ -26,6 +26,7 @@ export function PrivacyPage() {
 }
 
 function PrivacyText({ facts }: { facts: PrivacyFacts }) {
+  const abroad = facts.ai_services.filter((name) => !facts.ai_services_in_europe.includes(name));
   const contact = facts.contact_email ? (
     <a href={`mailto:${facts.contact_email}`}>{facts.contact_email}</a>
   ) : (
@@ -119,12 +120,19 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
       </p>
 
       <h2>{t("Hors de l'Union européenne")}</h2>
-      {facts.ai_services.length ? (
+      {abroad.length ? (
         <p>
           {t("L'intelligence artificielle est fournie par {services}, aux États-Unis : le texte de votre CV et votre profil y sont envoyés pour obtenir la réponse.", {
-            services: facts.ai_services.join(", "),
+            services: abroad.join(", "),
           })}{" "}
           {rich("Cet envoi est encadré par un contrat de protection des données et par les clauses types de la Commission européenne. Vous pouvez en demander une copie à {contact}.", { contact })}
+        </p>
+      ) : null}
+      {facts.ai_services_in_europe.length ? (
+        <p>
+          {t("L'intelligence artificielle de {services} garde vos textes dans l'Union européenne. Si l'un de ses prestataires est ailleurs, les mêmes clauses types s'appliquent.", {
+            services: facts.ai_services_in_europe.join(", "),
+          })}
         </p>
       ) : null}
       <p>{t("D'autres services peuvent aussi traiter des données hors de l'Union européenne : celui de votre navigateur pour les notifications ou la voix, et Google si vous vous connectez avec.")}</p>
