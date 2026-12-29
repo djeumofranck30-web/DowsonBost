@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, NamedTuple
 
+from constants import ANALYSIS_DEPTH_FORMER, ANALYSIS_DEPTH_OPTIONS
 from database import adapt_sql, connect
 from i18n import t
 from persistence import init_persistence_tables
@@ -39,11 +40,18 @@ class Feature(NamedTuple):
 AI, CANDIDATES, COMPANIES, SCHOOLS, SIGN_UP = (
     "Intelligence artificielle", "Candidats", "Entreprises", "Écoles", "Inscriptions",
 )
+_DEPTH_EFFECT = (
+    "Les candidats ne peuvent plus la choisir. Les recherches automatiques prennent l’analyse ouverte la plus proche."
+)
 FEATURES: dict[str, Feature] = {
     "analysis": Feature(
         "Analyse de CV", AI, "Plus de nouvelle analyse, ni de recherche automatique. Les anciennes restent lisibles.",
         (("POST", r"/analysis-jobs"),), ("/analyse$",),
     ),
+    # Kinds of analysis: no address of their own, see ``open_depths``. One of them always stays open.
+    "analysis_rapide": Feature("Analyse rapide", AI, _DEPTH_EFFECT),
+    "analysis_standard": Feature("Analyse normale (« Standard »)", AI, _DEPTH_EFFECT),
+    "analysis_etendu": Feature("Analyse étendue", AI, _DEPTH_EFFECT),
     "documents": Feature(
         "Lettres et CV écrits par l’IA", AI, "L’IA n’écrit plus de lettre ni de CV. Ceux déjà écrits restent disponibles.",
         (("POST", r"/results/\d+/documents/generate"),),
@@ -156,6 +164,23 @@ def is_open(key: str) -> bool:
     return key not in closed()
 
 
+def open_depths() -> list[str]:
+    """Kinds of analysis that the candidates may ask for, from the smallest to the largest."""
+    shut = closed()
+    return [depth for depth in ANALYSIS_DEPTH_OPTIONS if f"analysis_{depth}" not in shut] or list(ANALYSIS_DEPTH_OPTIONS)
+
+
+def open_depth(wanted: str) -> str:
+    """This kind of analysis or, once closed, the closest open one: a cheaper one if there is any."""
+    wanted = ANALYSIS_DEPTH_FORMER.get(wanted, wanted)
+    if wanted not in ANALYSIS_DEPTH_OPTIONS:
+        wanted = "standard"
+    available = open_depths()
+    up_to = ANALYSIS_DEPTH_OPTIONS.index(wanted) + 1
+    smaller = [depth for depth in available if depth in ANALYSIS_DEPTH_OPTIONS[:up_to]]
+    return smaller[-1] if smaller else available[0]
+
+
 def closed_message(method: str, path: str, known: dict[str, dict[str, Any]]) -> str:
     """Why this address does not answer, or an empty text."""
     shut = _closed(known)
@@ -196,6 +221,11 @@ def change(key: str, is_opened: bool, by: str, message: str = "", hours: int = 0
         known = _closed(_read(conn))
         known.pop(key, None)
         if not is_opened:
+            depths = {f"analysis_{depth}" for depth in ANALYSIS_DEPTH_OPTIONS}
+            if key in depths and depths <= {*known, key}:
+                raise CompanyError(
+                    "Gardez au moins un type d’analyse ouvert. Pour tout arrêter, coupez « Analyse de CV »."
+                )
             until = (datetime.now(timezone.utc) + timedelta(hours=hours)).replace(microsecond=0).isoformat() if hours else ""
             known[key] = {
                 "message": " ".join(message.replace("\x00", "").split())[:MESSAGE_LENGTH], "until": until,

@@ -8,10 +8,15 @@ PROJECT_SLUG = "DowsonBost"
 MIN_CV_TEXT_LENGTH = 50
 MAX_OCR_PAGES = 5
 CACHE_TTL_SECONDS = 86_400  # 24 h
-TOP_MATCHING_JOBS = 60
+TOP_MATCHING_JOBS = 30
 # In the first ranking, as much as a well-known employer.
 PREFERRED_SECTOR_BONUS = 80
-MATCHING_CANDIDATE_POOL = 60
+MATCHING_CANDIDATE_POOL = 30
+# The search goes on until it has this many suitable offers, however few are then rated:
+# the ranking chooses the best ones among them, not the first ones found. No AI cost.
+OFFER_SEARCH_TARGET = 60
+# Beyond this number, the offers of one company come after those of the others for the same job.
+OFFERS_PER_COMPANY_FIRST = 3
 GROQ_RATE_LIMIT_RETRY_SEC = 3.0
 # Turns of the AI calls (services/ai_turns.py). Calls at once with each key, in each process.
 AI_CALLS_AT_ONCE_PER_KEY = 100
@@ -96,9 +101,11 @@ OFFER_STORE_PREVIEW_ROWS = 600
 # Offers read for one free search of a candidate, newest first.
 OFFER_STORE_BROWSE_ROWS = 3000
 
-ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "complet", "etendu")
-ANALYSIS_DEPTH_POOL = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}
-ANALYSIS_DEPTH_TOP = {"rapide": 25, "standard": 60, "complet": 100, "etendu": 150}
+# Offers rated by each kind of analysis, until the administrators change them (services/analysis_sizes.py).
+ANALYSIS_DEPTH_OPTIONS = ("rapide", "standard", "etendu")
+ANALYSIS_DEPTH_POOL = {"rapide": 15, "standard": 30, "etendu": 60}
+# Depths no longer offered, still in the settings of candidates: the closest one left.
+ANALYSIS_DEPTH_FORMER = {"complet": "etendu"}
 NAV_PAGE_KEYS = ("dashboard", "analysis", "events", "support", "profile")
 EVENTS_TAB_KEYS = ("applications", "history")
 NAV_PAGE_ALIASES = {

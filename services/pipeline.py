@@ -9,6 +9,7 @@ import contextvars
 import json
 import re
 import threading
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from typing import Any, Callable
 from job_filters import (
@@ -38,10 +39,11 @@ from world_geo import (
     profile_countries,
 )
 from constants import (
-    ANALYSIS_DEPTH_TOP,
     CV_READINGS_AT_ONCE,
     MATCHING_CANDIDATE_POOL,
     OFFER_SEARCHES_AT_ONCE,
+    OFFER_SEARCH_TARGET,
+    OFFERS_PER_COMPANY_FIRST,
     PARALLEL_MATCH_KEYS_PER_PROVIDER,
     PARALLEL_MATCH_MAX_WORKERS,
     PREFERRED_SECTOR_BONUS,
@@ -180,7 +182,18 @@ def rank_jobs_for_cv(
         new = set_aside is not None and closeness > 0 and not set_aside(job)
         return new, closeness, quick_score(job)
 
-    return sorted(jobs, key=rank, reverse=True)[:top_n]
+    # With few places, one large company must not take most of them.
+    per_company: Counter[str] = Counter()
+    ordered = []
+    for (new, closeness, _score), job in sorted(
+        ((rank(job), job) for job in jobs), key=lambda item: item[0], reverse=True
+    ):
+        company = normalize_text(str(job.get("company") or ""))
+        per_company[company] += 1
+        among_first = company in {"", "n/a"} or per_company[company] <= OFFERS_PER_COMPANY_FIRST
+        ordered.append(((new, closeness, among_first), job))
+    ordered.sort(key=lambda item: item[0], reverse=True)
+    return [job for _rank, job in ordered[:top_n]]
 
 
 def build_matching_results(
@@ -330,12 +343,9 @@ def build_matching_results(
 
 
 def matching_display_limit(analysis: dict[str, Any] | None) -> int:
-    """How many ranked offers the selected depth asked to show."""
+    """How many ranked offers this analysis was asked to show, whatever the numbers have become since."""
     if not analysis:
         return int(TOP_MATCHING_JOBS)
-    depth = str(analysis.get("analysis_depth") or "")
-    if depth in ANALYSIS_DEPTH_TOP:
-        return int(ANALYSIS_DEPTH_TOP[depth])
     try:
         top = int(analysis.get("matching_top") or 0)
     except (TypeError, ValueError):
@@ -566,7 +576,7 @@ def run_cv_analysis_pipeline(
                 alternate_queries=alternate_queries,
                 refresh_key=search_refresh_key,
                 skill_queries=skill_queries,
-                target_count=pool_size,
+                target_count=max(pool_size, OFFER_SEARCH_TARGET),
                 local_titles=tuple(sorted((search_plan.get("locaux") or {}).items())),
             )
     finally:

@@ -145,7 +145,7 @@ MESSAGES: dict[str, str] = {
     "app.job_provider": "Moteur(s) de recherche d'emploi",
     "app.job_provider_help": "Chaque analyse cherche aussi les offres sur les sites carrière des entreprises (Greenhouse, Lever, Workday…). WTTJ est gratuit. Jooble et OptionCarriere nécessitent une clé API gratuite. Indeed, LinkedIn et Glassdoor passent par SerpApi.",
     "app.analysis_depth": "Profondeur d'analyse",
-    "app.analysis_depth_help": "Plafond après filtrage et matching. Rapide : jusqu'à 25 offres, Standard 60, Complet 100, Étendu 150. La recherche continue jusqu'à ce plafond d'offres qui respectent vos filtres (zone, contrat, date). S'il n'y en a pas assez sur le marché, l'outil affiche celles qui matchent.",
+    "app.analysis_depth_help": "Plafond après filtrage et matching. Les meilleures sont choisies parmi toutes celles qui respectent vos filtres (zone, contrat, date). S'il n'y en a pas assez sur le marché, l'outil affiche celles qui matchent.",
     "app.config_tests": "Configuration & tests",
     "app.version": "Version",
     "app.clear_cache": "Vider le cache",
@@ -202,10 +202,9 @@ MESSAGES: dict[str, str] = {
     "geo_mode.register.departement": "Pays, régions, départements et villes sélectionnés",
     "geo_mode.register.rayon": "Zones sélectionnées + rayon autour de la première ville",
     # Depth
-    "depth.rapide": "Rapide — jusqu'à 25 offres",
-    "depth.standard": "Standard — jusqu'à 60 offres (recommandé)",
-    "depth.complet": "Complet — jusqu'à 100 offres",
-    "depth.etendu": "Étendu — jusqu'à 150 offres",
+    "depth.rapide": "Rapide — jusqu'à {offers} offres",
+    "depth.standard": "Standard — jusqu'à {offers} offres (recommandé)",
+    "depth.etendu": "Étendu — jusqu'à {offers} offres",
     # Matching
     "matching.profile_incomplete": "Complétez le poste visé, vos pays et zones géographiques et votre type de contrat dans Mon profil.",
     "matching.missing_job_title": "Indiquez le poste visé dans Mon profil.",

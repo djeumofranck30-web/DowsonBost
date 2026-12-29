@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from api.deps import current_admin
 from api.slow_routes import waits
-from services import admin_journal, career_sites, features, help_desk
+from services import admin_journal, analysis_sizes, career_sites, features, help_desk
 from services.offer_collection import collect_board, collection_report
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -19,6 +19,12 @@ class FeatureChange(BaseModel):
     open: bool
     message: str = Field(default="", max_length=features.MESSAGE_LENGTH)
     hours: int = 0
+
+
+class AnalysisSizes(BaseModel):
+    rapide: int
+    standard: int
+    etendu: int
 
 
 class CareerSite(BaseModel):
@@ -69,7 +75,7 @@ def export_journal(filters: JournalFilters = Depends(), _: dict[str, Any] = Depe
 
 @router.get("/features")
 def read_features(_: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    return {"features": features.for_admin()}
+    return {"features": features.for_admin(), "analyses": analysis_sizes.for_admin()}
 
 
 @router.put("/features/{key}")
@@ -77,6 +83,12 @@ def change_feature(key: str, body: FeatureChange, admin: dict[str, Any] = Depend
     admin["detail"] = features.change(key, body.open, admin["email"], body.message, body.hours)
     admin["target"] = features.FEATURES[key].label
     return {"features": features.for_admin()}
+
+
+@router.put("/analysis-sizes")
+def change_analysis_sizes(body: AnalysisSizes, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    admin["detail"] = analysis_sizes.change(body.model_dump())
+    return {"analyses": analysis_sizes.for_admin()}
 
 
 @router.get("/career-sites/search")

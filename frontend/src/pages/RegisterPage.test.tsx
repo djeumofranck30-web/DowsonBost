@@ -98,7 +98,7 @@ it("offers the CV of the profile for the first analysis, with the options folded
     "/api/meta/analysis": {
       providers: [{ value: "all", label: "Tous" }],
       default_provider: "all",
-      depths: [{ value: "standard", label: "Standard", offers: 60 }],
+      depths: [{ value: "standard", label: "Standard", offers: 30 }],
       default_depth: "standard",
       max_pdf_mb: 10,
     },

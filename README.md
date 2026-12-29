@@ -101,7 +101,7 @@ L'onglet **Collecte** montre les offres lues à l'avance : par pays, dernière l
 
 L'onglet **Support** suit les demandes d'aide : état, sujet, personne qui s'en occupe, notes internes et délai de réponse. Une demande répondue passe en « Réglée » après 10 jours sans nouvelles. Les réponses toutes prêtes montrées aux utilisateurs sont dans `frontend/src/lib/help.ts`.
 
-L'onglet **Fonctions** coupe ou rallume une partie du site, pour une durée ou jusqu'à nouvel ordre : elle sort des menus et ses adresses répondent 503, sans rien effacer. Pour rendre une nouvelle partie coupable, ajoutez sa ligne dans `services/features.py`.
+L'onglet **Fonctions** coupe ou rallume une partie du site, pour une durée ou jusqu'à nouvel ordre : elle sort des menus et ses adresses répondent 503, sans rien effacer. Chaque type d'analyse (rapide, normale, étendue) s'y coupe aussi : un type au moins reste ouvert, et une recherche automatique prend le type ouvert le plus proche, moins cher s'il y en a un. Le nombre d'offres comparées au CV (15, 30 et 60 au départ, 150 au plus) se règle sur la même page, avec le coût estimé. Pour rendre une nouvelle partie coupable, ajoutez sa ligne dans `services/features.py`.
 
 Le **journal des actions**, dans l'onglet Équipe, garde 12 mois tout ce que les administrateurs changent, leurs connexions et les refus. Seul le propriétaire le lit. Une nouvelle route de `/api/admin` y entre d'elle-même ; son nom se choisit dans `services/admin_journal.py`.
 

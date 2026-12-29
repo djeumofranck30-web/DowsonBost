@@ -67,6 +67,12 @@ def test_title_search_stops_when_pool_is_already_filled(monkeypatch) -> None:
     assert len(result["jobs"]) == 80
 
 
+def test_few_offers_rated_are_still_chosen_among_many() -> None:
+    from constants import ANALYSIS_DEPTH_POOL, OFFER_SEARCH_TARGET
+
+    assert OFFER_SEARCH_TARGET >= max(ANALYSIS_DEPTH_POOL.values())
+
+
 def test_search_continues_until_filtered_depth_target(monkeypatch) -> None:
     from datetime import datetime, timedelta, timezone
 

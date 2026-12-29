@@ -7,13 +7,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from constants import (
-    ANALYSIS_DEPTH_POOL,
-    ANALYSIS_DEPTH_TOP,
     ANALYSIS_JOB_MAX_PDF_BYTES,
     ANALYSIS_JOB_STALE_SECONDS,
 )
 from database import adapt_sql, connect, database_backend
 from persistence import _db_text, _json_dumps, init_persistence_tables, utc_now_iso
+from services.analysis_sizes import sizes
+from services.features import open_depth
 from services.minors import AiClosed, require_ai
 
 ACTIVE_JOB_STATUSES = ("queued", "running")
@@ -142,7 +142,8 @@ def enqueue_analysis_job(
         _notify_analysis_blocked(user_id, "Une analyse est déjà en cours.", user_profile)
         return int(active["id"]), "already"
 
-    depth = analysis_depth if analysis_depth in ANALYSIS_DEPTH_POOL else "standard"
+    depth = open_depth(analysis_depth)
+    offers = sizes()[depth]
     pdf = bytes(pdf_bytes) if pdf_bytes else None
     text = _db_text(cv_text).strip()
     if pdf and len(pdf) > ANALYSIS_JOB_MAX_PDF_BYTES:
@@ -158,8 +159,8 @@ def enqueue_analysis_job(
         now,
         str(job_provider or "all"),
         depth,
-        int(ANALYSIS_DEPTH_POOL[depth]),
-        int(ANALYSIS_DEPTH_TOP[depth]),
+        offers,
+        offers,
         _db_text(cv_fingerprint),
         text or None,
         _db_text(extraction_method or "native", "native"),

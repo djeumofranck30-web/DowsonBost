@@ -11,7 +11,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from constants import OFFER_WATCH_INTERVAL_HOURS, SUPPORT_INBOX_SIZE
+from constants import ANALYSIS_DEPTH_FORMER, OFFER_WATCH_INTERVAL_HOURS, SUPPORT_INBOX_SIZE
 from database import adapt_sql, connect, database_backend, existing_columns, like_words, lock_schema_changes
 from same_offer import offer_identities, offer_links
 
@@ -2621,6 +2621,8 @@ def get_notification_settings(user_id: int) -> dict[str, Any]:
     data["watch_enabled"] = bool(data.get("watch_enabled"))
     data["company_offers_enabled"] = bool(data.get("company_offers_enabled"))
     data["week_summary_enabled"] = bool(data.get("week_summary_enabled"))
+    depth = data.get("auto_search_depth")
+    data["auto_search_depth"] = ANALYSIS_DEPTH_FORMER.get(depth, depth)
     try:
         data["auto_search_daily_limit"] = max(
             1, min(50, int(data.get("auto_search_daily_limit") or 10))
