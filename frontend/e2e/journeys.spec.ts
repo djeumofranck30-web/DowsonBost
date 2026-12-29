@@ -174,3 +174,23 @@ test("a minor needs a parent's agreement before the AI opens", async ({ browser 
   await page.reload();
   await expect(page.getByText(/Votre parent a retiré son accord/)).toBeVisible();
 });
+
+test("a page that stops for a candidate becomes an alert, from which the team writes to them", async ({ browser, request }) => {
+  const nora = await candidate(request, "Nora Petit", "nora.petit@example.com");
+  const visitor = await newVisitor(browser, nora.token);
+  await visitor.route("**/api/me/workspace*", (route) => route.fulfill({ json: {} }));
+  const told = visitor.waitForResponse((answer) => answer.url().endsWith("/support/failures"));
+  await visitor.goto("/");
+  await expect(visitor.getByText("Cette page a rencontré un problème.")).toBeVisible();
+  expect((await told).status()).toBe(204);
+
+  const boss = await newVisitor(browser);
+  await boss.goto("/dashboard");
+  await boss.locator("#email").fill(ADMIN.email);
+  await boss.locator("#password").fill(ADMIN.password);
+  await boss.keyboard.press("Enter");
+  const card = boss.locator("#alerts-feed article", { hasText: "Nora Petit" });
+  await expect(card).toContainText("Panne · Accueil");
+  await card.getByRole("button", { name: "Écrire à ce compte" }).click();
+  await expect(boss.getByLabel("Votre réponse")).toHaveValue(/page « Accueil »/);
+});
