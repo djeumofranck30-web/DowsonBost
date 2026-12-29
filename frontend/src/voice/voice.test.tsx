@@ -129,7 +129,8 @@ it("pauses, goes on, skips and ends", async () => {
   await start();
   const [first, second, last] = guideFor("candidate", "/support").map((step) => bookOf("fr")[step.text].file);
   await waitFor(() => expect(sound().src).toContain(first));
-  await waitFor(() => expect(player.paused).toBe(false));
+  // The click plays a silence first: only the second sound is the voice.
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
 
   const calls = play.mock.calls.length;
   await userEvent.click(within(panel()).getByRole("button", { name: "Mettre en pause" }));
@@ -156,7 +157,7 @@ it("pauses, goes on, skips and ends", async () => {
 it("stops at once on another page and waits for a click there; Escape closes it", async () => {
   open("/support", {});
   await start();
-  await waitFor(() => expect(player.paused).toBe(false));
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
   const calls = play.mock.calls.length;
   await userEvent.click(screen.getByRole("link", { name: "Accueil" }));
   expect(player.paused).toBe(true);
