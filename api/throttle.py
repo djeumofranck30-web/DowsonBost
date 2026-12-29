@@ -217,6 +217,11 @@ def check_school_code_limit(user_id: int) -> None:
     _count_form(f"school-code:{user_id}", PUBLIC_FORM_MAX_PER_IP)
 
 
+def check_failure_limit(user_id: int) -> None:
+    """Pages that stopped in the browser of one account."""
+    _count_form(f"failure:{user_id}", PUBLIC_FORM_MAX_PER_IP)
+
+
 def check_report_limit(request: Request) -> None:
     _count_form(f"report:{client_ip(request)}", REPORT_MAX_PER_IP)
 

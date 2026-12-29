@@ -42,6 +42,7 @@ KIND_LABELS: dict[str, str] = {
     "email.failed": "E-mail non parti",
     "email.outage": "Panne des e-mails signalée",
     "admin.week": "Résumé de la semaine",
+    "account.failed": "Panne pour un compte",
     "apply.sent": "Candidature envoyée",
     "apply.failed": "Candidature en échec",
     "support.message": "Message support",
@@ -54,6 +55,7 @@ KIND_LABELS: dict[str, str] = {
 
 KIND_GROUPS: dict[str, tuple[str, ...]] = {
     "incidents": (
+        "account.failed",
         "analysis.failed",
         "analysis.blocked",
         "llm.quota",

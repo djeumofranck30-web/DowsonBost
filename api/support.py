@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 from api.deps import current_user
 from i18n import t
+from api.throttle import check_failure_limit
+from services.account_failures import record_page_failure
 from services.companies import tell_admins_of_support_message
 from services.help_desk import close_by_user
 from services.support import (
@@ -34,6 +36,12 @@ class NewRequest(BaseModel):
     subject: str = Field(default="", max_length=200)
     category: str = "other"
     body: str = Field(min_length=1, max_length=4000)
+
+
+class PageFailure(BaseModel):
+    page: str = Field(max_length=2000)
+    error: str = Field(max_length=300)
+    place: str = Field(default="", max_length=300)
 
 
 class SolvedBody(BaseModel):
@@ -67,6 +75,13 @@ def close_my_request(
     conversation_id: int, body: SolvedBody, user: dict[str, Any] = Depends(current_user)
 ) -> dict[str, Any]:
     return {"conversation": close_by_user(int(user["id"]), conversation_id, body.solved)}
+
+
+@router.post("/failures", status_code=status.HTTP_204_NO_CONTENT)
+def tell_page_failure(body: PageFailure, user: dict[str, Any] = Depends(current_user)) -> None:
+    """Sent by the interface itself when a page stops."""
+    check_failure_limit(int(user["id"]))
+    record_page_failure(user, page=body.page, error=body.error, place=body.place)
 
 
 @router.get("/messages")
