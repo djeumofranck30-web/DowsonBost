@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { BackToOffer } from "../components/BackToOffer";
 import { MySchoolCard } from "../components/MySchool";
 import { OfferSearch } from "../components/OfferSearch";
 import { VisitorFrame } from "../components/VisitorFrame";
@@ -28,6 +29,7 @@ export function AllOffersPage() {
       <p className="muted">
         {t("Écrivez un métier : vous voyez d'abord les offres déposées sur DowsonBost par des entreprises vérifiées, puis celles des sites carrières.")}
       </p>
+      <BackToOffer />
       <MySchoolCard />
       <OfferSearch
         endpoint="/company-offers/all"

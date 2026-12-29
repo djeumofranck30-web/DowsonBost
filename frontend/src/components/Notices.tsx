@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { AnalysisJob } from "../api/types";
 import { msg, t } from "../i18n";
+import { useAuth } from "../auth/AuthContext";
+import { waitingOfferOf } from "../lib/waitingOffer";
+import type { BackState } from "./BackToOffer";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
 
@@ -11,6 +14,7 @@ interface Notice {
   text: string;
   action: string;
   to: string;
+  state?: BackState;
 }
 
 const VISIBLE_MS = 8000;
@@ -19,7 +23,9 @@ const VISIBLE_MS = 8000;
 export function Notices({ unread, job }: { unread?: Record<string, number>; job?: AnalysisJob | null }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   const before = useRef<{ unread?: Record<string, number>; job?: AnalysisJob | null }>({});
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const told = Boolean((state as BackState | null)?.analysed); // the page already says that the analysis is over
+  const { user } = useAuth();
 
   const show = (notice: Notice) => setNotices((list) => [...list.filter((n) => n.key !== notice.key), notice]);
   const hide = (key: string) => setNotices((list) => list.filter((n) => n.key !== key));
@@ -31,10 +37,16 @@ export function Notices({ unread, job }: { unread?: Record<string, number>; job?
       const grown = Object.keys(unread).find((to) => unread[to] > (last.unread?.[to] ?? 0) && to !== pathname);
       if (grown) show({ key: "message", icon: "chat", text: msg("Nouveau message"), action: msg("Lire"), to: grown });
     }
-    if (job && isActive(last.job) && job.id === last.job?.id && job.status === "completed" && job.analysis_id && !pathname.startsWith("/analyse")) {
-      show({ key: "analysis", icon: "scan", text: msg("Votre analyse est terminée."), action: msg("Voir les offres"), to: `/analyse/${job.analysis_id}` });
+    if (job && isActive(last.job) && job.id === last.job?.id && job.status === "completed" && job.analysis_id && !told && !pathname.startsWith("/analyse")) {
+      const offer = waitingOfferOf(user?.id);
+      const text = msg("Votre analyse est terminée.");
+      if (offer?.job === job.id) {
+        show({ key: "analysis", icon: "scan", text, action: msg("Revenir à mon offre"), to: offer.path, state: { analysed: true, analysisId: job.analysis_id } });
+      } else {
+        show({ key: "analysis", icon: "scan", text, action: msg("Voir les offres"), to: `/analyse/${job.analysis_id}` });
+      }
     }
-  }, [unread, job, pathname]);
+  }, [unread, job, pathname, user, told]);
 
   return (
     <div className="notices" role="status">
@@ -64,7 +76,7 @@ function NoticeCard({ notice, onClose }: { notice: Notice; onClose: () => void }
     >
       <Icon name={notice.icon} />
       <span>{t(notice.text)}</span>
-      <Link to={notice.to} onClick={onClose}>
+      <Link to={notice.to} state={notice.state} onClick={onClose}>
         {t(notice.action)}
       </Link>
       <button type="button" aria-label={t("Fermer")} onClick={onClose}>

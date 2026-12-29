@@ -5,6 +5,7 @@ import { companyPath, SEARCH_STATUSES, useMatchingOffers, useOfferView, type Mat
 import { get, post, put } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Accommodations } from "../components/Accessibility";
+import { BackToOffer, CvForOffer } from "../components/BackToOffer";
 import { CompanyApplications } from "../components/CompanyApplications";
 import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
@@ -168,7 +169,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       </div>
       {refused && offer.profile_ready === false ? (
         <Alert kind="info">
-          {t("Complétez votre profil pour savoir si vous pouvez postuler.")} <Link to="/analyse">{t("Analyser mon CV")}</Link>
+          {t("Complétez votre profil pour savoir si vous pouvez postuler.")} <CvForOffer path={`/offres/${offer.id}`} title={offer.title} />
         </Alert>
       ) : refused ? (
         <Alert kind="info">
@@ -301,6 +302,7 @@ export function MatchingOfferPage() {
   return (
     <div className="page">
       <Link to="/emplois">{t("Toutes les offres des entreprises")}</Link>
+      <BackToOffer />
       {isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data ? <OfferCard offer={data} open /> : null}
