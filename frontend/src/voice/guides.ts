@@ -40,7 +40,6 @@ const COMPANY_PAGE: Step[] = [
 
 const ALL_OFFERS: Step[] = [
   { target: "title", text: msg("Toutes les offres des entreprises vérifiées sont réunies ici.") },
-  { target: "school", text: msg("Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.") },
   { target: "filters", text: msg("Cherchez par métier, par entreprise ou par ville, et choisissez un ou plusieurs contrats.") },
   { target: "offers", text: msg("Ouvrez une offre pour la lire en entier. Vous pouvez aussi l'enregistrer pour plus tard.") },
 ];
@@ -109,7 +108,6 @@ const CANDIDATE: Guides = [
       { target: "hero", text: msg("Voici votre accueil. Vous y retrouvez l'essentiel de votre recherche d'emploi.") },
       { target: "start", text: msg("Commencez ici : importez votre CV et complétez votre profil. DowsonBost cherche ensuite les offres pour vous.") },
       { target: "week", text: msg("Voici votre semaine. Choisissez un nombre de candidatures à envoyer, et suivez vos progrès depuis lundi.") },
-      { target: "stats", text: msg("Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.") },
       { target: "followups", text: msg("Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.") },
       { target: "offers", text: msg("Voici vos meilleures offres du moment. Le score va de zéro à cent : plus il est haut, plus l'offre vous correspond.") },
       { target: "analyses", text: msg("Vos analyses restent ici. Cliquez sur un poste pour revoir ses offres.") },
@@ -140,8 +138,6 @@ const CANDIDATE: Guides = [
     [
       { target: "title", text: msg("Ces offres sont déposées directement sur DowsonBost par des entreprises vérifiées.") },
       { target: "offers", text: msg("Elles sont classées selon votre profil. Ouvrez le détail, puis cliquez sur Postuler si l'offre vous plaît.") },
-      { target: "alert", text: msg("Cochez cette case pour recevoir un e-mail quand une nouvelle offre vous correspond.") },
-      VISIBILITY,
     ],
   ],
   [
@@ -164,6 +160,7 @@ const CANDIDATE: Guides = [
     /^\/alertes$/,
     [
       { target: "watch", text: msg("Activez cette alerte pour recevoir un e-mail dès qu'une nouvelle offre atteint votre score.") },
+      { target: "alert", text: msg("Cochez cette case pour recevoir un e-mail quand une nouvelle offre vous correspond.") },
       { target: "auto-search", text: msg("La recherche automatique relance votre analyse au jour et à l'heure que vous choisissez.") },
       { target: "reminders", text: msg("Nous pouvons aussi vous rappeler les candidatures restées sans réponse.") },
       { target: "save", text: msg("N'oubliez pas d'enregistrer vos choix, en bas de la page.") },
@@ -174,7 +171,6 @@ const CANDIDATE: Guides = [
   [
     /^\/alternance$/,
     [
-      { target: "school", text: msg("Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.") },
       { target: "filters", text: msg("Cherchez par métier, et par ville ou région. La liste se met à jour toute seule.") },
       { target: "offers", text: msg("Les offres déposées sur DowsonBost arrivent en premier. Les autres s'ouvrent sur le site de l'entreprise, où vous postulez directement.") },
     ],
@@ -189,6 +185,7 @@ const CANDIDATE: Guides = [
       { target: "area", text: msg("Choisissez les pays, les régions ou les villes où vous voulez travailler.") },
       { target: "save", text: msg("Enregistrez vos changements avec ce bouton.") },
       VISIBILITY,
+      { target: "school", text: msg("Cette carte vous relie à votre école. Quand vous avez signé votre contrat, dites-le ici.") },
       DATA,
     ],
   ],

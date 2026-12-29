@@ -93,9 +93,9 @@ export function Button({
 }
 
 /** `voice`: name of the card for the voice assistant, see voice/guides.ts. */
-export function Card({ title, children, actions, voice }: { title?: string; children: ReactNode; actions?: ReactNode; voice?: string }) {
+export function Card({ id, title, children, actions, voice }: { id?: string; title?: string; children: ReactNode; actions?: ReactNode; voice?: string }) {
   return (
-    <section className="card" data-voice={voice}>
+    <section className="card" id={id} data-voice={voice}>
       {title || actions ? (
         <header className="card-head">
           {title ? <h2>{title}</h2> : <span />}

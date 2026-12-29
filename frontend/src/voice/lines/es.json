@@ -769,24 +769,6 @@
   ],
   "end": 5.65
  },
- "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
-  "file": "32d8cbeabcc0",
-  "text": "Estas cifras resumen las ofertas encontradas, tus candidaturas y tus respuestas.",
-  "at": [
-   0.06,
-   0.36,
-   0.86,
-   1.31,
-   1.51,
-   1.935,
-   2.91,
-   3.085,
-   3.885,
-   3.985,
-   4.16
-  ],
-  "end": 4.91
- },
  "Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.": {
   "file": "29262e4c118b",
   "text": "Estas candidaturas esperan una respuesta. Haz clic en Hacer seguimiento para escribir al reclutador.",

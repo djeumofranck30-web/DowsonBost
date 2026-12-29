@@ -6,7 +6,6 @@ const TOOLS: Array<{ to: string; icon: IconName; title: string; text: string }> 
   { to: "/simulation", icon: "mic", title: msg("Simulation d'entretien"), text: msg("Cinq questions, puis des conseils") },
   { to: "/extension", icon: "bookmark", title: msg("Offre vue ailleurs"), text: msg("La garder ici en un clic") },
   { to: "/reconversion", icon: "trend", title: msg("Changer de métier"), text: msg("Les métiers proches du vôtre") },
-  { to: "/profil?linkedin", icon: "upload", title: msg("Importer LinkedIn"), text: msg("Remplir le profil sans recopier") },
   { to: "/nouveau-poste", icon: "walk", title: msg("Nouveau poste"), text: msg("Réussir sa période d'essai") },
   { to: "/parrainage", icon: "people", title: msg("Parrainer un ami"), text: msg("Chercher à plusieurs") },
 ];

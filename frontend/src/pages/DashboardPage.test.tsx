@@ -98,8 +98,7 @@ it("lets the candidate choose a goal, then shows how far it is and what is new",
     "/api/me/today": { offers: [], followups: [] },
     "/api/me/week": (init?: RequestInit) => {
       if (init?.method !== "PUT") return week;
-      const { goal = week.goal, summary = week.summary } = JSON.parse(String(init.body));
-      return (week = { ...week, goal, summary });
+      return (week = { ...week, ...JSON.parse(String(init.body)) });
     },
   });
   await userEvent.click(await screen.findByRole("button", { name: "5" }));
@@ -107,11 +106,9 @@ it("lets the candidate choose a goal, then shows how far it is and what is new",
   expect(screen.getByText("Encore 3 avant dimanche soir.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Nouvelles offres d'entreprises : 3" })).toHaveAttribute("href", "/offres");
   expect(screen.queryByText(/Réponses reçues/)).not.toBeInTheDocument();
-
-  await userEvent.click(screen.getByLabelText(/résumé le lundi matin/));
-  await waitFor(() => expect(screen.getByLabelText(/résumé le lundi matin/)).toBeChecked());
+  expect(screen.queryByText(/À relancer/)).not.toBeInTheDocument(); // said by its own card
   const sent = fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").map(([, init]) => JSON.parse(String(init?.body)));
-  expect(sent).toEqual([{ goal: 5 }, { summary: true }]); // one choice never changes the other
+  expect(sent).toEqual([{ goal: 5 }]);
 });
 
 it("does not show the week before the first analysis", async () => {

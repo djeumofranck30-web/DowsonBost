@@ -36,7 +36,7 @@ export function ProfileProgress({
     queryKey: ["me", "cv"],
     queryFn: () => get<{ document: ActiveCv | null }>("/me/cv").then((r) => r.document),
   }).data;
-  const [linkedin, setLinkedin] = useState(() => new URLSearchParams(window.location.search).has("linkedin"));
+  const [linkedin, setLinkedin] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const read = useMutation({
     mutationFn: async (file: File | null) => {

@@ -772,27 +772,6 @@
   ],
   "end": 5.37
  },
- "Ces chiffres résument vos offres trouvées, vos candidatures et vos réponses.": {
-  "file": "f874f8d9a4ac",
-  "text": "These figures sum up the jobs found, your applications and the answers you received.",
-  "at": [
-   0.08,
-   0.38,
-   0.73,
-   0.855,
-   0.955,
-   1.08,
-   1.455,
-   2.205,
-   2.355,
-   3.255,
-   3.355,
-   3.505,
-   3.905,
-   4.005
-  ],
-  "end": 4.69
- },
  "Ces candidatures attendent une réponse. Cliquez sur Relancer pour écrire au recruteur.": {
   "file": "aedd3c26460c",
   "text": "These applications are waiting for an answer. Click Follow up to write to the recruiter.",

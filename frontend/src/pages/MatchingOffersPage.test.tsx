@@ -5,6 +5,7 @@ import { setToken } from "../api/client";
 import { EMPTY_OFFER } from "../api/company";
 import { AuthProvider } from "../auth/AuthContext";
 import { MessagesPage } from "../components/Chat";
+import { VisibilityCard } from "../components/VisibilityCard";
 import { mockApi, renderPage } from "../test/utils";
 import { MatchingOffersPage } from "./MatchingOffersPage";
 
@@ -63,12 +64,14 @@ it("tells the companies where the candidate stands", async () => {
     "/api/users/me": { id: 1, full_name: "Jane Doe", account_type: "candidate", visible_to_companies: true, search_status: "" },
     "/api/me/search-status": { status: "closed" },
     "/api/me/saved-offers": { offers: [] },
-    "/api/company-offers": { offers: [], applications: [], profile_ready: true, visible: true },
   });
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
   renderPage(
     <AuthProvider>
-      <MatchingOffersPage />
+      <VisibilityCard />
     </AuthProvider>,
+    "/profil?onglet=recherche#visibilite",
   );
   const button = await screen.findByRole("button", { name: "Pas en recherche" });
   expect(button).toHaveAttribute("aria-pressed", "false");
@@ -77,6 +80,21 @@ it("tells the companies where the candidate stands", async () => {
   expect(button).toHaveAttribute("aria-pressed", "true");
   const sent = fetchMock.mock.calls.find(([url]) => url === "/api/me/search-status")![1]!;
   expect(JSON.parse(sent.body as string)).toEqual({ status: "closed" });
+  await vi.waitFor(() => expect(scroll).toHaveBeenCalled());
+});
+
+it("leads to the applications, the alerts and the visibility, each set in one place", async () => {
+  const application = { id: 1, offer_id: 3, title: "Vendeur", company: "Acme", status: "received", created_at: "2026-12-20T10:00:00Z" };
+  mockApi({ "/api/company-offers": { offers: [], applications: [application], profile_ready: true, visible: true } });
+  renderPage(
+    <AuthProvider>
+      <MatchingOffersPage />
+    </AuthProvider>,
+  );
+  expect(await screen.findByRole("link", { name: "Mes candidatures auprès des entreprises" })).toHaveAttribute("href", "/candidatures");
+  expect(screen.getByRole("link", { name: "Régler mes alertes" })).toHaveAttribute("href", "/alertes");
+  expect(screen.getByRole("link", { name: "Être trouvé par les entreprises" })).toHaveAttribute("href", "/profil?onglet=recherche#visibilite");
+  expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
 it("lets the candidate block a company, but not the other way round", async () => {
@@ -109,19 +127,14 @@ it("lets the candidate block a company, but not the other way round", async () =
   expect(screen.queryByRole("button", { name: /loquer/ })).toBeNull();
 });
 
-it("attaches a CV file when none is kept yet, and turns the offer e-mails on", async () => {
+it("attaches a CV file when none is kept yet", async () => {
   let file: unknown = null;
-  let alerts = false;
   const fetchMock = mockApi({
     "/api/me/cv-file": (init?: RequestInit) => {
       if (init?.method === "PUT") file = { kind: "pdf", uploaded_at: "2026-12-20T10:00:00Z" };
       return { file };
     },
-    "/api/me/company-alerts": () => {
-      alerts = true;
-      return { enabled: true };
-    },
-    "/api/company-offers": () => ({ offers: [offer], applications: [], profile_ready: true, visible: false, alerts }),
+    "/api/company-offers": { offers: [offer], applications: [], profile_ready: true, visible: false },
   });
   renderPage(
     <AuthProvider>
@@ -134,9 +147,4 @@ it("attaches a CV file when none is kept yet, and turns the offer e-mails on", a
   expect(await screen.findByRole("button", { name: "Voir mon CV" })).toBeInTheDocument();
   const upload = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")![1]!;
   expect((upload.body as FormData).get("file")).toBeInstanceOf(File);
-
-  const toggle = screen.getByLabelText(/M'envoyer un e-mail quand une entreprise/);
-  expect(toggle).not.toBeChecked();
-  await userEvent.click(toggle);
-  await vi.waitFor(() => expect(toggle).toBeChecked());
 });
