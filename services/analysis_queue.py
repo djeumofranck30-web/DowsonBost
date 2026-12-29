@@ -14,6 +14,7 @@ from constants import (
 )
 from database import adapt_sql, connect, database_backend
 from persistence import _db_text, _json_dumps, init_persistence_tables, utc_now_iso
+from services.minors import AiClosed, require_ai
 
 ACTIVE_JOB_STATUSES = ("queued", "running")
 JOB_STATUSES = ("queued", "running", "completed", "failed")
@@ -132,6 +133,10 @@ def enqueue_analysis_job(
 ) -> tuple[int | None, str]:
     """Store a ticket. Returns (job_id, error). error 'already' if one is active."""
     init_persistence_tables()
+    try:
+        require_ai(user_id)
+    except AiClosed as closed:
+        return None, str(closed)
     active = get_active_analysis_job(user_id)
     if active and not (trigger_source == "ui" and _drop_waiting_auto_search(user_id)):
         _notify_analysis_blocked(user_id, "Une analyse est déjà en cours.", user_profile)

@@ -55,6 +55,13 @@ def _reset_request_state():
     reset_login_attempts()
 
 
+@pytest.fixture(autouse=True)
+def _adults(request, monkeypatch):
+    """The accounts of the other tests have no date of birth: they use the AI as adults."""
+    if request.module.__name__.rpartition(".")[2] != "test_minors":
+        monkeypatch.setattr("services.minors.WITHOUT_DATE", "open")
+
+
 @pytest.fixture()
 def sqlite_db(tmp_path, monkeypatch):
     """Configure isolated SQLite database for a test."""

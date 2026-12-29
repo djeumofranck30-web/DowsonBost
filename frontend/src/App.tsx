@@ -60,6 +60,7 @@ const InterviewRoomPage = page(() => import("./pages/InterviewRoomPage").then((f
 const PoolPage = page(() => import("./pages/company/PoolPage").then((file) => file.PoolPage));
 const PracticePage = page(() => import("./pages/PracticePage").then((file) => file.PracticePage));
 const PracticeRunPage = page(() => import("./pages/PracticeRunPage").then((file) => file.PracticeRunPage));
+const ParentalConsentPage = page(() => import("./pages/ParentalConsentPage").then((file) => file.ParentalConsentPage));
 const InvitationPage = page(() => import("./pages/InvitationPage").then((file) => file.InvitationPage));
 const ReferralPage = page(() => import("./pages/ReferralPage").then((file) => file.ReferralPage));
 const ExtensionPage = page(() => import("./pages/ExtensionPage").then((file) => file.ExtensionPage));
@@ -268,6 +269,7 @@ export function App() {
           <Route path="/inscription-ecole" element={<Visitor><RegisterSchoolPage /></Visitor>} />
           <Route path="/ecole" element={<JoinSchoolPage />} />
           <Route path="/invitation" element={<InvitationPage />} />
+          <Route path="/accord-parental" element={<ParentalConsentPage />} />
           <Route path="/recommandation" element={<RecommendationPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/mentions-legales" element={<LegalPage />} />

@@ -97,7 +97,7 @@ def forget() -> None:
 
 def _read(conn: Any) -> dict[str, Any]:
     row = conn.execute(adapt_sql("SELECT value FROM admin_settings WHERE name = ?"), (_KEY,)).fetchone()
-    return {"active": "", "adults_only": False, "keys": {}} | (json.loads(row["value"]) if row else {})
+    return {"active": "", "adults_only": False, "mistral_no_training": False, "keys": {}} | (json.loads(row["value"]) if row else {})
 
 
 def saved() -> dict[str, Any]:
@@ -159,10 +159,11 @@ def imposed_service(user_id: int | None) -> str:
     """The only service allowed for this account, or an empty text.
 
     No other service is ever asked for that account, even when this one has no key or does not answer.
-    An exception raised here stops the call.
+    An exception raised here stops the call: a minor without the agreement of a parent (``services.minors``).
     """
-    del user_id
-    return ""
+    from services.minors import service_for
+
+    return service_for(user_id)
 
 
 def gemini_allowed() -> bool:
@@ -209,7 +210,7 @@ def for_admin() -> dict[str, Any]:
         )
     return {
         "active": known["active"], "adults_only": gemini_allowed(), "services": services,
-        "can_save": jwt_secret_is_permanent(),
+        "mistral_no_training": known["mistral_no_training"], "can_save": jwt_secret_is_permanent(),
     }
 
 
@@ -286,6 +287,12 @@ _RESULTS = {
 
 def result_text(service: str, result: str) -> str:
     return _RESULTS[result].format(name=_known(service).name)
+
+
+def say_no_training(confirmed: bool) -> str:
+    """Whether the owner turned off, at Mistral, the reuse of what it receives. Parents read it before they agree."""
+    _change(lambda known: known.update(mistral_no_training=confirmed))
+    return "Réutilisation des textes coupée chez Mistral" if confirmed else "Réutilisation des textes possible chez Mistral"
 
 
 def try_key(service: str, key: str = "") -> str:

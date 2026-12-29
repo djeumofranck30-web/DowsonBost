@@ -681,6 +681,13 @@
         </form>
       </article>
       <article class="card" style="margin-top:1.2rem">
+        <h2>Candidats mineurs</h2>
+        <p style="margin:0 0 .4rem;color:var(--muted);font-size:.9rem">Avant 18 ans, l’IA s’ouvre après l’accord d’un parent, et seul Mistral est utilisé, quel que soit le service choisi au-dessus.</p>
+        <p id="ai-minors-state"></p>
+        <label class="choice"><input type="checkbox" id="ai-no-training" /> J’ai coupé « Anonymous improvement data » dans la console de Mistral. Les parents liront que les textes ne servent pas à entraîner ses modèles.</label>
+        <p id="ai-minors-error" class="error hidden" role="alert"></p>
+      </article>
+      <article class="card" style="margin-top:1.2rem">
         <h2>Clés</h2>
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une clé enregistrée ici est chiffrée et n’est plus jamais affichée en entier. Elle passe avant celle du serveur.</p>
         <p id="ai-protect" class="error hidden"></p>
@@ -1065,6 +1072,7 @@
         if (!embedded && u.two_factor && role() !== "moderation") add("row-action", "Téléphone perdu", () => resetUserTwoFactor(u));
         if (!embedded && role() === "moderation" && u.blocked_at) add("row-action", "Débloquer", () => unblockUser(u));
         else if (!embedded && role() === "moderation") add("row-action", "Bloquer", () => blockUser(u));
+        if (!embedded && canManage()) add("row-action", "Corriger l’âge", () => correctBirthDate(u));
         if (!embedded && canManage()) {
           const block = document.createElement("button");
           block.type = "button";
@@ -2382,6 +2390,18 @@
       renderCompanies();
     }
 
+    async function correctBirthDate(user) {
+      const said = prompt("Date de naissance de " + (user.full_name || user.email)
+        + " (jour/mois/année). Vérifiez d'abord un justificatif : elle décide de l'accord d'un parent.");
+      if (!said) return;
+      const [, day, month, year] = said.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) || [];
+      if (!year) throw new Error("Écrivez la date ainsi : 31/05/2009.");
+      await api("/api/admin/users/" + Number(user.id) + "/birth-date", {
+        method: "PUT", body: JSON.stringify({ birth_date: [year, month.padStart(2, "0"), day.padStart(2, "0")].join("-") }),
+      });
+      alert("Date de naissance corrigée.");
+    }
+
     async function resetUserTwoFactor(user) {
       if (!confirm("Désactiver la double authentification de " + (user.full_name || user.email)
         + " ? Vérifiez d'abord que la demande vient bien de cette personne.")) return;
@@ -2668,6 +2688,12 @@
         + option("", "Tous ceux qui ont une clé", "un autre prend le relais si l’un ne répond pas", true);
       $("ai-adults-only").checked = found.adults_only;
       askAdults();
+      $("ai-no-training").checked = found.mistral_no_training;
+      const mistral = found.services.find((one) => one.id === "mistral");
+      $("ai-minors-state").className = mistral.ends_with ? "" : "error";
+      $("ai-minors-state").textContent = mistral.ends_with
+        ? "Mistral a une clé : l’IA est prête pour les mineurs."
+        : "Mistral n’a pas de clé : l’IA ne répondra pas aux mineurs. Ajoutez-la ci-dessous.";
       const ready = found.two_factor && found.can_save;
       $("ai-protect").textContent = found.can_save
         ? "Pour changer le service ou une clé, activez d’abord votre double authentification, avec le bouton en haut de la page."
@@ -2692,6 +2718,18 @@
         ({ key: askAiKey, try: tryAi, remove: removeAiKey })[button.dataset.do](one, button);
       }));
     }
+
+    $("ai-no-training").addEventListener("change", async (event) => {
+      const box = event.target;
+      show($("ai-minors-error"), false);
+      try {
+        drawAi(await api(`${AI}/minors`, { method: "PUT", body: JSON.stringify({ no_training: box.checked }) }));
+      } catch (err) {
+        box.checked = !box.checked;
+        $("ai-minors-error").textContent = err.message;
+        show($("ai-minors-error"), true);
+      }
+    });
 
     const aiResult = (id, text) => { document.querySelector(`[data-ai="${id}"] .ai-result`).textContent = text; };
 

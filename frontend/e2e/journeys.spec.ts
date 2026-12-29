@@ -84,6 +84,7 @@ test("a candidate signs up, confirms the e-mail, signs out and signs in again", 
   await page.goto("/inscription");
   await page.getByLabel("Nom complet").fill("Nina Roussel");
   await page.getByLabel("E-mail").fill("nina@example.com");
+  await page.getByLabel("Date de naissance").fill("1996-05-20");
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.getByLabel(/^Code/).fill(await codeFor("nina@example.com"));
@@ -137,4 +138,39 @@ test("a suspicious offer waits for the administrator", async ({ browser, request
   await expect(visitor.getByText("Agent à domicile")).toHaveCount(0);
   const { offers } = await (await admin(request))<{ offers: { title: string }[] }>("GET", "/api/admin/offers/checking");
   expect(offers.map((offer) => offer.title)).toEqual(["Agent à domicile"]);
+});
+
+test("a minor needs a parent's agreement before the AI opens", async ({ browser }) => {
+  const page = await newVisitor(browser);
+  const now = new Date();
+  const seventeen = new Date(Date.UTC(now.getUTCFullYear() - 17, 0, 1)).toISOString().slice(0, 10);
+  await page.goto("/inscription");
+  await page.getByLabel("Nom complet").fill("Zoé Lambert");
+  await page.getByLabel("E-mail").fill("zoe@example.com");
+  await page.getByLabel("Date de naissance").fill(seventeen);
+  await expect(page.getByText(/il faudra l'accord d'un parent/)).toBeVisible();
+  await page.getByLabel("Mot de passe").fill(PASSWORD);
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.getByLabel(/^Code/).fill(await codeFor("zoe@example.com"));
+  await page.getByRole("button", { name: "Confirmer" }).click();
+
+  await page.getByLabel("E-mail de votre parent").fill("parent.lambert@example.com");
+  await page.getByRole("button", { name: "Envoyer la demande" }).click();
+  await expect(page.getByText("En attente de l'accord de votre parent")).toBeVisible();
+
+  const parent = await newVisitor(browser);
+  await parent.goto(await fromMail("parent.lambert@example.com", /(http\S+accord-parental#\S+)/));
+  await parent.getByLabel("Votre nom complet").fill("Anne Lambert");
+  await parent.getByLabel(/l'autorité parentale/).check();
+  await parent.getByRole("button", { name: "Donner mon accord" }).click();
+  await expect(parent.getByText(/Merci Anne Lambert/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Bonjour Zoé/ })).toBeVisible();
+  await expect(page.getByText("En attente de l'accord de votre parent")).toHaveCount(0);
+
+  await parent.getByRole("button", { name: "Retirer mon accord" }).click();
+  await expect(parent.getByText(/Votre accord est retiré/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Votre parent a retiré son accord/)).toBeVisible();
 });

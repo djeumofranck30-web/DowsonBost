@@ -220,7 +220,9 @@ Avant l'ouverture, selon le service choisi :
   des protections adaptées, de le dire sur le site, et de prévenir que c'est une IA qui répond.
 - **Mistral** : coupez « Anonymous improvement data » dans [Admin, puis Privacy](https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training),
   pour que les CV ne servent pas à améliorer ses modèles. Ses [conditions](https://legal.mistral.ai/terms/commercial-terms-of-service)
-  demandent l'accord d'un parent pour un mineur.
+  demandent l'accord d'un parent pour un mineur. Cochez ensuite la case « Candidats mineurs » de l'onglet **Service d'IA** :
+  les parents lisent alors que les textes ne servent pas à entraîner ses modèles. Vous pouvez aussi demander à Mistral de
+  [ne rien garder](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention.md).
 - **Gemini** : les conditions de Google l'interdisent dans un site ouvert aux moins de 18 ans, et DowsonBost accueille des
   lycéens dès 16 ans. Sa clé est ignorée tant que le propriétaire n'a pas confirmé, dans l'administration ou avec
   `GEMINI_ALLOWED=1`, que son site est réservé aux adultes.
@@ -233,6 +235,15 @@ ne sont pas payées une deuxième fois.
 
 Les recherches planifiées par les candidats passent après les analyses que quelqu'un attend
 devant son écran, et n'occupent jamais plus de la moitié des places.
+
+### Candidats mineurs
+
+Le site demande la date de naissance et refuse les moins de 16 ans. Avant 18 ans, l'IA reste fermée jusqu'à l'accord d'un
+parent, demandé par e-mail : il faut donc un service d'e-mail. Ensuite, **seul Mistral** est utilisé pour ce compte, quel
+que soit le service choisi pour les adultes : il faut donc une clé Mistral, sinon l'IA ne répond pas aux mineurs. Un compte
+sans date de naissance n'a pas d'IA tant qu'il ne l'a pas donnée. À 18 ans, le compte passe seul au service des adultes.
+Une date fausse se corrige dans l'tableau de bord de l'administration, dans la liste des candidats. Faites relire par un juriste le texte lu par
+les parents (`frontend/src/pages/ParentalConsentPage.tsx`) avant l'ouverture.
 
 ### Beaucoup de visiteurs en même temps
 

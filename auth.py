@@ -145,6 +145,8 @@ _USER_COLUMNS = [
     ("blocked_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     # Last e-mail saying that the unused account will be deleted (``services.inactive_accounts``).
     ("inactive_warned_at", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
+    # "2009-05-31", "" until the candidate says it. Read by ``services.minors`` only: never sent to an AI.
+    ("birth_date", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -1329,6 +1331,7 @@ def register_user(
     phone: str = "",
     skills_text: str = "",
     google_sub: str = "",
+    birth_date: str = "",
 ) -> tuple[bool, str]:
     """Register a new user. Returns (success, message).
 
@@ -1390,6 +1393,14 @@ def register_user(
     if not EMAIL_PATTERN.match(email):
         return False, t("auth.email.invalid")
 
+    from services.companies import CompanyError
+    from services.minors import birth_date_to_register
+
+    try:
+        born = birth_date_to_register(birth_date)
+    except CompanyError as exc:
+        return False, str(exc)
+
     if not google_sub:
         valid_pw, pw_msg = _validate_password(password)
         if not valid_pw:
@@ -1442,9 +1453,9 @@ def register_user(
                         country, admin_regions, selected_departments, selected_cities, all_cities,
                         selected_countries, geo_by_country,
                         target_job_title, job_max_age_days, preferred_language, phone,
-                        skills_text, email_verified, google_sub
+                        skills_text, email_verified, google_sub, birth_date
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """
                 ),
                 (
@@ -1477,6 +1488,7 @@ def register_user(
                     " ".join(skills_text.split()),
                     0 if confirm_needed else 1,
                     google_sub,
+                    born,
                 ),
             )
     except Exception as exc:  # noqa: BLE001

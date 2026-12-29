@@ -48,10 +48,11 @@ LIMITS_SHARED_VARIABLE = "API_LIMITS_SHARED"
 _LIMITS_LOCK_ID = 7305  # with the one of ``database.lock_schema_changes``
 # What is counted, one row each time.
 _LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW, _SOFTWARE = "login", "place", "cv", "form", "view", "software"
-_PRACTICE, _AGREEMENT = "practice", "agreement"
+_PRACTICE, _AGREEMENT, _PARENT = "practice", "agreement", "parent"
 SOFTWARE_MAX_PER_MINUTE = 120
 MAX_PRACTICES_A_DAY = 10
 MAX_AGREEMENTS_A_DAY = 15
+MAX_PARENT_MAILS_A_DAY = 3
 
 _lock = threading.Lock()
 _store: sqlite3.Connection | None = None
@@ -281,6 +282,11 @@ def check_practice_limit(user_id: int) -> None:
 def check_agreement_limit(school_id: int) -> None:
     """Agreements put by one school in a day: the AI reads each of them."""
     _check_daily(_AGREEMENT, school_id, MAX_AGREEMENTS_A_DAY, "agreement.error.limit")
+
+
+def check_parent_mail_limit(user_id: int) -> None:
+    """E-mails asking a parent for their agreement, from one candidate in a day."""
+    _check_daily(_PARENT, user_id, MAX_PARENT_MAILS_A_DAY, "minor.error.limit")
 
 
 def _check_daily(kind: str, user_id: int, most: int, message: str) -> None:

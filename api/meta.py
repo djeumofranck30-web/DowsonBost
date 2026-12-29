@@ -22,7 +22,8 @@ from constants import (
     SCHOOL_RETENTION_MONTHS,
 )
 from services import features
-from services.ai_services import SERVICES
+from services.ai_services import SERVICES, keys_of
+from services.minors import MINOR_SERVICE
 from services.google_sign_in import google_configured
 from i18n import LOCALE_LABELS, analysis_depth_label, experience_label, job_age_label, job_provider_label, sector_label, t
 from job_providers import (
@@ -120,7 +121,7 @@ def sign_in_options() -> dict[str, bool]:
 @router.get("/meta/privacy")
 def privacy_facts() -> dict[str, Any]:
     """What the privacy page must say about this server: who runs it, services used, durations."""
-    in_use = [one for name, one in SERVICES.items() if collect_raw_provider_api_keys(name)]
+    in_use = [one for name, one in SERVICES.items() if collect_raw_provider_api_keys(name) or name == MINOR_SERVICE and keys_of(name)]
     return {
         "operator_name": get_secret("PRIVACY_OPERATOR_NAME"),
         "contact_email": get_secret("PRIVACY_CONTACT_EMAIL"),

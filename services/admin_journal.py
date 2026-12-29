@@ -40,13 +40,17 @@ GROUPS = {
     "team": "Équipe et connexions",
 }
 # Changes that deserve a second look.
-SENSITIVE = {"user.delete", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite", "feature.change", "ai.service", "ai.key", "ai.key_removed", "sign_in.refused", "refused"}
+SENSITIVE = {
+    "user.delete", "user.birth_date", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite",
+    "feature.change", "ai.service", "ai.key", "ai.key_removed", "sign_in.refused", "refused",
+}
 
 _ADMIN = "/api/admin"
 ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/users/{user_id}/unblock"): ("user.unblock", Action("Compte débloqué", "accounts", "user_id")),
     ("POST", "/users/{user_id}/two-factor/reset"): (
         "user.two_factor", Action("Double authentification retirée", "accounts", "user_id")),
+    ("PUT", "/users/{user_id}/birth-date"): ("user.birth_date", Action("Date de naissance corrigée", "accounts", "user_id")),
     ("DELETE", "/users/{user_id}"): ("user.delete", Action("Compte supprimé", "accounts", "user_id")),
     ("POST", "/companies/{company_id}/status"): (
         "company.status", Action("Statut d’une entreprise changé", "organisations", "company_id")),
@@ -70,6 +74,7 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/alerts/read"): ("alerts.read", Action("Pannes marquées comme lues", "settings")),
     ("PUT", "/costs"): ("costs.save", Action("Prix et budget de l’IA changés", "settings")),
     ("PUT", "/ai-services"): ("ai.service", Action("Service d’IA choisi", "settings")),
+    ("PUT", "/ai-services/minors"): ("ai.minors", Action("Information des parents changée", "settings")),
     ("PUT", "/ai-services/{service}/key"): ("ai.key", Action("Clé d’IA enregistrée", "settings")),
     ("POST", "/ai-services/{service}/key/remove"): ("ai.key_removed", Action("Clé d’IA retirée", "settings")),
     ("PUT", "/features/{key}"): ("feature.change", Action("Fonction coupée ou rallumée", "settings")),

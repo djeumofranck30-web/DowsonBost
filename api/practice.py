@@ -23,6 +23,7 @@ from services.interview_prep import InterviewPrepUnavailable, write_interview_pr
 from services.llm import call_llm
 from services.llm_errors import public_llm_error
 from services.llm_usage import bind_usage_user_id
+from services.minors import require_ai
 
 router = APIRouter(tags=["practice"])
 logger = get_logger(__name__)
@@ -77,6 +78,7 @@ def start_practice(body: PracticeStart, user: dict[str, Any] = Depends(current_c
             raise CompanyError("practice.error.title")
     prep = (result or {}).get("interview_prep")
     if not prep:
+        require_ai(user_id)
         try:
             prep = write_interview_prep(cv_text, job, dict((result or {}).get("match") or {}), profile, llm_call=call_llm)
         except Exception as exc:  # noqa: BLE001 — LLM quota, missing keys, network
@@ -105,6 +107,7 @@ def review_practice(
     """Every answer is read at once. The answers stay on the screen when the AI does not reply."""
     user_id = int(user["id"])
     practice = interview_practice.read(user_id, practice_id)
+    require_ai(user_id)
     try:
         job, cv_text, _, _ = _context(user, practice["source"])
     except HTTPException:  # the offer was removed meanwhile: its title is enough

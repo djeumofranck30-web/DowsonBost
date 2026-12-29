@@ -27,6 +27,10 @@ class ChoiceBody(CodeBody):
     adults_only: bool = False
 
 
+class MinorsBody(BaseModel):
+    no_training: bool
+
+
 def _protected(admin: dict[str, Any]) -> str:
     account = two_factor.admin_account(str(admin["email"]))
     if not two_factor.is_enabled(account):
@@ -60,6 +64,13 @@ def choose(body: ChoiceBody, admin: dict[str, Any] = Depends(current_admin)) -> 
     ai_services.check_choice(body.service, body.adults_only)
     _check_code(account, body.code)
     admin["detail"] = ai_services.choose(body.service, body.adults_only)
+    return _page(admin)
+
+
+@router.put("/minors")
+def say_no_training(body: MinorsBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    """What the parents read about Mistral. No code: neither a key nor a service changes."""
+    admin["detail"] = ai_services.say_no_training(body.no_training)
     return _page(admin)
 
 

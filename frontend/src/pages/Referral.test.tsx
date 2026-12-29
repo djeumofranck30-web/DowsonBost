@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../App";
@@ -38,6 +38,7 @@ const visitor = () => mockApi({ "/api/auth/referral": { name: "Jeanne" }, "/api/
 async function signUp() {
   await userEvent.type(await screen.findByLabelText("Nom complet"), "Paul Durand");
   await userEvent.type(screen.getByLabelText("E-mail"), "paul@example.com");
+  fireEvent.change(screen.getByLabelText(/Date de naissance/), { target: { value: "1995-04-12" } });
   await userEvent.type(screen.getByLabelText(/Mot de passe/), "Secret123!");
   await userEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }

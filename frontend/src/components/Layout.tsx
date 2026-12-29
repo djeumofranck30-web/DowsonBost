@@ -6,6 +6,7 @@ import { useCompanyHome } from "../api/company";
 import { closedPage, useClosedFeatures } from "../api/features";
 import { useSchoolHome } from "../api/school";
 import type { AnalysisJob, Workspace } from "../api/types";
+import { AiAccessCard } from "./AiAccessCard";
 import { ClosedPage } from "./ClosedPage";
 import { Icon, type IconName } from "./Icon";
 import { isActive } from "./JobProgress";
@@ -83,7 +84,11 @@ export function useWorkspace() {
   });
 }
 
+/** Where a candidate is told why the AI is still closed. */
+const AI_PAGES = ["/", "/analyse", "/simulation"];
+
 export function Layout() {
+  const { pathname } = useLocation();
   const { data } = useWorkspace();
   const queryClient = useQueryClient();
   const analyses = data?.analyses.length;
@@ -93,7 +98,7 @@ export function Layout() {
     if (status === "completed") queryClient.invalidateQueries({ queryKey: ["today"] });
   }, [status, analyses, queryClient]);
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.company_unread ?? 0 }, [data]);
-  return <Shell nav={NAV} unread={unread} job={data?.latest_job} fresh={analyses === 0} />;
+  return <Shell nav={NAV} unread={unread} job={data?.latest_job} fresh={analyses === 0} notice={AI_PAGES.includes(pathname) ? <AiAccessCard /> : null} />;
 }
 
 export function CompanyLayout() {
@@ -169,9 +174,11 @@ interface ShellProps {
   logo?: ReactNode;
   /** Nothing done yet with this account: the guided tour opens. */
   fresh?: boolean;
+  /** Above the page. */
+  notice?: ReactNode;
 }
 
-function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
+function Shell({ nav: entries, unread, job, logo, fresh = false, notice }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const closed = useClosedFeatures();
@@ -253,6 +260,7 @@ function Shell({ nav: entries, unread, job, logo, fresh = false }: ShellProps) {
         <LegalLinks />
       </aside>
       <main className="content" id="main" tabIndex={-1}>
+        {notice}
         <div className={`route ${travel.down ? "" : "route-up"}`} key={pathname}>
           <PageArrival>
             {shut ? <ClosedPage feature={shut} /> : <Outlet />}
