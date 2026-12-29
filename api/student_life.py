@@ -9,12 +9,13 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.deps import approved_school, current_school, current_user, school_owner
 from api.slow_routes import waits
-from api.throttle import check_public_form_limit
+from api.throttle import check_agreement_limit, check_public_form_limit
 from i18n import get_locale, t
 from latex_engine import LatexError
 from services import (
     companies,
     company_team,
+    school_agreements,
     school_alerts,
     school_events,
     school_students,
@@ -23,6 +24,7 @@ from services import (
     student_contracts,
 )
 from services.companies import STATUS_APPROVED, CompanyError
+from services.llm_usage import bind_usage_user_id
 from services.offer_import import MAX_BYTES
 
 router = APIRouter(tags=["students"])
@@ -460,4 +462,60 @@ def print_contract(body: ContractBody, user: dict[str, Any] = Depends(organisati
     return Response(
         pdf, media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"', "Cache-Control": "no-store"},
+    )
+
+
+# --- The agreement of the school ------------------------------------------
+# Open before the approval: nobody else reads it, and a school can try it at once.
+
+
+class BlankBody(BaseModel):
+    id: int = Field(ge=0)
+    # Empty: left as it is. "ask": asked under ``label`` each time.
+    field: str = Field(default="", max_length=40)
+    label: str = Field(default="", max_length=400)
+
+
+class AgreementCheckBody(BaseModel):
+    updated_at: str = Field(max_length=60)
+    blanks: list[BlankBody] = Field(max_length=500)
+
+
+class AgreementBody(BaseModel):
+    values: dict[str, str] = Field(max_length=300)
+
+
+@router.get("/school/agreement")
+def read_agreement(user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    return {"agreement": school_agreements.read(_school(user))}
+
+
+@router.post("/school/agreement")
+@waits
+def put_agreement(file: UploadFile = File(...), user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    check_agreement_limit(_school(user))
+    bind_usage_user_id(int(user["id"]))
+    data = file.file.read(school_agreements.MAX_BYTES + 1)
+    return {"agreement": school_agreements.store(_school(user), file.filename or "", data)}
+
+
+@router.put("/school/agreement")
+def check_agreement(body: AgreementCheckBody, user: dict[str, Any] = Depends(current_school)) -> dict[str, Any]:
+    choices = [one.model_dump() for one in body.blanks]
+    return {"agreement": school_agreements.check(_school(user), choices, body.updated_at)}
+
+
+@router.delete("/school/agreement")
+def delete_agreement(user: dict[str, Any] = Depends(current_school)) -> dict[str, bool]:
+    school_agreements.forget(_school(user))
+    return {"ok": True}
+
+
+@router.post("/school/agreement/document")
+def fill_agreement(body: AgreementBody, user: dict[str, Any] = Depends(current_school)) -> Response:
+    """What was typed is not kept."""
+    name, document = school_agreements.fill(_school(user), body.values)
+    return Response(
+        document, media_type=school_agreements.MIME_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
     )

@@ -109,6 +109,12 @@ export const HELP: Record<string, HelpAnswer[]> = {
       to: "/contrats",
       link: msg("Ouvrir les contrats et stages"),
     },
+    {
+      question: msg("Peut-on garder la convention de notre école ?"),
+      answer: msg("Oui. Dans « Contrats et stages », choisissez « Convention de stage » et déposez votre document Word. DowsonBost remplit les cases vides, sans changer le texte."),
+      to: "/contrats",
+      link: msg("Ouvrir les contrats et stages"),
+    },
     ...ACCOUNT,
   ],
 };

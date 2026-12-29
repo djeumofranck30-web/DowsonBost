@@ -118,6 +118,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "application_emails_v1",
     "push_devices_v2",
     "schools_v6",
+    "school_agreements_v1",
     "recommendations_v1",
     "offers_accessible_v1",
     "travel_v1",
@@ -890,6 +891,7 @@ def init_persistence_tables() -> None:
         from services.referrals import ensure_referral_tables
         from services.reports import ensure_report_table
         from services.offer_proposals import ensure_proposal_table
+        from services.school_agreements import ensure_agreement_table
         from services.schools import ensure_school_tables
         from services.talent_pool import ensure_pool_table
         from services.testimonials import ensure_testimonials_table
@@ -907,6 +909,7 @@ def init_persistence_tables() -> None:
         ensure_pool_table(conn)
         ensure_room_tables(conn)
         ensure_school_tables(conn)
+        ensure_agreement_table(conn)
         ensure_proposal_table(conn)
         ensure_recommendation_tables(conn)
         ensure_travel_table(conn)

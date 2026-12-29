@@ -236,3 +236,42 @@ it("outside France, helps with an internship and leaves out the French contract"
   expect(screen.queryByText(/SIRET|SMIC|euros/)).not.toBeInTheDocument();
   expect(sent(fetchMock, "POST", "/api/contracts/internship")).toBeTruthy();
 });
+
+const BLANK = { section: "Le stagiaire", written: "", after: "", label: "" };
+const AGREEMENT = {
+  filename: "Convention 2026.docx", updated_at: "2026-12-29T10:00:00Z", checked: false, by_ai: false,
+  blanks: [
+    { ...BLANK, id: 0, before: "Nom :", field: "student_last_name", label: "Nom" },
+    { ...BLANK, id: 1, before: "Le stage se déroule du", after: "au", field: "starts_on" },
+    { ...BLANK, id: 2, before: "N° Pronote :", field: "", label: "N° Pronote" },
+  ],
+};
+
+it("keeps the agreement of the school: sent, checked once, then filled in", async () => {
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+  const checked = { ...AGREEMENT, checked: true, blanks: [AGREEMENT.blanks[0], AGREEMENT.blanks[1], { ...AGREEMENT.blanks[2], field: "ask" }] };
+  const fetchMock = open("/contrats", {
+    "/api/school/agreement": (init?: RequestInit) => ({ agreement: init?.method === "POST" ? AGREEMENT : init?.method === "PUT" ? checked : null }),
+    "/api/school/agreement/document": {},
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Convention de stage" }));
+  const file = new File(["x"], "Convention 2026.docx");
+  await userEvent.upload(await screen.findByLabelText("Convention de votre école"), file);
+  expect(await screen.findByText(/L'intelligence artificielle n'a pas répondu/)).toBeInTheDocument();
+  expect(screen.getByLabelText("À écrire après « Nom : »")).toHaveValue("student_last_name");
+  await userEvent.click(screen.getByText("Autres cases, laissées telles quelles (1)"));
+  await userEvent.selectOptions(screen.getByLabelText("À écrire après « N° Pronote : »"), "ask");
+  await userEvent.click(screen.getByRole("button", { name: "Valider mon modèle" }));
+
+  await userEvent.selectOptions(await screen.findByLabelText(/Partir d'un élève suivi/), "8");
+  expect(screen.getByLabelText("Nom du stagiaire")).toHaveValue("Durand");
+  expect(screen.queryByLabelText("Nom de l'entreprise")).not.toBeInTheDocument(); // this agreement does not ask for it
+  await userEvent.type(screen.getByLabelText("N° Pronote"), "A-12");
+  await userEvent.type(screen.getByLabelText("Début"), "2027-03-01"); // the dates above are used as well
+  await userEvent.click(screen.getByRole("button", { name: "Télécharger la convention (Word)" }));
+  await waitFor(() => expect(sent(fetchMock, "POST", "/api/school/agreement/document")).toBeTruthy());
+  expect(JSON.parse(String(sent(fetchMock, "POST", "/api/school/agreement/document"))).values).toMatchObject({
+    student_last_name: "Durand", starts_on: "2027-03-01", "ask:N° Pronote": "A-12", school: "CFA des Ateliers",
+  });
+  expect(JSON.parse(String(sent(fetchMock, "PUT", "/api/school/agreement"))).blanks[2]).toEqual({ id: 2, field: "ask", label: "N° Pronote" });
+});

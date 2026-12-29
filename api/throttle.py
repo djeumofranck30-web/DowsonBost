@@ -48,9 +48,10 @@ LIMITS_SHARED_VARIABLE = "API_LIMITS_SHARED"
 _LIMITS_LOCK_ID = 7305  # with the one of ``database.lock_schema_changes``
 # What is counted, one row each time.
 _LOGIN, _KNOWN_PLACE, _CV_READING, _FORM, _VIEW, _SOFTWARE = "login", "place", "cv", "form", "view", "software"
-_PRACTICE = "practice"
+_PRACTICE, _AGREEMENT = "practice", "agreement"
 SOFTWARE_MAX_PER_MINUTE = 120
 MAX_PRACTICES_A_DAY = 10
+MAX_AGREEMENTS_A_DAY = 15
 
 _lock = threading.Lock()
 _store: sqlite3.Connection | None = None
@@ -274,14 +275,21 @@ def check_cv_reading_limit(user_id: int) -> None:
 
 def check_practice_limit(user_id: int) -> None:
     """Interview simulations of one candidate in a day: each may ask the AI for the questions, then for the review."""
+    _check_daily(_PRACTICE, user_id, MAX_PRACTICES_A_DAY, "practice.error.limit")
+
+
+def check_agreement_limit(school_id: int) -> None:
+    """Agreements put by one school in a day: the AI reads each of them."""
+    _check_daily(_AGREEMENT, school_id, MAX_AGREEMENTS_A_DAY, "agreement.error.limit")
+
+
+def _check_daily(kind: str, user_id: int, most: int, message: str) -> None:
     now = _now()
     with _counting() as store:
-        _forget_before(store, _PRACTICE, now - 86_400)
-        if _count(store, _PRACTICE, str(int(user_id)))[0] >= MAX_PRACTICES_A_DAY:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=t("practice.error.limit", count=MAX_PRACTICES_A_DAY)
-            )
-        _add(store, _PRACTICE, str(int(user_id)), now)
+        _forget_before(store, kind, now - 86_400)
+        if _count(store, kind, str(int(user_id)))[0] >= most:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=t(message, count=most))
+        _add(store, kind, str(int(user_id)), now)
 
 
 def reset_login_attempts() -> None:

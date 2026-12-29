@@ -73,7 +73,7 @@ FEATURES: dict[str, Feature] = {
     ),
     "contracts": Feature(
         "Contrats et stages", SCHOOLS, "Plus de contrat ni de convention à remplir, pour les écoles et les entreprises.",
-        (("", r"/contracts/"),), ("/contrats",),
+        (("", r"/contracts/"), ("", r"/school/agreement")), ("/contrats",),
     ),
     "candidate_search": Feature(
         "Recherche de candidats", COMPANIES, "Les entreprises ne voient que les personnes qui ont postulé.",
