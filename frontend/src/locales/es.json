@@ -2395,7 +2395,6 @@
   "Réponse libre": "Respuesta libre",
   "Réponse obligatoire": "Respuesta obligatoria",
   "Réponses possibles": "Respuestas posibles",
-  "Réponses à vos questions": "Respuestas a sus preguntas",
   "Réponses à vérifier : {count}": "Respuestas por revisar: {count}",
   "Salaire brut minimum": "Salario bruto mínimo",
   "Salaires et compétences": "Salarios y competencias",
@@ -2746,5 +2745,14 @@
   "Indemnité de stage": "Compensación de las prácticas",
   "Le montant, la monnaie et la période : par mois ou en tout": "El importe, la moneda y el período: al mes o en total",
   "Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.": "Un proyecto de convenio para releer y firmar, sin reglas propias de un país. Tu escuela o la administración laboral puede tener su modelo: ese va primero.",
-  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "Las etapas de unas prácticas con sus fechas, y un convenio listo para releer. El contrato de aprendizaje francés no se propone: no es válido en tu país."
+  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "Las etapas de unas prácticas con sus fechas, y un convenio listo para releer. El contrato de aprendizaje francés no se propone: no es válido en tu país.",
+  "Ouvert aux candidats à l'étranger": "Abierto a candidatos en el extranjero",
+  "Seulement les offres ouvertes aux candidats à l'étranger": "Solo las ofertas abiertas a candidatos en el extranjero",
+  "Avez-vous déjà le droit de travailler dans le pays de l'offre ?": "¿Tienes ya derecho a trabajar en el país de la oferta?",
+  "Avez-vous déjà le droit de travailler dans ce pays : {country} ?": "¿Tienes ya derecho a trabajar en este país: {country}?",
+  "Par exemple la nationalité, un titre de séjour ou un visa de travail. Votre réponse informe l'entreprise, elle ne bloque pas votre candidature.": "Por ejemplo la nacionalidad, un permiso de residencia o un visado de trabajo. Tu respuesta informa a la empresa, no bloquea tu candidatura.",
+  "Non, pas encore": "No, todavía no",
+  "Réponses aux questions": "Respuestas a las preguntas",
+  "Vous acceptez d'étudier les dossiers de personnes qui vivent dans un autre pays. Elles auront peut-être besoin d'une autorisation de travail.": "Aceptas estudiar las candidaturas de personas que viven en otro país. Puede que necesiten un permiso de trabajo.",
+  "Les sites carrières ne disent pas s'ils acceptent les candidats à l'étranger : seules les offres déposées sur DowsonBost sont montrées.": "Los sitios de empleo no dicen si aceptan candidatos en el extranjero: solo se muestran las ofertas publicadas en DowsonBost."
 }

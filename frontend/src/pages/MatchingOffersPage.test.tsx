@@ -50,10 +50,11 @@ it("sends the application only after the candidate has read what is shared", asy
 
   expect(await screen.findByText(/Votre CV \(PDF\) ajouté le/)).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText(/Message à l'entreprise/), "Disponible en janvier.");
+  await userEvent.click(screen.getByRole("radio", { name: "Non, pas encore" }));
   await userEvent.click(screen.getByRole("button", { name: "Envoyer ma candidature" }));
   expect(await screen.findByText("Candidature envoyée")).toBeInTheDocument();
   const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/apply"))![1]!;
-  expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier.", review: false, answers: {} });
+  expect(JSON.parse(sent.body as string)).toEqual({ message: "Disponible en janvier.", review: false, answers: { work_permit: "no" } });
 });
 
 it("tells the companies where the candidate stands", async () => {

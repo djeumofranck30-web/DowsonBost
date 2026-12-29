@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { ApiError, get } from "../api/client";
 import { companyPath, offerPath, useOfferView, type OfferPageData } from "../api/company";
 import { useAuth } from "../auth/AuthContext";
+import { AbroadTag } from "../components/OpenAbroad";
 import { Accommodations } from "../components/Accessibility";
 import { ShareButton } from "../components/CompanyPublic";
 import { Empty } from "../components/Empty";
@@ -53,6 +54,7 @@ export function PublicOfferPage() {
           <p className="muted">
             <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
           </p>
+          {offer.open_abroad ? <AbroadTag /> : null}
         </div>
         <div className="row links">
           <OfferAction offer={offer} owner={user?.account_type === "company" && user.id === company.id} />

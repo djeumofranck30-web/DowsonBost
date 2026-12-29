@@ -2395,7 +2395,6 @@
   "Réponse libre": "Freie Antwort",
   "Réponse obligatoire": "Antwort erforderlich",
   "Réponses possibles": "Mögliche Antworten",
-  "Réponses à vos questions": "Antworten auf Ihre Fragen",
   "Réponses à vérifier : {count}": "Zu prüfende Antworten: {count}",
   "Salaire brut minimum": "Mindestbruttolohn",
   "Salaires et compétences": "Gehalt und Kompetenzen",
@@ -2746,5 +2745,14 @@
   "Indemnité de stage": "Praktikumsvergütung",
   "Le montant, la monnaie et la période : par mois ou en tout": "Betrag, Währung und Zeitraum: pro Monat oder insgesamt",
   "Un projet de convention à relire et à signer, sans règle propre à un pays. Votre école ou l'administration du travail peut avoir son modèle : il passe avant.": "Ein Vereinbarungsentwurf zum Durchlesen und Unterschreiben, ohne länderspezifische Regeln. Hat Ihre Schule oder die Arbeitsbehörde eine eigene Vorlage, geht diese vor.",
-  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "Die Schritte eines Praktikums mit Terminen und eine Vereinbarung zum Durchlesen. Der französische Ausbildungsvertrag wird nicht angeboten: Er gilt in Ihrem Land nicht."
+  "Les étapes d'un stage avec leurs dates, et une convention prête à relire. Le contrat d'apprentissage français n'est pas proposé : il ne vaut pas dans votre pays.": "Die Schritte eines Praktikums mit Terminen und eine Vereinbarung zum Durchlesen. Der französische Ausbildungsvertrag wird nicht angeboten: Er gilt in Ihrem Land nicht.",
+  "Ouvert aux candidats à l'étranger": "Offen für Bewerber aus dem Ausland",
+  "Seulement les offres ouvertes aux candidats à l'étranger": "Nur Angebote, die für Bewerber aus dem Ausland offen sind",
+  "Avez-vous déjà le droit de travailler dans le pays de l'offre ?": "Haben Sie bereits das Recht, im Land des Angebots zu arbeiten?",
+  "Avez-vous déjà le droit de travailler dans ce pays : {country} ?": "Haben Sie bereits das Recht, in diesem Land zu arbeiten: {country}?",
+  "Par exemple la nationalité, un titre de séjour ou un visa de travail. Votre réponse informe l'entreprise, elle ne bloque pas votre candidature.": "Zum Beispiel durch Staatsangehörigkeit, Aufenthaltstitel oder Arbeitsvisum. Ihre Antwort informiert das Unternehmen, sie blockiert Ihre Bewerbung nicht.",
+  "Non, pas encore": "Nein, noch nicht",
+  "Réponses aux questions": "Antworten auf die Fragen",
+  "Vous acceptez d'étudier les dossiers de personnes qui vivent dans un autre pays. Elles auront peut-être besoin d'une autorisation de travail.": "Sie prüfen auch Bewerbungen von Personen, die in einem anderen Land leben. Sie brauchen möglicherweise eine Arbeitserlaubnis.",
+  "Les sites carrières ne disent pas s'ils acceptent les candidats à l'étranger : seules les offres déposées sur DowsonBost sont montrées.": "Die Karriereseiten sagen nicht, ob sie Bewerber aus dem Ausland annehmen: Es werden nur auf DowsonBost veröffentlichte Angebote gezeigt."
 }

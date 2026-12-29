@@ -15,6 +15,8 @@ from services.companies import CompanyError, now_iso
 
 YES_NO, TEXT, CHOICE = "yesno", "text", "choice"
 KINDS = (YES_NO, TEXT, CHOICE)
+# The pages translate this sentence: the same one is in ``WorkPermit`` of frontend/src/components/OpenAbroad.tsx.
+WORK_PERMIT, WORK_PERMIT_TEXT = "work_permit", "Avez-vous déjà le droit de travailler dans le pays de l'offre ?"
 MAX_QUESTIONS = 5
 MAX_TEST_QUESTIONS = 10
 MAX_OPTIONS = 6
@@ -117,6 +119,13 @@ def for_candidate(offer_id: int) -> dict[str, Any]:
         ],
         "test": {"questions": len(hiring["test"]["questions"]), "minutes": hiring["test"]["minutes"]},
     }
+
+
+def work_permit_answer(answers: dict[str, str]) -> list[dict[str, Any]]:
+    """Asked for every offer, by the site and not by the company. It informs, and refuses nobody: ``ok`` stays None.
+    Nothing for a page opened before the question existed."""
+    answer = answers.get(WORK_PERMIT)
+    return [{"text": WORK_PERMIT_TEXT, "kind": YES_NO, "answer": answer, "ok": None}] if answer in ("yes", "no") else []
 
 
 def read_answers(offer_id: int, answers: dict[str, str]) -> list[dict[str, Any]]:

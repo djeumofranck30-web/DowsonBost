@@ -7,11 +7,11 @@ export function AnswersView({ answers }: { answers: ApplicationFile["answers"] }
   const read = (kind: string, answer: string) => (!answer ? t("Pas de réponse") : kind !== "yesno" ? answer : answer === "yes" ? t("Oui") : t("Non"));
   return (
     <div>
-      <h3>{t("Réponses à vos questions")}</h3>
+      <h3>{t("Réponses aux questions")}</h3>
       <dl className="answers">
         {answers.map((one, index) => (
           <div key={index}>
-            <dt>{one.text}</dt>
+            <dt>{t(one.text)}</dt>
             <dd>
               <span className="pre">{read(one.kind, one.answer)}</span>
               {one.ok === false ? <span className="tag tag-warn">{t("Différente de la réponse attendue")}</span> : null}

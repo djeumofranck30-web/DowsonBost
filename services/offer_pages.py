@@ -89,6 +89,7 @@ def _facts(offer: dict[str, Any]) -> list[tuple[str, str]]:
         ("Contrat", offer["contract_type"]),
         ("Mode de travail", _WORK_MODES.get(offer["work_mode"], "")),
         ("Salaire", f"{' – '.join(amounts)} {_MONEY.get(currency, currency)} brut par {'mois' if period == 'month' else 'an'}" if amounts else ""),
+        ("Candidats à l'étranger", "Bienvenus" if offer["open_abroad"] else ""),
         ("Compétences obligatoires", ", ".join(offer["required_skills"])),
         ("Atouts", ", ".join(offer["preferred_skills"])),
         ("Expérience", f"{years} an(s) minimum" if years else ""),

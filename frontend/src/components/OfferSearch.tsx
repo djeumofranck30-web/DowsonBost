@@ -159,6 +159,7 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
       ? [{ key: "minutes", label: t("{time} au maximum", { time: duration(Number(params.get("minutes"))) }), remove: () => choose("minutes", "") }]
       : []),
     ...(params.get("accessible") ? [{ key: "accessible", label: t("Accueille les personnes handicapées"), remove: () => choose("accessible", "") }] : []),
+    ...(params.get("abroad") ? [{ key: "abroad", label: t("Ouvert aux candidats à l'étranger"), remove: () => choose("abroad", "") }] : []),
     ...(params.get("days") ? [{ key: "days", label: t(AGES[params.get("days")!] ?? "Publiée"), remove: () => choose("days", "") }] : []),
   ];
 
@@ -259,6 +260,11 @@ export function OfferSearch({ endpoint, texts: names, detailed = false, travel =
                     </Select>
                   </Field>
                 </div>
+                <Checkbox
+                  label={t("Seulement les offres ouvertes aux candidats à l'étranger")}
+                  checked={params.get("abroad") === "true"}
+                  onChange={(e) => choose("abroad", e.target.checked ? "true" : "")}
+                />
                 <Checkbox
                   label={t("Seulement les offres qui disent accueillir les personnes handicapées")}
                   checked={params.get("accessible") === "true"}

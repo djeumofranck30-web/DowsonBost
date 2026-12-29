@@ -140,6 +140,8 @@ class OfferBody(Criteria):
     closes_on: str = ""
     # What it arranges for disabled people, see ``services.accessibility``.
     accommodations: list[str] = Field(default_factory=list, max_length=20)
+    # The company studies the files of people who live in another country.
+    open_abroad: bool = False
     status: str = "draft"
     # Token of the picture, "" to remove it, None to leave it as it is.
     image: str | None = Field(default=None, max_length=64)

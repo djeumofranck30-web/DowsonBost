@@ -96,10 +96,10 @@ function linesOf({ candidates, criteria, answers }: Comparison): Array<{ title: 
         })),
     })),
     {
-      title: t("Réponses à vos questions"),
+      title: t("Réponses aux questions"),
       lines: answers.map((question, index) => ({
         key: `answer-${index}`,
-        label: question.text,
+        label: t(question.text),
         values: question.answers.map((one) => one?.answer ?? ""),
         cells: question.answers.map((one, place) => (
           <span key={place}>

@@ -15,6 +15,7 @@ import { OfferTags } from "../components/OfferTags";
 import { ReportButton } from "../components/ReportButton";
 import { SaveOffer } from "../components/SaveOffer";
 import { ScoreBadge } from "../components/Score";
+import { WorkPermit } from "../components/OpenAbroad";
 import { QuestionFields } from "../components/SkillsTest";
 import { Alert, Button, Card, Checkbox, Field, Loading, TextArea } from "../components/ui";
 import { t } from "../i18n";
@@ -194,6 +195,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             })}
           </p>
           <MyCvFile />
+          <WorkPermit country={offer.country} value={answers.work_permit ?? ""} onChange={(work_permit) => setAnswers({ ...answers, work_permit })} />
           {questions ? <QuestionFields questions={questions} value={answers} onChange={setAnswers} /> : asked.isLoading ? <Loading rows={1} /> : null}
           {test?.questions ? <p className="muted small">{t("Un court test de compétences suit la candidature : {count} questions, quand vous voulez.", { count: test.questions })}</p> : null}
           <Field label={t("Message à l'entreprise")} hint={t("Facultatif : pourquoi ce poste, votre date de disponibilité.")}>
