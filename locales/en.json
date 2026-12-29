@@ -1424,5 +1424,9 @@
   "company.mail.parent_withdrawn_copy_subject": "Your agreement is withdrawn",
   "company.mail.parent_withdrawn_copy_text": "The artificial intelligence is closed on the account of {name}. If you change your mind, this link lets you agree again.",
   "company.mail.parent_withdrawn_copy_button": "Change my answer",
-  "company.mail.parent_withdrawn_copy_reason": "You receive this e-mail because you answered the request of {name}."
+  "company.mail.parent_withdrawn_copy_reason": "You receive this e-mail because you answered the request of {name}.",
+  "report.kind.site_review": "a review of DowsonBost",
+  "report.measure.site_review": "review not shown on the site",
+  "site_review.error.note": "Give a rating from 1 to 5 stars.",
+  "site_review.error.early": "You can leave a review as soon as you have used DowsonBost: an analysis, an application, a published job or a registered student."
 }

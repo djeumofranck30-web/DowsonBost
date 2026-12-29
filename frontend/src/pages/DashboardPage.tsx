@@ -16,6 +16,7 @@ import { isActive, JobProgress } from "../components/JobProgress";
 import { useWorkspace } from "../components/Layout";
 import { NewJobCard } from "../components/NewJobCard";
 import { ProfileMeter } from "../components/ProfileProgress";
+import { SiteReviewPrompt } from "../components/SiteReview";
 import { Stairs } from "../components/Stairs";
 import { Stats } from "../components/Stats";
 import { Tools } from "../components/Tools";
@@ -233,6 +234,7 @@ export function DashboardPage() {
         </Card>
       )}
       {data.analyses.length === 0 ? <CompanyNews /> : null}
+      <SiteReviewPrompt />
       <Tools />
     </div>
   );

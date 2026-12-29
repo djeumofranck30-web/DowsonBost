@@ -8,11 +8,14 @@ import candidatePoster from "../assets/guide-candidat.jpg";
 import candidateFilm from "../assets/guide-candidat.mp4";
 import candidateSubtitles from "../assets/guide-candidat.vtt?no-inline";
 import { get } from "../api/client";
+import type { SiteReviews } from "../api/siteReviews";
 import { Hero } from "../components/Hero";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { LiveDemo } from "../components/LiveDemo";
 import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
+import { SiteReviewList } from "../components/SiteReview";
+import { formatNote, Stars } from "../components/Stars";
 import { ThemeButton } from "../components/ThemeButton";
 import { getLanguage, msg, t } from "../i18n";
 
@@ -102,6 +105,33 @@ function Testimonials() {
   );
 }
 
+const REVIEWS_SHOWN = 3;
+
+/** Nothing until an administrator puts the reviews online. */
+function Reviews() {
+  const { data } = useQuery({ queryKey: ["site-reviews"], queryFn: () => get<SiteReviews>("/site-reviews"), staleTime: 300_000, retry: false });
+  if (!data?.count) return null;
+  return (
+    <section>
+      <div className="welcome-wrap site-reviews">
+        <h2>{t("Les avis sur DowsonBost")}</h2>
+        <div className="reviews-top">
+          <div className="reviews-average">
+            <strong>{formatNote(data.average ?? 0)}</strong>
+            <Stars value={data.average ?? 0} size={24} />
+            <span className="muted small">{t("Nombre d'avis : {count}", { count: data.count })}</span>
+          </div>
+          {data.reviews.length ? <SiteReviewList reviews={data.reviews.slice(0, REVIEWS_SHOWN)} /> : null}
+        </div>
+        <p className="muted small">
+          {t("Avis de comptes qui ont utilisé le site, relus avant publication, du plus récent au plus ancien.")}{" "}
+          <Link to="/avis">{t("Lire tous les avis et comment ils sont traités")}</Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /** What a visitor sees at the address of the site, before signing in. */
 export function HomePage() {
   return (
@@ -153,6 +183,8 @@ export function HomePage() {
         </section>
 
         <Films />
+
+        <Reviews />
 
         <Testimonials />
 

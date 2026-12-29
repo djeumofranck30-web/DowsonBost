@@ -129,10 +129,11 @@ def purge_old_data(now: datetime | None = None) -> dict[str, int]:
         minors.purge_consents(conn, moment)
         for table in ("school_placements", "school_visits", "school_outcomes"):
             conn.execute(f"DELETE FROM {table} WHERE user_id NOT IN (SELECT user_id FROM school_students)")
-        conn.execute(
-            adapt_sql("DELETE FROM recruitment_reviews WHERE updated_at < ?"),
-            (_months_before(moment, COMPANY_RETENTION_MONTHS).isoformat(),),
-        )
+        for table in ("recruitment_reviews", "site_reviews"):
+            conn.execute(
+                adapt_sql(f"DELETE FROM {table} WHERE updated_at < ?"),
+                (_months_before(moment, COMPANY_RETENTION_MONTHS).isoformat(),),
+            )
         # Not answered, or refused: the student may ask again.
         conn.execute(
             adapt_sql("DELETE FROM school_requests WHERE asked_at < ?"), (_months_before(moment, 2).isoformat(),)

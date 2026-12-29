@@ -27,6 +27,7 @@ from services.offer_browse import saved_offers
 from services.offer_questions import answers_of
 from services.push import devices_of
 from services.recruitment_reviews import reviews_about, reviews_of
+from services.site_reviews import review_of
 from services.referrals import referral_data
 from services.reports import reports_of
 from services.recommendations import recommendation_data
@@ -183,6 +184,7 @@ def export_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "company_invitations": invitations_of_candidate(user_id),
         "reports": reports_of(user_id),
         "recruitment_reviews": reviews_of(user_id),
+        "site_review": review_of(user_id),
         "followed_companies": followed_companies(user_id),
         "saved_company_offers": saved_offers(user_id),
         **recommendation_data(user_id),

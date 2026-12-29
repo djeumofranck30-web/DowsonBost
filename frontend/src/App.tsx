@@ -33,6 +33,7 @@ const PrivacyPage = page(() => import("./pages/PrivacyPage").then((file) => file
 const ProfilePage = page(() => import("./pages/ProfilePage").then((file) => file.ProfilePage));
 const PublicOfferPage = page(() => import("./pages/PublicOfferPage").then((file) => file.PublicOfferPage));
 const VisitorOfferPage = page(() => import("./pages/PublicOfferPage").then((file) => file.VisitorOfferPage));
+const ReviewsPage = page(() => import("./pages/ReviewsPage").then((file) => file.ReviewsPage));
 const RulesPage = page(() => import("./pages/RulesPage").then((file) => file.RulesPage));
 const TermsPage = page(() => import("./pages/TermsPage").then((file) => file.TermsPage));
 const RecommendPage = page(() => import("./pages/RecommendPage").then((file) => file.RecommendPage));
@@ -275,6 +276,7 @@ export function App() {
           <Route path="/mentions-legales" element={<LegalPage />} />
           <Route path="/conditions" element={<TermsPage />} />
           <Route path="/regles" element={<RulesPage />} />
+          <Route path="/avis" element={<ReviewsPage />} />
           <Route path="/confidentialite" element={<PrivacyPage />} />
           <Route
             element={

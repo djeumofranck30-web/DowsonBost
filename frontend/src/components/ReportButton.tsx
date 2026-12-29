@@ -26,6 +26,7 @@ const TITLES = {
   message: msg("Signaler ce message"),
   post: msg("Signaler ce contenu"),
   review: msg("Signaler cet avis"),
+  site_review: msg("Signaler cet avis"),
 };
 
 interface Props {
@@ -39,7 +40,7 @@ export function ReportButton({ kind, id }: Props) {
   return (
     <>
       <button type="button" className="link-button report-link" aria-label={t(TITLES[kind])} onClick={() => setOpen(true)}>
-        {["message", "post", "review"].includes(kind) ? t("Signaler") : t(TITLES[kind])}
+        {["message", "post", "review", "site_review"].includes(kind) ? t("Signaler") : t(TITLES[kind])}
       </button>
       {open ? <ReportDialog kind={kind} id={id} onClose={() => setOpen(false)} /> : null}
     </>

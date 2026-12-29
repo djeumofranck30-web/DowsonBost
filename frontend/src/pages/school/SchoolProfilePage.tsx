@@ -13,6 +13,7 @@ import { DataCard, PasswordCard } from "../ProfilePage";
 import { SchoolFields } from "./SchoolFields";
 import { AdviserCard, isSchoolOwner, SchoolTeamCard } from "./SchoolTeamCard";
 import { SchoolNotice } from "./SchoolHomePage";
+import { SiteReviewCard } from "../../components/SiteReview";
 import { TestimonialCard } from "../../components/TestimonialCard";
 import { SchoolNews, SchoolPageCard } from "./SchoolPageCard";
 
@@ -88,6 +89,7 @@ export function SchoolProfilePage() {
                   <LanguageSelect />
                 </Field>
               </FoldCard>
+              <SiteReviewCard />
               <TestimonialCard />
               <DataCard
                 warning={

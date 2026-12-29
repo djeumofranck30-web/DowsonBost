@@ -1045,5 +1045,9 @@
   "company.mail.parent_withdrawn_copy_subject": "A sua autorização foi retirada",
   "company.mail.parent_withdrawn_copy_text": "A inteligência artificial está fechada na conta de {name}. Se mudar de ideias, este link permite autorizar novamente.",
   "company.mail.parent_withdrawn_copy_button": "Alterar a minha resposta",
-  "company.mail.parent_withdrawn_copy_reason": "Recebe este e-mail porque respondeu ao pedido de {name}."
+  "company.mail.parent_withdrawn_copy_reason": "Recebe este e-mail porque respondeu ao pedido de {name}.",
+  "report.kind.site_review": "uma opinião sobre o DowsonBost",
+  "report.measure.site_review": "opinião não mostrada no site",
+  "site_review.error.note": "Dê uma nota de 1 a 5 estrelas.",
+  "site_review.error.early": "Poderá dar a sua opinião assim que tiver usado o DowsonBost: uma análise, uma candidatura, uma oferta publicada ou um aluno inscrito."
 }

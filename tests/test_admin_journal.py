@@ -52,11 +52,11 @@ def test_every_route_that_changes_something_has_its_line():
             if hasattr(route, "methods"):
                 yield prefix + route.path, route.methods
 
-    from api import admin, admin_tools, ai_services, follow_up, service_keys, two_factor
+    from api import admin, admin_tools, ai_services, follow_up, service_keys, site_reviews, two_factor
 
     changes = {
         (method, path.removeprefix("/api/admin"))
-        for module in (admin, admin_tools, ai_services, follow_up, service_keys, two_factor)
+        for module in (admin, admin_tools, ai_services, follow_up, service_keys, site_reviews, two_factor)
         for path, methods in paths(module.router)
         for method in methods
         if path.startswith("/api/admin") and method not in ("GET", "HEAD")

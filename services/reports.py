@@ -21,7 +21,7 @@ from auth import EMAIL_PATTERN, get_user_by_id, set_account_blocked
 from database import adapt_sql, connect, database_backend
 from i18n import get_locale, t
 from observability import get_logger
-from services import company_images, recruitment_reviews
+from services import company_images, recruitment_reviews, site_reviews
 from services.companies import (
     STATUS_APPROVED,
     STATUS_REFUSED,
@@ -339,6 +339,28 @@ def _restore_review(target_id: str, _before: str) -> None:
         raise CompanyError("Cet avis n'existe plus.", status=404)
 
 
+# --- Reviews of DowsonBost ------------------------------------------------
+
+
+def _read_site_review(target_id: str, viewer: int | None) -> dict[str, Any] | None:
+    row = site_reviews.reportable(_number(target_id), by_account=viewer is not None)
+    return {
+        "author_id": row["user_id"], "author_name": row["full_name"], "title": "DowsonBost", "excerpt": row["comment"],
+        "path": "/avis",
+    } if row else None
+
+
+def _refuse_site_review(target_id: str) -> str:
+    if not site_reviews.refuse(_number(target_id)):
+        raise CompanyError("Cet avis n'existe plus ou est déjà refusé.", status=404)
+    return ""
+
+
+def _put_back_site_review(target_id: str, _before: str) -> None:
+    if not site_reviews.put_back(_number(target_id)):
+        raise CompanyError("Cet avis n'existe plus, ou son auteur l'a changé depuis.", status=404)
+
+
 # --- Pictures -------------------------------------------------------------
 
 
@@ -443,6 +465,7 @@ TARGETS: dict[str, Target] = {
     "message": Target(_read_message, {"message": Measure(_remove_message, _restore_message)}),
     "post": Target(_read_post, {"post": Measure(_remove_post, _restore_post)}),
     "review": Target(_read_review, {"review": Measure(_remove_review, _restore_review)}),
+    "site_review": Target(_read_site_review, {"site_review": Measure(_refuse_site_review, _put_back_site_review)}),
     "image": Target(_read_image, {"image": Measure(_remove_image)}, reportable=False),
     CANDIDATE: Target(_read_candidate, {"block": Measure(_block_candidate, _unblock_candidate)}, reportable=False),
 }

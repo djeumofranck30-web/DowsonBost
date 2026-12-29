@@ -452,6 +452,7 @@
           <button type="button" data-tab="checking" id="tab-checking-btn">Offres à vérifier</button>
           <button type="button" data-tab="reports" id="tab-reports-btn">Signalements</button>
           <button type="button" data-tab="testimonials" id="tab-testimonials-btn">Témoignages</button>
+          <button type="button" data-tab="reviews" id="tab-reviews-btn">Avis</button>
           <button type="button" data-tab="collection">Collecte</button>
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
           <button type="button" data-tab="features">Fonctions</button>
@@ -663,6 +664,20 @@
         <h2>Témoignages</h2>
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Écrits par de vrais comptes, qui ont accepté d’être cités. Publiez seulement ce que vous croyez vrai : un faux témoignage est interdit par la loi.</p>
         <div id="testimonials-list" class="event-feed"></div>
+      </article>
+    </section>
+
+    <section id="tab-reviews" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <div class="board-head"><h2>Avis sur DowsonBost</h2><p id="reviews-state" role="status"></p></div>
+        <div id="reviews-figures"></div>
+        <p id="reviews-explain" style="margin:.8rem 0;color:var(--muted);font-size:.9rem"></p>
+        <button type="button" class="ghost" id="reviews-online"></button>
+      </article>
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Tous les avis</h2>
+        <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Validez ou refusez chaque commentaire. Une mauvaise note n’est jamais une raison de refuser : cacher les avis négatifs trompe le public et peut être sanctionné.</p>
+        <div id="reviews-list" class="event-feed"></div>
       </article>
     </section>
 
@@ -1140,9 +1155,11 @@
       const plenty = (one, many, count) => plural(count, one, many);
       const checking = (state.checking || []).length;
       const praise = (state.testimonials || []).filter((one) => one.status === "waiting").length;
+      const opinions = ((state.reviews && state.reviews.reviews) || []).filter((one) => one.status === "waiting").map((one) => ({ created_at: one.updated_at }));
       const todo = [
         ["checking", checking, plenty("offre suspecte à vérifier", "offres suspectes à vérifier", checking), "", checking > 0],
         ["testimonials", praise, plenty("témoignage à relire", "témoignages à relire", praise), ""],
+        ["reviews", opinions.length, plenty("avis à lire", "avis à lire", opinions.length), since(opinions).replace("la plus ancienne", "le plus ancien")],
         ["reports", reports.length, plural(reports.length, "signalement à traiter", "signalements à traiter"), urgent ? `dont ${fmt.format(urgent)} urgent${urgent > 1 ? "s" : ""}` : "", urgent > 0],
         ["companies", companies.length, plural(companies.length, "entreprise à valider", "entreprises à valider"), since(companies)],
         ["schools", schools.length, plural(schools.length, "école à valider", "écoles à valider"), since(schools)],
@@ -1823,11 +1840,12 @@
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
-      ["follow", "checking", "testimonials", "features", "ai", "keys", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
+      ["follow", "checking", "testimonials", "reviews", "features", "ai", "keys", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
       const failed = (err) => alert(err.message || String(err));
       if (name === "follow") { loadJourney(); loadCosts(); }
       if (name === "checking") loadChecking().catch(failed);
       if (name === "testimonials") loadTestimonials().catch(failed);
+      if (name === "reviews") loadReviews().catch(failed);
       if (name === "team") { loadTeam().catch(failed); loadJournal().catch(failed); }
       if (name === "features") loadFeatures().catch(failed);
       if (name === "ai") loadAi().catch(failed);
@@ -2058,6 +2076,7 @@
       await Promise.all([
         role() === "reading" ? null : loadUsers(), loadStats(), loadTwoFactor(),
         opens("checking") ? loadChecking() : null, opens("testimonials") ? loadTestimonials() : null,
+        opens("reviews") ? loadReviews() : null,
       ]);
     }
 
@@ -2165,7 +2184,7 @@
 
     // --- Signalements et décisions ---
 
-    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", review: "Avis sur un recrutement", image: "Image", candidate: "Compte candidat" };
+    const REPORT_KINDS = { offer: "Offre", company: "Page d’entreprise", school: "Page d’école", school_account: "Compte école", message: "Message", post: "Contenu de page", review: "Avis sur un recrutement", site_review: "Avis sur le site", image: "Image", candidate: "Compte candidat" };
     const SUSPEND_SCHOOL = "Suspendre l’école : sa page et son lien d’invitation ne sont plus en ligne";
     // [mesure, nom, définitif]
     const REPORT_MEASURES = {
@@ -2183,6 +2202,7 @@
       message: [["message", "Retirer le message"]],
       post: [["post", "Retirer ce contenu"]],
       review: [["review", "Retirer l’avis"]],
+      site_review: [["site_review", "Ne pas afficher cet avis"]],
       image: [["image", "Retirer l’image", true]],
       candidate: [["block", "Bloquer le compte : le candidat ne peut plus se connecter"]],
     };
@@ -2634,6 +2654,80 @@
 
     async function loadTestimonials() {
       drawTestimonials((await api("/api/admin/testimonials")).testimonials);
+    }
+
+    // --- Avis sur DowsonBost ---
+
+    const REVIEW_STATUS = { waiting: "À lire", accepted: "Validé", refused: "Refusé" };
+    const REVIEW_AUTHORS = { candidate: "Candidat", company: "Entreprise", school: "École" };
+    const REVIEW_ANSWERS = {
+      "Insulte": "Votre commentaire contient une insulte. Vous pouvez dire la même chose avec d’autres mots.",
+      "Donnée personnelle": "Votre commentaire donne une information personnelle : un nom, un téléphone ou une adresse. Retirez-la, puis enregistrez de nouveau.",
+      "Publicité": "Votre commentaire fait de la publicité ou ne parle pas de DowsonBost.",
+    };
+    const ENOUGH_REVIEWS = 20;
+    const stars = (note) => `<span role="img" aria-label="${note} sur 5" style="letter-spacing:.1em">${"★".repeat(note)}${"☆".repeat(5 - note)}</span>`;
+
+    function drawReviews(found) {
+      state.reviews = found;
+      const waiting = found.reviews.filter((one) => one.status === "waiting").length;
+      const shown = Boolean(found.online_since);
+      $("tab-reviews-btn").textContent = waiting ? "Avis (" + waiting + ")" : "Avis";
+      renderTodo();
+      $("reviews-state").textContent = shown ? "Visibles sur le site depuis le " + formatDate(found.online_since) : "Privés : l’équipe seule les lit";
+      const most = Math.max(1, ...found.by_note);
+      $("reviews-figures").innerHTML = found.count
+        ? `<p style="margin:.4rem 0 .8rem"><strong style="font-size:1.6rem">${found.average.toLocaleString("fr-FR")} sur 5</strong> · ${fmt.format(found.count)} avis validé${found.count > 1 ? "s" : ""}</p>`
+          + found.by_note.map((people, index) => `<div style="display:grid;grid-template-columns:6rem 1fr 2.5rem;gap:.7rem;align-items:center;margin:.25rem 0">${stars(5 - index)}
+            <span style="height:9px;border-radius:9px;background:var(--line);overflow:hidden"><span style="display:block;height:100%;width:${Math.round((people / most) * 100)}%;background:currentColor"></span></span><span>${fmt.format(people)}</span></div>`).join("")
+        : '<p class="muted" style="margin:.4rem 0">Pas encore d’avis validé.</p>';
+      $("reviews-explain").textContent = shown
+        ? `Les avis validés paraissent sur l’accueil et sur la page « Les avis », sans nom et du plus récent au plus ancien. La page promet qu’un commentaire est lu en ${found.days} jours au plus.`
+        : `Seule l’équipe les voit. Conseil : attendez une vingtaine d’avis avant de les afficher. Tous les avis validés paraîtront alors, bons ou mauvais, sans le nom de leur auteur.`;
+      const button = $("reviews-online");
+      button.textContent = shown ? "Rendre les avis privés" : "Afficher les avis sur le site";
+      show(button, role() !== "moderation");
+      button.onclick = async () => {
+        const few = found.count < ENOUGH_REVIEWS ? ` Vous avez ${fmt.format(found.count)} avis validé${found.count > 1 ? "s" : ""}, c’est peu.` : "";
+        if (!confirm(shown ? "Retirer tous les avis du site ? Ils restent lisibles ici." : `Afficher à tout le monde les avis validés, bons ou mauvais ?${few}`)) return;
+        try {
+          drawReviews(await api("/api/admin/site-reviews/online", { method: "PUT", body: JSON.stringify({ online: !shown }) }));
+        } catch (err) { alert(err.message || String(err)); }
+      };
+      $("reviews-list").innerHTML = found.reviews.length ? "" : emptyInsight("Aucun avis", "Les personnes qui ont utilisé le site peuvent en donner un depuis leur accueil ou leur profil.");
+      found.reviews.forEach((one) => {
+        const card = document.createElement("article");
+        card.className = "event-card";
+        card.innerHTML = `<strong>${stars(Number(one.note))} ${escapeHtml(one.name)}</strong> <span class="pill ${one.status === "accepted" ? "on" : "off"}">${escapeHtml(REVIEW_STATUS[one.status] || one.status)}</span>
+          <div class="meta">${escapeHtml([REVIEW_AUTHORS[one.kind], one.email, formatDate(one.updated_at)].filter(Boolean).join(" · "))}</div>
+          ${one.comment ? `<p style="margin:.7rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(one.comment)}</p>` : '<p class="muted" style="margin:.7rem 0 0">Sans commentaire.</p>'}
+          ${one.private && one.comment ? '<p class="muted" style="margin:.5rem 0 0">Ce commentaire ne paraîtra jamais sur le site : son auteur est mineur, ou n’a pas donné son âge. Seule la note compte.</p>' : ""}
+          <div class="report-actions"></div>`;
+        const add = (kind, label, run) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = kind;
+          btn.textContent = label;
+          btn.addEventListener("click", () => Promise.resolve(run()).catch((err) => alert(err.message || String(err))));
+          card.lastElementChild.appendChild(btn);
+        };
+        if (one.status === "waiting") add("primary", "Valider", async () => drawReviews(await api("/api/admin/site-reviews/" + Number(one.id) + "/accept", { method: "POST" })));
+        if (one.status !== "refused" && one.comment) add("ghost", "Refuser", () => openDecision({
+          title: "Refuser cet avis ?", text: "Seulement s’il contient une insulte, une donnée personnelle, une publicité ou si c’est un faux avis. Jamais pour sa note.",
+          kind: "site_review", action: "Refuser et prévenir", reasons: REVIEW_ANSWERS,
+          hint: "L’auteur recevra ce texte par e-mail et dans sa page Aide. Vous pourrez revenir en arrière dans l’onglet Signalements.",
+          submit: async (body) => {
+            const answer = await restrict("site_review", one.id)(body);
+            await loadReviews();
+            return answer;
+          },
+        }));
+        $("reviews-list").appendChild(card);
+      });
+    }
+
+    async function loadReviews() {
+      drawReviews(await api("/api/admin/site-reviews"));
     }
 
     // --- Fonctions ---
