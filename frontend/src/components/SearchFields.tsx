@@ -35,24 +35,31 @@ export const searchValuesFrom = (user: User): SearchValues => ({
   job_max_age_days: user.job_max_age_days ?? 7,
 });
 
-/** Contracts to pick, several if wanted. With `required`, the last one stays. */
+/** Contracts to pick, several if wanted. With `required`, the last one stays. With `any`, « Tous » is the choice of none. */
 export function ContractChips({
   label,
   hint,
   value,
   onChange,
   required = false,
+  any = false,
 }: {
   label: string;
   hint?: string;
   value: string[];
   onChange: (contracts: string[]) => void;
   required?: boolean;
+  any?: boolean;
 }) {
   const contracts = useFormOptions().data?.contract_types ?? value;
   return (
     <Field label={label} hint={hint} group>
       <div className="chips">
+        {any ? (
+          <button type="button" className={`chip ${value.length ? "" : "chip-on"}`} aria-pressed={!value.length} onClick={() => onChange([])}>
+            {t("Tous")}
+          </button>
+        ) : null}
         {contracts.map((contract) => {
           const on = value.includes(contract);
           return (

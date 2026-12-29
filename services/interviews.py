@@ -242,6 +242,37 @@ def propose(company_id: int, application_id: int, data: dict[str, Any]) -> dict[
     return _load("company_id", company_id, application_id)
 
 
+def propose_several(
+    company_id: int, offer_id: int, application_ids: list[int], data: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The same dates to several applicants of an offer.
+
+    Skips those who already have dates, those already decided and those who blocked the company.
+    """
+    marks = ", ".join("?" for _ in application_ids)
+    with connect() as conn:
+        rows = conn.execute(
+            adapt_sql(
+                f"""
+                SELECT a.id FROM company_applications a
+                LEFT JOIN company_interviews i ON i.application_id = a.id AND i.status IN ('proposed', 'accepted')
+                WHERE a.company_id = ? AND a.offer_id = ? AND a.id IN ({marks})
+                    AND a.status NOT IN ('hired', 'rejected') AND i.application_id IS NULL
+                ORDER BY a.score DESC, a.id
+                """
+            ),
+            (int(company_id), int(offer_id), *application_ids),
+        ).fetchall()
+    planned = []
+    for row in rows:
+        try:
+            planned.append(propose(company_id, int(row["id"]), data))
+        except CompanyError as exc:
+            if exc.status != 403:  # blocked; anything else is a mistake in the dates or the place
+                raise
+    return planned
+
+
 def answer(user_id: int, application_id: int, starts_at: str | None, message: str = "") -> dict[str, Any]:
     """The candidate picks one of the dates; None: no date suits them, or they can no longer come."""
     interview = _load("user_id", user_id, application_id)

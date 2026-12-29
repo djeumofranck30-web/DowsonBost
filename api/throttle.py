@@ -38,6 +38,7 @@ from constants import (
     LOGIN_WINDOW_SECONDS,
     OFFER_VIEW_WINDOW_SECONDS,
     PUBLIC_FORM_MAX_PER_IP,
+    PUBLIC_SEARCH_MAX_PER_IP,
     REPORT_MAX_PER_IP,
 )
 from database import connect, database_backend
@@ -217,8 +218,18 @@ def check_school_code_limit(user_id: int) -> None:
     _count_form(f"school-code:{user_id}", PUBLIC_FORM_MAX_PER_IP)
 
 
+def check_failure_limit(user_id: int) -> None:
+    """Pages that stopped in the browser of one account."""
+    _count_form(f"failure:{user_id}", PUBLIC_FORM_MAX_PER_IP)
+
+
 def check_report_limit(request: Request) -> None:
     _count_form(f"report:{client_ip(request)}", REPORT_MAX_PER_IP)
+
+
+def check_public_search_limit(request: Request) -> None:
+    """Search of offers without an account: enough for people, not to copy every offer."""
+    _count_form(f"search:{client_ip(request)}", PUBLIC_SEARCH_MAX_PER_IP)
 
 
 def check_software_limit(request: Request, company_id: int | None) -> None:

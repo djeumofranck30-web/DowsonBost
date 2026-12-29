@@ -7,6 +7,7 @@ import type { User } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
 import { AreaPicker, useCountrySchemas } from "./AreaPicker";
+import { areaOfCities, CityField, type City } from "./CityField";
 import { SearchFields, searchValuesFrom } from "./SearchFields";
 import { Alert, Button, Card, Field, FileDrop } from "./ui";
 
@@ -34,6 +35,9 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
     return { ...saved, france: { ...saved.france, all_cities: true }, intl };
   });
   const schemas = useCountrySchemas(area.countries);
+  // In France, a city is enough. The full choice stays one click away, and is shown to those who already used it.
+  const [byCity, setByCity] = useState(() => areaIsBlank(searchAreaFromUser(user)) && area.countries[0] === "France");
+  const [cities, setCities] = useState<City[]>([]);
   const [error, setError] = useState("");
   const read = useMutation({
     mutationFn: (cv: File) => {
@@ -50,7 +54,7 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
       })),
   });
   const save = useMutation({
-    mutationFn: () => patch<{ user: User }>("/users/me", profilePayload(user, { ...search, area })),
+    mutationFn: () => patch<{ user: User }>("/users/me", profilePayload(user, { ...search, area, ...(byCity && cities.length ? { home_city: cities[0].name } : {}) })),
     onSuccess: (res) => {
       setUser(res.user);
       queryClient.invalidateQueries({ queryKey: ["workspace"] });
@@ -69,7 +73,7 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const problem = validateSearchArea(area, schemas);
+    const problem = byCity && !cities.length ? t("Écrivez votre ville, puis choisissez-la dans la liste.") : validateSearchArea(area, schemas);
     setError(problem ?? "");
     if (!problem) save.mutate();
   }
@@ -103,7 +107,25 @@ export function SearchSetup({ user, file, onFile, hasCv, maxMb, onReady }: Props
                 : t("Une seule fois, pour trouver les bonnes offres. Vous pourrez tout changer dans votre profil.")}
             </p>
             <SearchFields value={search} onChange={setSearch} />
-            <AreaPicker value={area} onChange={setArea} />
+            {byCity ? (
+              <>
+                <CityField
+                  value={cities}
+                  onChange={(next, wide) => {
+                    setCities(next);
+                    setError("");
+                    setArea({ ...area, france: areaOfCities(next, wide) });
+                  }}
+                />
+                <div>
+                  <button type="button" className="link-button" onClick={() => setByCity(false)}>
+                    {t("Une région entière ou un autre pays")}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <AreaPicker value={area} onChange={setArea} />
+            )}
           </>
         ) : null}
         <Alert>{error || (save.error instanceof Error ? save.error.message : "")}</Alert>

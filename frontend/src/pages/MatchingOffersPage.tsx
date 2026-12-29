@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { companyPath, useMatchingOffers, useOfferView, type MatchingOffer } from "../api/company";
 import { get, post } from "../api/client";
 import { Accommodations } from "../components/Accessibility";
+import { BackToOffer, CvForOffer } from "../components/BackToOffer";
 import { Collapse } from "../components/Collapse";
 import { MyCvFile } from "../components/CvFile";
 import { Empty } from "../components/Empty";
@@ -62,7 +63,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
             {offer.invited && !offer.application_status ? <span className="tag">{t("Vous êtes invité à postuler")}</span> : null}
           </Title>
           <p className="muted">
-            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine(offer)}
+            <Link to={companyPath(company)}>{company.name}</Link> · {placeLine({ ...offer, contract_type: "" })}
           </p>
           <OfferTags offer={offer} accessible={Boolean(offer.accommodations?.length)} place={[offer.city, t(offer.country)].filter(Boolean).join(", ")} />
         </div>
@@ -87,7 +88,7 @@ function OfferCard({ offer, open: startOpen = false }: { offer: MatchingOffer; o
       </div>
       {refused && offer.profile_ready === false ? (
         <Alert kind="info">
-          {t("Complétez votre profil pour savoir si vous pouvez postuler.")} <Link to="/analyse">{t("Analyser mon CV")}</Link>
+          {t("Complétez votre profil pour savoir si vous pouvez postuler.")} <CvForOffer path={`/offres/${offer.id}`} title={offer.title} />
         </Alert>
       ) : refused ? (
         <Alert kind="info">
@@ -222,6 +223,7 @@ export function MatchingOfferPage() {
   return (
     <div className="page">
       <Link to="/emplois">{t("Toutes les offres des entreprises")}</Link>
+      <BackToOffer />
       {isLoading ? <p className="muted">{t("Chargement…")}</p> : null}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
       {data ? <OfferCard offer={data} open /> : null}

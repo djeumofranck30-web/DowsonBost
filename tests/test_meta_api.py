@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -26,6 +27,25 @@ def test_france_regions_include_departments():
     regions = _client().get("/geo/fr/regions").json()
     idf = next(r for r in regions if r["name"] == "Île-de-France")
     assert {"code": "75", "name": "Paris"} in idf["departments"]
+
+
+@pytest.mark.parametrize(
+    "typed,first",
+    [
+        ("lyo", ("Lyon", "69", "Auvergne-Rhône-Alpes")),
+        ("st etienne", ("Saint-Étienne", "42", "Auvergne-Rhône-Alpes")),
+        ("59000", ("Lille", "59", "Hauts-de-France")),
+        ("PARIS", ("Paris", "75", "Île-de-France")),
+    ],
+)
+def test_a_city_gives_its_department_and_region(typed, first):
+    city = _client().get("/geo/fr/cities", params={"q": typed}).json()[0]
+    assert (city["name"], city["department"]["code"], city["department"]["region"]) == first
+
+
+def test_cities_need_two_letters_of_a_real_name():
+    for typed in ("", "l", "zzzz", "00000"):
+        assert _client().get("/geo/fr/cities", params={"q": typed}).json() == []
 
 
 def test_communes_rejects_unknown_department():

@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from france_geo import FRANCE_REGIONS, fetch_commune_names
+from france_geo import FRANCE_REGIONS, fetch_commune_names, find_region_for_department_code
 from config import collect_raw_provider_api_keys, get_secret
 from constants import (
     AI_CACHE_DAYS,
@@ -32,6 +32,7 @@ from job_providers import (
     provider_secrets_from_getter,
 )
 from currencies import pay_options
+from offer_places import french_cities_like
 from persistence import APPLICATION_STATUSES
 from services.companies import POSTAL_COUNTRIES
 from job_filters import (
@@ -46,7 +47,8 @@ from world_geo import COUNTRY_NAME_TO_CODE, COUNTRY_OPTIONS, country_geo_schema,
 
 router = APIRouter(tags=["meta"])
 
-_DEPARTMENT_CODES = {code for departments in FRANCE_REGIONS.values() for code, _ in departments}
+_DEPARTMENT_NAMES = {code: name for departments in FRANCE_REGIONS.values() for code, name in departments}
+_DEPARTMENT_CODES = set(_DEPARTMENT_NAMES)
 
 
 @router.get("/meta/options")
@@ -178,6 +180,18 @@ def france_communes(code: str) -> list[str]:
         # Do not cache an upstream failure (geo.api.gouv.fr down or unreachable).
         _communes.cache_clear()
     return list(names)
+
+
+@router.get("/geo/fr/cities")
+def france_cities(q: str = Query("", max_length=80)) -> list[dict[str, Any]]:
+    """Communes whose name or postal code is being typed, with the department and the region they are in."""
+    return [
+        {
+            "name": name,
+            "department": {"code": code, "name": _DEPARTMENT_NAMES[code], "region": find_region_for_department_code(code)},
+        }
+        for name, code in french_cities_like(q)
+    ]
 
 
 def _known_country(country: str) -> str:

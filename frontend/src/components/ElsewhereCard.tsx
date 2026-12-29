@@ -1,11 +1,15 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { post } from "../api/client";
+import { Link } from "react-router-dom";
+import { get, post } from "../api/client";
 import type { ElsewhereOffer } from "../api/company";
+import type { ActiveCv } from "../api/types";
 import { t } from "../i18n";
 import { celebrate } from "../lib/confetti";
 import { formatDate } from "../lib/format";
+import { returnLater } from "../lib/returnTo";
 import { AutoApply } from "./AutoApply";
+import { CvForOffer } from "./BackToOffer";
 import { Collapse } from "./Collapse";
 import { Icon } from "./Icon";
 import { CompanyLogo } from "./OfferImage";
@@ -40,12 +44,54 @@ export function useTrackOffer() {
   });
 }
 
+function Summary({ offer, titleId }: { offer: ElsewhereOffer; titleId: string }) {
+  const { title, company, location, source, published_at } = offer;
+  return (
+    <div className="job-head">
+      <CompanyLogo company={{ name: company }} size={48} />
+      <div className="job-main">
+        <h3 id={titleId}>{title}</h3>
+        <p className="muted">{[company, location].filter(Boolean).join(" · ")}</p>
+        <p className="muted small">
+          {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
+          {source}
+        </p>
+        <OfferTags offer={offer} accessible={offer.accessible} place={location} />
+      </div>
+    </div>
+  );
+}
+
+const words = (text: string) => text.slice(0, 160); // the longest search the server reads
+
+/** Search that finds this offer again, by its own words. */
+const searchFor = (offer: ElsewhereOffer) =>
+  `/emplois?${new URLSearchParams({ title: words(offer.title), company: words(offer.company), place: words(offer.location) })}#offres`;
+
+/** The same before signing in. The new account comes back to this offer, found by its own words. */
+export function VisitorElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
+  const title = useId();
+  return (
+    <article className="job" aria-labelledby={title}>
+      <Summary offer={offer} titleId={title} />
+      <div className="row links">
+        <Link className="btn btn-primary btn-small" to="/inscription" aria-describedby={title} onClick={() => returnLater(searchFor(offer))}>
+          {t("Créer un compte pour postuler")}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 /** An offer of a career site: read, and applied to, over there. Followed here. */
 export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
   const title = useId();
   const [opened, setOpened] = useState(false);
   const [applying, setApplying] = useState(false);
   const track = useTrackOffer();
+  // Without a CV, no letter can be written: it comes first.
+  const cv = useQuery({ queryKey: ["me", "cv"], queryFn: () => get<{ document: ActiveCv | null }>("/me/cv").then((r) => r.document) });
+  const noCv = cv.data === null;
   const resultId = offer.result_id ?? track.data?.result_id;
   const status = offer.application_status || track.data?.status || "";
   const followed = Boolean(resultId) && !["", "new", "archived"].includes(status);
@@ -60,18 +106,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
   };
   return (
     <article className="job" aria-labelledby={title}>
-      <div className="job-head">
-        <CompanyLogo company={{ name: company }} size={48} />
-        <div className="job-main">
-          <h3 id={title}>{name}</h3>
-          <p className="muted">{[company, location, contract_type ? t(contract_type) : ""].filter(Boolean).join(" · ")}</p>
-          <p className="muted small">
-            {published_at ? `${t("publiée le {date}", { date: formatDate(published_at, false) })} · ` : ""}
-            {source}
-          </p>
-          <OfferTags offer={offer} accessible={offer.accessible} place={location} />
-        </div>
-      </div>
+      <Summary offer={offer} titleId={title} />
       {opened && !followed ? (
         <div className="confirm row" role="status">
           <span>{t("Avez-vous postulé sur ce site ?")}</span>
@@ -84,7 +119,9 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
         </div>
       ) : null}
       <div className="row links">
-        {toSend || applying ? (
+        {toSend && noCv ? (
+          <CvForOffer className="btn btn-primary btn-small" path={searchFor(offer)} title={name} />
+        ) : toSend || applying ? (
           <button
             type="button"
             className={`btn btn-small ${applying ? "btn-secondary" : "btn-primary"}`}
@@ -130,6 +167,7 @@ export function ElsewhereCard({ offer }: { offer: ElsewhereOffer }) {
           </>
         )}
       </div>
+      {toSend && noCv ? <p className="muted small">{t("DowsonBost a besoin de votre CV pour préparer votre candidature.")}</p> : null}
       <Collapse open={applying && Boolean(resultId)}>{resultId ? <AutoApply resultId={resultId} /> : null}</Collapse>
       <Alert>{track.error instanceof Error ? track.error.message : ""}</Alert>
     </article>

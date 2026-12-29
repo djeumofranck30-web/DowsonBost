@@ -6,6 +6,7 @@ import { setToken } from "../api/client";
 import { EMPTY_OFFER } from "../api/company";
 import { AuthProvider } from "../auth/AuthContext";
 import { SavedOffers } from "../components/SaveOffer";
+import { returnPath } from "../lib/returnTo";
 import { mockApi, renderPage } from "../test/utils";
 
 const company = { id: 12, name: "Atelier Nova", sector: "", size: "", city: "Lyon", country: "France", website: "", description: "", logo: "" };
@@ -25,14 +26,23 @@ const open = (path = "/emplois") =>
 
 afterEach(() => {
   setToken(null);
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
-it("asks a visitor to sign in first", async () => {
-  const fetchMock = mockApi({});
-  open();
-  expect(await screen.findByRole("button", { name: "Se connecter" })).toBeInTheDocument();
-  expect(fetchMock.mock.calls.some(([url]) => url.includes("offers"))).toBe(false);
+it("lets a visitor search, then asks for an account to apply and comes back to the offer", async () => {
+  const elsewhere = { title: "Vendeur (H/F)", company: "Acme", location: "Lyon (69)", url: "", source: "Site carrière", published_at: "" };
+  const fetchMock = mockApi({ "/api/public-offers": { offers: [offer(3, "Vendeur"), elsewhere], total: 2, page_size: 20 } });
+  open("/emplois?title=vendeur");
+  expect(await screen.findByRole("link", { name: "Voir l'offre : Vendeur" })).toHaveAttribute("href", expect.stringMatching(/^\/emplois\/3/));
+  expect(fetchMock.mock.calls.some(([url]) => url.startsWith("/api/company-offers"))).toBe(false);
+  expect(screen.queryByRole("link", { name: /site d'origine/ })).toBeNull();
+
+  await userEvent.click(screen.getByRole("link", { name: "Créer un compte pour postuler" }));
+  expect(await screen.findByRole("heading", { name: "Créer un compte" })).toBeInTheDocument();
+  const back = new URL(returnPath(), "https://site.test");
+  expect(back.pathname).toBe("/emplois");
+  expect(Object.fromEntries(back.searchParams)).toEqual({ title: "Vendeur (H/F)", company: "Acme", place: "Lyon (69)" });
 });
 
 it("searches every offer, by several contracts at once", async () => {

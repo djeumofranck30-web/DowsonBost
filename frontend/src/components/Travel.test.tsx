@@ -49,7 +49,7 @@ it("keeps the offers that are near enough, and those that welcome disabled peopl
   expect(screen.getByText("Accueille les personnes handicapées")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "30 min au maximum" }));
   await waitFor(() => expect(searches(fetchMock).at(-1)).toContain("minutes=30"));
-  await userEvent.click(screen.getByText("Contrat, date et classement"));
+  await userEvent.click(screen.getByText("Date, télétravail et classement"));
   await userEvent.click(screen.getByLabelText("Seulement les offres qui disent accueillir les personnes handicapées"));
   await waitFor(() => expect(searches(fetchMock).at(-1)).toContain("accessible=true"));
   expect(screen.getByText(/Ce choix n'est pas gardé dans votre compte/)).toBeInTheDocument();

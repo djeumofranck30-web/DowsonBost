@@ -1,6 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
+import { BackToOffer } from "../components/BackToOffer";
 import { MySchoolLink } from "../components/MySchool";
 import { OfferSearch } from "../components/OfferSearch";
+import { VisitorFrame } from "../components/VisitorFrame";
 import { t } from "../i18n";
 
 /** The offers that match, or every offer. */
@@ -27,6 +29,7 @@ export function AllOffersPage() {
       <p className="muted">
         {t("Écrivez un métier : vous voyez d'abord les offres déposées sur DowsonBost par des entreprises vérifiées, puis celles des sites carrières.")}
       </p>
+      <BackToOffer />
       <MySchoolLink />
       <OfferSearch
         endpoint="/company-offers/all"
@@ -42,5 +45,26 @@ export function AllOffersPage() {
         }}
       />
     </div>
+  );
+}
+
+/** The same search without an account: reading is free, applying asks for one. */
+export function VisitorOffersPage() {
+  return (
+    <VisitorFrame>
+      <div className="page">
+        <h1 data-voice="title">{t("Offres d'emploi")}</h1>
+        <p className="muted">{t("Cherchez librement. Un compte gratuit sert seulement à postuler, et vous ramène à l'offre choisie.")}</p>
+        <OfferSearch
+          endpoint="/public-offers"
+          texts={["title", "place"]}
+          detailed
+          advice={t("Essayez un mot plus court, une autre ville ou un autre contrat.")}
+          note={(_, search) =>
+            search.get("title") ? null : <p className="muted small">{t("Écrivez un métier pour voir aussi les offres des sites carrières.")}</p>
+          }
+        />
+      </div>
+    </VisitorFrame>
   );
 }

@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { availabilityText } from "../api/background";
 import { DIPLOMAS, LANGUAGE_NAMES, SEARCH_STATUSES, WORK_MODES, useCompanyHome, type CandidateCard, type CompanyOffer } from "../api/company";
@@ -81,7 +81,14 @@ function InviteForm({ candidate, offers, onDone }: { candidate: CandidateCard; o
   );
 }
 
-export function CandidateList({ candidates, offerId }: { candidates: CandidateCard[]; offerId?: number }) {
+interface ListProps {
+  candidates: CandidateCard[];
+  offerId?: number;
+  /** Box to tick while several candidates are being chosen. */
+  choice?: (candidate: CandidateCard) => ReactNode;
+}
+
+export function CandidateList({ candidates, offerId, choice }: ListProps) {
   if (candidates.length === 0) {
     return (
       <Empty picture="people" title={t("Aucun candidat trouvé.")}>
@@ -94,13 +101,14 @@ export function CandidateList({ candidates, offerId }: { candidates: CandidateCa
   return (
     <div className="jobs">
       {candidates.map((candidate) => (
-        <Candidate key={candidate.id} candidate={candidate} offerId={offerId} />
+        <Candidate key={candidate.id} candidate={candidate} offerId={offerId} choice={choice?.(candidate)} />
       ))}
     </div>
   );
 }
 
-function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?: number }) {
+function Candidate({ candidate, offerId, choice }: { candidate: CandidateCard; offerId?: number; choice?: ReactNode }) {
+  const queryClient = useQueryClient();
   const levels = useFormOptions().data?.experience_levels ?? [];
   const [open, setOpen] = useState(false);
   const readOnly = useReadOnly();
@@ -114,6 +122,7 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
   return (
     <article className="job">
       <div className="job-head">
+        {choice}
         <ScoreBadge score={candidate.match.score} />
         <div className="job-main">
           <h3>
@@ -176,6 +185,7 @@ function Candidate({ candidate, offerId }: { candidate: CandidateCard; offerId?:
           onDone={(id) => {
             setSent((current) => [...current, id]);
             setInviting(false);
+            queryClient.invalidateQueries({ queryKey: ["company", "candidates"] });
           }}
         />
       ) : null}

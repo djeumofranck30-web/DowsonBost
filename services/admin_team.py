@@ -30,15 +30,16 @@ _FIGURES = ("/overview", "/statistics", "/organisations/statistics", "/fairness"
 _OPEN: dict[str, tuple[str, ...]] = {
     MODERATION: (
         "/overview", "/companies", "/schools", "/reports", "/offers", "/restrictions", "/users", "/testimonials",
+        "/site-reviews",
     ),
     SUPPORT: ("/overview", "/support", "/users"),
     READING: _FIGURES,
 }
 # Sent with the role, so that the page only shows what opens.
 TABS = {
-    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features", "ai", "keys", "team"],
-    MANAGER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "collection", "support", "features"],
-    MODERATION: ["overview", "companies", "schools", "checking", "reports", "testimonials"],
+    OWNER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "reviews", "collection", "support", "features", "ai", "keys", "team"],
+    MANAGER: ["overview", "follow", "companies", "schools", "checking", "reports", "testimonials", "reviews", "collection", "support", "features"],
+    MODERATION: ["overview", "companies", "schools", "checking", "reports", "testimonials", "reviews"],
     SUPPORT: ["overview", "support"],
     READING: ["overview", "follow", "collection"],
 }
@@ -91,8 +92,8 @@ def allowed(role: str, method: str, path: str) -> bool:
         return method == "GET" or path.endswith("/two-factor/reset")
     if role == MODERATION and path.startswith("/users"):
         return method == "GET" or path.endswith("/unblock")
-    if role == MODERATION and path.endswith("/two-factor/reset"):
-        return False
+    if role == MODERATION and path.endswith(("/two-factor/reset", "/site-reviews/online")):
+        return False  # showing the reviews to everybody is a choice for the site, not for each text
     return any(path == start or path.startswith(f"{start}/") for start in _OPEN.get(role, ()))
 
 

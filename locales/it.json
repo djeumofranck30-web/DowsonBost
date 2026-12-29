@@ -1045,5 +1045,9 @@
   "company.mail.parent_withdrawn_copy_subject": "La sua autorizzazione è ritirata",
   "company.mail.parent_withdrawn_copy_text": "L'intelligenza artificiale è chiusa sull'account di {name}. Se cambia idea, questo link permette di dare di nuovo l'autorizzazione.",
   "company.mail.parent_withdrawn_copy_button": "Cambiare la risposta",
-  "company.mail.parent_withdrawn_copy_reason": "Riceve questa e-mail perché ha risposto alla richiesta di {name}."
+  "company.mail.parent_withdrawn_copy_reason": "Riceve questa e-mail perché ha risposto alla richiesta di {name}.",
+  "report.kind.site_review": "un parere su DowsonBost",
+  "report.measure.site_review": "parere non mostrato sul sito",
+  "site_review.error.note": "Dia un voto da 1 a 5 stelle.",
+  "site_review.error.early": "Potrà dare il Suo parere appena avrà usato DowsonBost: un'analisi, una candidatura, un'offerta pubblicata o uno studente iscritto."
 }

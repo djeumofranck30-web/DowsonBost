@@ -9,6 +9,7 @@ import pytest
 import services.job_search as job_search
 from job_filters import apply_strict_job_filters, search_contracts, wanted_contracts
 from services.gdpr_export import export_user_data
+from services.offer_store import BOARD, replace_offers
 from tests.test_company_api import (  # noqa: F401 - fixtures
     CANDIDATE,
     OFFER,
@@ -18,6 +19,7 @@ from tests.test_company_api import (  # noqa: F401 - fixtures
     client,
     company,
 )
+from tests.test_offer_store import board_offer
 
 CHANGES = {key: value for key, value in CANDIDATE.items() if key not in ("email", "password")}
 
@@ -47,6 +49,9 @@ def offers(approved):  # noqa: F811
         ("?company=Autre", []),
         ("?place=lyon", ["bakery"]),
         ("?place=ile-de-france", ["python"]),
+        ("?place=lyon;paris", ["bakery", "python"]),
+        ("?place=lyon, france;nantes;", ["bakery"]),
+        ("?place=nantes;brest", []),
         ("?contract=CDD", ["bakery"]),
         ("?contract=CDD&contract=CDI", ["bakery", "python"]),
         ("?work_mode=onsite", ["bakery"]),
@@ -66,6 +71,30 @@ def test_the_list_is_only_for_signed_in_candidates(client, approved, offers):  #
     approved("GET", "/company-offers/all", code=403)
     # Each offer keeps its own public page, for the search engines.
     assert client.get(f"/public-offers/{offers['python']}").status_code == 200
+
+
+def test_a_visitor_searches_without_an_account(client, offers, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("OFFER_STORE_ENABLED", "1")
+    title = "Vendeur (H/F) - Lyon 3e"
+    replace_offers("lever:acme", BOARD, "Acme", [board_offer("1", title, location="Lyon (69), France")])
+    everything = client.get("/public-offers").json()
+    assert [offer["id"] for offer in everything["offers"]] == [offers["bakery"], offers["python"]]
+    assert not any({"min_score", "strict_filters", "score"} & set(offer) for offer in everything["offers"])
+
+    ours, elsewhere = client.get("/public-offers?title=vendeur&place=lyon&minutes=30").json()["offers"]
+    assert ours["id"] == offers["bakery"]
+    # Its site is given once the account exists.
+    assert elsewhere["title"] == title and elsewhere["url"] == ""
+    several = client.get("/public-offers?title=vendeur&place=nantes;lyon").json()["offers"]
+    assert [offer["title"] for offer in several] == [ours["title"], title]
+    # Where the new account comes back to: this very offer.
+    again = {"title": title, "company": elsewhere["company"], "place": elsewhere["location"]}
+    assert [offer["title"] for offer in client.get("/public-offers", params=again).json()["offers"]] == [title]
+
+
+def test_a_visitor_cannot_copy_every_offer(client, offers, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("api.throttle.PUBLIC_SEARCH_MAX_PER_IP", 2)
+    assert [client.get("/public-offers").status_code for _ in range(3)] == [200, 200, 429]
 
 
 def test_candidate_sees_scores_and_offers_outside_the_profile(candidate, offers):  # noqa: F811

@@ -98,7 +98,7 @@ export function Layout() {
     if (status === "completed") queryClient.invalidateQueries({ queryKey: ["today"] });
   }, [status, analyses, queryClient]);
   const unread = useMemo(() => data && { "/support": data.support_unread ?? 0, "/messages": data.company_unread ?? 0 }, [data]);
-  return <Shell nav={NAV} unread={unread} job={data?.latest_job} fresh={analyses === 0} notice={AI_PAGES.includes(pathname) ? <AiAccessCard /> : null} />;
+  return <Shell nav={NAV} unread={unread} job={data?.latest_job} notice={AI_PAGES.includes(pathname) ? <AiAccessCard /> : null} />;
 }
 
 export function CompanyLayout() {
@@ -108,7 +108,7 @@ export function CompanyLayout() {
   const role = useAuth().user?.company_role;
   // A recruiter limited to some offers does not see the people the whole company keeps.
   const nav = useMemo(() => (role === "offers" ? COMPANY_NAV.filter((item) => item.to !== "/vivier") : COMPANY_NAV), [role]);
-  return <Shell nav={nav} unread={unread} logo={logo} fresh={data?.offers.length === 0} />;
+  return <Shell nav={nav} unread={unread} logo={logo} />;
 }
 
 export function SchoolLayout() {
@@ -173,12 +173,11 @@ interface ShellProps {
   /** Shown instead of the photo of the user. */
   logo?: ReactNode;
   /** Nothing done yet with this account: the guided tour opens. */
-  fresh?: boolean;
   /** Above the page. */
   notice?: ReactNode;
 }
 
-function Shell({ nav: entries, unread, job, logo, fresh = false, notice }: ShellProps) {
+function Shell({ nav: entries, unread, job, logo, notice }: ShellProps) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const closed = useClosedFeatures();
@@ -187,7 +186,7 @@ function Shell({ nav: entries, unread, job, logo, fresh = false, notice }: Shell
   const total = Object.values(unread ?? {}).reduce((sum, count) => sum + count, 0);
   const photo = useProfilePhoto(["company", "school"].includes(user?.account_type ?? "") ? undefined : user?.id); // they have no photo
   const [menuOpen, setMenuOpen] = useState(false); // phones only
-  const tour = useTour(user?.id, fresh);
+  const tour = useTour();
   const phone = useSyncExternalStore(onResize, isPhone);
   // The new page comes from below when its entry is lower in the menu, from above otherwise.
   // « Toutes les offres » is a part of « Offres des entreprises ».

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from base64 import b64encode
 from functools import lru_cache
@@ -14,7 +15,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from psycopg import DataError
 from pydantic import BaseModel, EmailStr, Field
 from starlette.concurrency import run_in_threadpool
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.requests import ClientDisconnect
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 import email_service
 from auth import (
@@ -49,7 +51,7 @@ from api.background import router as background_router
 from api.deps import current_user
 from api.google import router as google_router
 from api.schemas import RegisterRequest, TokenResponse
-from api.security import create_access_token
+from api.security import create_access_token, decode_access_token
 from api.single_host import PAGE_POLICY
 from api.serializers import public_analysis_summary, public_user
 from api.throttle import LoginAttempt, check_public_form_limit
@@ -66,9 +68,10 @@ from api.recommendations import router as recommendations_router
 from api.practice import router as practice_router
 from api.career import router as career_router
 from api.schools import router as schools_router
+from api.site_reviews import router as site_reviews_router
 from api.support import router as support_router
 from api.two_factor import router as two_factor_router
-from services import features
+from services import account_failures, features
 from services.admin import ADMIN_INDEX_PATH
 from services.companies import CompanyError
 from services.site_health import site_problems
@@ -128,8 +131,66 @@ def _saved_features() -> dict[str, dict[str, Any]]:
         return {}
 
 
+class FailureWatch:
+    """The administrators learn of each answer 5xx, with the account it was for: services/account_failures.py.
+
+    Not of a 503: the part is closed, or a setting is missing on the server.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        code, body, failure = 0, b"", None
+
+        async def watched(message: Message) -> None:
+            nonlocal code, body
+            if message["type"] == "http.response.start":
+                code = message["status"]
+            elif code >= 500 and len(body) < 4000:
+                body += message.get("body", b"")
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watched)
+        except ClientDisconnect:
+            raise
+        except Exception as exc:  # noqa: BLE001 — raised again below, for the logs
+            failure = exc
+            if not code:
+                answer = JSONResponse({"detail": t("api.technical_problem")}, status_code=500)
+                await answer(scope, receive, watched)
+        if failure or (code >= 500 and code != status.HTTP_503_SERVICE_UNAVAILABLE):
+            await run_in_threadpool(_tell_failure, Request(scope), code if code >= 500 else 500, body, failure)
+        if failure:
+            raise failure
+
+
+def _tell_failure(request: Request, code: int, body: bytes, failure: Exception | None) -> None:
+    token = request.headers.get("authorization", "").partition(" ")[2]
+    session = (decode_access_token(token) if token else None) or {}
+    try:
+        shown = str(json.loads(body)["detail"])
+    except (ValueError, KeyError, TypeError):
+        shown = ""
+    account_failures.record_server_failure(
+        user_id=0 if session.get("adm") else int(session.get("sub") or 0),
+        method=request.method,
+        route=getattr(request.scope.get("route"), "path", "") or "adresse inconnue",
+        path=request.url.path,
+        page=request.headers.get("referer", ""),
+        status=code,
+        exc=failure,
+        shown=shown,
+    )
+
+
 app.add_middleware(ClosedFeatures)
 app.add_middleware(RequestLocale)
+app.add_middleware(FailureWatch)
 
 
 app.include_router(admin_router)
@@ -146,6 +207,7 @@ app.include_router(background_router)
 app.include_router(google_router)
 app.include_router(two_factor_router)
 app.include_router(reports_router)
+app.include_router(site_reviews_router)
 app.include_router(schools_router)
 app.include_router(student_life_router)
 app.include_router(follow_up_router)

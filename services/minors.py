@@ -180,6 +180,16 @@ def ai_access(user_id: int) -> dict[str, Any]:
     }
 
 
+def is_adult(user_id: int) -> bool:
+    """False too for a candidate who has not said their age. Companies and schools are run by adults."""
+    with connect() as conn:
+        account = _account(conn, user_id)
+    if not account or account["account_type"] != "candidate":
+        return True
+    born = account["birth_date"]
+    return bool(born) and age_on(date.fromisoformat(born), _today()) >= ADULT_AGE
+
+
 def require_ai(user_id: int) -> None:
     """Before anything of this account goes to an AI."""
     state = _read(user_id)[0]

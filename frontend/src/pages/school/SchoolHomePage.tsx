@@ -8,6 +8,7 @@ import { Icon } from "../../components/Icon";
 import { FirstSteps, type FirstStep } from "../../components/FirstSteps";
 import { Hero } from "../../components/Hero";
 import { RecommendInvite } from "../../components/Recommend";
+import { SiteReviewPrompt } from "../../components/SiteReview";
 import { Stats } from "../../components/Stats";
 import { Alert, Button, Card, Checkbox, FoldCard, Loading, TextInput } from "../../components/ui";
 import { useAuth } from "../../auth/AuthContext";
@@ -283,6 +284,7 @@ export function SchoolHomePage() {
           <WeekCard />
           <InvitationCard home={data} />
           <StudentsCard home={data} />
+          <SiteReviewPrompt />
           <RecommendInvite />
         </>
       ) : null}

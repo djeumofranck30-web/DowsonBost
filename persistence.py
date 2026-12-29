@@ -125,6 +125,7 @@ _PERSISTENCE_SCHEMA_KEY = (
     "interview_practices_v1",
     "new_jobs_v1",
     "referrals_v1",
+    "site_reviews_v1",
 )
 _AUDIT_TABLES = frozenset({"admin_events"})
 
@@ -894,6 +895,7 @@ def init_persistence_tables() -> None:
         from services.offer_proposals import ensure_proposal_table
         from services.school_agreements import ensure_agreement_table
         from services.schools import ensure_school_tables
+        from services.site_reviews import ensure_site_review_table
         from services.talent_pool import ensure_pool_table
         from services.testimonials import ensure_testimonials_table
         from services.travel import ensure_travel_table
@@ -930,6 +932,7 @@ def init_persistence_tables() -> None:
         ensure_career_sites_table(conn)
         ensure_help_desk_tables(conn)
         ensure_testimonials_table(conn)
+        ensure_site_review_table(conn)
         _ = existing_columns(conn, "analyses")
     _persistence_initialized_for = _PERSISTENCE_SCHEMA_KEY
 

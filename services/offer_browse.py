@@ -30,6 +30,7 @@ from world_geo import profile_countries
 
 Journey = Callable[[dict[str, Any]], dict[str, Any] | None]
 PAGE_SIZE = 20
+MAX_PLACES_TEXT = 400
 MAX_SAVED = 200
 # A title this close is the same job said otherwise: « Vendeuse » for « Vendeur ».
 SAME_JOB = 60
@@ -44,7 +45,8 @@ class Filters:
 
     title: str = Query("", max_length=160)
     company: str = Query("", max_length=160)
-    place: str = Query("", max_length=160)
+    # Several, separated by « ; »: any of them.
+    place: str = Query("", max_length=MAX_PLACES_TEXT)
     contract: list[str] = Query(default_factory=list, max_length=10)
     work_mode: str = Query("", max_length=20)
     days: int = Query(0, ge=0, le=365)
@@ -73,11 +75,16 @@ def title_fits(offer: dict[str, Any], wanted: str) -> bool:
     ) >= SAME_JOB
 
 
+def wanted_places(typed: str) -> list[list[str]]:
+    """« Lyon;Paris » is one place or the other. Each one is given by its words: « Lyon, France »."""
+    places = (normalize_text(place).replace(",", " ").split() for place in typed.split(";"))
+    return [words for words in places if words]
+
+
 def place_fits(place: str, wanted: str) -> bool:
-    if not wanted:
-        return True
+    places = wanted_places(wanted)
     place = normalize_text(place)
-    return all(word in place for word in normalize_text(wanted).replace(",", " ").split())
+    return not places or any(all(word in place for word in words) for words in places)
 
 
 def recent_enough(published: datetime | None, days: int) -> bool:
@@ -138,13 +145,13 @@ def fitting(
 
     ``travel_to``: gives the journey from the home of the candidate, ``minutes`` at most.
     """
-    words = normalize_text(place).replace(",", " ").split()
+    places = wanted_places(place)
     found: dict[tuple[str, ...], Ready] = {}
     for offer in offers:
         if (
             offer.key not in found
             and (not contracts or offer.view["contract_type"] in contracts)
-            and all(word in offer.where for word in words)
+            and (not places or any(all(word in offer.where for word in words) for words in places))
             and recent_enough(offer.published, days)
             and (not minutes or within(travel_to(offer.job) if travel_to else None, minutes))
         ):
@@ -191,7 +198,7 @@ def titled_ready(title: str, countries: list[str], company: str = "", *, accessi
     )
 
 
-def _elsewhere(filters: Filters, user: dict[str, Any], travel_to: Journey) -> list[Ready]:
+def _elsewhere(filters: Filters, user: dict[str, Any], travel_to: Journey | None) -> list[Ready]:
     """Offers of the career sites. A place alone would ask for every offer of the region: a job is needed."""
     company = normalize_text(filters.company).strip()
     if filters.work_mode or filters.abroad:
@@ -200,7 +207,8 @@ def _elsewhere(filters: Filters, user: dict[str, Any], travel_to: Journey) -> li
     countries = [] if filters.place.strip() else profile_countries(user)
     return fitting(
         titled_ready(filters.title, countries, company, accessible=filters.accessible),
-        place=filters.place, days=filters.days, contracts=filters.contract, travel_to=travel_to, minutes=filters.minutes,
+        place=filters.place, days=filters.days, contracts=filters.contract, travel_to=travel_to,
+        minutes=filters.minutes if travel_to else 0,
     )
 
 
@@ -273,6 +281,16 @@ def browse(filters: Filters, user: dict[str, Any]) -> dict[str, Any]:
         if candidate["has_background"]:
             ours.sort(key=lambda offer: evaluate(offer, candidate)["score"], reverse=True)
     return one_page(ours, _elsewhere(filters, user, travel_to), filters.page, user, travel_to)
+
+
+def browse_as_visitor(filters: Filters) -> dict[str, Any]:
+    """The same without an account: no score, no journey, and offers of the career sites without their link.
+
+    Reading is free. An account is asked for to apply, there too: the candidate then follows the application here.
+    """
+    ours = [offer for offer in open_offers() if _fits(offer, filters)]
+    page = one_page(ours, _elsewhere(filters, {}, None), filters.page, None)
+    return {**page, "offers": [{**offer, "url": ""} if "url" in offer else offer for offer in page["offers"]]}
 
 
 def save_offer(user_id: int, offer_id: int) -> None:

@@ -1045,5 +1045,9 @@
   "company.mail.parent_withdrawn_copy_subject": "Ihre Zustimmung ist zurückgezogen",
   "company.mail.parent_withdrawn_copy_text": "Die künstliche Intelligenz ist im Konto von {name} gesperrt. Wenn Sie Ihre Meinung ändern, können Sie über diesen Link erneut zustimmen.",
   "company.mail.parent_withdrawn_copy_button": "Antwort ändern",
-  "company.mail.parent_withdrawn_copy_reason": "Sie erhalten diese E-Mail, weil Sie auf die Anfrage von {name} geantwortet haben."
+  "company.mail.parent_withdrawn_copy_reason": "Sie erhalten diese E-Mail, weil Sie auf die Anfrage von {name} geantwortet haben.",
+  "report.kind.site_review": "eine Bewertung von DowsonBost",
+  "report.measure.site_review": "Bewertung wird auf der Website nicht angezeigt",
+  "site_review.error.note": "Vergeben Sie 1 bis 5 Sterne.",
+  "site_review.error.early": "Sie können eine Bewertung abgeben, sobald Sie DowsonBost genutzt haben: eine Analyse, eine Bewerbung, eine veröffentlichte Stelle oder ein angemeldeter Schüler."
 }

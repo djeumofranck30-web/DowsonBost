@@ -69,6 +69,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Si vous le choisissez aussi : l'entreprise où vous travaillez, le nom, le poste et le contact professionnel de votre tuteur, et les comptes rendus des visites de votre école. Vous les effacez quand vous voulez. Vous êtes tuteur ? Vous pouvez demander leur suppression à la même adresse.")}</li>
         <li>{t("6 et 12 mois après votre formation : si vous travaillez, étudiez ou cherchez un emploi, seulement si vous répondez.")}</li>
         <li>{t("Votre avis sur le recrutement d'une entreprise, si vous en donnez un : trois notes et un commentaire.")}</li>
+        <li>{t("Votre avis sur DowsonBost, si vous en donnez un : une note, un commentaire et leur date.")}</li>
         <li>{t("Vos réponses aux questions et au test de compétences d'une entreprise, avec votre candidature. Si vous demandez un tiers de temps en plus, l'entreprise ne le sait pas.")}</li>
         <li>{t("Vos inscriptions aux forums et rencontres. Un candidat y donne seulement son nom à l'école ; une entreprise donne aussi son contact.")}</li>
         <li>{t("Votre témoignage, si vous en écrivez un et acceptez qu'il paraisse avec votre nom. Vous pouvez le retirer à tout moment.")}</li>
@@ -111,6 +112,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
         <li>{t("Avec ce suivi, vos conseillers sont prévenus si votre recherche dure, pour vous aider. L'entreprise où vous travaillez et votre tuteur ne leur sont montrés que si vous les donnez.")}</li>
         <li>{t("De vos réponses sur votre situation, l'école ne lit que des totaux, à partir de cinq réponses.")}</li>
         <li>{t("Votre avis sur une entreprise paraît sur sa page sans votre nom et avec le mois seulement, à partir de trois avis. L'administrateur voit qui l'a écrit si quelqu'un le signale.")}</li>
+        <li>{t("Votre avis sur DowsonBost est lu par nos administrateurs, avec votre nom. S'il paraît sur le site, c'est sans votre nom. Avant 18 ans, votre commentaire reste privé.")}</li>
         {facts.google_sign_in ? (
           <li>{t("Google sait que vous vous connectez à DowsonBost seulement si vous choisissez « Continuer avec Google ».")}</li>
         ) : null}
@@ -170,6 +172,7 @@ function PrivacyText({ facts }: { facts: PrivacyFacts }) {
           })}
         </li>
         <li>{t("Avis sur un recrutement : {months} mois, ou dès que vous l'effacez.", { months: facts.company_retention_months })}</li>
+        <li>{t("Avis sur DowsonBost : {months} mois, ou dès que vous l'effacez.", { months: facts.company_retention_months })}</li>
         <li>{t("Profil gardé dans le vivier d'une entreprise : deux ans au plus.")}</li>
         <li>
           {t("Compte, CV actuel et messages au support : jusqu'à la suppression du compte. Un compte resté {months} mois sans connexion est supprimé ; un e-mail vous prévient un mois avant.", {

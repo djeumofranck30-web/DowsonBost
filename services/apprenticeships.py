@@ -15,7 +15,7 @@ from fastapi import Query
 
 from job_filters import normalize_text
 from services.company_offers import open_offers
-from services.offer_browse import Ready, fitting, one_page, place_fits, ready_offers, recent, title_fits, title_matches
+from services.offer_browse import MAX_PLACES_TEXT, Ready, fitting, one_page, place_fits, ready_offers, recent, title_fits, title_matches
 from services.offer_store import work_study_offers
 from services.shared_reads import shared_list
 from services.travel import journeys
@@ -41,7 +41,7 @@ _DOMAINS = {name: re.compile(rf"\b(?:{words})") for name, words in _DOMAIN_WORDS
 @dataclass
 class Filters:
     title: str = Query("", max_length=160)
-    place: str = Query("", max_length=160)
+    place: str = Query("", max_length=MAX_PLACES_TEXT)
     domain: Literal["", "sales", "finance", "tech", "office", "communication", "industry", "building", "food", "logistics", "care"] = Query("")
     days: int = Query(0, ge=0, le=365)
     page: int = Query(1, ge=1, le=1000)

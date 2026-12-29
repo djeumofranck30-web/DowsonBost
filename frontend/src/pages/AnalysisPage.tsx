@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError, get, post } from "../api/client";
 import { searchReady } from "../api/profile";
 import type { ActiveCv, AnalysisJob, AnalysisOptions } from "../api/types";
+import type { BackState } from "../components/BackToOffer";
 import { isActive, JobProgress } from "../components/JobProgress";
 import { SearchSetup } from "../components/SearchSetup";
 import { Alert, Button, Card, Field, FileDrop, Select } from "../components/ui";
@@ -11,6 +12,7 @@ import { useAuth } from "../auth/AuthContext";
 import { formatDate } from "../lib/format";
 import { pollEvery } from "../lib/polling";
 import { keepPendingCv, pendingCvFor } from "../lib/pendingCv";
+import { forgetWaitingOffer, keepWaitingOffer, waitingOfferOf } from "../lib/waitingOffer";
 import { t } from "../i18n";
 
 function useLatestJob() {
@@ -47,6 +49,7 @@ export function AnalysisPage() {
   const depth = chosenDepth || options.data?.default_depth || "standard";
   const [formError, setFormError] = useState("");
   const [launchedId, setLaunchedId] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState(() => waitingOfferOf(user?.id));
 
   useEffect(() => {
     if (options.data && !provider) setProvider(options.data.default_provider);
@@ -56,12 +59,20 @@ export function AnalysisPage() {
   }, [activeCv.data]);
 
   // Open the results of the analysis we launched as soon as there are offers to show.
+  // Come for one offer: back to it instead, once the CV is ready to be sent.
   useEffect(() => {
+    if (job && waiting?.job === job.id && job.status !== "failed") {
+      if (job.status !== "completed") return;
+      queryClient.invalidateQueries({ queryKey: ["workspace"] });
+      const state: BackState = { analysed: true, analysisId: job.analysis_id ?? null };
+      navigate(waiting.path, { replace: true, state });
+      return;
+    }
     if (job && launchedId === job.id && job.status !== "failed" && job.analysis_id) {
       queryClient.invalidateQueries({ queryKey: ["workspace"] });
       navigate(`/analyse/${job.analysis_id}`);
     }
-  }, [job, launchedId, navigate, queryClient]);
+  }, [job, launchedId, waiting, navigate, queryClient]);
 
   const launch = useMutation({
     mutationFn: async () => {
@@ -82,6 +93,11 @@ export function AnalysisPage() {
     onSuccess: (res) => {
       keepPendingCv("", null);
       if (res.job_id) setLaunchedId(res.job_id);
+      if (res.job_id && waiting) {
+        const started = { ...waiting, job: res.job_id };
+        keepWaitingOffer(started);
+        setWaiting(started);
+      }
       queryClient.invalidateQueries({ queryKey: ["analysis-job", "latest"] });
       queryClient.invalidateQueries({ queryKey: ["workspace"] }); // the menu then follows the analysis too
     },
@@ -115,6 +131,22 @@ export function AnalysisPage() {
       <p className="muted">
         {t("Avec l'aide de l'IA, DowsonBost lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
+
+      {waiting ? (
+        <Alert kind="info">
+          {t("Vous reviendrez à votre offre « {title} » dès que votre CV sera analysé.", { title: waiting.title })}{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              forgetWaitingOffer();
+              setWaiting(null);
+            }}
+          >
+            {t("Voir plutôt toutes mes offres")}
+          </button>
+        </Alert>
+      ) : null}
 
       {job && running ? <JobProgress job={job} scene /> : null}
 

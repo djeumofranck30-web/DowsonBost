@@ -14,6 +14,7 @@ import { LanguageSelect } from "../components/LanguageSelect";
 import { CalendarCard } from "../components/CalendarCard";
 import { MyPools } from "../components/MyPools";
 import { MySchoolCard } from "../components/MySchool";
+import { SiteReviewCard } from "../components/SiteReview";
 import { TestimonialCard } from "../components/TestimonialCard";
 import { ProfilePhotoEditor } from "../components/ProfilePhoto";
 import { ProfileProgress } from "../components/ProfileProgress";
@@ -404,6 +405,7 @@ export function ProfilePage() {
               <PasswordCard />
               <TwoFactorCard />
               <CalendarCard />
+              <SiteReviewCard />
               <TestimonialCard />
               <DataCard />
             </Panel>
