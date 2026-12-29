@@ -55,14 +55,14 @@ SERVICES: dict[str, Outside] = {
             Field("FRANCE_TRAVAIL_CLIENT_SECRET", "Clé secrète", r"\S{20,200}"),
         ),
         "https://francetravail.io",
-        "Offres officielles en France. L’application créée chez France Travail doit être abonnée à « Offres d’emploi v2 ».",
+        "Offres officielles en France. L’application créée chez France Travail doit être abonnée à « Offres d’emploi v2 ».",
         "Les offres de France Travail sont cherchées avec SerpApi s’il a une clé. La collecte de nuit s’arrête.",
     ),
     "serpapi": Outside(
         "SerpApi", OFFERS, (Field("SERPAPI_API_KEY", "Clé", r"[A-Za-z0-9]{32,128}"),),
         "https://serpapi.com/manage-api-key",
         "Lit Google Jobs, Indeed, LinkedIn et Glassdoor.",
-        "Ces sites ne sont plus cherchés. Les autres sources continuent.",
+        "Google Jobs, Indeed, LinkedIn et Glassdoor ne sont plus cherchés. Les autres sources continuent.",
     ),
     "careerjet": Outside(
         "Careerjet (Optioncarrière)", OFFERS, (Field("CAREERJET_API_KEY", "Clé", r"[A-Za-z0-9_-]{16,100}"),),
@@ -363,7 +363,7 @@ def _try_france_travail(values: dict[str, str]) -> str:
     }
     _json(
         requests.post(TOKEN_URL, data=data, timeout=_TIMEOUT),
-        "Vérifiez les deux valeurs, et que votre application est abonnée à « Offres d’emploi v2 ».",
+        "Vérifiez les deux valeurs, et que votre application est abonnée à « Offres d’emploi v2 ».",
     )
     return ""
 
