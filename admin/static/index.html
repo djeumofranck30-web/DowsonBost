@@ -356,7 +356,7 @@
       .kpi .value { font-size: 1.5rem; }
       .shell { padding: .6rem .6rem 1.5rem; }
       header.top { padding: .7rem; gap: .6rem; }
-      .top-actions { flex-direction: column; align-items: stretch; }
+      .top-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; min-width: 0; }
       #account-btn { display: block; white-space: nowrap; min-height: 40px; padding: .35rem .7rem; font-size: .82rem; }
       .brand h1 { font-size: .98rem; }
       .account { display: none; order: -1; }
@@ -913,7 +913,7 @@
 
   <div id="two-factor-modal" class="modal-bg hidden">
     <div class="modal" style="max-height:92vh;overflow:auto">
-      <h3 style="margin:0 0 .8rem">Double authentification</h3>
+      <h3 id="two-factor-title" style="margin:0 0 .8rem">Double authentification</h3>
       <form id="two-factor-form" class="login" style="width:auto;padding:0;border:0;box-shadow:none;border-radius:0;animation:none"></form>
     </div>
   </div>
@@ -2053,7 +2053,8 @@
     }
 
     /** Remplit la fenêtre. `submit` renvoie une promesse ; son erreur s'affiche sous les champs. */
-    function drawTwoFactor(html, label, submit) {
+    function drawTwoFactor(html, label, submit, title = "Double authentification") {
+      $("two-factor-title").textContent = title;
       const form = $("two-factor-form");
       form.innerHTML = html
         + '<div class="error hidden" style="margin-top:.8rem"></div>'
@@ -2745,7 +2746,7 @@
 
     function askAiKey(one) {
       drawTwoFactor(
-        `<p><strong>Clé ${escapeHtml(one.name)}</strong></p><p>Créez-la sur <a href="${escapeHtml(one.keys_page)}" target="_blank" rel="noopener">la page des clés de ${escapeHtml(one.name)}</a>, puis collez-la ici. Elle est essayée avant d’être enregistrée.</p>`
+        `<p>Créez-la sur <a href="${escapeHtml(one.keys_page)}" target="_blank" rel="noopener">la page des clés de ${escapeHtml(one.name)}</a>, puis collez-la ici. Elle est essayée avant d’être enregistrée.</p>`
           + '<label for="ai-key">Clé</label><input id="ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="1000" required />' + CODE_INPUT,
         "Essayer et enregistrer",
         async () => {
@@ -2754,18 +2755,20 @@
           drawAi(found);
           aiResult(one.id, `Clé enregistrée. ${found.result}`);
         },
+        `Clé ${one.name}`,
       );
     }
 
     function removeAiKey(one) {
       drawTwoFactor(
-        `<p><strong>Retirer la clé ${escapeHtml(one.name)} ?</strong></p><p>Elle est effacée d’ici. Pour l’annuler tout à fait, supprimez-la aussi chez ${escapeHtml(one.name)}.</p>` + CODE_INPUT,
+        `<p>Elle est effacée d’ici. Pour l’annuler tout à fait, supprimez-la aussi chez ${escapeHtml(one.name)}.</p>` + CODE_INPUT,
         "Retirer la clé",
         async () => {
           const found = await api(`${AI}/${one.id}/key/remove`, { method: "POST", body: JSON.stringify({ code: $("tf-code").value }) });
           closeTwoFactor();
           drawAi(found);
         },
+        `Retirer la clé ${one.name} ?`,
       );
     }
 
