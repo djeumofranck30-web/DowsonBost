@@ -93,6 +93,7 @@
     .event-card.error { border-color: #ffd5da; background: #fff5f6; }
     .event-card.warning { border-color: #ffe39a; background: #fffaeb; }
     .event-card .meta { color: var(--muted); font-size: .75rem; margin-top: .2rem; }
+    .failure-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
     .mark-read {
       margin-top: .5rem; padding: 0; border: 0; background: none; color: var(--violet);
       font-size: .8rem; font-weight: 600; text-decoration: underline; cursor: pointer;
@@ -1492,7 +1493,50 @@
       return name || email;
     }
 
+    /* A page that broke for somebody: who, where, how many times, and what can be done. */
+    function failureCard(item) {
+      const p = item.payload, id = Number(item.id), when = formatDate(item.created_at);
+      const who = p.account ? p.account + " · " + (p.organisation ? p.organisation + " · " : "") + eventWho(item)
+        : eventWho(item) || "Personne non connectée";
+      const act = (name, label) => `<button type="button" class="ghost" data-failure="${name}" data-event-id="${id}">${label}</button>`;
+      return `<article class="event-card error"><strong>${escapeHtml(item.title)}</strong>
+        <div class="meta">${escapeHtml(who)}</div>
+        <div class="meta">${escapeHtml(when)}${p.times > 1 ? ` · ${fmt.format(p.times)} fois, la dernière : ${escapeHtml(formatDate(p.last_at))}` : ""}</div>
+        <div style="margin-top:.35rem">${escapeHtml(item.message)}</div>
+        ${p.shown ? `<div class="meta">La personne a lu : « ${escapeHtml(p.shown)} »</div>` : ""}
+        <div class="failure-actions">
+          ${item.user_id && opens("support") ? act("write", "Écrire à ce compte") : ""}
+          ${p.feature && opens("features") ? act("feature", "Couper cette fonction") : ""}
+          ${p.error ? act("copy", "Copier le détail technique") : ""}
+        </div>
+        ${item.unread && canManage() ? `<button type="button" class="mark-read" data-event-id="${id}">C’est réglé, marquer comme lu</button>` : ""}
+      </article>`;
+    }
+
+    async function failureAction(btn) {
+      const item = state.data.activity.alerts.find((one) => one.id === Number(btn.dataset.eventId)), p = item.payload;
+      if (btn.dataset.failure === "feature") {
+        setTab("features");
+        await loadFeatures();
+        const line = document.querySelector(`[data-feature="${p.feature}"]`);
+        if (line) { line.scrollIntoView({ block: "center" }); line.querySelector("button").focus(); }
+      } else if (btn.dataset.failure === "write") {
+        await openSupportThread(item.user_id, null);
+        $("support-reply-body").value = `Bonjour,\n\nNous avons vu qu’un problème est survenu sur DowsonBost pendant votre visite (page « ${p.page_name} », ${formatDate(p.last_at || item.created_at)}). Nous le corrigeons, et je vous écris ici dès que c’est réglé.\n\nL’équipe DowsonBost`;
+        $("support-reply-body").focus();
+      } else {
+        // Without the name nor the address of the account: this text is made to be sent to who repairs the site.
+        await navigator.clipboard.writeText([
+          item.title, "Quand : " + item.created_at + (p.times > 1 ? ` (${p.times} fois, la dernière : ${p.last_at})` : ""),
+          "Compte : " + (p.account || "non connecté"), "Page : " + (p.page || "inconnue"), "Action : " + p.action,
+          "Erreur : " + p.error, "Endroit du code : " + (p.place || "inconnu"),
+        ].join("\n"));
+        btn.textContent = "Copié ✓";
+      }
+    }
+
     function renderEventCard(item) {
+      if (item.kind === "account.failed" && item.payload && item.payload.action) return failureCard(item);
       const severity = escapeHtml(item.severity || "info");
       return '<article class="event-card ' + severity + '">'
         + '<strong>' + escapeHtml(item.title || item.kind_label || "Incident") + '</strong>'
@@ -1511,7 +1555,7 @@
       show($("alerts-read-all"), unread.length > 0);
       $("alerts-feed").innerHTML = unread.length
         ? unread.map(renderEventCard).join("")
-        : emptyInsight("Aucune panne à traiter", "Les analyses en échec, les limites de l’IA et les e-mails non partis apparaîtront ici.");
+        : emptyInsight("Aucune panne à traiter", "Les pages qui plantent pour un compte, les analyses en échec, les limites de l’IA et les e-mails non partis apparaîtront ici.");
       show($("alerts-read"), read.length > 0);
       $("alerts-read-feed").innerHTML = read.map(renderEventCard).join("");
     }
@@ -3364,6 +3408,10 @@
     document.addEventListener("click", (event) => {
       const btn = event.target.closest(".mark-read[data-event-id]");
       if (btn) markAlertsRead({ event_ids: [Number(btn.dataset.eventId)] }).catch((err) => alert(err.message));
+    });
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-failure]");
+      if (btn) failureAction(btn).catch((err) => alert(err.message));
     });
     $("modal-cancel").addEventListener("click", () => show($("modal"), false));
     $("modal-confirm").addEventListener("click", async () => {

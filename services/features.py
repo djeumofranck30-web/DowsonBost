@@ -192,6 +192,14 @@ def closed_message(method: str, path: str, known: dict[str, dict[str, Any]]) -> 
     return ""
 
 
+def concerned(method: str, path: str, page: str) -> str:
+    """The part that this address or this page of the interface belongs to, or an empty text."""
+    for key, wanted, pattern in _ADDRESSES:
+        if path and wanted in ("", method) and pattern.match(path):
+            return key
+    return next((key for key, one in FEATURES.items() if any(re.match(start, page) for start in one.pages)), "")
+
+
 def for_interface() -> list[dict[str, Any]]:
     return [
         {"key": key, "pages": list(FEATURES[key].pages), "message": one["message"], "until": one["until"]}

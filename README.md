@@ -93,7 +93,7 @@ ADMIN_PASSWORDS='["$2b$12$...hash-1...", "$2b$12$...hash-2..."]'
 
 Ce mot de passe admin est indépendant des comptes candidats. Après modification de `.env`, relancez avec `docker compose up -d`.
 
-Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature), bloquer un compte ou le supprimer. Le panneau **Configuration & tests** est aussi réservé à cet espace.
+Depuis ce tableau de bord vous pouvez consulter tous les comptes inscrits, suivre **chaque action candidate** (inscription, connexion, analyse, candidature, support), être **notifié dans le compte admin** dès qu'un candidat bloque (échec d'analyse, limite IA, SerpAPI, candidature), bloquer un compte ou le supprimer. Quand une page plante pour un compte (erreur du serveur, ou page arrêtée dans son navigateur), une carte **Panne** donne le compte, la page, l'heure et le nombre de fois, avec de quoi écrire à la personne, couper la fonction et copier le détail technique (`services/account_failures.py`). Le panneau **Configuration & tests** est aussi réservé à cet espace.
 
 **Bloquer un candidat** ne supprime rien : il ne peut plus se connecter (ses sessions ouvertes se ferment), ses alertes s'arrêtent et les entreprises ne le trouvent plus. Les candidatures déjà envoyées restent visibles par les entreprises. Vos raisons lui sont envoyées par e-mail, avec l'adresse `PRIVACY_CONTACT_EMAIL` pour contester (règlement européen 2022/2065, article 17). « Débloquer » rend le compte tel qu'il était.
 

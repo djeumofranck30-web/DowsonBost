@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { t } from "../i18n";
+import { tellFailure } from "../lib/failures";
 import { Alert, Button } from "./ui";
 
 /** Shown instead of the whole page, with the only thing to do. */
@@ -19,6 +20,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    tellFailure(error);
   }
 
   render() {
