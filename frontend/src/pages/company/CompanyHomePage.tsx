@@ -30,6 +30,7 @@ function OfferRow({ offer }: { offer: CompanyOffer }) {
       </div>
       <div className="app-side">
         <span>{t("Candidatures : {count}", { count: offer.applications ?? 0 })}</span>
+        {(offer.openings ?? 1) > 1 ? <span>{t("Recrutés : {hired} sur {total}", { hired: offer.hired ?? 0, total: offer.openings! })}</span> : null}
         {offer.from_schools ? <span className="muted">{t("dont venues d'écoles : {count}", { count: offer.from_schools })}</span> : null}
         {offer.new_applications ? <span className="muted">{t("dont {count} à lire", { count: offer.new_applications })}</span> : null}
         {offer.published_at ? <span className="muted">{t("Vues : {count}", { count: offer.views ?? 0 })}</span> : null}

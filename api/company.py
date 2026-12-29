@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
@@ -142,6 +142,8 @@ class OfferBody(Criteria):
     accommodations: list[str] = Field(default_factory=list, max_length=20)
     # The company studies the files of people who live in another country.
     open_abroad: bool = False
+    # How many people it hires. None to leave it as it is.
+    openings: int | None = Field(default=None, ge=1, le=company_offers.MAX_OPENINGS)
     status: str = "draft"
     # Token of the picture, "" to remove it, None to leave it as it is.
     image: str | None = Field(default=None, max_length=64)
@@ -210,6 +212,10 @@ class StatusBody(BaseModel):
 
 class RejectionBody(BaseModel):
     application_ids: list[int] = Field(min_length=1, max_length=company_offers.MAX_REJECTED_TOGETHER)
+
+
+class MoveBody(RejectionBody):
+    status: Literal["shortlisted", "hired"]
 
 
 class FinishBody(BaseModel):
@@ -294,6 +300,16 @@ class InterviewBody(BaseModel):
     in_site: bool = False
     note: str = Field(default="", max_length=interviews.MAX_NOTE)
     timezone: str = Field(default="", max_length=60)
+
+
+class GroupInterviewBody(InterviewBody):
+    application_ids: list[int] = Field(min_length=1, max_length=company_offers.MAX_REJECTED_TOGETHER)
+
+
+class GroupInvitationBody(BaseModel):
+    candidate_ids: list[int] = Field(min_length=1, max_length=company_offers.MAX_RESULTS)
+    # ``{prenom}`` stands for the first name of each candidate.
+    message: str = Field(min_length=1, max_length=4000)
 
 
 class InterviewAnswer(BaseModel):
@@ -657,9 +673,19 @@ def compare_applications(
     return candidate_compare.compare(int(user["company_id"]), offer_id, ids)
 
 
-def _tell_rejected(candidate_ids: list[int], company_name: str, title: str) -> None:
+def _tell_each(candidate_ids: list[int], kind: str, path: str, company_name: str, title: str) -> None:
     for candidate_id in candidate_ids:
-        companies.notify(candidate_id, "rejected", "/candidatures", sender=company_name, title=title)
+        companies.notify(candidate_id, kind, path, sender=company_name, title=title)
+
+
+def _tell_moved(background: BackgroundTasks, company_id: int, title: str, moved: dict[int, int], status: str) -> None:
+    """The candidates, then the software of the company."""
+    if moved:
+        name = (companies.get_company(company_id) or {}).get("name", "")
+        background.add_task(_tell_each, list(moved.values()), status, "/candidatures", name, title)
+        background.add_task(
+            company_api.call, company_id, "application.updated", application_ids=list(moved), status=status
+        )
 
 
 @router.post("/company/offers/{offer_id}/reject")
@@ -671,14 +697,47 @@ def reject_offer_applications(
 ) -> dict[str, int]:
     """Several applications at once. ``rejected``: how many really changed."""
     company_id = int(user["company_id"])
-    title, candidate_ids = company_offers.reject_applications(company_id, offer_id, body.application_ids)
-    if candidate_ids:
-        name = (companies.get_company(company_id) or {}).get("name", "")
-        background.add_task(_tell_rejected, candidate_ids, name, title)
-        background.add_task(
-            company_api.call, company_id, "application.updated", application_ids=body.application_ids, status="rejected"
-        )
-    return {"rejected": len(candidate_ids)}
+    title, moved = company_offers.move_applications(company_id, offer_id, body.application_ids, "rejected")
+    _tell_moved(background, company_id, title, moved, "rejected")
+    return {"rejected": len(moved)}
+
+
+@router.post("/company/offers/{offer_id}/move")
+def move_offer_applications(
+    offer_id: int, body: MoveBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, int]:
+    """Shortlists or hires several applicants at once. ``moved``: how many really changed."""
+    company_id = int(user["company_id"])
+    title, moved = company_offers.move_applications(company_id, offer_id, body.application_ids, body.status)
+    _tell_moved(background, company_id, title, moved, body.status)
+    return {"moved": len(moved)}
+
+
+def _tell_interviews(planned: list[dict[str, Any]]) -> None:
+    for interview in planned:
+        interviews.tell("candidate", interview, "dates")
+
+
+@router.post("/company/offers/{offer_id}/interviews")
+def propose_interviews(
+    offer_id: int, body: GroupInterviewBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, int]:
+    """The same dates to several applicants. ``invited``: how many got them."""
+    planned = interviews.propose_several(int(user["company_id"]), offer_id, body.application_ids, body.model_dump())
+    background.add_task(_tell_interviews, planned)
+    return {"invited": len(planned)}
+
+
+@router.post("/company/offers/{offer_id}/invite")
+def invite_candidates(
+    offer_id: int, body: GroupInvitationBody, background: BackgroundTasks, user: dict[str, Any] = Depends(approved_company)
+) -> dict[str, list[int]]:
+    """Asks several candidates to apply. ``invited``: those who got the message."""
+    company_id = int(user["company_id"])
+    title, invited = company_chat.invite_several(company_id, body.candidate_ids, offer_id, body.message, int(user["id"]))
+    name = (companies.get_company(company_id) or {}).get("name", "")
+    background.add_task(_tell_each, invited, "invitation", f"/offres/{offer_id}", name, title)
+    return {"invited": invited}
 
 
 @router.get("/company/offers/{offer_id}/schools")
@@ -701,14 +760,9 @@ def finish_offer(
 ) -> dict[str, int]:
     """The job is filled: closes the offer and answers the other candidates."""
     company_id = int(user["company_id"])
-    title, candidate_ids = company_offers.finish_offer(company_id, offer_id, body.application_ids)
-    if candidate_ids:
-        name = (companies.get_company(company_id) or {}).get("name", "")
-        background.add_task(_tell_rejected, candidate_ids, name, title)
-        background.add_task(
-            company_api.call, company_id, "application.updated", application_ids=body.application_ids, status="rejected"
-        )
-    return {"rejected": len(candidate_ids)}
+    title, moved = company_offers.finish_offer(company_id, offer_id, body.application_ids)
+    _tell_moved(background, company_id, title, moved, "rejected")
+    return {"rejected": len(moved)}
 
 
 @router.get("/company/offers/{offer_id}/candidates")

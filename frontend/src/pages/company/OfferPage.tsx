@@ -18,18 +18,20 @@ import { useReadOnly } from "../../auth/readOnly";
 import { Icon } from "../../components/Icon";
 import { ApplicationNotes } from "../../components/ApplicationNotes";
 import { BackgroundView } from "../../components/BackgroundView";
-import { CandidateList, WriteButton } from "../../components/CandidateList";
+import { WriteButton } from "../../components/CandidateList";
 import { Collapse } from "../../components/Collapse";
 import { ShareButton } from "../../components/CompanyPublic";
 import { DownloadCv } from "../../components/CvFile";
 import { Empty } from "../../components/Empty";
 import { FinishOffer } from "../../components/FinishOffer";
+import { GroupActions, isOpen, MAX_TOGETHER } from "../../components/GroupActions";
 import { AnswersView, TestResult } from "../../components/HiringAnswers";
 import { CompanyInterview } from "../../components/Interview";
+import { CandidatesToInvite } from "../../components/CandidatesToInvite";
 import { KeepInPool } from "../../components/KeepInPool";
+import { HiringProgress } from "../../components/Openings";
 import { ProposeToSchools } from "../../components/ProposeToSchools";
 import { MatchSummary, placeLine, Requirements } from "../../components/Match";
-import { canReject, MAX_TOGETHER, RejectApplications } from "../../components/RejectApplications";
 import { ScoreBadge } from "../../components/Score";
 import { Stats, viewRate } from "../../components/Stats";
 import { Alert, Button, Card, FoldCard, Loading, Select } from "../../components/ui";
@@ -220,7 +222,7 @@ export function OfferPage() {
   const status = useCompanyHome().data?.company.status;
   const readOnly = useReadOnly();
   const [step, setStep] = useState("");
-  // Applications ticked to be rejected together; null outside of that choice.
+  // Applications ticked to be answered together; null outside of that choice.
   const [chosen, setChosen] = useState<number[] | null>(null);
   // Applications ticked to be compared, in that order; null outside of that choice.
   const [compared, setCompared] = useState<number[] | null>(null);
@@ -263,6 +265,8 @@ export function OfferPage() {
     );
   }
   const received = applications.data ?? [];
+  const openings = offer.openings ?? 1;
+  const hired = received.filter((application) => application.status === "hired").length;
   const shown = received.filter((application) => !step || application.status === step);
   const chooseStep = (next: string) => {
     setStep(next);
@@ -357,8 +361,9 @@ export function OfferPage() {
       )}
       <Alert>{error instanceof Error ? error.message : ""}</Alert>
 
-      {!readOnly && status === "approved" && received.some((application) => application.status === "hired") ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
-      {!readOnly && status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && !received.some((application) => application.status === "hired") ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
+      {applications.isSuccess ? <HiringProgress hired={hired} total={openings} /> : null}
+      {!readOnly && status === "approved" && hired >= openings ? <FinishOffer key={offer.id} offerId={offer.id} /> : null}
+      {!readOnly && status === "approved" && offer.status === "published" && !offer.expired && applications.isSuccess && hired < openings ? <ProposeToSchools key={`schools-${offer.id}`} offerId={offer.id} /> : null}
       {offer.published_at && applications.isSuccess ? <OfferStats offer={offer} applications={received.length} /> : null}
 
       <FoldCard title={t("L'offre")} summary={t("Description et critères")}>
@@ -400,7 +405,7 @@ export function OfferPage() {
           </div>
         ) : null}
         {received.length > 0 && !readOnly && !compared ? (
-          <RejectApplications key={offer.id} offerId={offer.id} applications={shown} chosen={chosen} onChange={setChosen} />
+          <GroupActions key={offer.id} offerId={offer.id} openings={openings} hired={hired} applications={shown} chosen={chosen} onChange={setChosen} />
         ) : null}
         {received.length > 0 && shown.length === 0 ? <p className="muted">{t("Aucune candidature à cette étape.")}</p> : null}
         <div className="jobs">
@@ -418,7 +423,7 @@ export function OfferPage() {
                     disabled={!compared.includes(application.id) && compared.length >= MOST_COMPARED}
                     onChange={(e) => setCompared(e.target.checked ? [...compared, application.id] : compared.filter((one) => one !== application.id))}
                   />
-                ) : chosen && canReject(application) ? (
+                ) : chosen && isOpen(application) ? (
                   <input
                     type="checkbox"
                     className="job-choice"
@@ -436,7 +441,7 @@ export function OfferPage() {
 
       {candidates.data ? (
         <Card title={t("Candidats qui correspondent ({count})", { count: candidates.data.length })} voice="candidates">
-          <CandidateList candidates={candidates.data} offerId={offer.id} />
+          <CandidatesToInvite key={offer.id} offer={offer} candidates={candidates.data} canInvite={!readOnly && offer.status === "published" && !offer.expired} />
         </Card>
       ) : null}
     </div>

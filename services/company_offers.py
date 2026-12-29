@@ -45,8 +45,9 @@ MAX_RESULTS = 100
 MAX_SKILLS = 30
 MAX_APPLICATION_MESSAGE = 2000
 MAX_REVIEWS_A_DAY = 5
-# Each one sends an e-mail, one after the other. Same number in RejectApplications.tsx.
+# Each one sends an e-mail, one after the other. Same number in GroupActions.tsx.
 MAX_REJECTED_TOGETHER = 100
+MAX_OPENINGS = 999
 
 
 NO_PAY = {"pay_min": 0, "pay_max": 0, "pay_currency": "", "pay_period": "year"}
@@ -137,6 +138,8 @@ def _clean_offer(data: dict[str, Any]) -> tuple[dict[str, Any], str]:
     offer["description"] = str(data.get("description") or "").replace("\x00", "").strip()[:12000]
     offer.update(_salary(data))
     offer["open_abroad"] = bool(data.get("open_abroad"))
+    # How many people it hires.
+    offer["openings"] = _number(data.get("openings"), MAX_OPENINGS) or 1
     offer["accommodations"] = clean_accommodations(data.get("accommodations"))
     if len(offer["title"]) < 2:
         raise CompanyError("company.error.title")
@@ -166,7 +169,7 @@ def _check_publishable(offer: dict[str, Any], closes_on: str) -> None:
 
 def _offer_from_row(row: Any) -> dict[str, Any]:
     return {
-        **{"language_level": "", "certifications": [], "accommodations": [], "open_abroad": False, **NO_PAY},  # missing from the older offers
+        **{"language_level": "", "certifications": [], "accommodations": [], "open_abroad": False, "openings": 1, **NO_PAY},  # missing from the older offers
         **_json_loads(row["offer_json"], {}),
         "id": int(row["id"]),
         "company_id": int(row["user_id"]),
@@ -255,16 +258,18 @@ def _cleared_text(conn: Any, offer_id: int | None) -> str:
 def save_offer(company_id: int, data: dict[str, Any], status: str, offer_id: int | None = None) -> dict[str, Any]:
     """Create or change an offer. Only a complete one can be published.
 
-    ``image``: token of a picture, "" to remove it, None to leave it as it is. The same for ``questions`` and
-    ``test``. An offer that looks like a fraud waits for the administrator instead of going online.
+    ``image``: token of a picture, "" to remove it, None to leave it as it is. The same for ``questions``, ``test``
+    and ``openings``. An offer that looks like a fraud waits for the administrator instead of going online.
     """
     if status not in OFFER_STATUSES:
         raise CompanyError("company.error.status")
+    before = get_offer(company_id, offer_id) if offer_id is not None else None
+    if before and data.get("openings") is None:
+        data = {**data, "openings": before["openings"]}
     offer, closes_on = _clean_offer(data)
     if status == "published":
         _check_publishable(offer, closes_on)
     now = now_iso()
-    before = get_offer(company_id, offer_id) if offer_id is not None else None
     if before and before["status"] == "removed":  # by the administrator, see ``reports``
         raise CompanyError("company.error.offer_removed", status=403)
     hiring = read_hiring(offer_id or 0)
@@ -472,7 +477,7 @@ def _read_open_offers(
 _PUBLIC_OFFER_FIELDS = (
     "id", "title", "description", "contract_type", "work_mode", "country", "region", "city",
     "salary_min", "salary_max", "pay_min", "pay_max", "pay_currency", "pay_period", "required_skills", "preferred_skills", "min_experience_years", "min_diploma",
-    "languages", "language_level", "certifications", "accommodations", "open_abroad", "image", "published_at", "closes_on",
+    "languages", "language_level", "certifications", "accommodations", "open_abroad", "openings", "image", "published_at", "closes_on",
 )
 
 
@@ -936,33 +941,52 @@ def set_application_status(company_id: int, application_id: int, status: str) ->
     return application
 
 
-def reject_applications(company_id: int, offer_id: int, application_ids: list[int]) -> tuple[str, list[int]]:
-    """Title of the offer, and the candidates to tell.
+# From which steps an application can be moved with others. Those already decided stay as they are.
+_MOVED_FROM = {
+    "shortlisted": ("received",),
+    "hired": ("received", "shortlisted", "interview"),
+    "rejected": ("received", "shortlisted", "interview"),
+}
 
-    Skips the applications already rejected, and those hired meanwhile by a colleague.
+
+def move_applications(
+    company_id: int, offer_id: int, application_ids: list[int], status: str
+) -> tuple[str, dict[int, int]]:
+    """Title of the offer, and the applications really moved with the candidate to tell.
+
+    Skips those already further, for instance hired or rejected meanwhile by a colleague.
     """
+    if status not in _MOVED_FROM:
+        raise CompanyError("company.error.status")
     offer = get_offer(company_id, offer_id)
-    marks = ", ".join("?" for _ in application_ids)
+    if not application_ids:
+        return offer["title"], {}
+    marks, steps = (", ".join("?" for _ in values) for values in (application_ids, _MOVED_FROM[status]))
     with connect() as conn:
         rows = conn.execute(
             adapt_sql(
                 f"""
-                UPDATE company_applications SET status = 'rejected', updated_at = ?
-                WHERE company_id = ? AND offer_id = ? AND id IN ({marks}) AND status NOT IN ('hired', 'rejected')
+                UPDATE company_applications SET status = ?, updated_at = ?
+                WHERE company_id = ? AND offer_id = ? AND id IN ({marks}) AND status IN ({steps})
                 RETURNING id, user_id
                 """
             ),
-            (now_iso(), int(company_id), int(offer_id), *application_ids),
+            (status, now_iso(), int(company_id), int(offer_id), *application_ids, *_MOVED_FROM[status]),
         ).fetchall()
-    for row in rows:
-        close(int(row["id"]))
-    return offer["title"], [int(row["user_id"]) for row in rows]
+        moved = {int(row["id"]): int(row["user_id"]) for row in rows}
+        if status == "hired" and moved:
+            _update_days_to_hire(conn, offer_id)
+            for candidate_id in moved.values():
+                follow_hires(conn, candidate_id)
+    if status in ("hired", "rejected"):
+        for application_id in moved:
+            close(application_id)
+    return offer["title"], moved
 
 
-def finish_offer(company_id: int, offer_id: int, application_ids: list[int]) -> tuple[str, list[int]]:
-    """The job is filled: the offer closes and the chosen applications are rejected. See ``reject_applications``."""
-    offer = get_offer(company_id, offer_id)
-    rejected = reject_applications(company_id, offer_id, application_ids)[1] if application_ids else []
+def finish_offer(company_id: int, offer_id: int, application_ids: list[int]) -> tuple[str, dict[int, int]]:
+    """The job is filled: the offer closes and the chosen applications are rejected. See ``move_applications``."""
+    title, rejected = move_applications(company_id, offer_id, application_ids, "rejected")
     with connect() as conn:
         conn.execute(
             adapt_sql(
@@ -973,7 +997,7 @@ def finish_offer(company_id: int, offer_id: int, application_ids: list[int]) -> 
             ),
             (now_iso(), int(offer_id), int(company_id)),
         )
-    return offer["title"], rejected
+    return title, rejected
 
 
 def candidate_reachable(company_id: int, candidate_id: int) -> dict[str, Any]:

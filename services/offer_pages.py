@@ -87,6 +87,7 @@ def _facts(offer: dict[str, Any]) -> list[tuple[str, str]]:
     years = offer["min_experience_years"]
     facts = (
         ("Contrat", offer["contract_type"]),
+        ("Postes à pourvoir", str(offer["openings"]) if offer["openings"] > 1 else ""),
         ("Mode de travail", _WORK_MODES.get(offer["work_mode"], "")),
         ("Salaire", f"{' – '.join(amounts)} {_MONEY.get(currency, currency)} brut par {'mois' if period == 'month' else 'an'}" if amounts else ""),
         ("Candidats à l'étranger", "Bienvenus" if offer["open_abroad"] else ""),
@@ -127,6 +128,8 @@ def job_posting(offer: dict[str, Any]) -> dict[str, Any]:
         "hiringOrganization": organization,
         "url": f"{base}{offer_path(offer)}",
     }
+    if offer["openings"] > 1:
+        data["totalJobOpenings"] = offer["openings"]
     if offer["closes_on"]:
         data["validThrough"] = f"{offer['closes_on']}T23:59:59+00:00"
     if offer["work_mode"] == "remote":
