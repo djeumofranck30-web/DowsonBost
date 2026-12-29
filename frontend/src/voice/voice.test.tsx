@@ -126,6 +126,8 @@ it("stays silent until it is asked, then lights each word with the sound", async
 
 it("pauses, goes on, skips and ends", async () => {
   open("/support", {});
+  // The page is downloaded when it opens: the voice skips the elements that are not there yet.
+  await waitFor(() => expect(document.querySelector('[data-voice="composer"]')).toBeInTheDocument());
   await start();
   const [first, second, last] = guideFor("candidate", "/support").map((step) => bookOf("fr")[step.text].file);
   await waitFor(() => expect(sound().src).toContain(first));
