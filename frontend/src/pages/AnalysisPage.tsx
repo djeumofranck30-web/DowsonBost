@@ -111,7 +111,7 @@ export function AnalysisPage() {
     <div className="page">
       <h1 data-voice="title">{t("Analyse de CV")}</h1>
       <p className="muted">
-        {t("L'IA lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
+        {t("Avec l'aide de l'IA, DowsonBost lit votre CV, cherche les offres qui correspondent à votre profil et les classe par score de correspondance.")}
       </p>
 
       {job && running ? <JobProgress job={job} scene /> : null}

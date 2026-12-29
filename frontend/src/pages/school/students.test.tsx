@@ -257,7 +257,7 @@ it("keeps the agreement of the school: sent, checked once, then filled in", asyn
   await userEvent.click(await screen.findByRole("button", { name: "Convention de stage" }));
   const file = new File(["x"], "Convention 2026.docx");
   await userEvent.upload(await screen.findByLabelText("Convention de votre école"), file);
-  expect(await screen.findByText(/L'intelligence artificielle n'a pas répondu/)).toBeInTheDocument();
+  expect(await screen.findByText(/DowsonBost n'a pas pu utiliser l'IA cette fois/)).toBeInTheDocument();
   expect(screen.getByLabelText("À écrire après « Nom : »")).toHaveValue("student_last_name");
   await userEvent.click(screen.getByText("Autres cases, laissées telles quelles (1)"));
   await userEvent.selectOptions(screen.getByLabelText("À écrire après « N° Pronote : »"), "ask");

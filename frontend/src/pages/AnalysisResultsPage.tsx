@@ -142,7 +142,7 @@ export function AnalysisResultsPage() {
 
       {scoring ? (
         <Alert kind="info">
-          {t("Premier classement, sans les scores. L'IA note ensuite chaque offre : {done} sur {total}. La page se met à jour toute seule.", {
+          {t("Premier classement, sans les scores. DowsonBost note ensuite chaque offre, avec l'aide de l'IA : {done} sur {total}. La page se met à jour toute seule.", {
             done: rated,
             total: data?.length ?? 0,
           })}

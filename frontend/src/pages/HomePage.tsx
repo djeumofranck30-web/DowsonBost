@@ -18,7 +18,7 @@ import { getLanguage, msg, t } from "../i18n";
 
 const STEPS = [
   { title: msg("Importez votre CV"), text: msg("En PDF ou en Word. DowsonBost y lit votre métier, votre expérience et vos compétences.") },
-  { title: msg("Voyez vos offres classées"), text: msg("L'IA compare chaque offre à votre profil. Les plus proches arrivent en premier.") },
+  { title: msg("Voyez vos offres classées"), text: msg("DowsonBost compare chaque offre à votre profil, avec l'aide de l'IA. Les plus proches arrivent en premier.") },
   {
     title: msg("Postulez, puis suivez tout"),
     text: msg("Lettre et CV adaptés à l'offre, questions d'entretien probables, relances : vos candidatures avancent au même endroit."),

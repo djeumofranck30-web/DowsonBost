@@ -56,7 +56,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title={t("Connexion")} subtitle={t("Votre recherche d'emploi, analysée par l'IA.")}>
+    <AuthLayout title={t("Connexion")} subtitle={t("Votre recherche d'emploi, analysée par DowsonBost.")}>
       <Alert kind="success">{notice}</Alert>
       <GoogleButton />
       <form onSubmit={onSubmit} className="stack" data-voice="form">
