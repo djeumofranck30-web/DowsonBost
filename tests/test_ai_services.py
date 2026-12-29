@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from config import collect_raw_provider_api_keys
-from services import ai_services, llm, two_factor
+from services import ai_services, llm, saved_keys, two_factor
 from services.ai_turns import QuotaReached
 from services.llm_usage import bind_usage_user_id
 
@@ -121,13 +121,41 @@ def test_a_change_asks_for_two_factor_authentication_and_a_right_code(admin, mon
     assert collect_raw_provider_api_keys("groq") == []
 
 
+def pause(admin, service, paused=True):
+    return admin.post(f"/api/admin/ai-services/{service}/pause", json={"paused": paused, "code": "1"})
+
+
+def test_a_paused_service_keeps_its_key_and_is_never_asked(admin, monkeypatch):
+    put_key(admin, "groq", GROQ)
+    monkeypatch.setenv("MISTRAL_API_KEY", MISTRAL)  # a key of the server is held back too
+    for service in ("groq", "mistral"):
+        assert pause(admin, service).status_code == 200
+        assert collect_raw_provider_api_keys(service) == []
+    assert llm.collect_parallel_llm_slots() == []
+    groq = ai_services.for_admin()["services"][0]
+    assert (groq["key"], groq["ends_with"], groq["used"], groq["paused"]["by"]) == ("admin", "gggg", False, EMAIL)
+    assert "en pause" in admin.put("/api/admin/ai-services", json={"service": "groq", "code": "1"}).text
+    # A new key does not end the pause.
+    put_key(admin, "groq", "gsk_" + "h" * 50)
+    assert collect_raw_provider_api_keys("groq") == []
+    assert pause(admin, "groq", False).status_code == 200
+    assert collect_raw_provider_api_keys("groq") == ["gsk_" + "h" * 50]
+
+
+def test_the_chosen_service_cannot_be_paused(admin):
+    put_key(admin, "groq", GROQ)
+    admin.put("/api/admin/ai-services", json={"service": "groq", "code": "1"})
+    assert pause(admin, "groq").status_code == 409 and collect_raw_provider_api_keys("groq") == [GROQ]
+    assert pause(admin, "openai").status_code == 409  # no key
+
+
 def test_only_the_owner_reaches_the_keys():
     from services.admin_team import OWNER, ROLES, TABS, allowed
 
     assert allowed(OWNER, "PUT", "/ai-services/groq/key") and "ai" in TABS[OWNER]
     for role in ROLES:
-        assert "ai" not in TABS[role]
-        for method, path in (("GET", "/ai-services"), ("PUT", "/ai-services/groq/key")):
+        assert not {"ai", "keys"} & set(TABS[role])
+        for method, path in (("GET", "/ai-services"), ("PUT", "/ai-services/groq/key"), ("GET", "/service-keys"), ("POST", "/service-keys/hunter/pause")):
             assert not allowed(role, method, path)
 
 
@@ -279,10 +307,10 @@ def test_the_choice_holds_when_the_database_is_away(admin, monkeypatch):
     put_key(admin, "claude", CLAUDE)
     admin.put("/api/admin/ai-services", json={"service": "claude", "code": "1"})
     ai_services.saved()
-    ai_services._cache = (time.monotonic() - 60, ai_services._cache[1])
+    ai_services.ROW._cache = (time.monotonic() - 60, ai_services.ROW._cache[1])
 
     def away():
         raise RuntimeError("database away")
 
-    monkeypatch.setattr(ai_services, "connect", away)
+    monkeypatch.setattr(saved_keys, "connect", away)
     assert llm.collect_parallel_llm_slots() == [("claude", CLAUDE)]

@@ -37,7 +37,7 @@ from i18n import set_locale, t
 from observability import get_logger, setup_logging
 from persistence import list_analyses as list_user_analyses
 from services import referrals
-from services.ai_services import AiServiceError
+from services.saved_keys import KeyChangeError
 from services.gdpr_export import export_user_data
 from api.admin import router as admin_router
 from api.admin_tools import router as admin_tools_router
@@ -57,6 +57,7 @@ from api.company import router as company_router
 from api.minors import router as minors_router
 from api.meetings import router as meetings_router
 from api.ai_services import router as ai_services_router
+from api.service_keys import router as service_keys_router
 from api.follow_up import router as follow_up_router
 from api.student_life import router as student_life_router
 from api.recruitment_link import router as recruitment_router
@@ -149,6 +150,7 @@ app.include_router(schools_router)
 app.include_router(student_life_router)
 app.include_router(follow_up_router)
 app.include_router(ai_services_router)
+app.include_router(service_keys_router)
 app.include_router(recommendations_router)
 app.include_router(career_router)
 app.include_router(practice_router)
@@ -157,7 +159,7 @@ app.include_router(minors_router)
 
 @app.exception_handler(CompanyError)
 @app.exception_handler(TwoFactorError)
-@app.exception_handler(AiServiceError)
+@app.exception_handler(KeyChangeError)
 @app.exception_handler(AccountBlocked)
 def refused_request(_request: Request, exc: CompanyError | TwoFactorError | AccountBlocked) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)

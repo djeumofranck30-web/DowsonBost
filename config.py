@@ -51,8 +51,31 @@ def load_env_file(path: str | os.PathLike[str] | None = None) -> int:
     return loaded
 
 
+# Keys of the outside services, which the owner can also save or pause in the administration space.
+# Never the secrets of the server itself: database, JWT_SECRET, administrators.
+OUTSIDE_SECRETS = frozenset(
+    {
+        "FRANCE_TRAVAIL_CLIENT_ID", "FRANCE_TRAVAIL_CLIENT_SECRET", "SERPAPI_API_KEY", "CAREERJET_API_KEY",
+        "JOOBLE_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY", "ADZUNA_ENABLED", "APIFY_API_TOKEN", "HUNTER_API_KEY",
+        "BREVO_API_KEY", "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD",
+        "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
+    }
+)
+
+
 def get_secret(key: str, default: str = "") -> str:
-    """Read a secret from the environment as a stripped string."""
+    """Read a secret as a stripped string: from the administration space for ``OUTSIDE_SECRETS``, or the environment."""
+    if key in OUTSIDE_SECRETS:
+        from services.service_keys import saved_value
+
+        saved = saved_value(key)
+        if saved is not None:
+            return saved or default
+    return get_server_secret(key, default)
+
+
+def get_server_secret(key: str, default: str = "") -> str:
+    """Read a secret from the environment only."""
     raw = get_secret_raw(key, default)
     if isinstance(raw, list):
         return normalize_secret(str(raw[0])) if raw else default

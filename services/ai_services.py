@@ -1,42 +1,27 @@
 """Which AI service answers, and with which key: chosen by the owner in the administration space.
 
-A key saved there comes before the one of the server (``GROQ_API_KEY``...). It is stored encrypted with a value drawn
-from ``JWT_SECRET``: a stolen database or backup is not enough to read it. Nothing here ever gives a key back to the
-interface, only its last four characters.
+A key saved there comes before the one of the server (``GROQ_API_KEY``...), and is stored encrypted
+(``services.saved_keys``). A paused service keeps its keys, but is never asked. Nothing here ever gives a key back to
+the interface, only its last four characters.
 """
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
-import json
 import re
-import secrets
-import threading
-import time
-from datetime import datetime, timezone
 from typing import Any, NamedTuple
 
 import requests
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from config import gemini_allowed_by_server, get_jwt_secret, jwt_secret_is_permanent, server_keys
-from database import adapt_sql, connect
+from config import gemini_allowed_by_server, jwt_secret_is_permanent, server_keys
 from observability import get_logger
-from persistence import init_persistence_tables
 from services.llm_usage import current_usage_user_id
+from services.saved_keys import KeyChangeError, SavedRow, lock_up, open_up, stamp
 
 logger = get_logger(__name__)
 
 
-class AiServiceError(ValueError):
+class AiServiceError(KeyChangeError):
     """Refused change; the message is for the administrator."""
-
-    def __init__(self, message: str, *, status: int = 400) -> None:
-        super().__init__(message)
-        self.status = status
 
 
 class Service(NamedTuple):
@@ -80,76 +65,10 @@ SERVICES: dict[str, Service] = {
         "Lit aussi les CV scannés.",
     ),
 }
-_KEY = "ai_services"
-CACHE_SEC = 5.0
-
-_cache: tuple[float, dict[str, Any]] | None = None
-_lock = threading.Lock()
-
-
-def forget() -> None:
-    global _cache
-    _cache = None
-
-
-# --- What is saved ---
-
-
-def _read(conn: Any) -> dict[str, Any]:
-    row = conn.execute(adapt_sql("SELECT value FROM admin_settings WHERE name = ?"), (_KEY,)).fetchone()
-    return {"active": "", "adults_only": False, "mistral_no_training": False, "keys": {}} | (json.loads(row["value"]) if row else {})
-
-
-def saved() -> dict[str, Any]:
-    global _cache
-    known = _cache
-    if known and time.monotonic() - known[0] < CACHE_SEC:
-        return known[1]
-    try:
-        init_persistence_tables()
-        with connect() as conn:
-            found = _read(conn)
-    except Exception:
-        if not known:
-            raise
-        # The database is away for a moment: the choice stays, it never falls back to another service.
-        found = known[1]
-    _cache = (time.monotonic(), found)
-    return found
-
-
-def _change(edit: Any) -> None:
-    init_persistence_tables()
-    # One change at a time: everything lives in the same row.
-    with _lock, connect() as conn:
-        known = _read(conn)
-        edit(known)
-        conn.execute(
-            adapt_sql(
-                "INSERT INTO admin_settings (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value"
-            ),
-            (_KEY, json.dumps(known)),
-        )
-    forget()
-
-
-def _cipher() -> AESGCM:
-    return AESGCM(hmac.new(get_jwt_secret().encode(), b"ai-service-keys", hashlib.sha256).digest())
-
-
-def _lock_up(service: str, key: str) -> str:
-    nonce = secrets.token_bytes(12)
-    return base64.b64encode(nonce + _cipher().encrypt(nonce, key.encode(), service.encode())).decode()
-
-
-def _open_up(service: str, locked: str) -> str:
-    """Empty when ``JWT_SECRET`` has changed since: the key must be given again."""
-    try:
-        raw = base64.b64decode(locked)
-        return _cipher().decrypt(raw[:12], raw[12:], service.encode()).decode()
-    except (InvalidTag, ValueError):
-        logger.error("The saved key of %s cannot be read: JWT_SECRET has changed", service)
-        return ""
+ROW = SavedRow("ai_services", {"active": "", "adults_only": False, "mistral_no_training": False, "keys": {}, "paused": {}})
+saved = ROW.read
+forget = ROW.forget
+_change = ROW.change
 
 
 # --- What the calls to the AI ask ---
@@ -182,8 +101,13 @@ def may_answer(service: str) -> bool:
 
 
 def keys_of(service: str, *, numbered_max: int = 8) -> list[str]:
+    """The keys that may be used: none while the service is paused."""
+    return [] if service in saved()["paused"] else _all_keys_of(service, numbered_max=numbered_max)
+
+
+def _all_keys_of(service: str, *, numbered_max: int = 8) -> list[str]:
     one = saved()["keys"].get(service)
-    key = _open_up(service, one["locked"]) if one else ""
+    key = open_up(service, one["locked"]) if one else ""
     return [key] if key else server_keys(service, numbered_max=numbered_max)
 
 
@@ -195,8 +119,8 @@ def for_admin() -> dict[str, Any]:
     services = []
     for service, one in SERVICES.items():
         mine = known["keys"].get(service)
-        keys = keys_of(service)
-        readable = bool(mine and _open_up(service, mine["locked"]))
+        keys = _all_keys_of(service)
+        readable = bool(mine and open_up(service, mine["locked"]))
         services.append(
             {
                 "id": service, "name": one.name, "model": one.model, "in_europe": one.in_europe,
@@ -205,7 +129,7 @@ def for_admin() -> dict[str, Any]:
                 "key": "admin" if readable else "lost" if mine else "server" if keys else "",
                 "ends_with": keys[0][-4:] if keys else "",
                 "since": mine["since"] if mine else "", "by": mine["by"] if mine else "",
-                "used": bool(keys) and may_answer(service),
+                "used": bool(keys_of(service)) and may_answer(service), "paused": known["paused"].get(service),
             }
         )
     return {
@@ -236,7 +160,7 @@ def clean_key(service: str, key: str) -> str:
 
 def save_key(service: str, key: str, by: str) -> str:
     """``key`` comes from ``clean_key``. Returns the line of the journal."""
-    line = {"locked": _lock_up(service, key), "since": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "by": by}
+    line = {"locked": lock_up(service, key), **stamp(by)}
     _change(lambda known: known["keys"].update({service: line}))
     return f"{_known(service).name}, clé finissant par {key[-4:]}"
 
@@ -253,13 +177,39 @@ def check_removal(service: str) -> str:
 
 def remove_key(service: str) -> str:
     name = check_removal(service)
-    _change(lambda known: known["keys"].pop(service, None))
+    alone = not server_keys(service)
+
+    def edit(known: dict[str, Any]) -> None:
+        known["keys"].pop(service, None)
+        if alone:  # nothing left to hold back
+            known["paused"].pop(service, None)
+
+    _change(edit)
     return name
+
+
+def check_pause(service: str, paused: bool) -> str:
+    """Name of the service, when it can be paused or used again."""
+    name = _known(service).name
+    if not _all_keys_of(service):
+        raise AiServiceError(f"{name} n’a pas de clé.", status=409)
+    if paused and saved()["active"] == service:
+        raise AiServiceError(f"{name} est le service utilisé : choisissez-en un autre avant de le mettre en pause.", status=409)
+    return name
+
+
+def pause(service: str, paused: bool, by: str) -> str:
+    """The key stays saved. Returns the line of the journal."""
+    name = check_pause(service, paused)
+    _change(lambda known: known["paused"].update({service: stamp(by)}) if paused else known["paused"].pop(service, None))
+    return f"{name} : {'en pause' if paused else 'de nouveau utilisable'}"
 
 
 def check_choice(service: str, adults_only: bool) -> str:
     """Name of the choice, when it is possible. ``service``: empty for every service that has a key."""
     name = _known(service).name if service else "Tous les services qui ont une clé"
+    if service in saved()["paused"]:
+        raise AiServiceError(f"{name} est en pause : reprenez-le d’abord.", status=409)
     if service and not keys_of(service):
         raise AiServiceError(f"Ajoutez d’abord une clé {name}.", status=409)
     if service == "gemini" and not (adults_only or gemini_allowed_by_server()):
@@ -298,7 +248,7 @@ def say_no_training(confirmed: bool) -> str:
 def try_key(service: str, key: str = "") -> str:
     """Ask the service a very short question. Never raises, and never repeats what the service says of the key."""
     _known(service)
-    key = key or next(iter(keys_of(service)), "")
+    key = key or next(iter(_all_keys_of(service)), "")
     if not key:
         raise AiServiceError("Ajoutez d’abord une clé.", status=409)
     from services.ai_turns import QuotaReached
