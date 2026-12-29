@@ -297,6 +297,8 @@
     .ai-form button { justify-self: start; width: auto; margin-top: .9rem; }
     .ai-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
     .chip.on { background: #dcfce7; color: #14532d; }
+    .chip.paused { background: #fef3c7; color: #713f12; }
+    .keys-group { font-size: 1rem; margin: 1.3rem 0 .6rem; }
     .feature .why { color: var(--ink); animation: rise .35s var(--ease) backwards; }
     .switch { border: 0; padding: 0; width: 56px; height: 32px; border-radius: 999px; background: #767d99; cursor: pointer; position: relative; transition: background .3s; }
     .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .35s var(--ease); }
@@ -454,6 +456,7 @@
           <button type="button" data-tab="support" id="tab-support-btn">Support</button>
           <button type="button" data-tab="features">Fonctions</button>
           <button type="button" data-tab="ai">Service d’IA</button>
+          <button type="button" data-tab="keys">Clés des services</button>
           <button type="button" data-tab="team">Équipe et journal</button>
         </nav>
         <div class="account" id="account">
@@ -710,6 +713,16 @@
         <p style="margin:0 0 .8rem;color:var(--muted);font-size:.9rem">Une clé enregistrée ici est chiffrée et n’est plus jamais affichée en entier. Elle passe avant celle du serveur.</p>
         <p id="ai-protect" class="error hidden"></p>
         <div id="ai-list" class="features"></div>
+      </article>
+    </section>
+
+    <section id="tab-keys" class="hidden">
+      <article class="card" style="margin-top:1.2rem">
+        <h2>Clés des services</h2>
+        <p style="margin:0 0 .4rem;color:var(--muted);font-size:.9rem">Les services extérieurs que le site utilise, en plus de l’IA. Une clé enregistrée ici est chiffrée, n’est plus jamais affichée en entier, et passe avant celle du serveur. En pause, un service garde sa clé mais le site ne l’utilise plus. Tout changement est pris en compte en quelques secondes.</p>
+        <p style="margin:0 0 .8rem;font-size:.9rem"><button type="button" class="ghost" id="keys-to-ai">Voir les clés d’IA</button></p>
+        <p id="keys-protect" class="error hidden"></p>
+        <div id="keys-list"></div>
       </article>
     </section>
 
@@ -1810,7 +1823,7 @@
       show($("tab-reports"), name === "reports");
       show($("tab-support"), name === "support");
       show($("tab-collection"), name === "collection");
-      ["follow", "checking", "testimonials", "features", "ai", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
+      ["follow", "checking", "testimonials", "features", "ai", "keys", "team"].forEach((tab) => show($("tab-" + tab), name === tab));
       const failed = (err) => alert(err.message || String(err));
       if (name === "follow") { loadJourney(); loadCosts(); }
       if (name === "checking") loadChecking().catch(failed);
@@ -1818,6 +1831,7 @@
       if (name === "team") { loadTeam().catch(failed); loadJournal().catch(failed); }
       if (name === "features") loadFeatures().catch(failed);
       if (name === "ai") loadAi().catch(failed);
+      if (name === "keys") loadKeys().catch(failed);
       if (name === "collection") loadCollection();
       if (name === "support") {
         renderSupportInbox();
@@ -2741,14 +2755,16 @@
     function drawAi(found) {
       const option = (id, label, hint, usable) => `<label class="choice"><input type="radio" name="ai-service" value="${id}" ${found.active === id ? "checked" : ""} ${usable ? "" : "disabled"} />
         <span>${escapeHtml(label)} <small class="muted">${escapeHtml(hint)}</small></span></label>`;
-      $("ai-options").innerHTML = found.services.map((one) => option(one.id, one.name, one.key === "" || one.key === "lost" && !one.ends_with ? "ajoutez d’abord une clé" : one.in_europe ? "Union européenne" : "États-Unis", !!one.ends_with)).join("")
+      $("ai-options").innerHTML = found.services.map((one) => option(one.id, one.name, !one.ends_with ? "ajoutez d’abord une clé" : one.paused ? "en pause" : one.in_europe ? "Union européenne" : "États-Unis", !!one.ends_with && !one.paused)).join("")
         + option("", "Tous ceux qui ont une clé", "un autre prend le relais si l’un ne répond pas", true);
       $("ai-adults-only").checked = found.adults_only;
       askAdults();
       $("ai-no-training").checked = found.mistral_no_training;
       const mistral = found.services.find((one) => one.id === "mistral");
-      $("ai-minors-state").className = mistral.ends_with ? "" : "error";
-      $("ai-minors-state").textContent = mistral.ends_with
+      $("ai-minors-state").className = mistral.ends_with && !mistral.paused ? "" : "error";
+      $("ai-minors-state").textContent = mistral.ends_with && mistral.paused
+        ? "Mistral est en pause : l’IA ne répond pas aux mineurs."
+        : mistral.ends_with
         ? "Mistral a une clé : l’IA est prête pour les mineurs."
         : "Mistral n’a pas de clé : l’IA ne répondra pas aux mineurs. Ajoutez-la ci-dessous.";
       const ready = found.two_factor && found.can_save;
@@ -2760,19 +2776,20 @@
       $("ai-list").innerHTML = found.services.map((one) => `
         <div class="feature" data-ai="${one.id}">
           <strong>${escapeHtml(one.name)} <small class="muted">${escapeHtml(one.model)}</small></strong>
-          <span class="chip ${one.used ? "on" : ""}">${one.used ? "Utilisé" : "Non utilisé"}</span>
+          ${keyChip(one)}
           <p>${escapeHtml(one.note)}</p>
-          <p class="why">${escapeHtml(AI_KEYS[one.key](one))}</p>
+          <p class="why">${escapeHtml(AI_KEYS[one.key](one) + pausedSince(one))}</p>
           <div class="ai-actions">
             <button type="button" class="ghost" data-do="key" ${ready ? "" : "disabled"}>${one.key ? "Remplacer la clé" : "Ajouter une clé"}</button>
             ${one.ends_with ? '<button type="button" class="ghost" data-do="try">Essayer</button>' : ""}
+            ${one.ends_with ? pauseButton(one, ready) : ""}
             ${one.key === "admin" || one.key === "lost" ? `<button type="button" class="ghost" data-do="remove" ${ready ? "" : "disabled"}>Retirer</button>` : ""}
           </div>
           <p class="ai-result" role="status"></p>
         </div>`).join("");
       $("ai-list").querySelectorAll("[data-do]").forEach((button) => button.addEventListener("click", () => {
         const one = found.services.find((service) => service.id === button.closest("[data-ai]").dataset.ai);
-        ({ key: askAiKey, try: tryAi, remove: removeAiKey })[button.dataset.do](one, button);
+        ({ key: askAiKey, try: tryAi, pause: pauseAi, remove: removeAiKey })[button.dataset.do](one, button);
       }));
     }
 
@@ -2824,6 +2841,128 @@
           const found = await api(`${AI}/${one.id}/key/remove`, { method: "POST", body: JSON.stringify({ code: $("tf-code").value }) });
           closeTwoFactor();
           drawAi(found);
+        },
+        `Retirer la clé ${one.name} ?`,
+      );
+    }
+
+    function pauseAi(one) {
+      askPause(one, AI, one.id === "mistral" ? "L’IA ne répondra plus aux candidats mineurs. Pour les autres, un autre service qui a une clé prend le relais." : "Un autre service qui a une clé prend le relais. S’il n’y en a pas, les analyses s’arrêtent.", drawAi);
+    }
+
+    // --- Clés des autres services ---
+
+    const KEYS = "/api/admin/service-keys";
+    const SERVICE_KEYS = {
+      admin: (one) => `Enregistrée ici, ${keyHint(one)}. Le ${formatDate(one.since)}, par ${one.by}.`,
+      server: (one) => `Clé du serveur, ${keyHint(one)}.`,
+      lost: () => "Clé illisible : le secret du serveur a changé. Enregistrez-la de nouveau.",
+      "": () => "Aucune clé.",
+    };
+    const keyHint = (one) => one.id === "smtp" ? one.hint : `finit par ${one.hint}`;
+    const keyChip = (one) => one.paused ? '<span class="chip paused">En pause</span>'
+      : one.used ? '<span class="chip on">Utilisé</span>'
+      : `<span class="chip">${one.waiting ? "En réserve" : "Non utilisé"}</span>`;
+    const pausedSince = (one) => one.paused ? ` En pause depuis le ${formatDate(one.paused.since)}, par ${one.paused.by}.` : "";
+    const pauseButton = (one, ready) => `<button type="button" class="ghost" data-do="pause" ${ready ? "" : "disabled"}>${one.paused ? "Reprendre" : "Mettre en pause"}</button>`;
+
+    /** Pause ou reprise d'un service, d'IA ou non. `draw` montre la page rendue par le serveur. */
+    function askPause(one, address, effect, draw) {
+      const paused = !one.paused;
+      drawTwoFactor(
+        `<p>${paused ? `La clé reste enregistrée, mais le site ne l’utilise plus. ${escapeHtml(effect)}` : "Le site utilise de nouveau cette clé en quelques secondes."}</p>` + CODE_INPUT,
+        paused ? "Mettre en pause" : "Reprendre",
+        async () => {
+          const found = await api(`${address}/${one.id}/pause`, { method: "POST", body: JSON.stringify({ paused, code: $("tf-code").value }) });
+          closeTwoFactor();
+          draw(found);
+        },
+        paused ? `Mettre ${one.name} en pause ?` : `Reprendre ${one.name} ?`,
+      );
+    }
+
+    async function loadKeys() {
+      drawKeys(await api(KEYS));
+    }
+
+    $("keys-to-ai").addEventListener("click", () => setTab("ai"));
+
+    function drawKeys(found) {
+      const ready = found.two_factor && found.can_save;
+      $("keys-protect").textContent = found.can_save
+        ? "Pour changer une clé, activez d’abord votre double authentification, avec le bouton en haut de la page."
+        : "Remplissez d’abord JWT_SECRET sur le serveur : il sert à chiffrer les clés.";
+      show($("keys-protect"), !ready);
+      const card = (one) => `
+        <div class="feature" data-key="${one.id}">
+          <strong>${escapeHtml(one.name)}</strong>
+          ${keyChip(one)}
+          <p>${escapeHtml(one.use)}</p>
+          <p class="why">${escapeHtml(SERVICE_KEYS[one.key](one) + pausedSince(one))}</p>
+          <div class="ai-actions">
+            <button type="button" class="ghost" data-do="key" ${ready ? "" : "disabled"}>${one.key ? "Remplacer la clé" : "Ajouter une clé"}</button>
+            ${one.hint ? '<button type="button" class="ghost" data-do="try">Essayer</button>' + pauseButton(one, ready) : ""}
+            ${one.key === "admin" || one.key === "lost" ? `<button type="button" class="ghost" data-do="remove" ${ready ? "" : "disabled"}>Retirer</button>` : ""}
+          </div>
+          <p class="ai-result" role="status"></p>
+        </div>`;
+      const groups = [...new Set(found.services.map((one) => one.group))];
+      $("keys-list").innerHTML = groups.map((group) => `<h3 class="keys-group">${escapeHtml(group)}</h3>
+        <div class="features">${found.services.filter((one) => one.group === group).map(card).join("")}</div>`).join("");
+      $("keys-list").querySelectorAll("[data-do]").forEach((button) => button.addEventListener("click", () => {
+        const one = found.services.find((service) => service.id === button.closest("[data-key]").dataset.key);
+        ({ key: askKey, try: tryKey, pause: pauseKey, remove: removeKey })[button.dataset.do](one, button);
+      }));
+    }
+
+    const keyResult = (id, text) => { document.querySelector(`[data-key="${id}"] .ai-result`).textContent = text; };
+    const noMail = (one) => one.last_mailer
+      ? " Attention : c’est votre seul service d’e-mail. Plus personne ne pourra confirmer son inscription ni retrouver son mot de passe." : "";
+
+    async function tryKey(one, button) {
+      button.disabled = true;
+      keyResult(one.id, "Essai en cours…");
+      try {
+        keyResult(one.id, (await api(`${KEYS}/${one.id}/try`, { method: "POST" })).result);
+      } catch (err) {
+        keyResult(one.id, err.message);
+      }
+      button.disabled = false;
+    }
+
+    function askKey(one) {
+      const inputs = one.fields.map((field) => `<label for="key-${field.name}">${escapeHtml(field.label)}</label>
+        <input id="key-${field.name}" type="${field.hidden ? "password" : "text"}" value="${escapeHtml(field.value)}" autocomplete="off" spellcheck="false" maxlength="300" required />`).join("");
+      drawTwoFactor(
+        `<p>Créez-la sur <a href="${escapeHtml(one.keys_page)}" target="_blank" rel="noopener">la page de ${escapeHtml(one.name)}</a>, puis collez-la ici. Elle est essayée avant d’être enregistrée.${one.paused ? " Le service reste en pause." : ""}</p>`
+          + inputs + (one.promise ? `<label class="ai-form" style="display:block"><span class="choice"><input type="checkbox" id="key-agreed" required style="width:auto" /> ${escapeHtml(one.promise)}</span></label>` : "") + CODE_INPUT,
+        "Essayer et enregistrer",
+        async () => {
+          const values = Object.fromEntries(one.fields.map((field) => [field.name, $("key-" + field.name).value]));
+          const found = await api(`${KEYS}/${one.id}/key`, { method: "PUT", body: JSON.stringify({ values, agreed: !!one.promise && $("key-agreed").checked, code: $("tf-code").value }) });
+          closeTwoFactor();
+          drawKeys(found);
+          keyResult(one.id, `Clé enregistrée. ${found.result}`);
+        },
+        `Clé ${one.name}`,
+      );
+    }
+
+    function pauseKey(one) {
+      askPause(one, KEYS, one.without + noMail(one), drawKeys);
+    }
+
+    function removeKey(one) {
+      const after = one.server_behind
+        ? (one.paused ? "La clé du serveur reste en pause." : "Le site reprend la clé du serveur. Pour ne plus utiliser ce service du tout, mettez-le en pause.")
+        : one.without + noMail(one);
+      drawTwoFactor(
+        `<p>Elle est effacée d’ici. ${escapeHtml(after)} Pour l’annuler tout à fait, supprimez-la aussi chez ${escapeHtml(one.name)}.</p>` + CODE_INPUT,
+        "Retirer la clé",
+        async () => {
+          const found = await api(`${KEYS}/${one.id}/key/remove`, { method: "POST", body: JSON.stringify({ code: $("tf-code").value }) });
+          closeTwoFactor();
+          drawKeys(found);
         },
         `Retirer la clé ${one.name} ?`,
       );

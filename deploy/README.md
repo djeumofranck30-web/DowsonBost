@@ -227,6 +227,20 @@ Avant l'ouverture, selon le service choisi :
   lycéens dès 16 ans. Sa clé est ignorée tant que le propriétaire n'a pas confirmé, dans l'administration ou avec
   `GEMINI_ALLOWED=1`, que son site est réservé aux adultes.
 
+Un service d'IA peut aussi être **mis en pause** : sa clé reste enregistrée, mais il ne reçoit plus rien. Le service
+choisi ne peut pas l'être : choisissez-en un autre d'abord. Mistral en pause, l'IA ne répond plus aux mineurs.
+
+### Les clés des autres services
+
+L'espace administrateur, onglet **Clés des services**, règle France Travail, SerpApi, Careerjet, Jooble, Adzuna, Apify,
+Hunter, Resend, Brevo, la boîte e-mail (SMTP) et la connexion avec Google. Le propriétaire du site y ajoute, remplace,
+essaie, met en pause ou retire une clé, avec un code de sa double authentification. Pas besoin de redémarrer.
+
+- Une clé enregistrée là est chiffrée dans la base et passe avant celle de `.env`. Retirée, celle de `.env` revient.
+- En pause, ni l'une ni l'autre n'est utilisée. Une nouvelle clé ne termine pas la pause.
+- Si `JWT_SECRET` change, il faut remettre les clés enregistrées là.
+- Les secrets du serveur lui-même (base de données, `JWT_SECRET`, administrateurs, sauvegardes, relais vidéo) restent dans `.env`.
+
 Une analyse fait noter jusqu'à 4 groupes d'offres en même temps (`LLM_CALLS_PER_KEY`). Le
 prix d'une analyse ne change pas, mais la dépense part plus vite quand il y a du monde.
 

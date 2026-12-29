@@ -22,6 +22,10 @@ class KeyBody(CodeBody):
     key: str = Field(max_length=1000)
 
 
+class PauseBody(CodeBody):
+    paused: bool
+
+
 class ChoiceBody(CodeBody):
     service: str = Field(default="", max_length=40)
     adults_only: bool = False
@@ -31,14 +35,14 @@ class MinorsBody(BaseModel):
     no_training: bool
 
 
-def _protected(admin: dict[str, Any]) -> str:
+def protected(admin: dict[str, Any]) -> str:
     account = two_factor.admin_account(str(admin["email"]))
     if not two_factor.is_enabled(account):
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Activez d’abord votre double authentification.")
     return account
 
 
-def _check_code(account: str, code: str) -> None:
+def check_code(account: str, code: str) -> None:
     try:
         two_factor.check_code(account, code)
     except two_factor.TwoFactorError as exc:
@@ -59,10 +63,10 @@ def read(admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
 
 @router.put("")
 def choose(body: ChoiceBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    account = _protected(admin)
+    account = protected(admin)
     # Before the code, which works only once.
     ai_services.check_choice(body.service, body.adults_only)
-    _check_code(account, body.code)
+    check_code(account, body.code)
     admin["detail"] = ai_services.choose(body.service, body.adults_only)
     return _page(admin)
 
@@ -78,23 +82,32 @@ def say_no_training(body: MinorsBody, admin: dict[str, Any] = Depends(current_ad
 @waits
 def save_key(service: str, body: KeyBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
     """The key is tried before the code is used: a code works only once."""
-    account = _protected(admin)
+    account = protected(admin)
     key = ai_services.clean_key(service, body.key)
     result = ai_services.try_key(service, key)
     text = ai_services.result_text(service, result)
     if result in (ai_services.REFUSED, ai_services.AWAY):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=f"{text} Rien n’a été enregistré.")
-    _check_code(account, body.code)
+    check_code(account, body.code)
     admin["detail"] = ai_services.save_key(service, key, str(admin["email"]))
     return _page(admin, result=text, works=result == ai_services.OK)
 
 
 @router.post("/{service}/key/remove")
 def remove_key(service: str, body: CodeBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
-    account = _protected(admin)
+    account = protected(admin)
     ai_services.check_removal(service)
-    _check_code(account, body.code)
+    check_code(account, body.code)
     admin["detail"] = ai_services.remove_key(service)
+    return _page(admin)
+
+
+@router.post("/{service}/pause")
+def pause(service: str, body: PauseBody, admin: dict[str, Any] = Depends(current_admin)) -> dict[str, Any]:
+    account = protected(admin)
+    ai_services.check_pause(service, body.paused)
+    check_code(account, body.code)
+    admin["detail"] = ai_services.pause(service, body.paused, str(admin["email"]))
     return _page(admin)
 
 

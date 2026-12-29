@@ -42,7 +42,8 @@ GROUPS = {
 # Changes that deserve a second look.
 SENSITIVE = {
     "user.delete", "user.birth_date", "user.two_factor", "organisation.two_factor", "team.role", "team.remove", "team.invite",
-    "feature.change", "ai.service", "ai.key", "ai.key_removed", "sign_in.refused", "refused",
+    "feature.change", "ai.service", "ai.key", "ai.key_removed", "ai.pause",
+    "service.key", "service.key_removed", "service.pause", "sign_in.refused", "refused",
 }
 
 _ADMIN = "/api/admin"
@@ -77,6 +78,10 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("PUT", "/ai-services/minors"): ("ai.minors", Action("Information des parents changée", "settings")),
     ("PUT", "/ai-services/{service}/key"): ("ai.key", Action("Clé d’IA enregistrée", "settings")),
     ("POST", "/ai-services/{service}/key/remove"): ("ai.key_removed", Action("Clé d’IA retirée", "settings")),
+    ("POST", "/ai-services/{service}/pause"): ("ai.pause", Action("Service d’IA mis en pause ou repris", "settings")),
+    ("PUT", "/service-keys/{service}/key"): ("service.key", Action("Clé d’un service enregistrée", "settings")),
+    ("POST", "/service-keys/{service}/key/remove"): ("service.key_removed", Action("Clé d’un service retirée", "settings")),
+    ("POST", "/service-keys/{service}/pause"): ("service.pause", Action("Service mis en pause ou repris", "settings")),
     ("PUT", "/features/{key}"): ("feature.change", Action("Fonction coupée ou rallumée", "settings")),
     ("PUT", "/analysis-sizes"): ("analysis.sizes", Action("Nombre d’offres par analyse changé", "settings")),
     ("POST", "/career-sites"): ("career_site.add", Action("Site carrière ajouté", "settings")),
@@ -88,7 +93,7 @@ ACTIONS: dict[tuple[str, str], tuple[str, Action]] = {
     ("POST", "/two-factor/disable"): ("team.two_factor_off", Action("Double authentification coupée", "team")),
 }
 # Changes nothing by itself.
-SILENT = {("POST", "/two-factor/setup"), ("POST", "/ai-services/{service}/try")}
+SILENT = {("POST", "/two-factor/setup"), ("POST", "/ai-services/{service}/try"), ("POST", "/service-keys/{service}/try")}
 _OTHERS = {
     "sign_in": Action("Connexion", "team"),
     "sign_in.refused": Action("Connexion refusée", "team"),
